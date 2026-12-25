@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Reaktor</title>
+<meta name="claude:search" content="Reaktor ist ein kleines Incremental-Spiel mit Kettenreaktionen. Man setzt einen Funken in ein Feld leuchtender Teilchen über einer dunklen Pixel-Stadt von oben, kauft Verstärkungen in einem Baum und bringt die Altstadt Haus für Haus wieder ans Netz.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ein Funke, eine Kettenreaktion, und eine dunkle Pixel-Stadt geht Fenster für Fenster wieder an.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Crect width='8' height='8' fill='%230b0818'/%3E%3Cpath d='M4 1h1v2h1v1H5v1H4v2H3V5H2V4h1V3h1z' fill='%23ffb255'/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="stage" tabindex="0" role="application" aria-label="Spielfeld mit leuchtenden Teilchen über einer dunklen Stadt. Klicken setzt einen Funken. Pfeiltasten zielen, Leertaste zündet."></div>
+<header>
+  <div id="hud"><div id="sum">0 <small>kW</small></div><div id="sparks" role="img" aria-label="Funken"></div></div>
+  <div id="tools">
+    <button class="flat" id="bTree">Baum</button>
+    <button class="flat" id="bSound" aria-pressed="true">Ton an</button>
+    <button class="flat" id="bMenu">Menü</button>
+  </div>
+</header>
+<div id="tip" aria-live="polite"></div>
+<section id="shop" aria-label="Baum mit Verstärkungen"><div class="in">
+  <div class="head"><div><h2 id="shopTitle"></h2><p id="shopSub"></p></div><div class="purse">zum Ausgeben<b id="purse">0</b></div><button class="go" id="go">Nächster Run</button></div>
+  <div id="tree"><svg id="traces" aria-hidden="true"></svg></div>
+</div></section>
+<section id="menu" aria-label="Menü"><div class="in">
+  <div class="head"><h2>Menü</h2><button class="go" id="menuClose">Weiter</button></div>
+  <label class="check"><input type="checkbox" id="calm"> Weniger Wackeln und Blitzen</label>
+  <h3>Spielstand</h3>
+  <p>Er speichert sich von selbst in diesem Browser. Als Text kannst du ihn sichern oder woanders weiterspielen.</p>
+  <textarea id="saveText" rows="3" spellcheck="false" aria-label="Spielstand als Text"></textarea>
+  <div class="row"><button class="flat" id="bExport">Kopieren</button><button class="flat" id="bImport">Text laden</button><button class="flat" id="bReset">Ganz von vorn</button></div>
+  <p id="menuNote" aria-live="polite"></p>
+</div></section>
+<div id="next"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

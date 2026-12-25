@@ -1,0 +1,145 @@
+import './style.css';
+import { makeRng } from './core/rng';
+import { exportText, importText } from './core/save';
+import { Director } from './view/director';
+import { Painter } from './view/painter';
+import { setSound, wake } from './view/sound';
+import { loadGame, loadSettings, saveSettings } from './view/storage';
+import { ALTSTADT, FONT } from './view/style';
+import { $, tip, traces } from './view/ui';
+
+async function boot(): Promise<void> {
+  const stage = $('stage');
+  const settings = loadSettings();
+  const game = loadGame();
+  await document.fonts.load(`40px '${FONT}'`).catch(() => undefined);
+  const painter = new Painter(ALTSTADT);
+  await painter.init(stage);
+
+  // ?seed=1 macht einen Durchlauf wiederholbar (für Tests).
+  const seed = Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
+  const d = new Director(painter, game, makeRng(seed), settings.calm);
+  let quality = 1;
+  const resize = () => {
+    painter.resize(Math.max(320, innerWidth), Math.max(320, innerHeight), quality);
+    d.fit();
+    traces(d.g);
+  };
+  resize();
+  d.start();
+  if (game.run > 1 || game.current) tip('Weiter geht’s', `Run ${game.run}`, 2500);
+  addEventListener('resize', resize);
+
+  // ---------- Eingaben ----------
+  let finger = false;
+  stage.addEventListener('pointerdown', (e) => {
+    wake();
+    stage.focus({ preventScroll: true });
+    if (e.pointerType === 'mouse') {
+      if (e.button !== 0) return;
+      d.move(e.clientX, e.clientY);
+      d.press();
+    } else if (d.mode === 'aim') {
+      finger = true;
+      stage.setPointerCapture(e.pointerId);
+      d.move(e.clientX, e.clientY);
+    } else d.press();
+  });
+  stage.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || finger) d.move(e.clientX, e.clientY); });
+  stage.addEventListener('pointerup', (e) => { if (finger) { finger = false; d.press(); } if (e.pointerType !== 'mouse') d.leave(); });
+  stage.addEventListener('pointercancel', () => { finger = false; d.leave(); });
+  stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') d.leave(); });
+  stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const menu = $('menu');
+  const inMenu = () => menu.classList.contains('on');
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') { if (inMenu()) closeMenu(); else if (d.mode === 'shop') d.closeShop(); return; }
+    if (inMenu()) return;
+    if (d.mode === 'shop') {
+      if (e.key === ' ') { e.preventDefault(); wake(); if (!e.repeat) d.closeShop(); }
+      return;
+    }
+    if (e.target instanceof HTMLButtonElement) return;
+    const step = e.shiftKey ? 60 : 20;
+    const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (move) { d.nudge(move[0]!, move[1]!); e.preventDefault(); }
+    else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); wake(); if (!e.repeat) d.press(); }
+  });
+
+  const button = (id: string, run: () => void) => { $(id).onclick = () => { wake(); run(); }; };
+  const toStage = () => stage.focus({ preventScroll: true });
+  button('go', () => { d.closeShop(); toStage(); });
+  button('bTree', () => { if (d.mode === 'shop') d.closeShop(); else d.openShop(); });
+  const showSound = () => { $('bSound').textContent = settings.sound ? 'Ton an' : 'Ton aus'; $('bSound').setAttribute('aria-pressed', String(settings.sound)); };
+  setSound(settings.sound);
+  showSound();
+  button('bSound', () => { settings.sound = !settings.sound; setSound(settings.sound); showSound(); saveSettings(settings); });
+
+  // ---------- Menü ----------
+  const text = $<HTMLTextAreaElement>('saveText');
+  const say = (s: string) => { $('menuNote').textContent = s; };
+  let sure = 0;
+  const calmReset = () => { sure = 0; $('bReset').textContent = 'Ganz von vorn'; };
+  function closeMenu(): void { menu.classList.remove('on'); calmReset(); toStage(); }
+  button('bMenu', () => {
+    if (inMenu()) return closeMenu();
+    text.value = exportText(d.g);
+    say('');
+    menu.classList.add('on');
+  });
+  button('menuClose', closeMenu);
+  const calm = $<HTMLInputElement>('calm');
+  calm.checked = settings.calm;
+  calm.onchange = () => { settings.calm = d.calm = calm.checked; saveSettings(settings); };
+  button('bExport', () => {
+    text.value = exportText(d.g);
+    text.select();
+    navigator.clipboard.writeText(text.value).then(() => say('Kopiert.'), () => say('Der Text ist markiert, kopier ihn mit Strg+C.'));
+  });
+  button('bImport', () => {
+    if (d.mode === 'chain') return say('Warte kurz, bis die Kette durch ist.');
+    const g = importText(text.value);
+    if (!g) return say('Das ist kein gültiger Spielstand. Dein aktueller bleibt, wie er ist.');
+    d.replaceGame(g);
+    closeMenu();
+    tip('Spielstand geladen', `Run ${g.run}`);
+  });
+  button('bReset', () => {
+    if (!sure) { sure = 1; $('bReset').textContent = 'Wirklich alles löschen?'; return; }
+    d.reset();
+    closeMenu();
+  });
+
+  // ---------- Bildtakt ----------
+  let last = performance.now();
+  let slow = 0;
+  const frame = (ts: number) => {
+    const raw = (ts - last) / 1000;
+    last = ts;
+    // Schwacher Rechner: einmal mit weniger Bildpunkten zeichnen, statt zu ruckeln.
+    if (raw > 0.024 && raw < 0.2) { if (++slow > 120 && quality === 1) { quality = 0.6; resize(); } } else if (slow > 0) slow--;
+    if (!held) {
+      if (!inMenu()) d.update(Math.min(0.05, Math.max(0, raw)));
+      d.draw();
+    }
+    requestAnimationFrame(frame);
+  };
+  let held = false;
+  if (new URLSearchParams(location.search).has('test'))
+    Object.assign(window, {
+      reaktor: {
+        d, painter, exportText: () => exportText(d.g), load: (t: string) => d.replaceGame(importText(t)!),
+        hold: (v: boolean) => { held = v; },
+        step: (t: number) => { for (let i = 0; i < Math.round(t * 60); i++) d.update(1 / 60); d.draw(); },
+      },
+    });
+  requestAnimationFrame(frame);
+  document.body.classList.add('ready');
+}
+
+boot().catch((e: unknown) => {
+  console.error(e);
+  tip('Reaktor startet nicht', 'Dein Browser braucht WebGL 2. Schalte die Hardware-Beschleunigung ein oder nimm einen aktuellen Chrome, Edge oder Firefox.', 1e9);
+});

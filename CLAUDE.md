@@ -1,0 +1,32 @@
+# Reaktor
+
+Kleines Incremental für den PC-Browser: Funke setzen, Kettenreaktion ansehen, mit dem Strom eine dunkle Pixel-Stadt anschalten.
+Regeln und Zahlen: `docs/KONZEPT.md`. Look: `docs/LOOK.md`.
+
+## Arbeitsweise
+- Mit dem Besitzer auf Deutsch, locker, direkt und kurz. Er codet nicht: Technisches selbst entscheiden, nur Fragen zum Spiel stellen.
+- Neue Ideen kommen auf die Parkliste in `docs/KONZEPT.md`, nicht ins Spiel.
+- Was man nur spielend beurteilen kann, spielbar zeigen statt fragen.
+
+## Aufbau
+- `src/data/balance.ts`: alle Zahlen des Spiels, nirgends sonst.
+- `src/core/`: Regeln ohne Grafik, Ton und Browser. `chain.ts` ist die eine Kettenreaktion für Spiel, Vorschau und Bot.
+- `src/view/`: Grafik (PixiJS), Ton (WebAudio), Oberfläche. Farben und Formen in `style.ts`. `director.ts` steuert Tempo und Bild, nie das Ergebnis.
+- `tools/bot/`: Bot ohne Grafik. `tests/`: Regeln. `e2e/`: Klick-Test im Browser.
+
+## Befehle
+- `npm run dev` startet das Spiel, `?seed=1` macht es wiederholbar, `?test` gibt `window.reaktor` zum Steuern.
+- `npm run check`, `npm test`, `npm run e2e`, `npm run bot` (oder `npm run bot -- locker` mit Verlauf)
+- `npm run single` baut alles in eine HTML-Datei (`dist-single/reaktor.html`).
+
+## Feste Regeln
+- Die Vorschau ist immer das garantierte Minimum. Der Bot muss „Vorschau zu hoch 0“ melden.
+- Unbekannte Kombis nirgends im Spiel verraten, nur „+ ???“.
+- Zahl geändert: danach den Bot laufen lassen und vorher und nachher nennen.
+- Aufbau des Spielstands geändert: `SAVE_VERSION` hochzählen, Schritt in `MIGRATIONS` ergänzen, alten Stand als Test behalten.
+- Keine geladenen Grafiken. Keine Geheimnisse und keine privaten Daten ins Repo, es ist öffentlich.
+- Nichts einbauen, was eine spätere Desktop-Version verhindert (Pfade bleiben relativ, kein Server).
+
+## Fertig heißt
+Tests grün, Bot ohne zu hohe Vorschau, selbst im Browser gespielt und Screenshots angesehen.
+Jeder Push auf `main` wird getestet und auf GitHub Pages gestellt.
