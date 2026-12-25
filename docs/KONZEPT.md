@@ -60,4 +60,4 @@ Runs, bis die Altstadt hell ist (Median): gut 11, locker 13, blind 25.
 4. Feinschliff
 
 ## Parkliste
-Nachschub als Schatten vorab zeigen, Endlos-Modus, Handy-Version, richtige Musik, Steam-Version, Gewitter als seltener Glücksmoment.
+Nachschub als Schatten vorab zeigen, Endlos-Modus, Handy-Version, richtige Musik, Steam-Version.
