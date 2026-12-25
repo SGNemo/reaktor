@@ -3,7 +3,7 @@ import { Chain, predict, type ChainListener } from '../core/chain';
 import { fieldSize, makeField, refill, type Field, type Kind, type Particle } from '../core/field';
 import { buy, canBuy, cityProgress, earn, finishRun, isOpen, newGame, stats, type ComboId, type GameState, type Stats } from '../core/game';
 import type { Rng } from '../core/rng';
-import { clamp, ease, Effects } from './effects';
+import { clamp, ease, Effects, laneOf } from './effects';
 import type { Painter } from './painter';
 import { route } from './city';
 import { LIT, PIXEL } from './style';
@@ -140,7 +140,7 @@ export class Director {
     const { X, Y } = this.fx;
     this.aim = {
       ...at, chain, hits: new Set(chain.popped.map((q) => q.p.id)),
-      paths: chain.popped.map((q) => route(this.p.city, PIXEL, X(q.from.x), Y(q.from.y), X(q.homeX), Y(q.homeY))),
+      paths: chain.popped.map((q) => route(this.p.city, PIXEL, X(q.from.x), Y(q.from.y), X(q.homeX), Y(q.homeY), laneOf(q.p.id))),
     };
     this.bestAim = Math.max(this.bestAim, chain.length);
     if (chain.length !== old && chain.length) tone('square', 300 + Math.min(40, chain.length) * 34, 0, chain.length > old ? 0.028 : 0.012, 0.03);
@@ -187,6 +187,8 @@ export class Director {
     hiss(3000, 600, 0.16, 0.12);
     tone('sine', 240, 60, 0.3, 0.16);
     this.fx.lamp(a.x, a.y, 120, 0.5);
+    // Die Stadt tritt etwas zurück, damit die Leitungen herausstechen.
+    this.fx.shadeTo = 0.3;
   }
 
   // ---------- Regie der Kette ----------
@@ -210,6 +212,11 @@ export class Director {
       fx.burst(b.x, b.y, this.p.style.accent, 90, 2.4);
       fx.burst(b.x, b.y, '#ffffff', 50, 1.6);
     },
+    hit: (q, from, time) => {
+      const { ink, gold, kinds } = this.p.style;
+      if (from.source === 'hole' && from.pulled) return;
+      this.fx.wire(this.p.city, q, from, time, from.source === 'spark' ? ink : from.source === 'rocket' || from.source === 'hole' ? gold : kinds[from.source]);
+    },
     pop: (q) => {
       const { fx } = this;
       const { style } = this.p;
@@ -217,7 +224,6 @@ export class Director {
       const look = this.looks.get(q.p.id);
       const c = q.gold ? style.gold : style.kinds[q.p.kind];
       fx.punch = 1;
-      if (!q.from.pulled) fx.wire(this.p.city, q, q.from.source === 'spark' ? style.accent : q.from.source === 'rocket' || q.from.source === 'hole' ? style.gold : style.kinds[q.from.source]);
       fx.burst(q.x, q.y, c, q.gold ? 24 : 8 + Math.min(8, i >> 2));
       fx.lamp(q.x, q.y, 34 + Math.min(30, i), 1, 0.8, true);
       if (look?.rocket) {
@@ -267,7 +273,8 @@ export class Director {
     },
     shard: (from, q, wait, time, rocket) => {
       if (rocket) this.looks.get(q.id)!.rocket = true;
-      this.fx.streak(from, q, wait, time, rocket ? this.p.style.gold : this.p.style.kinds.s, rocket);
+      // Splitter laufen als Strom durch die Leitung, nur Raketen fliegen.
+      if (rocket) this.fx.streak(from, q, wait, time, this.p.style.gold, true);
       if (rocket) tone('sine', 500 + Math.random() * 200, 1900 + Math.random() * 500, 0.045, 0.5, wait / 0.5, 0.05);
       else hiss(5000, 1800, 0.05, 0.12, 0, 3);
     },
@@ -332,7 +339,7 @@ export class Director {
     this.sum += got;
     earn(this.g, got);
     fx.banner = null;
-    fx.payout = { text: `+${ui.fmt(got)} kW`, n, t: 0, big };
+    fx.payout = { text: `+${ui.fmt(got)} kW`, n, t: 0, big, low: this.pointer.on && this.pointer.y < this.p.h * 0.55 };
     boom(0.25 + 0.4 * big, 110 + 60 * big, 0.35 + 0.4 * big);
     if (n > 7) chord([262, 330, 392, 523].map((f) => f * (n > 20 ? 1.5 : 1)), 0.05 + 0.05 * big, 0.03, 0.5);
     fx.kick(3 + 9 * big);
@@ -341,10 +348,10 @@ export class Director {
     this.finale = null;
     fx.shadeTo = 0;
     fx.holes = [];
-    const spot = this.p.city.spots[Math.min(HOUSES.length - 1, Math.floor(this.city + 1e-6))]!;
-    fx.flow(this.p.city, c.popped.map((q) => ({ x: fx.X(q.x), y: fx.Y(q.y) })), { x: spot.x * PIXEL, y: spot.y * PIXEL }, Math.min(fx.calm ? 6 : 26, 4 + n));
-    this.cityTo = cityProgress(this.g.total);
     for (const w of fx.wires) w.fade = 1;
+    const spot = this.p.city.spots[Math.min(HOUSES.length - 1, Math.floor(this.city + 1e-6))]!;
+    fx.flow(this.p.city, c.popped.map((q) => ({ x: fx.X(q.x), y: fx.Y(q.y) })), { x: spot.x * PIXEL, y: spot.y * PIXEL }, Math.min(fx.calm ? 6 : 26, 4 + n), this.p.style.accent);
+    this.cityTo = cityProgress(this.g.total);
     for (const l of fx.lamps) if (l.hold) { l.hold = false; l.t = 0; l.d = 0.9 + Math.random() * 0.5; }
     if (this.g.total >= GOAL && !this.g.wonAt) {
       this.g.wonAt = this.g.run;
@@ -510,14 +517,15 @@ export class Director {
       this.aimX += (x - this.aimX) * k;
       this.aimY += (y - this.aimY) * k;
       p.light(this.aimX, this.aimY, RULES.sparkRadius * this.st.spark * view.s * 1.1);
-      for (const path of a.paths) p.wire(path, 1, [[2, style.ink, 0.5]]);
+      // Erst fließt der Strom der letzten Kette ab, dann kommen die blassen Leitungen der Vorschau.
+      if (!fx.payout || fx.payout.t > 0.6) for (const path of a.paths) p.wire(path, 1, [[6, style.outline, 0.4], [2, style.ink, 0.65]]);
     }
     if (this.counter > 1 && this.finale !== 'loch' && (this.chain || fx.wires.length)) {
       const b = this.box();
       const size = Math.min(b.h * 0.42, b.w * 0.34) * (1 + fx.punch * 0.09);
-      p.big.put(String(this.counter), b.x + b.w / 2, b.y + b.h * 0.5, size, style.accent, this.chain ? 0.45 + fx.punch * 0.4 : 0.25);
+      p.big.put(String(this.counter), b.x + b.w / 2, b.y + b.h * 0.5, size, style.accent, this.chain ? 0.26 + fx.punch * 0.24 : 0.12);
     }
-    fx.drawWires(style.accent);
+    fx.drawWires();
     if (this.mode !== 'win') for (const q of f.ps) if (q.alive) this.drawParticle(q, a);
     fx.draw(now, u, this.chainTime, RULES.holeDelay);
     this.drawPayout(u);
@@ -593,7 +601,7 @@ export class Director {
     if (!pay) return;
     const b = this.box();
     const size = (46 + 50 * pay.big) * u * (pay.t < 0.12 ? 1.7 - pay.t * 5.8 : 1);
-    const y = b.y + b.h * (0.2 - (this.mode === 'aim' ? 0.06 * ease(pay.t) : 0));
+    const y = b.y + b.h * ((pay.low ? 0.78 : 0.2) - (this.mode === 'aim' ? 0.06 * ease(pay.t) : 0));
     const a = pay.t < 0.75 ? 1 : 1 - (pay.t - 0.75) / 0.4;
     p.text.put(pay.text, p.w / 2, y, size, p.style.accent, a);
     if (pay.n > 1) p.text.put(`Kette ${pay.n}`, p.w / 2, y + size * 0.72, size * 0.45, p.style.ink, a);

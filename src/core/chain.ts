@@ -12,6 +12,8 @@ export interface Popped { p: Particle; x: number; y: number; homeX: number; home
 /** Meldungen an Grafik und Ton. Sie dürfen am Ergebnis nichts ändern. */
 export interface ChainListener {
   blast?(b: Blast): void;
+  /** Getroffen: Der Strom läuft los und kommt nach time Sekunden an, dann platzt das Teilchen. */
+  hit?(p: Particle, from: Origin, time: number): void;
   pop?(p: Popped): void;
   shard?(from: { x: number; y: number }, to: Particle, wait: number, time: number, rocket: boolean): void;
   pull?(p: Particle, to: { x: number; y: number }, time: number, hole: boolean): void;
@@ -104,6 +106,7 @@ export class Chain {
   hit(p: Particle, t: number, from: Origin, to?: { x: number; y: number }): void {
     p.due = true;
     this.origins.set(p.id, from);
+    this.o.listener?.hit?.(p, from, t - this.t);
     this.at(t, () => this.pop(p, to));
   }
 

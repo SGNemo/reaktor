@@ -1,14 +1,16 @@
-import type { Popped } from '../core/chain';
+import type { Origin } from '../core/chain';
 import type { Particle } from '../core/field';
 import type { ComboId } from '../core/game';
 import type { Painter } from './painter';
-import { route, type City } from './city';
+import { route, routeToHouse, type City } from './city';
 import { PIXEL } from './style';
 
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export const ease = (k: number) => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
 const TAU = Math.PI * 2;
 const rnd = Math.random;
+/** Laufzeit des Stroms von der Kette ins Haus. */
+const FLOW = 0.55;
 
 /** Lage des Feldes auf dem Bildschirm. */
 export interface View { s: number; ox: number; oy: number }
@@ -22,7 +24,10 @@ interface Lamp extends Timed, Point { r: number; a: number; hold: boolean }
 interface Bloom extends Timed, Point { kind: number; color: string; core: string; r: number; turn: number }
 interface Shock extends Timed, Point { r: number; w: number; screen: boolean }
 interface Pulse extends Timed { path: [number, number][] }
-export interface Wire { path: [number, number][]; color: string; t: number; fade: number | null }
+/** d = so lange läuft der Strom, bis er ankommt. hold = so lange bleibt die Leitung danach, null = bis zum Ende der Kette. */
+export interface Wire extends Timed { path: [number, number][]; color: string; hold: number | null; fade: number | null }
+/** Versatz der Leitung auf der Straße. Vorschau und Kette nehmen denselben. */
+export const laneOf = (id: number) => ((id % 3) - 1) * 6;
 export interface Hole extends Point { id: ComboId; armed: boolean; t: number; start: number }
 
 /** Alle laufenden Effekte. Zeitangaben in Sekunden, Orte in Feldeinheiten, außer screen = true. */
@@ -39,7 +44,7 @@ export class Effects {
   wires: Wire[] = [];
   holes: Hole[] = [];
   banner: (Timed & { text: string; sub: string; color: string }) | null = null;
-  payout: { text: string; n: number; t: number; big: number } | null = null;
+  payout: { text: string; n: number; t: number; big: number; low: boolean } | null = null;
   shake = 0;
   flash = 0;
   flashColor = '#ffffff';
@@ -87,16 +92,21 @@ export class Effects {
   bloom(x: number, y: number, color: string, core: string): void {
     this.blooms.push({ x, y, t: 0, d: 1.5, kind: this.blooms.length % 3, color, core, r: 185 + 60 * rnd(), turn: rnd() * 9 });
   }
-  /** Leitung vom Auslöser zum Teilchen, in rechten Winkeln durch die Straßen. */
-  wire(city: City, p: Popped, color: string): void {
-    this.wires.push({ path: route(city, PIXEL, this.X(p.from.x), this.Y(p.from.y), this.X(p.homeX), this.Y(p.homeY)), color, t: 0, fade: null });
+  /** Leitung vom Auslöser zum Teilchen. Der Strom kommt genau an, wenn es platzt. */
+  wire(city: City, q: Particle, from: Origin, time: number, color: string): void {
+    this.wires.push({
+      path: route(city, PIXEL, this.X(from.x), this.Y(from.y), this.X(q.x), this.Y(q.y), laneOf(q.id)),
+      color, t: 0, d: from.pulled ? Math.min(0.15, time) : time, hold: null, fade: null,
+    });
   }
-  /** Strom fließt über die Straßen zum Haus. Ziel in Bildschirmpixeln. */
-  flow(city: City, from: { x: number; y: number }[], to: Point, n: number): void {
-    for (let k = 0; k < n; k++) {
-      const q = from[k % from.length]!;
-      this.pulses.push({ path: route(city, PIXEL, q.x, q.y, to.x, to.y), t: -k * 0.012, d: 0.42 });
-    }
+  /** Strom fließt über die Straßen zum Haus: ein paar Zuleitungen, eine gemeinsame Leitung, viele Funken. Ziel in Bildschirmpixeln. */
+  flow(city: City, from: { x: number; y: number }[], to: Point, n: number, color: string): void {
+    const paths = Array.from({ length: Math.min(6, from.length) }, (_, i) => {
+      const q = from[Math.floor(((i + 0.5) * from.length) / Math.min(6, from.length))]!;
+      return routeToHouse(city, PIXEL, q.x, q.y, to.x, to.y);
+    });
+    for (const path of paths) this.wires.push({ path, color, t: 0, d: FLOW * 0.7, hold: 0.45, fade: null });
+    for (let k = 0; k < n; k++) this.pulses.push({ path: paths[k % paths.length]!, t: -k * 0.015, d: FLOW });
   }
 
   /** dt = echte Zeit, chainDt = Zeit der Kette (Zeitlupe). */
@@ -105,7 +115,11 @@ export class Effects {
     const fd = slow ? dt * 0.2 : dt;
     for (const list of [this.rings, this.bits, this.floats, this.blooms, this.lamps, this.shocks] as Timed[][]) for (const o of list) o.t += fd;
     for (const h of this.holes) h.t += fd;
-    for (const w of this.wires) { w.t += fd; if (w.fade !== null) w.fade -= dt * 2.2; }
+    for (const w of this.wires) {
+      w.t += w.t < w.d ? chainDt : fd;
+      if (w.hold !== null && w.t > w.d + w.hold) w.fade ??= 1;
+      if (w.fade !== null) w.fade -= dt * 2.2;
+    }
     for (const p of this.pulses) p.t += dt;
     for (const s of this.streaks) s.t += s.rocket ? chainDt : slow ? 0 : Math.max(chainDt, dt * 0.4);
     const hole = this.holes.find((h) => h.id === 'loch' && !h.armed);
@@ -143,13 +157,34 @@ export class Effects {
       const k = l.hold ? 1 : 1 - l.t / l.d;
       this.p.light(this.X(l.x), this.Y(l.y), l.r * this.view.s * (l.r > 70 ? ease(l.t * 7) : 1) * l.a * Math.sqrt(Math.max(0, k)));
     }
+    // Der laufende Strom beleuchtet die Straße.
+    for (const w of this.wires) if (w.t < w.d) this.p.light(...along(w.path, w.t / w.d), 34);
   }
-  drawWires(hot: string): void {
-    for (const w of this.wires) {
-      const a = w.fade === null ? 0.92 : clamp(w.fade, 0, 1);
-      this.p.wire(w.path, ease(w.t / 0.09), [[12, '#ff8a3c', a * 0.35], [6, w.color || hot, a], [2, '#ffffff', a]]);
-      const end = w.path[w.path.length - 1]!;
-      if (w.t > 0.08) this.p.wires.dot(end[0], end[1], 12, w.color || hot, a);
+  /**
+   * Frische Leitungen sind dick, hell und liegen oben. Danach werden sie zu schmalen Leiterbahnen,
+   * damit auch in langen Ketten der neueste Schritt heraussticht. Der dunkle Rand trennt sie von hellen Straßen.
+   */
+  drawWires(): void {
+    const { p } = this;
+    const rest = Math.max(0.4, 0.75 - this.wires.length * 0.008);
+    const old = (w: Wire) => clamp((w.t - w.d - 0.2) / 0.35, 0, 1);
+    for (const w of [...this.wires].sort((a, b) => old(b) - old(a))) {
+      const k = old(w);
+      const a = (w.fade === null ? 1 : clamp(w.fade, 0, 1)) * (1 + (rest - 1) * k);
+      const size = k < 0.5 ? 8 : 4;
+      p.wire(w.path, 1, [[size + 6, p.style.outline, a * 0.75], [2, w.color, a * 0.5]]);
+      p.wire(w.path, clamp(w.t / w.d, 0, 1), [[size, w.color, a], [2, '#ffffff', a * (1 - 0.6 * k)]]);
+      const [from, to] = [w.path[0]!, w.path[w.path.length - 1]!];
+      p.wires.dot(from[0], from[1], size + 6, w.color, a);
+      if (w.t >= w.d) {
+        p.wires.dot(to[0], to[1], size + 10, p.style.outline, a);
+        p.wires.dot(to[0], to[1], size + 6, w.color, a);
+        p.wires.dot(to[0], to[1], size - 2, '#ffffff', a);
+      } else {
+        const [x, y] = along(w.path, w.t / w.d);
+        p.addHalo(p.fxGlow, w.color, x, y, 30, 1);
+        p.fxGlow.dot(x, y, 12, '#ffffff', 1);
+      }
     }
   }
   draw(now: number, u: number, chainTime: number, holeDelay: number): void {
