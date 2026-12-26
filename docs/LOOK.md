@@ -8,6 +8,9 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Strom läuft in rechten Winkeln und nimmt eine Straße, wenn eine auf dem Weg liegt. Die Vorschau zeigt die Leitungen blass.
 - Man muss immer sehen, was was auslöst. Darum läuft die Kette in Wellen: Der Strom läuft vom Auslöser zu allem, was er trifft, erst dann platzt es, erst dann kommt die nächste Welle. Auslöser derselben Welle starten kurz nacheinander.
 - Es gibt nur drei Zustände: laufende Welle dick und fast weiß, alles davor eine schmale matte Leiterbahn, der Rest dunkel. Keine Farbe je Auslöser, kein Regenbogen.
+- Beim Zielen haben nur die ersten zwei Wellen Leitungen, danach leuchten bloß die getroffenen Teilchen. Bekannte Kombis stehen als kleine Schilder da, nicht als Namen. Die Vorschau bleibt immer ganz im Bild.
+- In der Kette bleiben die letzten zwei Wellen als Leitung stehen, ältere sinken auf ein Viertel. Beim Schlusslicht kommen alle zurück. Gold steht ab dem dritten Treffer zusammen unter dem Zähler.
+- Neues Haus: Licht läuft die Fensterreihen hinauf, der Block ist kurz taghell, der Name steht groß daneben. Alles unter einer Sekunde.
 - Die Stadt ist während der Kette fast aus (72 % dunkler). Teilchen, die nicht drankommen, sind blass. Was eine Kombi erst noch holt, ist auch blass, sonst wäre sie verraten.
 - Leitungen werden wie auf einer Platine verlegt (`src/view/wiring.ts`): möglichst ohne Kreuzung, nie aufeinander, nicht durch fremde Teilchen. Vorschau und Kette nehmen dieselben Wege.
 - Ein Ring zeigt einmal kurz, wie weit eine Explosion reicht. Der Zähler steht oben am Rand, nie über dem Feld.

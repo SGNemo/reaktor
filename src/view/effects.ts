@@ -219,7 +219,7 @@ export class Effects {
     }
     for (const f of this.floats) {
       const k = f.t / f.d;
-      p.text.put(f.text, f.screen ? f.x : clamp(X(f.x), 80, p.w - 80), f.screen ? f.y : Y(f.y), f.size * 1.12 * u * (k < 0.1 ? 0.5 + k * 5 : 1), f.color, k < 0.7 ? 1 : (1 - k) / 0.3);
+      p.inside(p.text.put(f.text, f.screen ? f.x : X(f.x), f.screen ? f.y : Y(f.y), f.size * 1.12 * u * (k < 0.1 ? 0.5 + k * 5 : 1), f.color, k < 0.7 ? 1 : (1 - k) / 0.3));
     }
   }
   private drawBloom(b: Bloom, now: number): void {
