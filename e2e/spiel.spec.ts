@@ -14,6 +14,7 @@ const target = (page: Page) => page.evaluate(() => {
 const state = (page: Page) => page.evaluate(() => { const { d } = (window as any).reaktor; return { mode: d.mode, left: d.left, run: d.g.run, total: d.g.total, strom: d.g.strom, own: { ...d.g.own } }; });
 
 test('Funken zünden, Run beenden, Knoten kaufen, Stand bleibt', async ({ page }) => {
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?seed=7&test');
@@ -22,7 +23,8 @@ test('Funken zünden, Run beenden, Knoten kaufen, Stand bleibt', async ({ page }
   await page.evaluate(() => { (window as any).reaktor.d.g.strom = 100; });
 
   for (let left = 5; left > 0; left--) {
-    await expect.poll(async () => (await state(page)).mode).toBe('aim');
+    // Eine Kette dauert ein paar Sekunden, ohne Grafikkarte deutlich länger.
+    await expect.poll(async () => (await state(page)).mode, { timeout: 20_000 }).toBe('aim');
     expect((await state(page)).left).toBe(left);
     const t = await target(page);
     await page.mouse.move(t.x, t.y);
