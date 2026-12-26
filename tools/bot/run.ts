@@ -1,4 +1,5 @@
 // npm run bot                     Bericht je Viertel, alle Spiel- und Kaufweisen
+// npm run bot -- kurz            nur das normale Spiel, zum schnellen Ausprobieren
 // npm run bot -- skills           was jeder Skill wirklich bringt (Ladenhüter, Pflichtkäufe)
 // npm run bot -- schalter         vergleicht alle Schalter, keiner soll mehr als 30 % vor dem zweiten liegen
 // npm run bot -- eichen           Grundwert und Ziel je Viertel passend zur Zielkurve suchen
@@ -19,6 +20,9 @@ interface Worth { id: string; quarter: number; levels: number; gain: number; pai
 interface Plug { quarter: number; id: string; perMinute: number; cleared: number }
 interface Result { plugs: Plug[]; log: GameLog; aim: number[]; worth: Worth[] }
 
+/** Zusatz "ab=5": Schalter erst ab dem 5. Viertel vergleichen. */
+const FROM = Number(process.argv.find((a) => a.startsWith('ab='))?.slice(3) ?? 1);
+
 const make = (probe: boolean): Welt => (probe ? new Probe() : new Spiel());
 
 function work(j: Job): Result {
@@ -35,7 +39,7 @@ function work(j: Job): Result {
     onQuarterEnd: (_, quarter) => {
       const st = w.stats();
       if (j.aim) aim.push(income(w, st, STYLES.locker, 25, 9) / income(w, st, STYLES.blind, 60, 9));
-      const ids = j.switches ? w.switches() : [];
+      const ids = j.switches && quarter + 1 >= FROM ? w.switches() : [];
       if (ids.length) for (const id of [null, ...ids]) {
         const t = trial(w, w.statsPlugged(id), STYLES.locker, 60, j.seed);
         plugs.push({ quarter, id: id ?? 'ohne', perMinute: t.perMinute, cleared: t.cleared });
@@ -64,7 +68,7 @@ async function all(jobs: Job[]): Promise<Result[]> {
     while (next < jobs.length) {
       const i = next++;
       out[i] = await new Promise<Result>((ok, bad) => {
-        const kid = fork(fileURLToPath(import.meta.url), ['--arbeiter'], { execArgv: process.execArgv });
+        const kid = fork(fileURLToPath(import.meta.url), ['--arbeiter', ...process.argv.filter((a) => a.startsWith('ab='))], { execArgv: process.execArgv });
         kid.once('message', (r) => ok(r as Result));
         kid.once('exit', (c) => { if (c) bad(new Error(`Bot-Lauf abgebrochen (${c})`)); });
         kid.send(jobs[i]!);
@@ -80,9 +84,9 @@ const aside = (a: Stats, b: Stats): boolean => (Object.keys(a) as (keyof Stats)[
 const pct = (n: number) => `${Math.round(n * 100)} %`;
 const de = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 
-async function report(probe: boolean, tune?: Tune[]): Promise<number> {
-  const SEEDS = [1, 2, 3];
-  const ways: { style: Style; buyer: Buyer }[] = [
+async function report(probe: boolean, tune?: Tune[], quick = false): Promise<number> {
+  const SEEDS = quick ? [1, 2, 3, 4] : [1, 2, 3];
+  const ways: { style: Style; buyer: Buyer }[] = quick ? [{ style: 'locker', buyer: 'billig' }] : [
     ...BUYERS.map((buyer) => ({ style: 'locker' as const, buyer })),
     { style: 'blind', buyer: 'billig' }, { style: 'gut', buyer: 'billig' },
   ];
@@ -111,6 +115,22 @@ async function report(probe: boolean, tune?: Tune[]): Promise<number> {
     if (aim < 1.5) notes.push(`${name}: Zielen lohnt sich kaum (x${de(aim)}, soll 1,5)`);
     if (m((s) => s.clearedEnd) > 0.15) notes.push(`${name}: Feld am Ende zu oft leer (${pct(m((s) => s.clearedEnd))})`);
   });
+
+  if (quick) {
+    console.log('\nVerlauf (erstes Spiel): Strom pro Run in Zehnteln des Viertels, dahinter Pausen ab 5 Runs mit ihrer Stelle:');
+    names.forEach((name, k) => {
+      const runs = of(0)[0]!.log.runs.filter((r) => r.quarter === k);
+      const steps = Array.from({ length: 10 }, (_, i) => kurz(q(runs.slice(Math.floor((i * runs.length) / 10), Math.max(1, Math.floor(((i + 1) * runs.length) / 10))).map((r) => r.sum))));
+      const gaps: string[] = [];
+      let dry = 0;
+      runs.forEach((r, i) => {
+        if (!r.bought.length && i < runs.length - 1) { dry++; return; }
+        if (dry >= 5) gaps.push(`${dry} bei ${pct((i - dry) / runs.length)}${r.bought[0] ? ` vor ${r.bought[0]}` : ' am Schluss'}`);
+        dry = 0;
+      });
+      console.log(`  ${name.padEnd(11)} ${steps.join(' | ')}   ${gaps.join(', ')}`);
+    });
+  }
 
   console.log('\nGanzes Spiel je Spielweise:');
   let lies = 0;
@@ -193,5 +213,5 @@ if (process.argv.includes('--arbeiter')) {
   const tune = args.includes('eichen') || probe ? await calibrate(probe) : undefined;
   if (args.includes('schalter')) await switches(probe);
   else if (args.includes('skills')) await skills(probe, tune);
-  else if (await report(probe, tune)) process.exitCode = 1;
+  else if (await report(probe, tune, args.includes('kurz'))) process.exitCode = 1;
 }

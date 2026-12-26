@@ -116,7 +116,8 @@ export const rules: ChainRule[] = [
   },
   {
     // Kombi-Rausch: zählt nur Kombis, die wirklich zünden.
-    onFinale(chain) { if (chain.st.rush) chain.amplify(1 + chain.st.rush); },
+    // Jede Kombi legt gleich viel drauf. Würde sie malnehmen, wüchse der Strom mit vielen Kombis ins Uferlose.
+    onFinale(chain) { const { rush } = chain.st; if (rush) chain.amplify(1 + rush / (1 + rush * chain.finales)); },
   },
   {
     // Nachbeben: jede x-te Explosion der Kette ist größer.
