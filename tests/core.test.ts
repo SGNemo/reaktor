@@ -261,7 +261,7 @@ describe('Hafen', () => {
   const far: [Kind, number, number] = ['n', 1900, 1900];
   it('Wasser trägt den Strom zum nächsten Teilchen im selben Becken', () => {
     const f = pool(['n', 320, 500], ['n', 500, 500], ['n', 680, 500], ['n', 1500, 500], far);
-    expect(fire(f, base(), [], 320, 500).length).toBe(3);
+    expect(fire(f, { ...base(), waterHits: 2 }, [], 320, 500).length).toBe(3);
     expect(f.ps[3]!.alive).toBe(true);
   });
   it('ein Treffer daneben lässt das Becken in Ruhe', () => {

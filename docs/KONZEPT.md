@@ -56,7 +56,7 @@ Es zählt der Strom, der im Viertel selbst erspielt wurde, Ausgeben macht nichts
 - **Hafen:** Wasser leitet. Platzt etwas in einem der 2 Becken, springt der Strom zum nächsten Teilchen im selben Becken, 2-mal pro Becken und Kette. Heimart Zitteraal (14 / 45 / 1): 2 Sprünge zum jeweils nächsten Teilchen.
 
 ## Idle-Strom
-Fertige Viertel liefern dauernd etwas Strom in die Kasse (Altstadt 5,7 kW pro Sekunde), auch bei geschlossenem Spiel, dann höchstens für 8 Stunden. Er macht keine Häuser hell.
+Fertige Viertel liefern dauernd etwas Strom in die Kasse (Altstadt 1,2 kW pro Sekunde), auch bei geschlossenem Spiel, dann höchstens für 8 Stunden. Er macht keine Häuser hell.
 
 ## Bot-Richtwerte
 Runs, bis die Altstadt hell ist (Median): gut 11, locker 13, blind 25. Die Zahlen im Hafen sind vorläufig.

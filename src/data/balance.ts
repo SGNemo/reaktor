@@ -132,7 +132,7 @@ export const ALTSTADT_SKILLS = {
 } satisfies Record<string, SkillNumbers>;
 const ALTSTADT_QUARTER = {
   houses: [60, 200, 450, 950, 1900, 3400, 5600, 9000, 14000, 21000, 28000, 37000],
-  idle: 5.7,
+  idle: 1.2,
 } satisfies QuarterNumbers;
 
 // ==================== Hafen ====================
@@ -141,9 +141,9 @@ const HAFEN_BASE = {
   pools: 2,
   poolShare: 0.3,
   /** So oft leitet jedes Becken pro Kette. */
-  waterHits: 2,
+  waterHits: 1,
   /** Zitteraal: So oft springt der Strom weiter. */
-  eelJumps: 2,
+  eelJumps: 1,
   share_aal: 0,
   value_aal: 0,
 };
@@ -151,18 +151,18 @@ const HAFEN_KINDS = {
   aal: { r: 14, blast: 45, value: 1 },
 } satisfies Record<string, KindNumbers>;
 export const HAFEN_SKILLS = {
-  aal: { cost: 20000, set: { share_aal: [0.06] } },
-  salz: { cost: 20000, grow: 2.3, max: 4, add: { waterHits: 1 } },
-  idle1: { cost: 20000, grow: 2, max: 4, mul: { idle: 1.25 } },
-  b_w: { cost: 25000, grow: 2.1, max: 5, add: { value_b: 0.8 } },
-  aal_n: { cost: 60000, grow: 2.4, max: 3, add: { eelJumps: 1 } },
-  feld2: { cost: 120000, grow: 2.4, max: 3, add: { hand: 5, area: 84000 } },
+  aal: { cost: 20000, set: { share_aal: [0.1] } },
+  salz: { cost: 17000, grow: 1.6, max: 4, add: { waterHits: 1 } },
+  idle1: { cost: 19000, grow: 1.3, max: 4, mul: { idle: 1.25 } },
+  b_w: { cost: 18000, grow: 1.3, max: 5, add: { value_b: 0.8 } },
+  aal_n: { cost: 38000, grow: 1.7, max: 2, add: { eelJumps: 1 } },
+  feld2: { cost: 28000, grow: 1.35, max: 3, add: { hand: 5, area: 84000 } },
 } satisfies Record<string, SkillNumbers>;
 const HAFEN_QUARTER = {
-  houses: [30000, 80000, 160000, 280000, 440000, 660000, 940000, 1300000, 1750000, 2300000, 3000000, 3800000],
-  idle: 40,
+  houses: [25000, 54000, 87000, 120000, 170000, 220000, 270000, 340000, 410000, 490000, 590000, 700000],
+  idle: 15,
   homeShare: 0.06,
-  mul: { volt: 2.5, hand: 1.4, area: 1.8 },
+  mul: { hand: 1.4, area: 1.9 },
 } satisfies QuarterNumbers;
 
 // ==================== Zusammensetzen ====================
