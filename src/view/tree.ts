@@ -2,7 +2,7 @@ import './tree.css';
 import { BRANCHES, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type BranchId, type QuarterId, type SkillId } from '../content';
 import { LABELS, type Label } from '../content/labels';
 import { KIND_LOOKS } from '../content/looks';
-import { canBuy, cityProgress, costOf, idleRate, isOpen, isQuarterDone, isQuarterOpen, isReady, isVisible, level, maxLevel, nextGoal, quarterTotal, stats, type GameState, type Stats } from '../core/game';
+import { canBuy, cityProgress, costOf, idleRate, isOpen, isQuarterDone, isQuarterOpen, isReady, isVisible, level, maxLevel, nextGoal, quarterTotal, shownStats, type GameState, type Stats } from '../core/game';
 import { fmt } from '../core/format';
 import type { Stat } from '../data/balance';
 import { $, el } from './dom';
@@ -454,7 +454,7 @@ export function changes(g: GameState, id: SkillId): [string, string, string][] {
   const lv = level(g, id);
   const top = lv >= maxLevel(id);
   const plugged = s.switch ? [...new Set([...g.plugged, id])] : g.plugged;
-  const at = (n: number): Stats => stats({ ...g, plugged, own: { ...g.own, [id]: n } });
+  const at = (n: number): Stats => shownStats({ ...g, plugged, own: { ...g.own, [id]: n } });
   const now = at(lv);
   const then = at(top ? lv : lv + 1);
   return [...new Set(Object.keys({ ...s.set, ...s.add, ...s.mul }) as Stat[])].flatMap((k) => {

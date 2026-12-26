@@ -64,7 +64,7 @@ export function trial(w: Welt, st: Stats, aims: number, runs: number, seed = 1):
 }
 
 export interface RunLog { quarter: number; start: number; seconds: number; sum: number; shots: number; length: number; hand: number; cleared: number; bought: string[] }
-export interface GameLog { runs: RunLog[]; shots: number; tooHigh: number; done: boolean; seconds: number }
+export interface GameLog { runs: RunLog[]; shots: number; tooHigh: number; done: boolean; seconds: number; found: string[] }
 
 /**
  * Kaufweisen:
@@ -129,7 +129,7 @@ export interface PlayOptions { seed: number; aims: number; buyer: Buyer; maxHour
 export function playGame(w: Welt, o: PlayOptions): GameLog {
   const rng = makeRng(o.seed);
   const shop = new Shopper(w, o.buyer, makeRng(o.seed + 7777));
-  const out: GameLog = { runs: [], shots: 0, tooHigh: 0, done: false, seconds: 0 };
+  const out: GameLog = { runs: [], shots: 0, tooHigh: 0, done: false, seconds: 0, found: [] };
   const recent: number[] = [];
   let st = w.stats();
   while (out.seconds < (o.maxHours ?? 40) * 3600) {
@@ -147,6 +147,7 @@ export function playGame(w: Welt, o: PlayOptions): GameLog {
       out.shots++;
       if (s.lied) out.tooHigh++;
       w.discover(s.fired);
+      for (const id of s.fired) if (!out.found.includes(id)) out.found.push(id);
       w.bank(s.chain);
       w.refill(f, st, rng);
     }

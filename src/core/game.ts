@@ -1,5 +1,5 @@
 import { BASE, RULES, type Effects, type Stat } from '../data/balance';
-import { QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type Kind, type QuarterId, type SkillId } from '../content';
+import { COMBOS, QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type Kind, type QuarterId, type SkillId } from '../content';
 import { shareOf, SPECIAL } from './field';
 
 export type { ComboId };
@@ -58,6 +58,13 @@ export function stats(g: Build): Stats {
   if (q.home) st[shareOf(q.home)] = Math.max(st[shareOf(q.home)], q.homeShare ?? 0);
   return st;
 }
+/** Werte samt den Anteilen der Arten, die diesen Run Pause haben. */
+export function shownStats(g: Build): Stats {
+  const st = stats(g);
+  const all = allStats(g);
+  for (const k of SPECIAL) st[shareOf(k)] ||= all[shareOf(k)];
+  return st;
+}
 function allStats(g: Build): Stats {
   const st: Stats = { ...BASE };
   const list: [Effects, number][] = [];
@@ -96,8 +103,26 @@ export function unlockedKinds(g: Build, st = allStats(g)): Kind[] {
   return SPECIAL.filter((k) => k !== home && st[shareOf(k)] > 0);
 }
 const CARRY: Kind[] = ['b', 's'];
+/** Alle Arten, die für eine Kombi zusammen im Feld sein müssen. */
+const partsOf = (id: ComboId): Kind[] => [...new Set([...(COMBOS[id].parts ?? []), ...(COMBOS[id].combos ?? []).flatMap(partsOf)])];
 /**
- * Sonderarten, die ins Feld kommen. Ohne eigene Wahl: Splitter und Brocken (tragen jede Kette) und die neuesten. Mit eigener Wahl genau diese.
+ * Mischungen der Automatik, jeden Run die nächste. Die erste ist Splitter, Brocken und die neuesten Arten.
+ * Die anderen holen ältere Arten so dazu, dass jede Art vorkommt und jede Kombi irgendwann möglich ist.
+ */
+function rounds(g: Build, auto: readonly Kind[], places: number): Kind[][] {
+  const { home } = QUARTERS[g.quarter ?? 'altstadt'];
+  const fill = (first: readonly Kind[]) => [...first, ...auto.filter((k) => !first.includes(k))].slice(0, places);
+  const out = [fill([])];
+  if (auto.length <= places) return out;
+  const reached = (id: ComboId) => QUARTER_IDS.indexOf(COMBOS[id].from ?? 'altstadt') <= QUARTER_IDS.indexOf(g.quarter ?? 'altstadt');
+  const sets = [...(Object.keys(COMBOS) as ComboId[]).filter(reached).map((id) => partsOf(id).filter((k) => k !== home)), ...auto.map((k) => [k])]
+    .filter((set) => set.length <= places && set.every((k) => auto.includes(k)))
+    .sort((a, b) => b.length - a.length);
+  for (const set of sets) if (!out.some((mix) => set.every((k) => mix.includes(k)))) out.push(fill(set));
+  return out;
+}
+/**
+ * Sonderarten, die ins Feld kommen. Ohne eigene Wahl wechselt die Automatik jeden Run durch ihre Mischungen (rounds). Mit eigener Wahl genau diese.
  * Ist eine davon hier ohnehin Heimart, rückt für sie die neueste nach.
  */
 export function activeKinds(g: Build, st = allStats(g)): Kind[] {
@@ -106,7 +131,8 @@ export function activeKinds(g: Build, st = allStats(g)): Kind[] {
   const wanted = (g.mix ?? []).filter((k) => free.includes(k));
   const auto = free.filter((k) => !wanted.includes(k)).sort((a, b) => CARRY.indexOf(b) - CARRY.indexOf(a) || free.indexOf(b) - free.indexOf(a));
   const room = wanted.length ? wanted.length + (g.mix ?? []).filter((k) => k === home).length : st.mix;
-  const picked = [...wanted, ...auto].slice(0, Math.min(room, st.mix));
+  const mixes = wanted.length ? [[...wanted, ...auto].slice(0, Math.min(room, st.mix))] : rounds(g, auto, st.mix);
+  const picked = mixes[(g.run ?? 0) % mixes.length]!;
   return [...SPECIAL.filter((k) => picked.includes(k)), ...(home ? [home] : [])];
 }
 

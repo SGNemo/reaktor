@@ -146,6 +146,7 @@ async function report(probe: boolean, tune?: Tune[], mode?: 'kurz' | 'schnell'):
         `${names.map((_, k) => Math.round(mid(rs, k, (s) => s.minutes))).join(' / ')} Min., Feld am Ende leer ${names.map((_, k) => Math.round(mid(rs, k, (s) => s.clearedEnd) * 100)).join(' / ')} %${undone ? `, ${undone} von ${rs.length} nicht fertig` : ''}`,
     );
   });
+  console.log(`\nKombis gefunden je Spiel: ${res.map((r) => r.log.found.length).join(', ')}`);
   console.log(`\nVorschau zu hoch ${lies} von ${res.reduce((s, r) => s + r.log.shots, 0)}`);
   console.log(notes.length ? `Auffällig:\n${notes.map((n) => `  ${n}`).join('\n')}` : 'Nichts auffällig.');
   return lies;
