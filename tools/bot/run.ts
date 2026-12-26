@@ -1,5 +1,6 @@
 // npm run bot                     Bericht je Viertel, alle Spiel- und Kaufweisen
 // npm run bot -- kurz            nur das normale Spiel, zum schnellen Ausprobieren
+// npm run bot -- schnell          derselbe Bericht mit nur einem Spiel je Weise, für die Prüfung bei GitHub
 // npm run bot -- skills           was jeder Skill wirklich bringt (Ladenhüter, Pflichtkäufe)
 // npm run bot -- schalter         vergleicht alle Schalter, keiner soll mehr als 30 % vor dem zweiten liegen
 // npm run bot -- eichen           Grundwert und Ziel je Viertel passend zur Zielkurve suchen
@@ -84,9 +85,10 @@ const aside = (a: Stats, b: Stats): boolean => (Object.keys(a) as (keyof Stats)[
 const pct = (n: number) => `${Math.round(n * 100)} %`;
 const de = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 
-async function report(probe: boolean, tune?: Tune[], quick = false): Promise<number> {
-  const SEEDS = quick ? [1, 2, 3, 4] : [1, 2, 3];
-  const ways: { style: Style; buyer: Buyer }[] = quick ? [{ style: 'locker', buyer: 'billig' }] : [
+async function report(probe: boolean, tune?: Tune[], mode?: 'kurz' | 'schnell'): Promise<number> {
+  const [short, quick] = [mode === 'kurz', mode === 'schnell'];
+  const SEEDS = quick ? [1] : short ? [1, 2, 3, 4] : [1, 2, 3];
+  const ways: { style: Style; buyer: Buyer }[] = short ? [{ style: 'locker', buyer: 'billig' }] : [
     ...BUYERS.map((buyer) => ({ style: 'locker' as const, buyer })),
     { style: 'blind', buyer: 'billig' }, { style: 'gut', buyer: 'billig' },
   ];
@@ -116,7 +118,7 @@ async function report(probe: boolean, tune?: Tune[], quick = false): Promise<num
     if (m((s) => s.clearedEnd) > 0.15) notes.push(`${name}: Feld am Ende zu oft leer (${pct(m((s) => s.clearedEnd))})`);
   });
 
-  if (quick) {
+  if (short) {
     console.log('\nVerlauf (erstes Spiel): Strom pro Run in Zehnteln des Viertels, dahinter Pausen ab 5 Runs mit ihrer Stelle:');
     names.forEach((name, k) => {
       const runs = of(0)[0]!.log.runs.filter((r) => r.quarter === k);
@@ -213,5 +215,5 @@ if (process.argv.includes('--arbeiter')) {
   const tune = args.includes('eichen') || probe ? await calibrate(probe) : undefined;
   if (args.includes('schalter')) await switches(probe);
   else if (args.includes('skills')) await skills(probe, tune);
-  else if (await report(probe, tune, args.includes('kurz'))) process.exitCode = 1;
+  else if (await report(probe, tune, (['kurz', 'schnell'] as const).find((m) => args.includes(m)))) process.exitCode = 1;
 }

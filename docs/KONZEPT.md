@@ -75,7 +75,7 @@ Leuchtet das letzte Viertel, steigt der Blick einmal auf: Alle Viertel gehen der
 Fertige Viertel liefern dauernd etwas Strom in die Kasse (Altstadt 10 kW pro Sekunde), auch bei geschlossenem Spiel, dann höchstens für 2 Stunden, mit allen Skills 8. Er macht keine Häuser hell.
 
 ## Bot-Richtwerte
-Minuten bis alles hell ist (Median, Altstadt / Hafen / Bahnhof / Fabrik / Rummel / Hochhäuser): gut 24 / 48 / 70 / 97 / 102 / 87, locker 26 / 62 / 80 / 116 / 136 / 123, blind 50 / 139 / 136 / 172 / 314 / 239. Ziele für das ganze Spiel: `docs/BALANCING.md`.
+Minuten bis alles hell ist (Median, Altstadt / Hafen / Bahnhof / Fabrik / Rummel / Hochhäuser / Reaktor): gut 18 / 44 / 67 / 94 / 109 / 120 / 116, locker 23 / 59 / 89 / 109 / 130 / 154 / 149, blind 42 / 116 / 159 / 171 / 279 / 284 / 248. Zusammen locker 11,9 Stunden. Ziele für das ganze Spiel: `docs/BALANCING.md`.
 
 ## Parkliste
 Nachschub als Schatten vorab zeigen, Endlos-Modus, Handy-Version, Steam-Version.
