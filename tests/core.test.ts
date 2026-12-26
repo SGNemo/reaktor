@@ -425,6 +425,14 @@ describe('Bausteine für neue Inhalte', () => {
       expect(fire(f(), base(), ['feuer'], 0, 0).fired).toEqual(['feuer', 'loch']);
     } finally { Object.assign(COMBOS.loch, old); }
   });
+  it('Strecke: trifft der Reihe nach alles auf dem Weg, auch um die Ecke, und sonst nichts', () => {
+    withKind('b', { onPop: (c: Chain, me: { x: number; y: number }) => { c.beam({ from: me, path: [me, { x: 500, y: 0 }, { x: 500, y: 400 }], width: 20, source: 'probe', speed: 900 }); } }, () => {
+      const f = field(['b', 0, 0], ['n', 400, 10], ['n', 200, 0], ['n', 500, 300], ['n', 300, 90], ['n', 500, 600]);
+      const c = fire(f, { ...base(), blast: 0.1 }, [], 0, 0);
+      expect(c.popped.map((q) => q.p.id)).toEqual([0, 2, 1, 3]);
+      expect(c.popped[3]!.from.way).toMatchObject([{ x: 0, y: 0 }, { x: 500, y: 0 }, { x: 500, y: 300 }]);
+    });
+  });
   it('jede Art und jede Kombi kommt ohne Fehler durch', () => {
     for (const k of KIND_IDS) expect(fire(field([k, 100, 100], ['n', 150, 100]), base(), [], 100, 100).length).toBeGreaterThanOrEqual(2);
   });
