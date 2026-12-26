@@ -2,7 +2,6 @@ import type { Blast } from '../../core/chain';
 import type { Zone } from '../types';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
-import { boom, chord, hiss, tone } from '../../view/sound';
 import type { BlastLook, ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
 
 const TAU = Math.PI * 2;
@@ -188,11 +187,6 @@ export const blasts: Record<string, BlastLook> = {
     fx.blink(0.2, HOT);
     fx.kick(12);
     if (gain) fx.float(`Dampf +${gain.toLocaleString('de-DE')}`, x, y - 34, 26, HOT, 1.2);
-    // Schlag auf Blech, dann pfeift der Dampf raus.
-    boom(0.62, 170, 0.6);
-    tone('square', 196, 92, 0.09, 0.28);
-    tone('triangle', 311, 147, 0.12, 0.4);
-    hiss(5200, 1400, 0.2, 0.75, 0.05, 1.2, 0.02);
   },
 };
 
@@ -209,15 +203,11 @@ export const combos = {
   super: {
     color: '#fff3c4',
     spot: { glow: VOLT, core: '#ffffff' },
-    arm: () => { tone('sine', 98, 196, 0.18, 0.6); tone('triangle', 392, 784, 0.05, 0.5); },
     shade: 0.86,
     stop: [0.3, 0.1],
     rate: () => 0.62,
     length: 2.3,
     play(fx, c) {
-      tone('sawtooth', 55, 440, 0.13, 1.35, 0.05, 0.9);
-      tone('sine', 110, 880, 0.1, 1.35, 0.05, 1);
-      hiss(300, 6000, 0.16, 1.3, 0.1, 1.2, 1);
       fx.lamp(c.x, c.y, 130, 1.4);
     },
     draw(p, { x, y, scale, t, now, said }) {
@@ -271,23 +261,16 @@ export const combos = {
       fx.burst(x, y, '#ffffff', 70, 2.2);
       fx.burst(x, y, '#ff8a3c', 80, 2.6);
       fx.burst(x, y, VOLT, 60, 1.9);
-      boom(0.8, 220, 1.3);
-      hiss(7000, 90, 0.42, 1.5);
-      chord([131, 196, 262, 392, 523, 784], 0.12, 0, 1.6);
     },
   },
   kurz: {
     color: '#c9d0ff',
     spot: { glow: '#b8ff4a', core: '#ffffff' },
-    arm: () => { tone('square', 1480, 740, 0.04, 0.16); hiss(5200, 7600, 0.07, 0.2); },
     shade: 0.88,
     stop: [0.28, 0.08],
     rate: () => 0.6,
     length: 1.15,
     play(fx, c, _t) {
-      tone('sawtooth', 100, 96, 0.13, 0.9, 0, 0.05);
-      tone('square', 200, 194, 0.05, 0.9, 0, 0.05);
-      hiss(3000, 8000, 0.16, 0.9, 0, 4, 0.5);
       fx.blink(0.35, '#c9d0ff');
       fx.lamp(c.x, c.y, 170, 1.2);
       fx.burst(c.x, c.y, '#b8ff4a', 40, 1.2);
@@ -341,9 +324,6 @@ export const specials: Record<string, SpecialLook> = {
   // Kurzschluss: Alle Getroffenen platzen im selben Moment.
   einschlag: {
     play(fx, { x, y }) {
-      boom(0.75, 180, 0.7);
-      hiss(9000, 500, 0.35, 0.5);
-      chord([220, 330, 440, 660], 0.09, 0, 0.7);
       fx.blink(0.45, '#c9d0ff');
       fx.kick(16);
       fx.stop(0.08);
