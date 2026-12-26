@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SKILL_NUMBERS } from '../src/data/balance';
 
 /** Bildschirmpunkte der Teilchen, die als Ziel am meisten bringen. */
 const target = (page: Page) => page.evaluate(() => {
@@ -39,7 +40,7 @@ test('Funken zünden, Run beenden, Knoten kaufen, Stand bleibt', async ({ page }
 
   await page.locator('#n-druck').click();
   await expect(page.locator('#n-druck')).toHaveClass(/max/);
-  expect((await state(page)).strom).toBe(before.strom - 110);
+  expect((await state(page)).strom).toBe(before.strom - SKILL_NUMBERS.druck.cost);
   await expect(page.locator('#n-feuer')).toBeHidden();
 
   await page.keyboard.press('Space');

@@ -1,4 +1,4 @@
-import { BASE, type Effects, type Stat } from '../data/balance';
+import { BASE, RULES, type Effects, type Stat } from '../data/balance';
 import { QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type Kind, type QuarterId, type SkillId } from '../content';
 import { shareOf, SPECIAL } from './field';
 
@@ -76,6 +76,12 @@ function allStats(g: Build): Stats {
   for (const [e, lv] of list) each(e.set, (k, v) => { st[k] = v[Math.min(lv, v.length) - 1]!; });
   for (const [e, lv] of list) each(e.add, (k, v) => { st[k] += v * lv; });
   for (const [e, lv] of list) each(e.mul, (k, v) => { st[k] *= v ** lv; });
+  // Mit jedem Haus wächst das Feld des Viertels, sonst räumt am Ende ein Funke alles ab.
+  const { goals } = QUARTERS[g.quarter ?? 'altstadt'];
+  const total = g.quarters?.[g.quarter ?? 'altstadt']?.total ?? 0;
+  const lit = goals.filter((x) => total >= x).length / goals.length;
+  st.area *= 1 + RULES.growArea * lit;
+  st.hand *= 1 + RULES.growHand * lit;
   if (st.goldkEvery && (g.run ?? 1) % st.goldkEvery === 0) st.goldkStart++;
   st.mix = Math.min(st.mix, st.mixCap);
   // Halbe Funken gibt es nicht. Die Rundung fängt auch Rechenfehler wie 6,0000001 ab.
@@ -88,15 +94,16 @@ export function unlockedKinds(g: Build, st = allStats(g)): Kind[] {
   const { home } = QUARTERS[g.quarter ?? 'altstadt'];
   return SPECIAL.filter((k) => k !== home && st[shareOf(k)] > 0);
 }
+const CARRY: Kind[] = ['b', 's'];
 /**
- * Sonderarten, die ins Feld kommen. Ohne eigene Wahl: Splitter (tragen jede Kette) und die neuesten. Mit eigener Wahl genau diese.
+ * Sonderarten, die ins Feld kommen. Ohne eigene Wahl: Splitter und Brocken (tragen jede Kette) und die neuesten. Mit eigener Wahl genau diese.
  * Ist eine davon hier ohnehin Heimart, rückt für sie die neueste nach.
  */
 export function activeKinds(g: Build, st = allStats(g)): Kind[] {
   const { home } = QUARTERS[g.quarter ?? 'altstadt'];
   const free = unlockedKinds(g, st);
   const wanted = (g.mix ?? []).filter((k) => free.includes(k));
-  const auto = free.filter((k) => !wanted.includes(k)).sort((a, b) => Number(b === 's') - Number(a === 's') || free.indexOf(b) - free.indexOf(a));
+  const auto = free.filter((k) => !wanted.includes(k)).sort((a, b) => CARRY.indexOf(b) - CARRY.indexOf(a) || free.indexOf(b) - free.indexOf(a));
   const room = wanted.length ? wanted.length + (g.mix ?? []).filter((k) => k === home).length : st.mix;
   const picked = [...wanted, ...auto].slice(0, Math.min(room, st.mix));
   return [...SPECIAL.filter((k) => picked.includes(k)), ...(home ? [home] : [])];

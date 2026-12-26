@@ -103,13 +103,13 @@ async function report(probe: boolean, tune?: Tune[]): Promise<number> {
     console.log(
       `${name.padEnd(11)} ${String(Math.round(min)).padStart(4)} Min. (Ziel ${goal}), ${m((s) => s.runs)} Runs je ${Math.round(m((s) => s.runSeconds))} s, ` +
         `${kurz(m((s) => s.from))} bis ${kurz(m((s) => s.to))} pro Run (x${Math.round(grow)}), ${m((s) => s.bought)} Käufe, längste Pause ${m((s) => s.dryRuns)} Runs (${de(m((s) => s.dryMinutes))} Min.), ` +
-        `räumt ${pct(m((s) => s.share))}, leer ${pct(m((s) => s.cleared))}, Zielen bringt x${de(aim)}`,
+        `räumt ${pct(m((s) => s.share))}, leer ${pct(m((s) => s.cleared))}, am Ende ${pct(m((s) => s.clearedEnd))}, Zielen bringt x${de(aim)}`,
     );
     if (min > goal * 1.3) notes.push(`${name}: zu zäh, ${Math.round(min)} statt ${goal} Min.`);
     if (min < goal * 0.7) notes.push(`${name}: zu schnell, ${Math.round(min)} statt ${goal} Min.`);
     if (m((s) => s.dryRuns) > 6) notes.push(`${name}: stockt, ${m((s) => s.dryRuns)} Runs ohne Kauf`);
     if (aim < 1.5) notes.push(`${name}: Zielen lohnt sich kaum (x${de(aim)}, soll 1,5)`);
-    if (m((s) => s.cleared) > (k ? 0.1 : 0.25)) notes.push(`${name}: Feld zu oft leer (${pct(m((s) => s.cleared))})`);
+    if (m((s) => s.clearedEnd) > 0.15) notes.push(`${name}: Feld am Ende zu oft leer (${pct(m((s) => s.clearedEnd))})`);
   });
 
   console.log('\nGanzes Spiel je Spielweise:');
@@ -121,7 +121,7 @@ async function report(probe: boolean, tune?: Tune[]): Promise<number> {
     const undone = rs.filter((r) => !r.log.done).length;
     console.log(
       `  zielt ${way.style.padEnd(6)} kauft ${way.buyer.padEnd(6)} ${de(q(rs.map((r) => r.log.seconds)) / 3600)} h, ${q(rs.map((r) => r.log.runs.length))} Runs, je Viertel ` +
-        `${names.map((_, k) => Math.round(mid(rs, k, (s) => s.minutes))).join(' / ')} Min.${undone ? `, ${undone} von ${rs.length} nicht fertig` : ''}`,
+        `${names.map((_, k) => Math.round(mid(rs, k, (s) => s.minutes))).join(' / ')} Min., Feld am Ende leer ${names.map((_, k) => Math.round(mid(rs, k, (s) => s.clearedEnd) * 100)).join(' / ')} %${undone ? `, ${undone} von ${rs.length} nicht fertig` : ''}`,
     );
   });
   console.log(`\nVorschau zu hoch ${lies} von ${res.reduce((s, r) => s + r.log.shots, 0)}`);

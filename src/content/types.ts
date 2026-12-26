@@ -136,7 +136,8 @@ export interface WishInfo {
 export type KindDef = KindInfo & KindNumbers;
 export type ComboDef = ComboInfo & ComboNumbers;
 export type SkillDef = SkillInfo & SkillNumbers;
-export type WishDef = WishInfo & WishNumbers;
+/** house = Haus, das leuchten muss, damit der Wunsch kommt. */
+export type WishDef = WishInfo & WishNumbers & { house: number; reward: number };
 export type QuarterDef = Omit<QuarterInfo, 'gifts' | 'wishes'> & Omit<QuarterNumbers, 'houses' | 'wishes'> & {
   goals: readonly number[];
   giftTexts: Record<number, string>;

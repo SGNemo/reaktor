@@ -3,7 +3,7 @@ import { quantile, type GameLog } from './play';
 import type { Tune, Welt } from './welt';
 import { ARRIVAL, IDLE_SHARE, SPEND, ZIELE } from './ziel';
 
-export interface QuarterSum { minutes: number; runs: number; from: number; to: number; bought: number; dryRuns: number; dryMinutes: number; share: number; cleared: number; runSeconds: number }
+export interface QuarterSum { minutes: number; runs: number; from: number; to: number; bought: number; dryRuns: number; dryMinutes: number; share: number; cleared: number; clearedEnd: number; runSeconds: number }
 
 export function quarterSum(g: GameLog, q: number): QuarterSum | null {
   const r = g.runs.filter((x) => x.quarter === q);
@@ -25,6 +25,7 @@ export function quarterSum(g: GameLog, q: number): QuarterSum | null {
     dryRuns, dryMinutes,
     share: sum((x) => x.length) / sum((x) => x.hand),
     cleared: sum((x) => x.cleared) / sum((x) => x.shots),
+    clearedEnd: r.slice(-10).reduce((s, x) => s + x.cleared, 0) / r.slice(-10).reduce((s, x) => s + x.shots, 0),
     runSeconds: sum((x) => x.seconds) / r.length,
   };
 }
