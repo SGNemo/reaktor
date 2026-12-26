@@ -13,11 +13,12 @@ Regeln: `docs/KONZEPT.md`. Ausbau: `docs/DESIGN.md`. Look: `docs/LOOK.md`. Neuen
 - `src/content/`: ein Ordner pro Viertel mit Arten, Kombis, Skills, Feldregel (`index.ts`) und Aussehen (`look.ts`). Der Kern lädt nie ein `look.ts`.
 - `src/core/`: Regeln ohne Grafik, Ton und Browser. `chain.ts` ist die eine Kettenreaktion für Spiel, Vorschau und Bot.
 - `src/view/`: Grafik (PixiJS), Ton (WebAudio), Oberfläche. Skilltree in `tree.ts`, seine Anordnung in `treeLayout.ts`. `director.ts` steuert Tempo und Bild, nie das Ergebnis.
-- `tools/bot/`: Bot ohne Grafik. `tests/`: Regeln. `e2e/`: Klick-Test im Browser.
+- `tools/bot/`: Bot ohne Grafik, `spiel.ts` verbindet ihn mit dem Spiel. `tests/`: Regeln. `e2e/`: Klick-Test im Browser.
 
 ## Befehle
 - `npm run dev` startet das Spiel, `?seed=1` macht es wiederholbar, `?test` gibt `window.reaktor` zum Steuern.
-- `npm run check`, `npm test`, `npm run e2e`, `npm run bot` (oder `npm run bot -- locker` mit Verlauf)
+- `npm run check`, `npm test`, `npm run e2e`, `npm run bot`
+- `npm run bot -- skills` zeigt Ladenhüter und Pflichtkäufe, `npm run bot -- eichen` schlägt Grundwert, Häuser und Preise vor. Vorgehen: `docs/BALANCING.md`
 - `npm run single` baut alles in eine HTML-Datei (`dist-single/reaktor.html`).
 
 ## Feste Regeln

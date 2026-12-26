@@ -1,0 +1,61 @@
+// Das echte Spiel aus Sicht des Bots. Kennt keine einzelnen Skills, neuer Inhalt läuft ohne Änderung mit.
+import { QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type SkillId } from '../../src/content';
+import { predict, type Chain } from '../../src/core/chain';
+import { fieldSize, makeField, refill, type Field } from '../../src/core/field';
+import { buy, costOf, earn, finishRun, goalOf, idleRate, isOpen, level, maxLevel, newGame, nextQuarter, quarterTotal, stats, travel, type GameState, type Stats } from '../../src/core/game';
+import type { Rng } from '../../src/core/rng';
+import { record } from '../../src/view/replay';
+import type { Shown, Tune, Welt } from './welt';
+
+export const quarterOf = (id: SkillId): number => Math.max(0, QUARTER_IDS.indexOf(SKILLS[id]!.quarter ?? QUARTER_IDS[0]!));
+
+export class Spiel implements Welt {
+  readonly quarters = QUARTER_IDS.map((id) => QUARTERS[id].name);
+  readonly levels = QUARTER_IDS.map((_, q) => Object.keys(SKILLS).filter((id) => quarterOf(id) === q).reduce((s, id) => s + maxLevel(id), 0));
+  private g: GameState = newGame();
+
+  quarter(): number { return QUARTER_IDS.indexOf(this.g.quarter); }
+  progress(): number { return quarterTotal(this.g, this.g.quarter) / goalOf(this.g.quarter); }
+  next(): boolean { const id = nextQuarter(this.g.quarter); return !!id && travel(this.g, id); }
+  tuning(q: number): Tune {
+    const id = QUARTER_IDS[q]!;
+    return { base: QUARTERS[id].mul?.volt ?? 1, goal: goalOf(id), price: 1, idle: QUARTERS[id].idle };
+  }
+  tune(q: number, t: Tune): void {
+    const d = QUARTERS[QUARTER_IDS[q]!];
+    const k = t.goal / d.goals[d.goals.length - 1]!;
+    d.goals = d.goals.map((x) => x * k);
+    d.mul = { ...d.mul, volt: t.base };
+    d.idle = t.idle;
+    for (const [id, s] of Object.entries(SKILLS)) if (quarterOf(id) === q) s.cost *= t.price;
+  }
+  treeCost(q: number): number {
+    let sum = 0;
+    for (const id of Object.keys(SKILLS)) if (quarterOf(id) === q) for (let lv = 0; lv < maxLevel(id); lv++) sum += costOf({ own: { [id]: lv } }, id);
+    return sum;
+  }
+  cash(): number { return this.g.strom; }
+  earn(n: number): void { earn(this.g, n); }
+  idle(seconds: number): void { this.g.strom += idleRate(this.g) * seconds; }
+  discover(ids: readonly string[]): void { for (const id of ids as ComboId[]) if (!this.g.found.includes(id)) this.g.found.push(id); }
+  open(): string[] { return Object.keys(SKILLS).filter((id) => isOpen(this.g, id)); }
+  owned(): [string, number][] { return Object.entries(this.g.own); }
+  cost(id: string): number { return costOf(this.g, id); }
+  buy(id: string): boolean { return buy(this.g, id); }
+  stats(): Stats { return stats(this.g); }
+  statsWith(id: string, delta: number): Stats {
+    const isSwitch = SKILLS[id]!.switch && delta > 0;
+    return stats({ ...this.g, own: { ...this.g.own, [id]: level(this.g, id) + delta }, plugged: isSwitch ? [...this.g.plugged, id] : this.g.plugged });
+  }
+  endRun(sum: number): void { finishRun(this.g, sum); }
+  field(st: Stats, rng: Rng): Field { const { w, h } = fieldSize(1.7, st.area); return makeField(st, w, h, rng, this.g.quarter); }
+  refill(f: Field, st: Stats, rng: Rng): void { refill(f, st, rng); }
+  aim(f: Field, st: Stats, x: number, y: number): Chain { return predict(f, st, this.g.found, x, y); }
+  fire(f: Field, st: Stats, x: number, y: number, rng: Rng): Shown { return show(f, st, this.g.found, x, y, rng); }
+}
+
+/** Echte Kette samt ihrer Dauer auf dem Bildschirm: Wiedergabe, Zeitlupe der Kombis, Schlusslicht. */
+export function show(f: Field, st: Stats, known: readonly ComboId[], x: number, y: number, rng: Rng): Shown {
+  const r = record({ field: f, stats: st, known: [...known], x, y, rng });
+  return { chain: r.chain, seconds: r.end + r.chain.fired.length * 0.8 + 0.2 + Math.min(0.6, 0.3 + r.chain.length * 0.012) };
+}

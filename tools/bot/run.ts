@@ -1,48 +1,167 @@
-// Aufruf: npm run bot            alle drei Spielweisen, gleichzeitig gerechnet
-//         npm run bot -- locker  nur eine, mit Verlauf Run für Run
-import { spawn } from 'node:child_process';
+// npm run bot                     Bericht je Viertel, alle Spiel- und Kaufweisen
+// npm run bot -- skills           was jeder Skill wirklich bringt (Ladenhüter, Pflichtkäufe)
+// npm run bot -- eichen           Grundwert und Ziel je Viertel passend zur Zielkurve suchen
+// Zusatz "probe": dasselbe mit den 7 erfundenen Vierteln aus probe.ts
+import { fork } from 'node:child_process';
+import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { QUARTER_IDS, QUARTERS } from '../../src/content';
-import { isQuarterDone } from '../../src/core/game';
-import { playGame, quantile as q, STYLES } from './play';
+import { adjust, minutesFor, quarterSum, type QuarterSum } from './eichen';
+import { BUYERS, income, playGame, quantile as q, STYLES, type Buyer, type GameLog, type Style } from './play';
+import { Probe } from './probe';
+import { Spiel } from './spiel';
+import type { Tune, Welt } from './welt';
+import { kurz } from './ziel';
 
-const GAMES = 60;
-const [name, quiet] = process.argv.slice(2);
+interface Job { probe: boolean; seed: number; style: Style; buyer: Buyer; tune?: Tune[] | undefined; aim?: boolean; skills?: boolean; hours?: number }
+interface Worth { id: string; quarter: number; levels: number; gain: number; paid: number; perRun: number; idle: boolean }
+interface Result { log: GameLog; aim: number[]; worth: Worth[] }
 
-function report(style: keyof typeof STYLES, verbose: boolean): number {
-  const games = Array.from({ length: GAMES }, (_, i) => playGame(i + 1, STYLES[style]));
-  const shots = games.reduce((s, g) => s + g.shots, 0);
-  const tooHigh = games.reduce((s, g) => s + g.tooHigh, 0);
-  const runs = games.map((g) => g.runs.length);
-  console.log(`${style}: Vorschau zu hoch ${tooHigh} von ${shots}, Skillstufen ${q(games.map((g) => Object.values(g.game.own).reduce((a, b) => a + b, 0)))}, Kombis ${q(games.map((g) => g.game.found.length))}`);
-  for (const id of QUARTER_IDS) {
-    const part = games.map((g) => g.runs.filter((r) => r.quarter === id));
-    const n = part.map((p) => p.length);
-    const min = part.map((p) => p.reduce((s, r) => s + r.seconds + r.shots * 4 + 12, 0) / 60);
-    console.log(
-      `  ${QUARTERS[id].name.padEnd(9)} hell nach ${q(n)} Runs (${q(n, 0.1)} bis ${q(n, 0.9)}), ca. ${Math.round(q(min))} Min., ` +
-        `Runs ohne Kauf ${q(part.map((p) => p.filter((r) => !r.bought).length))}, fertig ${games.filter((g) => isQuarterDone(g.game, id)).length} von ${GAMES}`,
-    );
-  }
-  for (let i = 0; verbose && i < q(runs, 0.6); i++) {
-    const l = games.map((g) => g.runs[i]).filter((r) => r !== undefined);
-    const mean = (f: (r: (typeof l)[number]) => number) => l.reduce((s, r) => s + f(r), 0) / l.length;
-    console.log(
-      `  Run ${String(i + 1).padStart(2)}: ${q(l.map((r) => r.sum))} kW, Kette ${q(l.map((r) => r.length / r.shots)).toFixed(1)} von ${q(l.map((r) => r.hand))}, ` +
-        `Feld leer ${(mean((r) => r.cleared / r.shots) * 100).toFixed(0)} %, Käufe ${mean((r) => r.bought).toFixed(1)}`,
-    );
-  }
-  return tooHigh;
+const make = (probe: boolean): Welt => (probe ? new Probe() : new Spiel());
+
+function work(j: Job): Result {
+  const w = make(j.probe);
+  j.tune?.forEach((t, i) => w.tune(i, t));
+  const aim: number[] = [];
+  const worth: Worth[] = [];
+  const before = new Map<string, number>();
+  const spent: Record<string, number> = {};
+  const log = playGame(w, {
+    seed: j.seed, aims: STYLES[j.style], buyer: j.buyer, maxHours: j.hours ?? 40,
+    onBuy: (id, cost) => { spent[id] = (spent[id] ?? 0) + cost; },
+    onQuarterEnd: (_, quarter) => {
+      const st = w.stats();
+      if (j.aim) aim.push(income(w, st, STYLES.locker, 25, 9) / income(w, st, STYLES.blind, 60, 9));
+      if (!j.skills) return;
+      const RUNS = 40;
+      const full = income(w, st, 4, RUNS, j.seed);
+      for (const [id, n] of w.owned()) {
+        const levels = n - (before.get(id) ?? 0);
+        before.set(id, n);
+        if (!levels) continue;
+        const less = income(w, w.statsWith(id, -levels), 4, RUNS, j.seed);
+        worth.push({ id, quarter, levels, gain: full / less - 1, paid: spent[id] ?? 0, perRun: less, idle: st.idle !== w.statsWith(id, -levels).idle || st.idleHours !== w.statsWith(id, -levels).idleHours });
+        spent[id] = 0;
+      }
+    },
+  });
+  return { log, aim, worth };
 }
 
-if (name && name in STYLES) {
-  process.exitCode = report(name as keyof typeof STYLES, quiet !== '--kurz') ? 1 : 0;
+/** Rechnet Aufträge auf allen Kernen. */
+async function all(jobs: Job[]): Promise<Result[]> {
+  const out: Result[] = [];
+  let next = 0;
+  const lane = async () => {
+    while (next < jobs.length) {
+      const i = next++;
+      out[i] = await new Promise<Result>((ok, bad) => {
+        const kid = fork(fileURLToPath(import.meta.url), ['--arbeiter'], { execArgv: process.execArgv });
+        kid.once('message', (r) => ok(r as Result));
+        kid.once('exit', (c) => { if (c) bad(new Error(`Bot-Lauf abgebrochen (${c})`)); });
+        kid.send(jobs[i]!);
+      });
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(cpus().length, jobs.length) }, lane));
+  return out;
+}
+
+const pct = (n: number) => `${Math.round(n * 100)} %`;
+const de = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
+
+async function report(probe: boolean, tune?: Tune[]): Promise<number> {
+  const SEEDS = [1, 2, 3];
+  const ways: { style: Style; buyer: Buyer }[] = [
+    ...BUYERS.map((buyer) => ({ style: 'locker' as const, buyer })),
+    { style: 'blind', buyer: 'billig' }, { style: 'gut', buyer: 'billig' },
+  ];
+  const res = await all(ways.flatMap((way, i) => SEEDS.map((seed) => ({ probe, seed, ...way, tune, aim: i === 0 }))));
+  const of = (i: number) => res.slice(i * SEEDS.length, (i + 1) * SEEDS.length);
+  const { quarters: names, levels } = make(probe);
+  const mid = (rs: Result[], k: number, f: (s: QuarterSum) => number) => q(rs.map((r) => quarterSum(r.log, k)).filter((x) => x !== null).map(f));
+
+  console.log('Normales Spiel (zielt locker, kauft das Billigste), je Viertel:\n');
+  const notes: string[] = [];
+  names.forEach((name, k) => {
+    const m = (f: (s: QuarterSum) => number) => mid(of(0), k, f);
+    if (!m((s) => s.runs)) { notes.push(`${name}: nie erreicht`); return; }
+    const goal = Math.round(minutesFor(k, levels[k]!));
+    const min = m((s) => s.minutes);
+    const aim = q(of(0).map((r) => r.aim[k]).filter((x) => x !== undefined));
+    const grow = m((s) => s.to / s.from);
+    console.log(
+      `${name.padEnd(11)} ${String(Math.round(min)).padStart(4)} Min. (Ziel ${goal}), ${m((s) => s.runs)} Runs je ${Math.round(m((s) => s.runSeconds))} s, ` +
+        `${kurz(m((s) => s.from))} bis ${kurz(m((s) => s.to))} pro Run (x${Math.round(grow)}), ${m((s) => s.bought)} Käufe, längste Pause ${m((s) => s.dryRuns)} Runs (${de(m((s) => s.dryMinutes))} Min.), ` +
+        `räumt ${pct(m((s) => s.share))}, leer ${pct(m((s) => s.cleared))}, Zielen bringt x${de(aim)}`,
+    );
+    if (min > goal * 1.3) notes.push(`${name}: zu zäh, ${Math.round(min)} statt ${goal} Min.`);
+    if (min < goal * 0.7) notes.push(`${name}: zu schnell, ${Math.round(min)} statt ${goal} Min.`);
+    if (m((s) => s.dryRuns) > 6) notes.push(`${name}: stockt, ${m((s) => s.dryRuns)} Runs ohne Kauf`);
+    if (aim < 1.5) notes.push(`${name}: Zielen lohnt sich kaum (x${de(aim)}, soll 1,5)`);
+    if (m((s) => s.cleared) > (k ? 0.1 : 0.25)) notes.push(`${name}: Feld zu oft leer (${pct(m((s) => s.cleared))})`);
+  });
+
+  console.log('\nGanzes Spiel je Spielweise:');
+  let lies = 0;
+  ways.forEach((way, i) => {
+    const rs = of(i);
+    const tooHigh = rs.reduce((s, r) => s + r.log.tooHigh, 0);
+    lies += tooHigh;
+    const undone = rs.filter((r) => !r.log.done).length;
+    console.log(
+      `  zielt ${way.style.padEnd(6)} kauft ${way.buyer.padEnd(6)} ${de(q(rs.map((r) => r.log.seconds)) / 3600)} h, ${q(rs.map((r) => r.log.runs.length))} Runs, je Viertel ` +
+        `${names.map((_, k) => Math.round(mid(rs, k, (s) => s.minutes))).join(' / ')} Min.${undone ? `, ${undone} von ${rs.length} nicht fertig` : ''}`,
+    );
+  });
+  console.log(`\nVorschau zu hoch ${lies} von ${res.reduce((s, r) => s + r.log.shots, 0)}`);
+  console.log(notes.length ? `Auffällig:\n${notes.map((n) => `  ${n}`).join('\n')}` : 'Nichts auffällig.');
+  return lies;
+}
+
+async function skills(probe: boolean, tune?: Tune[]): Promise<void> {
+  const res = await all([1, 2, 3, 4].map((seed) => ({ probe, seed, style: 'locker', buyer: 'billig', tune, skills: true })));
+  const map = new Map<string, Worth[]>();
+  for (const w of res.flatMap((r) => r.worth)) map.set(`${w.quarter} ${w.id}`, [...(map.get(`${w.quarter} ${w.id}`) ?? []), w]);
+  const names = make(probe).quarters;
+  const mean = (a: number[]) => a.reduce((s, x) => s + x, 0) / a.length;
+  const rows = [...map.values()].map((ws) => {
+    const gain = mean(ws.map((w) => w.gain));
+    const error = Math.sqrt(mean(ws.map((w) => (w.gain - gain) ** 2)) / Math.max(1, ws.length - 1));
+    return { ...ws[0]!, gain, error, back: mean(ws.map((w) => w.paid / w.perRun)) / Math.max(gain, 0.001) };
+  });
+  console.log('Strom, der ohne die im Viertel gekauften Stufen fehlen würde, gemessen am Ende des Viertels.');
+  names.forEach((name, k) => {
+    const mine = rows.filter((r) => r.quarter === k).sort((a, b) => a.back - b.back);
+    if (!mine.length) return;
+    const usual = q(mine.filter((r) => !r.idle).map((r) => r.back));
+    console.log(`\n${name} (üblich: nach ${Math.round(usual)} Runs bezahlt)`);
+    for (const r of mine) {
+      // Nur urteilen, wenn der Unterschied größer ist als das Messrauschen.
+      const verdict = r.idle ? 'nur Idle-Strom' : (r.gain + 2 * r.error) / r.levels < 0.01 ? 'LADENHÜTER' : r.back < usual / 5 && r.gain > 2 * r.error ? 'PFLICHT' : '';
+      console.log(`  ${r.id.padEnd(12)} ${String(r.levels).padStart(2)} Stufen  +${pct(r.gain)} (± ${pct(r.error)})  bezahlt nach ${r.back > 999 ? 'nie' : `${Math.round(r.back)} Runs`}  ${verdict}`);
+    }
+  });
+}
+
+async function calibrate(probe: boolean): Promise<Tune[]> {
+  const w = make(probe);
+  let tune = w.quarters.map((_, i) => w.tuning(i));
+  for (let round = 0; round < 4; round++) {
+    const res = await all([1, 2, 3, 4].map((s) => ({ probe, seed: round * 10 + s, style: 'locker', buyer: 'billig', tune, hours: 20 })));
+    tune = adjust(tune, res.map((r) => r.log), w);
+  }
+  console.log('Vorschlag für balance.ts:');
+  tune.forEach((t, i) => console.log(`  ${w.quarters[i]!.padEnd(11)} Grundwert x${t.base.toPrecision(3)}, letztes Haus bei ${kurz(t.goal)}, alle Preise x${de(t.price, 2)}, Idle ${kurz(t.idle)} pro Sekunde`));
+  console.log('');
+  return tune;
+}
+
+if (process.argv.includes('--arbeiter')) {
+  process.once('message', (j) => process.send!(work(j as Job), () => process.exit(0)));
 } else {
-  const self = fileURLToPath(import.meta.url);
-  const codes = await Promise.all(
-    Object.keys(STYLES).map(
-      (s) => new Promise<number>((ok) => spawn(process.execPath, [...process.execArgv, self, s, '--kurz'], { stdio: 'inherit' }).on('exit', (c) => ok(c ?? 1))),
-    ),
-  );
-  if (codes.some((c) => c)) process.exitCode = 1;
+  const args = process.argv.slice(2);
+  const probe = args.includes('probe');
+  const tune = args.includes('eichen') || probe ? await calibrate(probe) : undefined;
+  if (args.includes('skills')) await skills(probe, tune);
+  else if (await report(probe, tune)) process.exitCode = 1;
 }
