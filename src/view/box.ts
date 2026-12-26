@@ -1,7 +1,8 @@
 import './box.css';
 import { BRANCHES, KINDS, QUARTERS, SKILLS, type Kind, type SkillId } from '../content';
 import { KIND_LOOKS } from '../content/looks';
-import { activeKinds, level, stats, unlockedKinds, type GameState } from '../core/game';
+import { activeKinds, favorite, level, stats, unlockedKinds, type GameState } from '../core/game';
+import { de } from '../content/format';
 import { $, el } from './dom';
 import { iconImg } from './tree';
 
@@ -121,8 +122,11 @@ export class BoxView {
       list.append(b);
       return b;
     };
-    if (home) card(home, true, `immer im ${name}`).disabled = true;
-    for (const k of free) card(k, active.includes(k), active.includes(k) ? 'dabei' : 'Pause').onclick = () => this.act.kind(k);
+    if (home) card(home, true, 'immer dabei').disabled = true;
+    const { focus } = stats(g);
+    const first = focus > 1 ? favorite(g) : undefined;
+    const state = (k: Kind) => (k === first ? `${de(focus, 1)}-mal so oft` : active.includes(k) ? 'dabei' : 'Pause');
+    for (const k of free) card(k, active.includes(k), state(k)).onclick = () => this.act.kind(k);
     part.append(list);
     return part;
   }

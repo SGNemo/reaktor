@@ -121,7 +121,7 @@ export const skills: Record<keyof typeof FABRIK_SKILLS, SkillInfo> = {
   akku_n: { name: 'Mehr Zellen', icon: 'zellen', text: 'Akkus fassen mehr Ladungen und kommen vorgeladen ins Feld.', branch: 'arten', quarter: 'fabrik', need: { akku: 1 } },
   ventil: { name: 'Lockeres Ventil', icon: 'ventil', text: 'Kessel knallen früher.', branch: 'feld', quarter: 'fabrik', need: { kessel: 1 } },
   slot2: { name: 'Zweiter Schalter', icon: 'kasten', text: 'Zwei Schalter wirken gleichzeitig.', branch: 'netz', quarter: 'fabrik', need: { kasten: 1 } },
-  spez: { name: 'Spezialist', icon: 'ziel', text: 'Die erste Art deiner Mischung kommt viel öfter.', branch: 'arten', quarter: 'fabrik', need: { kasten: 1 }, switch: true },
+  spez: { name: 'Spezialist', icon: 'ziel', text: 'Die Art, die du in der Mischung zuerst anklickst, kommt viel öfter.', branch: 'arten', quarter: 'fabrik', need: { kasten: 1 }, switch: true },
   welle2: { name: 'Dicke Luft', text: 'Alle Explosionen werden noch etwas größer.', branch: 'welle', quarter: 'fabrik', need: { druck: 1 } },
   akku_w: { name: 'Akku-Strom', text: 'Akkus bringen mehr Strom, mit jeder Ladung.', branch: 'strom', quarter: 'fabrik', need: { akku: 1 } },
   super: { name: 'Größere Supernova', icon: 'nova', text: 'Die Supernova reicht weiter.', branch: 'kombis', quarter: 'fabrik', combo: 'super' },
