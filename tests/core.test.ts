@@ -4,8 +4,7 @@ import { Chain, fire as shot, predict } from '../src/core/chain';
 import { makeField, refill, type Field, type Particle } from '../src/core/field';
 import { fmt } from '../src/core/format';
 import {
-  activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, earn, goalOf, idleRate, isQuarterOpen, isVisible, level, maxLevel, newGame, plug, stats, travel,
-  type GameState, type Stats,
+  activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, earn, goalOf, idleRate, isQuarterOpen, isVisible, level, maxLevel, newGame, plug, stats, travel, type GameState, type Stats, toggleKind, setMix,
 } from '../src/core/game';
 import { makeRng } from '../src/core/rng';
 import { deserialize, exportText, importText, serialize } from '../src/core/save';
@@ -322,12 +321,64 @@ describe('Viertel und Idle', () => {
 });
 
 describe('Mischung und Schalter', () => {
-  it('neue Arten füllen freie Plätze, die Wahl geht vor', () => {
+  it('die Automatik nimmt Brocken und die neuesten, die eigene Wahl gilt genau so', () => {
     const own = { druck: 1, s: 1, m: 1 };
     expect(activeKinds({ own })).toEqual(['b', 's', 'm']);
     const st = { ...stats({ own }), mix: 2 };
-    expect(activeKinds({ own }, st)).toEqual(['s', 'm']);
-    expect(activeKinds({ own, mix: ['b'] }, st)).toEqual(['b', 'm']);
+    expect(activeKinds({ own }, st)).toEqual(['b', 'm']);
+    expect(activeKinds({ own, mix: ['s'] }, st)).toEqual(['s']);
+    expect(activeKinds({ own, mix: ['s', 'm'] }, st)).toEqual(['s', 'm']);
+  });
+  it('gewählt wird per Klick: die älteste weicht, die letzte bleibt', () => {
+    const g = newGame();
+    g.own = { druck: 1, s: 1, m: 1 };
+    expect(toggleKind(g, 'aal')).toBe(false);
+    toggleKind(g, 'b');
+    expect(g.mix).toEqual(['s', 'm']);
+    toggleKind(g, 's');
+    expect(toggleKind(g, 'm')).toBe(false);
+    expect(activeKinds(g)).toEqual(['m']);
+    expect(stats(g).share_b).toBe(0);
+    setMix(g, []);
+    expect(activeKinds(g)).toEqual(['b', 's', 'm']);
+  });
+  it('eine neue Art nimmt sich einen freien Platz in der eigenen Mischung', () => {
+    const g = newGame();
+    Object.assign(g, { own: { druck: 1, s: 1 }, mix: ['s'], strom: 1e9 });
+    expect(buy(g, 'm')).toBe(true);
+    expect(g.mix).toEqual(['s', 'm']);
+  });
+  it('ist eine gewählte Art hier Heimart, rückt die neueste nach', () => {
+    const g = lit();
+    Object.assign(g, { own: { druck: 1, s: 1, m: 1, aal: 1 }, mix: ['b', 'aal'] });
+    expect(activeKinds(g)).toEqual(['b', 'aal']);
+    travel(g, 'hafen');
+    expect(activeKinds(g)).toEqual(['b', 'm', 'aal']);
+  });
+  it('ist der Kasten voll, macht der älteste Schalter Platz', () => {
+    const g = lit();
+    Object.assign(g, { strom: 1e9, own: { salz: 1 } });
+    expect(buy(g, 'nach')).toBe(false);
+    for (const id of ['kasten', 'nach', 'domino']) expect(buy(g, id)).toBe(true);
+    expect(g.plugged).toEqual(['nach']);
+    expect(plug(g, 'domino')).toBe(true);
+    expect(g.plugged).toEqual(['domino']);
+    expect(stats(g).relight).toBe(0);
+    expect(deserialize(serialize(g))!.plugged).toEqual(['domino']);
+  });
+  it('Nachzünder zündet dort, wo die normale Kette endet', () => {
+    const f = () => field(['n', 0, 0], ['n', 60, 0], ['n', 180, 0], ['n', 1900, 1900]);
+    expect(fire(f(), base(), [], 0, 0).length).toBe(2);
+    const c = fire(f(), { ...base(), relight: 2.5 }, [], 0, 0);
+    expect(c.length).toBe(3);
+    expect(c.popped[2]!.from).toMatchObject({ x: 60, y: 0, source: 'relight' });
+  });
+  it('Domino fängt kleiner an, wächst und hat einen Deckel', () => {
+    const st = { ...base(), domino: 0.01 };
+    const c = fire(field(...Array.from({ length: 70 }, (_, i): [Kind, number, number] => ['n', i * 45, 0])), st, [], 0, 0);
+    const [first, last] = [c.popped[0]!, c.popped[69]!];
+    expect(first.reach).toBeCloseTo(KINDS.n.blast * (st.dominoLow + 0.01));
+    expect(last.reach).toBeCloseTo(KINDS.n.blast * st.dominoHigh);
   });
   it('ein Schalter wirkt nur eingesteckt', () => {
     SKILLS.probe = { name: 'Probe', text: '', branch: 'netz', cost: 1, switch: true, mul: { volt: 3 } };

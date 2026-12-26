@@ -1,10 +1,10 @@
-import { COMBOS, KINDS, QUARTERS, SKILLS, type ComboId, type QuarterId } from '../content';
+import { COMBOS, QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type QuarterId } from '../content';
 import { COMBO_LOOKS } from '../content/looks';
 import { predict, type Chain, type Combo } from '../core/chain';
 import { fieldSize, makeField, refill, sparkRadius, type Field, type Kind, type Particle } from '../core/field';
 import { RULES } from '../data/balance';
 import {
-  activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, finishRun, isOpen, isQuarterDone, newGame, newHouses, nextQuarter, quarterTotal, stats, travel, type GameState, type Stats,
+  activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, finishRun, isOpen, isQuarterDone, newGame, newHouses, nextQuarter, quarterTotal, stats, travel, isQuarterOpen, plug, setMix, toggleKind, type GameState, type Stats,
 } from '../core/game';
 import type { Rng } from '../core/rng';
 import { bank, wishesDone } from '../core/wishes';
@@ -16,6 +16,7 @@ import { layWires, type Path } from './wiring';
 import { LIT, PIXEL } from './style';
 import { boom, chord, hiss, note, popNote, tone } from './sound';
 import { saveGame } from './storage';
+import { BoxView } from './box';
 import { TreeView } from './tree';
 import * as ui from './ui';
 
@@ -79,6 +80,7 @@ export class Director {
   private shown = 0;
   private wasRecord = 0;
   private tree: TreeView;
+  private kasten: BoxView;
   private idleTick = 0;
   /** Gerade frei gewordenes Viertel: Nach dem Run öffnet sich dafür der Baum. */
   private opened: QuarterId | undefined;
@@ -90,6 +92,12 @@ export class Director {
     this.fx.calm = calm;
     this.st = stats(g);
     this.tree = new TreeView({ buy: (id) => this.buySkill(id), travel: (id) => this.goTo(id) });
+    this.kasten = new BoxView({
+      plug: (id) => this.rewire(plug(this.g, id)),
+      kind: (k) => this.rewire(toggleKind(this.g, k)),
+      auto: () => { setMix(this.g, []); this.rewire(true); },
+      icon: (id) => this.tree.icon(id),
+    }, () => this.tree.opened());
     this.showCity();
   }
   private get houses(): readonly string[] { return QUARTERS[this.g.quarter].houses; }
@@ -268,8 +276,8 @@ export class Director {
       if (m.cause) {
         const c = m.cause;
         const { kind } = c.q.p;
-        const r = KINDS[kind].blast * this.st.blast * (KINDS[kind].blastStat ? this.st[KINDS[kind].blastStat] : 1);
-        fx.ring(c.q.x, c.q.y, r, 0.32, style.kinds[kind], kind === 'b' ? 6 : 3.5);
+        if (m.source === 'relight') this.playRelight(c.q.x, c.q.y);
+        else fx.ring(c.q.x, c.q.y, c.q.reach, 0.32, style.kinds[kind], kind === 'b' ? 6 : 3.5);
       }
       tone('sine', 90 + Math.min(12, m.wave) * 12, 46, 0.2 + Math.min(0.16, m.wave * 0.014), m.length * 0.7);
       return;
@@ -298,6 +306,19 @@ export class Director {
     fx.kick(12);
     chord([392, 523, 659, 784, 1047], 0.1, 0.05, 0.9);
     fx.float(`Feld leer! +${Math.round(this.st.clearBonus * 100)} %`, this.field.w / 2, this.field.h * 0.72, 44, style.accent, 1.8);
+  }
+  /** Nachzünder: Der zweite Funke schlägt ein wie der erste. */
+  private playRelight(x: number, y: number): void {
+    const { fx } = this;
+    const r = RULES.sparkRadius * this.st.spark * this.st.relight;
+    fx.ring(x, y, r, 0.45, this.p.style.ink, 7);
+    fx.ring(x, y, r * 0.55, 0.3, this.p.style.accent, 5);
+    fx.lamp(x, y, r * 1.1, 0.7);
+    fx.burst(x, y, this.p.style.accent, 22, 1.3);
+    fx.kick(6);
+    fx.float('Nachzünder', x, y - r - 16, 26, this.p.style.accent, 1);
+    hiss(3000, 600, 0.16, 0.12);
+    tone('sine', 300, 60, 0.3, 0.2);
   }
   private playPop(n: Node, arm: Combo[], jackpot: number): void {
     const { fx } = this;
@@ -480,6 +501,7 @@ export class Director {
     document.body.classList.add('wait');
     ui.hideTip();
     ui.$('shop').classList.add('on');
+    this.kasten.show('tree');
     this.showTree();
     this.tree.opened();
     this.opened = undefined;
@@ -495,6 +517,7 @@ export class Director {
           : last > this.wasRecord ? (last >= 1.5 * previous ? `Neuer Rekord, ${(last / previous).toLocaleString('de-DE', { maximumFractionDigits: 1 })}-mal so viel wie eben` : 'Neuer Rekord')
             : `Rekord: ${ui.fmt(g.best)} kW`;
     this.tree.render(g, { title: midRun || !g.hist.length ? 'Baum' : ui.fmt(last) + ' kW', sub, midRun }, hit);
+    this.kasten.render(g, QUARTER_IDS.some((id) => QUARTERS[id].after && isQuarterOpen(g, id)), midRun);
   }
   private buySkill(id: string): boolean {
     if (this.mode !== 'shop') return false;
@@ -505,6 +528,14 @@ export class Director {
     this.fx.blink(0.18, this.p.style.accent);
     this.showTree(id);
     return true;
+  }
+  /** Umgesteckt oder neu gemischt. Gilt ab dem nächsten Run. */
+  private rewire(ok: boolean): void {
+    if (!ok) { tone('square', 120, 70, 0.05, 0.09); return; }
+    saveGame(this.g);
+    tone('square', 240, 480, 0.06, 0.07);
+    boom(0.2, 170, 0.12);
+    this.showTree();
   }
   /** Wechselt das Viertel und startet dort. */
   private goTo(id: QuarterId): void {
