@@ -4,7 +4,7 @@ import { Chain, fire as shot, predict } from '../src/core/chain';
 import { makeField, refill, type Field, type Particle } from '../src/core/field';
 import { fmt } from '../src/core/format';
 import {
-  activeKinds, buy, canBuy, cityProgress, totalAt, collectIdle, costOf, earn, goalOf, idleRate, isQuarterOpen, isVisible, level, maxLevel, newGame, nextGoal, plug, stats, travel, type GameState, type Stats, toggleKind, setMix,
+  activeKinds, unlockedKinds, buy, canBuy, cityProgress, totalAt, collectIdle, costOf, earn, goalOf, idleRate, isQuarterOpen, isVisible, level, maxLevel, newGame, nextGoal, plug, stats, travel, type GameState, type Stats, toggleKind, setMix,
 } from '../src/core/game';
 import { makeRng } from '../src/core/rng';
 import { deserialize, exportText, importText, serialize } from '../src/core/save';
@@ -375,6 +375,15 @@ describe('Mischung und Schalter', () => {
     expect(activeKinds({ own: more }, { ...stats({ own: more }), mix: 3 })).toEqual(['b', 's', 'zwil']);
     expect(activeKinds({ own, mix: ['s'] }, st)).toEqual(['s']);
     expect(activeKinds({ own, mix: ['s', 'm'] }, st)).toEqual(['s', 'm']);
+  });
+  it('die Automatik wechselt so durch, dass jede Art und jede Kombi im letzten Viertel möglich ist', () => {
+    const own = Object.fromEntries(Object.keys(SKILLS).filter((id) => !SKILLS[id]!.switch).map((id) => [id, 1]));
+    const mixes = Array.from({ length: 24 }, (_, run) => activeKinds({ own, run, quarter: 'reaktor' }));
+    for (const k of unlockedKinds({ own, quarter: 'reaktor' })) expect(mixes.some((m) => m.includes(k)), k).toBe(true);
+    const parts = (id: ComboId): Kind[] => [...(COMBOS[id].parts ?? []), ...(COMBOS[id].combos ?? []).flatMap(parts)];
+    for (const id of COMBO_IDS) expect(mixes.some((m) => parts(id).every((k) => m.includes(k))), id).toBe(true);
+    // Innerhalb eines Runs bleibt sie gleich, und wer selbst wählt, behält seine Wahl.
+    expect(activeKinds({ own, run: 3, mix: ['s', 'm'] })).toEqual(activeKinds({ own, run: 4, mix: ['s', 'm'] }));
   });
   it('gewählt wird per Klick: die älteste weicht, die letzte bleibt', () => {
     const g = newGame();

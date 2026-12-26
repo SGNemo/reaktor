@@ -1,6 +1,6 @@
 import { BRANCHES, KINDS, SKILLS, type SkillId } from '../content';
 import { fmt } from '../core/format';
-import { canBuy, costOf, isOpen, level, maxLevel, type GameState } from '../core/game';
+import { canBuy, costOf, isOpen, isQuarterDone, level, maxLevel, type GameState } from '../core/game';
 import { $, el } from './dom';
 import { changes } from './tree';
 
@@ -36,7 +36,8 @@ export class TreeList {
     const focus = document.activeElement?.id;
     const top = this.box.scrollTop;
     this.box.replaceChildren(
-      el('h3', '', now.length ? 'Das kannst du kaufen' : 'Gerade reicht es für nichts'), ...now.map((id) => this.row(g, id, true)),
+      el('h3', '', now.length ? 'Das kannst du kaufen' : soon.length ? 'Weiter sparen' : 'Alles gekauft'),
+      ...(ids.length ? [] : [el('p', '', isQuarterDone(g, g.quarter) ? 'Mehr gibt es hier gerade nicht.' : 'Jetzt nur noch leuchten: Jeder Run bringt das nächste Haus näher.')]), ...now.map((id) => this.row(g, id, true)),
       ...(soon.length ? [el('h3', 'soon', 'Als Nächstes'), ...soon.map((id) => this.row(g, id, false))] : []),
     );
     this.box.scrollTop = top;
@@ -52,7 +53,7 @@ export class TreeList {
     const max = maxLevel(id);
     if (max > 1) name.append(el('small', '', `${level(g, id) + 1}/${max}`));
     const [first] = s.unlocks || s.switch ? [] : changes(g, id).filter(([, now, then]) => now !== then);
-    const what = el('span', '', first ? `${first[0]}: ${first[1]} → ${first[2]}` : s.unlocks ? KINDS[s.unlocks].hint : s.text);
+    const what = el('span', '', first ? first[1] ? `${first[0]}: ${first[1]} → ${first[2]}` : `${first[2]} ${first[0]}` : s.unlocks ? KINDS[s.unlocks].hint : s.text);
     b.append(this.act.icon(id), name, el('em', '', fmt(costOf(g, id))), what);
     b.onclick = () => this.act.buy(id);
     b.onpointerenter = b.onfocus = () => this.act.point(id);

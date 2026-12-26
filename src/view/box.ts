@@ -46,7 +46,7 @@ export class BoxView {
     if (!ready && this.tab === 'box') this.show('tree');
     const st = stats(g);
     // Nur neu bauen, wenn sich etwas ändert. Der Idle-Strom ruft jede Sekunde an und würde sonst Klicks verschlucken.
-    const key = JSON.stringify([ready, midRun, g.own, g.plugged, g.mix, g.quarter, st.slots, st.mix]);
+    const key = JSON.stringify([ready, midRun, g.run, g.own, g.plugged, g.mix, g.quarter, st.slots, st.mix]);
     if (key === this.key) return;
     this.key = key;
     const mine = Object.keys(SKILLS).filter((id) => SKILLS[id]!.switch && level(g, id));
@@ -114,7 +114,7 @@ export class BoxView {
     auto.setAttribute('aria-pressed', String(!own));
     auto.onclick = () => this.act.auto();
     title.append(auto);
-    part.append(title, el('p', '', own ? 'Deine Wahl gilt, bis du sie änderst.' : 'Die Automatik nimmt Splitter und die neuesten Arten. Klick eine Art an, um selbst zu wählen.'));
+    part.append(title, el('p', '', own ? 'Deine Wahl gilt, bis du sie änderst.' : 'Die Automatik nimmt gern die neuesten Arten und wechselt jeden Run durch. Klick eine Art an, um selbst zu wählen. Andere Mischung, andere Kombis.'));
     const list = el('div', 'picks kinds');
     const card = (k: Kind, on: boolean, state: string) => {
       const look = KIND_LOOKS[k];
