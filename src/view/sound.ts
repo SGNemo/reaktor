@@ -89,7 +89,7 @@ export const isAwake = () => awake;
 export function measureIn(c: OfflineAudioContext): void { offline = true; build(c); }
 /** Zum Messen: alles in fn klingt erst nach t Sekunden. */
 export function at(t: number, fn: () => void): void { offset = t; try { fn(); } finally { offset = 0; } }
-export const voices = () => ({ peak, dropped });
+export const voices = () => ({ state: ctx?.state ?? 'aus', peak, dropped });
 
 export function setVolume(v: Volume): void {
   vol = { ...v };

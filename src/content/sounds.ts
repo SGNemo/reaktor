@@ -113,8 +113,8 @@ export const COMBO_SOUNDS: Record<string, ComboSound> = {
   },
   loch: (s) => {
     const end = s.at(1.25);
-    tone('sawtooth', 150, 28, 0.18, end - 0.1, 0, 0.1, 900);
-    tone('sine', 74, 30, 0.38, end - 0.1, 0, 0.1);
+    tone('sawtooth', 150, 28, 0.18, 0.12, 0, end - 0.12, 900);
+    tone('sine', 74, 30, 0.38, 0.12, 0, end - 0.12);
     hiss(180, 2800, 0.22, 0.12, 0, 1.4, end - 0.12);
   },
   karu: (s) => {

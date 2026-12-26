@@ -4,7 +4,10 @@
 :root { color-scheme: dark; --bg: #0b0818; --panel: #17122af0; --line: #4a3a5e; --ink: #fff1d6; --dim: #c5b5ca; --hot: #ffb255; --on: #5fe3ff; --dark: #2a1400; --f: 'Jersey 15', 'Trebuchet MS', sans-serif }
 * { box-sizing: border-box; min-width: 0 }
 html, body { height: 100%; margin: 0 }
-body { background: var(--bg); color: var(--ink); font: 500 16px/1.35 'Barlow', 'Segoe UI', system-ui, sans-serif; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
+/* clip auf body: Sonst verschiebt ein Fokus im aufgehenden Fenster die ganze Seite. */
+html { overflow: hidden }
+body { position: relative; overflow: clip }
+body { background: var(--bg); color: var(--ink); font: 500 16px/1.35 'Barlow', 'Segoe UI', system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
 button { font: inherit; color: inherit; cursor: pointer }
 button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--on); outline-offset: 2px }
 #stage { position: absolute; inset: 0; touch-action: none; outline: 0; cursor: none }
@@ -25,8 +28,8 @@ header { position: absolute; inset: 0 0 auto; display: flex; align-items: center
 #tip b { font: 400 26px/1.1 var(--f); color: var(--hot); display: block }
 #next { position: absolute; left: 16px; bottom: 10px; z-index: 2; font-size: 15px; background: var(--panel); padding: 4px 10px; pointer-events: none }
 #next b { font: 400 22px var(--f); color: var(--hot) }
-section { position: absolute; inset: 58px 0 0; z-index: 4; overflow: auto; padding: 6px 16px 16px; display: grid; visibility: hidden; opacity: 0; translate: 0 26px; transition: opacity .14s, translate .18s, visibility 0s .18s }
-section.on { visibility: visible; opacity: 1; translate: 0 0; transition: opacity .14s, translate .24s cubic-bezier(.2, .9, .3, 1.15) }
+section { position: absolute; inset: 58px 0 0; z-index: 4; overflow: auto; padding: 6px 16px 16px; display: grid; visibility: hidden; pointer-events: none; opacity: 0; translate: 0 26px; transition: opacity .14s, translate .18s, visibility 0s .18s }
+section.on { visibility: visible; pointer-events: auto; opacity: 1; translate: 0 0; transition: opacity .14s, translate .24s cubic-bezier(.2, .9, .3, 1.15) }
 .in { width: 100%; max-width: 1060px; margin: auto; background: var(--panel); border: 2px solid var(--line); padding: 14px 18px 18px }
 #menu { z-index: 5 }
 #menu .in { max-width: 560px }

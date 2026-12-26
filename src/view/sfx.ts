@@ -23,6 +23,13 @@ export function ignite(): void {
   hiss(3000, 600, 0.16, 0.12);
   tone('sine', 240, 60, 0.3, 0.16);
 }
+/** Der Nachzünder schlägt noch einmal ein. */
+export function relight(): void {
+  hiss(3400, 500, 0.18, 0.16);
+  tone('sine', 300, 55, 0.32, 0.22);
+  bell(step(7), 0.08, 0.5, 0.02, 2, 1);
+  bell(step(10), 0.07, 0.6, 0.08, 2, 1);
+}
 
 // ---------- Kette ----------
 /** Eine Welle läuft los. */
@@ -135,6 +142,8 @@ export function buy(level: number, max: number, big: boolean): void {
   if (big) chord([0, 3, 5, 7, 10].map(step), 0.09, 0.045, 0.7, 0.04);
   else bell(step(n + 7), 0.07, 0.4, 0.07, 2, 0.8);
 }
+/** Schalter oder Kiste rastet ein. */
+export const plug = () => { hiss(2600, 1400, 0.12, 0.03, 0, 1.5); tone('square', step(0), step(2), 0.06, 0.07, 0.03, 0.002, 1800); boom(0.22, 170, 0.14, 0.03); bell(step(7), 0.06, 0.3, 0.05, 2, 0.8); };
 export const travel = () => { hiss(300, 2400, 0.12, 0.5, 0, 0.8, 0.3); chord([0, 2, 5, 7].map(step), 0.09, 0.07, 0.9); };
 /** Probe beim Verstellen der Lautstärke. */
 export const sample = () => { if (rare('probe', 0.15)) { bell(step(5), 0.1, 0.4, 0, 2, 0.8); boom(0.25, 130, 0.25); } };

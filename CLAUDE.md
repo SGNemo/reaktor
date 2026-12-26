@@ -12,12 +12,14 @@ Regeln: `docs/KONZEPT.md`. Ausbau: `docs/DESIGN.md`. Look: `docs/LOOK.md`. Neuen
 - `src/data/balance.ts`: alle Zahlen des Spiels, nirgends sonst. Ein Abschnitt pro Viertel.
 - `src/content/`: ein Ordner pro Viertel mit Arten, Kombis, Skills, Feldregel (`index.ts`) und Aussehen (`look.ts`). Der Kern lädt nie ein `look.ts`.
 - `src/core/`: Regeln ohne Grafik, Ton und Browser. `chain.ts` ist die eine Kettenreaktion für Spiel, Vorschau und Bot.
-- `src/view/`: Grafik (PixiJS), Ton (WebAudio), Oberfläche. Skilltree in `tree.ts`, seine Anordnung in `treeLayout.ts`. `director.ts` steuert Tempo und Bild, nie das Ergebnis.
-- `tools/bot/`: Bot ohne Grafik. `tests/`: Regeln. `e2e/`: Klick-Test im Browser.
+- `src/view/`: Grafik (PixiJS), Ton (WebAudio), Oberfläche. Ton: `sound.ts` (Mischpult), `sfx.ts` (benannte Klänge), `music.ts` (Musik). Skilltree in `tree.ts`, seine Anordnung in `treeLayout.ts`. `director.ts` steuert Tempo und Bild, nie das Ergebnis.
+- `tools/bot/`: Bot ohne Grafik, `spiel.ts` verbindet ihn mit dem Spiel. `tests/`: Regeln. `e2e/`: Klick-Test im Browser.
 
 ## Befehle
 - `npm run dev` startet das Spiel, `?seed=1` macht es wiederholbar, `?test` gibt `window.reaktor` zum Steuern.
-- `npm run check`, `npm test`, `npm run e2e`, `npm run bot` (oder `npm run bot -- locker` mit Verlauf)
+- `npm run check`, `npm test`, `npm run e2e`, `npm run bot`
+- `npm run bot -- skills` zeigt Ladenhüter und Pflichtkäufe, `npm run bot -- eichen` schlägt Grundwert, Häuser und Preise vor. Vorgehen: `docs/BALANCING.md`
+- `npm run klang` misst jeden Klang ohne Lautsprecher (Übersteuern, Lautheit, Stimmen), mit `-- wav` auch als Aufnahme. `npm run klangprobe` baut eine Seite zum Anhören.
 - `npm run single` baut alles in eine HTML-Datei (`dist-single/reaktor.html`).
 
 ## Feste Regeln

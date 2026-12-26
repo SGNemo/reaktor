@@ -1,4 +1,4 @@
-import { Chain, type Blast, type ChainOptions, type Combo, type Popped } from '../core/chain';
+import { Chain, type Blast, type ChainOptions, type Combo, type Popped, type Source } from '../core/chain';
 import type { Particle } from '../core/field';
 import type { Link } from './wiring';
 
@@ -19,7 +19,7 @@ export interface Node {
 }
 export interface Rocket { from: { x: number; y: number }; to: Particle; wait: number; time: number }
 export type Moment = { t: number } & (
-  | { kind: 'wave'; cause: Node | null; wave: number; length: number }
+  | { kind: 'wave'; cause: Node | null; /** Womit gezündet wurde. */ source: Source; wave: number; length: number }
   | { kind: 'pop'; node: Node; arm: Combo[]; jackpot: number }
   | { kind: 'finale'; combo: Combo; rockets: Rocket[]; pulled: Node[]; gain: number }
   | { kind: 'boom'; blast: Blast }
@@ -122,7 +122,7 @@ export function record(options: Omit<ChainOptions, 'listener'>): Replay {
       causes.forEach((cause, k) => {
         const own = group.filter((n) => n.parent === cause);
         const from = t + k * step;
-        moments.push({ t: from, kind: 'wave', cause, wave, length });
+        moments.push({ t: from, kind: 'wave', cause, source: own[0]!.q.from.source, wave, length });
         own.forEach((n, i) => {
           n.start = from;
           n.hit = from + length * (RUN + (SPREAD * i) / own.length);
@@ -143,6 +143,6 @@ export function linksOf(popped: Popped[], X: (x: number) => number, Y: (y: numbe
   return popped.filter(({ from }) => from.source !== 'rocket' && !(from.source === 'hole' && from.pulled)).map((q) => {
     const key = q.from.x + '|' + q.from.y;
     if (!groups.has(key)) groups.set(key, groups.size);
-    return { q, link: { x1: X(q.from.x), y1: Y(q.from.y), x2: X(q.homeX), y2: Y(q.homeY), group: groups.get(key)! } };
+    return { q, link: { x1: X(q.from.x), y1: Y(q.from.y), x2: X(q.homeX), y2: Y(q.homeY), group: groups.get(key)!, ...(q.from.way ? { way: q.from.way.map((p): [number, number] => [X(p.x), Y(p.y)]) } : {}) } };
   });
 }

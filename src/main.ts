@@ -6,7 +6,7 @@ import { Director } from './view/director';
 import { Painter } from './view/painter';
 import { tick } from './view/music';
 import { sample } from './view/sfx';
-import { isAwake, rest, setVolume, wake as wakeSound } from './view/sound';
+import { isAwake, rest, setVolume, voices, wake as wakeSound } from './view/sound';
 import { loadGame, loadSettings, saveGame, saveSettings } from './view/storage';
 import { FONT } from './view/style';
 import { $, fmt, tip } from './view/ui';
@@ -151,7 +151,7 @@ async function boot(): Promise<void> {
   if (new URLSearchParams(location.search).has('test'))
     Object.assign(window, {
       reaktor: {
-        d, painter, exportText: () => exportText(d.g), load: (t: string) => d.replaceGame(importText(t)!),
+        d, painter, sound: voices, exportText: () => exportText(d.g), load: (t: string) => d.replaceGame(importText(t)!),
         hold: (v: boolean) => { held = v; },
         step: (t: number) => { for (let i = 0; i < Math.round(t * 60); i++) d.update(1 / 60); d.draw(); },
       },

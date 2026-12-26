@@ -72,6 +72,8 @@ function allStats(g: Build): Stats {
   for (const [e, lv] of list) each(e.set, (k, v) => { st[k] = v[Math.min(lv, v.length) - 1]!; });
   for (const [e, lv] of list) each(e.add, (k, v) => { st[k] += v * lv; });
   for (const [e, lv] of list) each(e.mul, (k, v) => { st[k] *= v ** lv; });
+  // Halbe Funken gibt es nicht. Die Rundung fängt auch Rechenfehler wie 6,0000001 ab.
+  st.sparks = Math.ceil(st.sparks - 1e-6);
   return st;
 }
 
@@ -80,12 +82,17 @@ export function unlockedKinds(g: Build, st = allStats(g)): Kind[] {
   const { home } = QUARTERS[g.quarter ?? 'altstadt'];
   return SPECIAL.filter((k) => k !== home && st[shareOf(k)] > 0);
 }
-/** Sonderarten, die ins Feld kommen: erst die gewählten, freie Plätze füllen die neuesten. */
+/**
+ * Sonderarten, die ins Feld kommen. Ohne eigene Wahl: Brocken und die neuesten. Mit eigener Wahl genau diese.
+ * Ist eine davon hier ohnehin Heimart, rückt für sie die neueste nach.
+ */
 export function activeKinds(g: Build, st = allStats(g)): Kind[] {
   const { home } = QUARTERS[g.quarter ?? 'altstadt'];
   const free = unlockedKinds(g, st);
   const wanted = (g.mix ?? []).filter((k) => free.includes(k));
-  const picked = [...wanted, ...free.filter((k) => !wanted.includes(k)).reverse()].slice(0, st.mix);
+  const auto = free.filter((k) => !wanted.includes(k)).sort((a, b) => Number(b === 'b') - Number(a === 'b') || free.indexOf(b) - free.indexOf(a));
+  const room = wanted.length ? wanted.length + (g.mix ?? []).filter((k) => k === home).length : st.mix;
+  const picked = [...wanted, ...auto].slice(0, Math.min(room, st.mix));
   return [...SPECIAL.filter((k) => picked.includes(k)), ...(home ? [home] : [])];
 }
 
@@ -124,25 +131,41 @@ export function isOpen(g: GameState, id: SkillId): boolean {
 export function canBuy(g: GameState, id: SkillId): boolean {
   return isOpen(g, id) && g.strom >= costOf(g, id);
 }
-/** Kauft eine Stufe. Ein neuer Schalter steckt sich in einen freien Platz. */
+/** Kauft eine Stufe. Ein neuer Schalter und eine neue Art nehmen sich einen freien Platz. */
 export function buy(g: GameState, id: SkillId): boolean {
   if (!canBuy(g, id)) return false;
   g.strom -= costOf(g, id);
   g.own[id] = level(g, id) + 1;
   if (SKILLS[id]!.switch && !g.plugged.includes(id) && g.plugged.length < stats(g).slots) g.plugged.push(id);
+  const { unlocks } = SKILLS[id]!;
+  if (unlocks && g.mix.length && g.mix.length < stats(g).mix && !g.mix.includes(unlocks)) g.mix.push(unlocks);
   return true;
 }
-/** Steckt einen Schalter ein oder aus. Kostet nichts. Ist alles voll, passiert nichts. */
+/** Steckt einen Schalter ein oder aus. Kostet nichts. Ist alles voll, fliegt der älteste raus. */
 export function plug(g: GameState, id: SkillId): boolean {
   if (!SKILLS[id]?.switch || !level(g, id)) return false;
   if (g.plugged.includes(id)) g.plugged = g.plugged.filter((p) => p !== id);
-  else if (g.plugged.length < stats(g).slots) g.plugged.push(id);
-  else return false;
+  else {
+    const { slots } = stats(g);
+    if (slots < 1) return false;
+    g.plugged = [...g.plugged, id].slice(-slots);
+  }
   return true;
 }
-/** Legt fest, welche Sonderarten ins Feld kommen. */
+/** Legt fest, welche Sonderarten ins Feld kommen. Leer = Automatik. */
 export function setMix(g: GameState, kinds: readonly Kind[]): void {
   g.mix = [...new Set(kinds)];
+}
+/** Nimmt eine Sonderart in die Mischung oder raus. Ist alles voll, fliegt die älteste raus. Die letzte bleibt. */
+export function toggleKind(g: GameState, kind: Kind): boolean {
+  const st = allStats(g);
+  const free = unlockedKinds(g, st);
+  if (!free.includes(kind)) return false;
+  const now = g.mix.some((k) => free.includes(k)) ? g.mix.filter((k) => free.includes(k)) : activeKinds(g, st).filter((k) => free.includes(k));
+  const next = now.includes(kind) ? now.filter((k) => k !== kind) : [...now, kind].slice(-st.mix);
+  if (!next.length) return false;
+  setMix(g, next);
+  return true;
 }
 
 // ---------- Viertel ----------
