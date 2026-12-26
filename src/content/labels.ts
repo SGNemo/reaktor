@@ -22,6 +22,7 @@ const core: Labels = {
   clearBonus: ['Extra für ein leeres Feld', percent],
   comboMax: ['Zündungen je Kombi', count],
   comboBonus: ['Bonus je Kombi', percent],
+  firstSpark: ['Erster Funke jedes Runs', percent],
   idle: ['Idle-Strom', percent],
   idleHours: ['Sammelt höchstens', hours],
   mix: ['Sonderarten im Feld', count],

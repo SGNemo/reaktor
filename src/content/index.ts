@@ -12,7 +12,7 @@ export type * from './types';
  * oder umgekehrt, meldet es `npm run check`. Neues Viertel: Ordner anlegen und hier eintragen.
  */
 const kinds: Record<Kind, KindInfo> = { ...altstadt.kinds, ...hafen.kinds, ...fabrik.kinds };
-const combos: Record<ComboId, ComboInfo> = { ...altstadt.combos, ...fabrik.combos };
+const combos: Record<ComboId, ComboInfo> = { ...altstadt.combos, ...hafen.combos, ...fabrik.combos };
 const quarters: Record<QuarterId, QuarterInfo> = { altstadt: altstadt.quarter, hafen: hafen.quarter, fabrik: fabrik.quarter };
 const skills: Record<keyof typeof SKILL_NUMBERS, SkillInfo> = { ...altstadt.skills, ...hafen.skills, ...schalter.skills, ...fabrik.skills };
 
@@ -38,7 +38,7 @@ export const COMBO_IDS = Object.keys(COMBOS) as ComboId[];
 export const QUARTER_IDS = Object.keys(QUARTERS) as QuarterId[];
 
 /** Regeln, die in jeder Kette mitlaufen, in fester Reihenfolge. Jedes Viertel kann eigene mitbringen: export const rules. */
-export const RULE_LIST: readonly ChainRule[] = [...schalter.rules, ...fabrik.rules];
+export const RULE_LIST: readonly ChainRule[] = [...hafen.rules, ...schalter.rules, ...fabrik.rules];
 
 /** Äste des Baums, im Uhrzeigersinn. Der erste zeigt nach oben. */
 export const BRANCHES: Record<BranchId, Branch> = {
