@@ -34,6 +34,10 @@ export interface Welt {
   stats(): Stats;
   /** Werte, als hätte der Skill delta Stufen mehr oder weniger. */
   statsWith(id: string, delta: number): Stats;
+  /** Alle Schalter der offenen Viertel, auch noch nicht gekaufte. */
+  switches(): string[];
+  /** Werte, wenn nur dieser Schalter steckt. null = keiner. */
+  statsPlugged(id: string | null): Stats;
   endRun(sum: number): void;
   field(st: Stats, rng: Rng): Field;
   refill(f: Field, st: Stats, rng: Rng): void;

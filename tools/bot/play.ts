@@ -39,16 +39,25 @@ export function shoot(w: Welt, f: ReturnType<Welt['field']>, st: Stats, aims: nu
 
 /** Mittlerer Strom pro Run bei festen Werten, immer auf denselben Feldern (dadurch gut vergleichbar). */
 export function income(w: Welt, st: Stats, aims: number, runs: number, seed = 1): number {
+  return trial(w, st, aims, runs, seed).sum;
+}
+/** Wie income, dazu Strom pro Minute und Anteil der Funken, die das Feld leeren. */
+export function trial(w: Welt, st: Stats, aims: number, runs: number, seed = 1): { sum: number; perMinute: number; cleared: number } {
   let sum = 0;
+  let seconds = 0;
+  let cleared = 0;
   for (let i = 0; i < runs; i++) {
     const rng = makeRng(seed * 1000 + i);
     const f = w.field(st, rng);
     for (let k = 0; k < st.sparks; k++) {
-      sum += shoot(w, f, st, aims, rng).strom;
+      const s = shoot(w, f, st, aims, rng);
+      sum += s.strom;
+      seconds += s.seconds + HUMAN.aim;
+      cleared += s.cleared ? 1 : 0;
       w.refill(f, st, rng);
     }
   }
-  return sum / runs;
+  return { sum: sum / runs, perMinute: (sum / (seconds + runs * HUMAN.run)) * 60, cleared: cleared / (runs * st.sparks) };
 }
 
 export interface RunLog { quarter: number; start: number; seconds: number; sum: number; shots: number; length: number; hand: number; cleared: number; bought: string[] }
