@@ -31,6 +31,8 @@ export interface GameState {
   plugged: SkillId[];
   /** Gewählte Sonderarten, wenn mehr frei sind als gleichzeitig ins Feld dürfen. */
   mix: Kind[];
+  /** Wünsche je Viertel: erfüllte, Stand des offenen und in welchem Run er zuletzt zählte. */
+  wishes: Partial<Record<QuarterId, { done: number; have: number; run: number }>>;
   /** Bis zu diesem Zeitpunkt (ms) ist der Idle-Strom abgeholt. 0 = noch nie. */
   idleAt: number;
 }
@@ -38,7 +40,7 @@ export interface GameState {
 export function newGame(): GameState {
   return {
     run: 1, strom: 0, total: 0, own: {}, found: [], hist: [], best: 0, seen: {}, current: null,
-    quarter: 'altstadt', quarters: {}, plugged: [], mix: [], idleAt: 0,
+    quarter: 'altstadt', quarters: {}, plugged: [], mix: [], wishes: {}, idleAt: 0,
   };
 }
 
@@ -201,9 +203,14 @@ export function finishRun(g: GameState, sum: number): void {
   g.current = null;
 }
 
+/** Häuser, die zwischen zwei Ständen neu ans Netz gegangen sind, ab 1 gezählt. */
+export function newHouses(id: QuarterId, before: number, after: number): number[] {
+  return QUARTERS[id].goals.flatMap((goal, i) => (goal > before && goal <= after ? [i + 1] : []));
+}
+
 /** Fortschritt eines Viertels: 3,5 = drei Häuser am Netz, das vierte halb. */
-export function cityProgress(total: number, id: QuarterId = 'altstadt'): number {
-  const { goals } = QUARTERS[id];
+export function cityProgress(total: number, id: QuarterId = 'altstadt'): number { return litBy(total, QUARTERS[id].goals); }
+export function litBy(total: number, goals: readonly number[]): number {
   let from = 0;
   for (let i = 0; i < goals.length; i++) {
     const to = goals[i]!;
@@ -211,6 +218,13 @@ export function cityProgress(total: number, id: QuarterId = 'altstadt'): number 
     from = to;
   }
   return goals.length;
+}
+
+/** Umkehrung von cityProgress: So viel Strom gehört zu diesem Fortschritt. */
+export function totalAt(lit: number, goals: readonly number[]): number {
+  const i = Math.min(goals.length, Math.floor(lit));
+  const from = goals[i - 1] ?? 0;
+  return Math.round(from + (lit - i) * ((goals[i] ?? from) - from));
 }
 
 // ---------- Idle ----------

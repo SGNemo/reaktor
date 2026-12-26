@@ -2,7 +2,8 @@
 import { QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type SkillId } from '../../src/content';
 import { predict, type Chain } from '../../src/core/chain';
 import { fieldSize, makeField, refill, type Field } from '../../src/core/field';
-import { buy, costOf, earn, finishRun, goalOf, idleRate, isOpen, level, maxLevel, newGame, nextQuarter, quarterTotal, stats, travel, type GameState, type Stats } from '../../src/core/game';
+import { buy, costOf, finishRun, goalOf, idleRate, isOpen, level, maxLevel, newGame, nextQuarter, quarterTotal, stats, travel, type GameState, type Stats } from '../../src/core/game';
+import { bank } from '../../src/core/wishes';
 import type { Rng } from '../../src/core/rng';
 import { record } from '../../src/view/replay';
 import type { Shown, Tune, Welt } from './welt';
@@ -25,6 +26,7 @@ export class Spiel implements Welt {
     const d = QUARTERS[QUARTER_IDS[q]!];
     const k = t.goal / d.goals[d.goals.length - 1]!;
     d.goals = d.goals.map((x) => x * k);
+    d.wishes = d.wishes.map((w) => ({ ...w, reward: w.reward * k }));
     d.mul = { ...d.mul, volt: t.base };
     d.idle = t.idle;
     for (const [id, s] of Object.entries(SKILLS)) if (quarterOf(id) === q) s.cost *= t.price;
@@ -35,7 +37,7 @@ export class Spiel implements Welt {
     return sum;
   }
   cash(): number { return this.g.strom; }
-  earn(n: number): void { earn(this.g, n); }
+  bank(c: Chain): void { bank(this.g, c); }
   idle(seconds: number): void { this.g.strom += idleRate(this.g) * seconds; }
   discover(ids: readonly string[]): void { for (const id of ids as ComboId[]) if (!this.g.found.includes(id)) this.g.found.push(id); }
   open(): string[] { return Object.keys(SKILLS).filter((id) => isOpen(this.g, id)); }

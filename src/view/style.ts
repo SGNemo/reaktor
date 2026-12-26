@@ -44,7 +44,10 @@ export interface CityPlan {
   decorate?(draw: Draw, city: Pick<City, 'w' | 'h' | 'streetsX' | 'streetsY'> & { waterAt(y: number): number }, rng: () => number): void;
 }
 export type Draw = (x: number, y: number, w: number, h: number, color: Pair) => void;
-export interface KindLook { color: string; rows: readonly string[]; colors: Record<string, string>;
+/** Pixelbild: Jedes Zeichen ist ein Pixel, Punkt bleibt leer. */
+export interface PixelArt { rows: readonly string[]; colors: Record<string, string> }
+export interface KindLook extends PixelArt {
+  color: string;
   /** Zeichnet Zustand (data) oder Zubehör. Die Ebene wählt man selbst: p.fx liegt über, p.wires unter den Teilchen, zum Beispiel Ladung oder Stockwerke. Bildschirmpixel, size = Breite des Bildes. */
   mark?(p: Painter, m: { q: Particle; x: number; y: number; size: number; px: number; alpha: number; now: number; fx: Effects; /** Alles, was gerade noch zu sehen ist. */ ps: readonly Particle[] }): void;
 }
@@ -55,7 +58,7 @@ export interface KindLook { color: string; rows: readonly string[]; colors: Reco
 export interface SpecialLook {
   /** So lange dauert er. Was das meldende Teilchen auslöst, kommt nicht schneller an. */
   time?: number;
-  /** Einmal, wenn es losgeht: Ton, Blitz, Wackeln. */
+  /** Einmal, wenn es losgeht: Blitz, Wackeln. Ton steht in content/sounds.ts. */
   play?(fx: Effects, data: any): void;
   /** Jedes Bild. k läuft in time Sekunden von 0 bis 1. */
   draw?(p: Painter, fx: Effects, data: any, k: number): void;
@@ -69,16 +72,18 @@ export type BlastLook = (fx: Effects, blast: Blast, i: number) => void;
 export interface QuarterLook {
   style: Omit<QuarterStyle, 'kinds'>;
   city: CityPlan;
+  /** Kleines Andenken für jeden erfüllten Wunsch, der Reihe nach. Steht auf einer Kreuzung, etwa 9 x 9 Stadtpixel. */
+  keepsakes?: readonly PixelArt[];
   /** Zeichnet eine Fläche der Feldregel, unter den Teilchen. Alles in Bildschirmpixeln. soon = dieselbe Fläche, wie sie nach der gezielten Kette aussieht. */
   zone?(p: Painter, z: { zone: Zone; soon?: Zone | undefined; x: number; y: number; r: number; scale: number; now: number }): void;
 }
-/** Auftritt einer Kombi. Ändert nur Bild und Ton, nie das Ergebnis. */
+/** Auftritt einer Kombi. Ändert nur das Bild, nie das Ergebnis. Der Ton steht in content/sounds.ts. */
 export interface ComboLook {
   color: string;
   /** Ein Punkt markiert, wo sie gleich zündet. */
   spot: { glow: string; core: string };
-  /** Ton, wenn beide Teile geplatzt sind. */
-  arm(): void;
+  /** Zusatz, wenn beide Teile geplatzt sind. Der Ton steht in content/sounds.ts. */
+  arm?(): void;
   /** So dunkel wird die Stadt, und so lange steht die Zeit (beim ersten Mal, danach). */
   shade: number;
   stop: readonly [number, number];

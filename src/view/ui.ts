@@ -1,6 +1,8 @@
 import { KINDS, QUARTERS, type Kind } from '../content';
 import { nextQuarter, quarterTotal, type GameState } from '../core/game';
 import { fmt } from '../core/format';
+import { openWish } from '../core/wishes';
+import { giftOf } from '../content/labels';
 import { $, el } from './dom';
 
 export { $, fmt };
@@ -37,6 +39,21 @@ export function nextHouse(progress: number, g: GameState): void {
   const next = nextQuarter(g.quarter);
   $('next').replaceChildren(
     el('b', '', house ?? `${name} am Netz`),
-    house ? (miss > 0 ? ` in ${fmt(miss)} kW` : ' geht ans Netz') : next ? `, weiter geht es: ${QUARTERS[next].name}` : '',
+    house ? (miss > 0 ? ` in ${fmt(miss)} kW` + (giftOf(g.quarter, i + 1) ? ', mit Geschenk' : '') : ' geht ans Netz') : next ? `, weiter geht es: ${QUARTERS[next].name}` : '',
   );
+}
+let wishKey = '';
+/** Der offene Wunsch, unten rechts. */
+export function wish(g: GameState): void {
+  const open = openWish(g);
+  const key = open ? [g.quarter, open.index, open.have].join() : '';
+  if (key === wishKey) return;
+  const e = $('wish');
+  e.hidden = !open;
+  if (open) {
+    const { text, goal, reward } = open.wish;
+    e.replaceChildren(el('b', '', 'Wunsch: '), `${text}${goal > 1 ? `, ${fmt(open.have)} von ${fmt(goal)}` : ''} (+${fmt(reward)} kW)`);
+    if (open.have > 0 && wishKey) { e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); }
+  }
+  wishKey = key;
 }

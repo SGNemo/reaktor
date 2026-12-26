@@ -54,7 +54,7 @@ describe('Auftritte aus den Vierteln', () => {
     const old = QUARTERS.hafen.field;
     QUARTERS.hafen.field = rule;
     try {
-      const f: Field = { w: 3000, h: 3000, clusters: [], nextId: 99, quarter: 'hafen', zones: [{ id: 0, x: 400, y: 0, r: 50, data: { druck: 0 } }], ps: ps.map(([kind, px, y], id) => ({ id, kind, x: px, y, alive: true, due: false })) };
+      const f: Field = { w: 3000, h: 3000, clusters: [], nextId: 99, turn: 1, quarter: 'hafen', zones: [{ id: 0, x: 400, y: 0, r: 50, data: { druck: 0 } }], ps: ps.map(([kind, px, y], id) => ({ id, kind, x: px, y, alive: true, due: false })) };
       return record({ field: f, stats: st, known: [], x, y: 0, rng: () => 0.999 }, () => time);
     } finally { QUARTERS.hafen.field = old; }
   };

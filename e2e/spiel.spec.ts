@@ -20,7 +20,7 @@ test('Funken zünden, Run beenden, Knoten kaufen, Stand bleibt', async ({ page }
   await page.goto('/?seed=7&test');
   await expect(page.locator('body.ready')).toBeVisible();
   // Startkapital, damit der Kauf nicht vom Glück abhängt.
-  await page.evaluate(() => { (window as any).reaktor.d.g.strom = 100; });
+  await page.evaluate(() => { (window as any).reaktor.d.g.strom = 200; });
 
   for (let left = 5; left > 0; left--) {
     // Eine Kette dauert ein paar Sekunden, ohne Grafikkarte deutlich länger.
@@ -39,7 +39,7 @@ test('Funken zünden, Run beenden, Knoten kaufen, Stand bleibt', async ({ page }
 
   await page.locator('#n-druck').click();
   await expect(page.locator('#n-druck')).toHaveClass(/max/);
-  expect((await state(page)).strom).toBe(before.strom - 80);
+  expect((await state(page)).strom).toBe(before.strom - 110);
   await expect(page.locator('#n-feuer')).toBeHidden();
 
   await page.keyboard.press('Space');
@@ -151,5 +151,34 @@ test('Schaltkasten: umstecken und Arten mischen', async ({ page }) => {
   await page.reload();
   await expect(page.locator('body.ready')).toBeVisible();
   expect((await game()).plugged).toEqual(['nach']);
+  expect(errors).toEqual([]);
+});
+
+test('Ton läuft nach dem ersten Klick, Lautstärken bleiben gespeichert', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  const sound = () => page.evaluate(() => (window as any).reaktor.sound());
+  expect((await sound()).state).toBe('aus');
+  const t = await target(page);
+  await page.mouse.move(t.x, t.y);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect.poll(async () => (await sound()).state).toBe('running');
+  await expect.poll(async () => (await sound()).peak, { timeout: 20_000 }).toBeGreaterThan(5);
+
+  await page.locator('#bMenu').click();
+  await page.locator('#volMusic').fill('25');
+  await page.locator('#volEffects').fill('0');
+  await expect(page.locator('#volMusicValue')).toHaveText('25 %');
+  await expect(page.locator('#volEffectsValue')).toHaveText('aus');
+  await page.locator('#bSound').click();
+  await expect.poll(async () => (await sound()).state).toBe('suspended');
+  await page.reload();
+  await expect(page.locator('body.ready')).toBeVisible();
+  await expect(page.locator('#bSound')).toHaveText('Ton aus');
+  await expect(page.locator('#volMusic')).toHaveValue('25');
+  await expect(page.locator('#volEffects')).toHaveValue('0');
   expect(errors).toEqual([]);
 });

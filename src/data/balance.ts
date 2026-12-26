@@ -4,6 +4,9 @@
 // Aufbau: erst die Grundregeln, dann ein Abschnitt pro Viertel, am Ende werden die Abschnitte zusammengesetzt.
 // Namen, Texte und Verhalten stehen in src/content/<viertel>/. Beides verbindet src/content/index.ts.
 
+/** Karussell: So viele Lichter pro Ring, Sekunden für eine Runde, bis zum Start und bis zum nächsten Ring. */
+export const KARU = { lights: 6, round: 1.1, wait: 0.25, next: 0.3 };
+
 export const RULES = {
   sparkRadius: 50,
   /** Ein Teilchen wird getroffen, wenn Abstand <= Explosionsradius + Anteil * eigener Radius. */
@@ -26,6 +29,8 @@ export const RULES = {
   holeBlast: 170,
   /** Höchstens dieser Anteil vom Nachschub sind Sonderarten, egal wie viele freigeschaltet sind. */
   maxSpecial: 0.6,
+  /** Ab diesem Run hat jemand einen Wunsch. Der erste Run gehört dem Zünden. */
+  wishRun: 2,
 };
 
 /** Grundwerte eines Runs. Skills und Viertel verändern sie. */
@@ -41,6 +46,9 @@ const CORE_BASE = {
   /** Gold bringt den Strom des Teilchens noch so oft obendrauf (4 = insgesamt fünffach). */
   goldExtra: 4,
   jackpotAt: 4,
+  /** Nur für die erste Kette eines Runs: so viel Gold steht schon auf der Jackpot-Uhr, so groß ist der Funke zusätzlich. */
+  firstGold: 0,
+  firstSpark: 1,
   clearBonus: 0.25,
   /** So oft zündet jede Kombi höchstens pro Kette. */
   comboMax: 1,
@@ -86,7 +94,12 @@ export interface QuarterNumbers {
   homeShare?: number;
   /** Geschenke: Leuchtet Haus Nummer x (ab 1), wirkt das dauerhaft und überall. */
   gifts?: Record<number, Effects>;
+  /** Wünsche der Bewohner, der Reihe nach: Ziel und Belohnung in kW, rund 3 Runs. Text und Zählweise stehen beim Viertel. */
+  wishes?: readonly WishNumbers[];
 }
+export interface WishNumbers { goal: number; reward: number }
+/** Diese beiden Geschenke gibt es in jedem Viertel, Haus 12 schenkt etwas Eigenes. */
+const GIFTS = { 4: { mul: { volt: 1.1 } }, 8: { add: { gold: 0.005 } } } satisfies Record<number, Effects>;
 
 // ==================== Altstadt ====================
 const ALTSTADT_BASE = {
@@ -97,6 +110,11 @@ const ALTSTADT_BASE = {
   rockets: 4,
   holeCount: 7,
   holeRadius: 240,
+  /** Karussell: Radius des ersten Rings, jeder weitere liegt karuGap weiter außen, und so breit trifft ein Licht. */
+  karuRings: 1,
+  karuRadius: 180,
+  karuGap: 90,
+  karuWidth: 34,
   // Anteile der Sonderarten am Nachschub. 0 = noch nicht freigeschaltet.
   share_b: 0.09,
   share_s: 0,
@@ -115,24 +133,31 @@ const ALTSTADT_KINDS = {
 const ALTSTADT_COMBOS = {
   feuer: { bonus: 5 },
   loch: { bonus: 5 },
+  karu: { bonus: 5 },
 } satisfies Record<string, ComboNumbers>;
 export const ALTSTADT_SKILLS = {
-  kerze: { cost: 45, mul: { spark: 1.4 } },
-  druck: { cost: 80, mul: { blast: 1.12 } },
-  s: { cost: 190, set: { share_s: [0.07] } },
-  feld: { cost: 420, set: { hand: [50] }, mul: { area: 2.05 } },
-  funke: { cost: 700, add: { sparks: 1 } },
-  feuer: { cost: 1100, set: { rockets: [8] } },
-  m: { cost: 1300, set: { share_m: [0.06] } },
-  brock: { cost: 2000, mul: { brock: 1.2 } },
-  gold: { cost: 3200, mul: { gold: 2.5 } },
-  loch: { cost: 5000, set: { holeCount: [14], holeRadius: [420] } },
-  volt: { cost: 6000, mul: { volt: 1.5 } },
-  voll: { cost: 7500, set: { clearBonus: [0.5] } },
+  kerze: { cost: 70, grow: 4, max: 3, set: { spark: [1.4, 1.55, 1.7] } },
+  druck: { cost: 110, mul: { blast: 1.12 } },
+  wert1: { cost: 200, grow: 2.6, max: 5, add: { volt: 0.1 } },
+  s: { cost: 480, set: { share_s: [0.07] } },
+  feld: { cost: 1200, set: { hand: [50] }, mul: { area: 2.3 } },
+  funke: { cost: 2200, add: { sparks: 1 } },
+  s_n: { cost: 3400, grow: 3, max: 2, add: { shards: 1 } },
+  feuer: { cost: 3900, grow: 2.4, max: 3, set: { rockets: [8, 9, 10] } },
+  m: { cost: 4900, set: { share_m: [0.05] } },
+  m_n: { cost: 9400, grow: 1.7, max: 3, add: { magnetCount: 1, magnetRadius: 15 } },
+  brock: { cost: 10000, mul: { brock: 1.2 } },
+  gold: { cost: 12500, mul: { gold: 2.5 } },
+  karu: { cost: 10000, grow: 2, max: 2, add: { karuRings: 1 } },
+  loch: { cost: 18000, set: { holeCount: [14], holeRadius: [420] } },
+  volt: { cost: 25000, mul: { volt: 1.5 } },
+  voll: { cost: 32000, set: { clearBonus: [0.5] } },
 } satisfies Record<string, SkillNumbers>;
 const ALTSTADT_QUARTER = {
-  houses: [60, 200, 450, 950, 1900, 3400, 5600, 9000, 14000, 21000, 28000, 37000],
-  idle: 1.2,
+  houses: [60, 350, 1400, 4500, 12000, 25000, 46000, 76000, 115000, 162000, 215000, 270000],
+  idle: 11,
+  gifts: { ...GIFTS, 12: { add: { firstGold: 1 } } },
+  wishes: [{ goal: 30, reward: 150 }, { goal: 3, reward: 1500 }, { goal: 5, reward: 7000 }, { goal: 10, reward: 22000 }, { goal: 1, reward: 50000 }],
 } satisfies QuarterNumbers;
 
 // ==================== Hafen ====================
@@ -161,6 +186,7 @@ export const HAFEN_SKILLS = {
 const HAFEN_QUARTER = {
   houses: [31000, 67000, 110000, 150000, 210000, 280000, 340000, 430000, 520000, 620000, 740000, 880000],
   idle: 15,
+  gifts: { ...GIFTS },
   homeShare: 0.06,
   mul: { hand: 1.4, area: 1.9 },
 } satisfies QuarterNumbers;

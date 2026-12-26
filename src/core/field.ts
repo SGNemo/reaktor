@@ -26,7 +26,12 @@ export interface Field {
   quarter: QuarterId;
   /** Flächen der Feldregel, zum Beispiel Wasserbecken. */
   zones: Zone[];
+  /** So viele Funken sind in diesem Run schon gefallen. */
+  turn: number;
 }
+
+/** Radius des nächsten Funkens. */
+export const sparkRadius = (f: Field, st: Stats): number => RULES.sparkRadius * st.spark * (f.turn ? 1 : st.firstSpark);
 
 export function fieldSize(aspect: number, area: number): { w: number; h: number } {
   const w = Math.sqrt(area * aspect);
@@ -40,13 +45,14 @@ export function makeField(st: Stats, w: number, h: number, rng: Rng, quarter: Qu
     x: m + 50 + rng() * (w - 2 * m - 100),
     y: m + 50 + rng() * (h - 2 * m - 100),
   }));
-  const f: Field = { w, h, clusters, ps: [], nextId: 0, quarter, zones: QUARTERS[quarter].field?.zones?.(st, w, h, rng) ?? [] };
+  const f: Field = { w, h, clusters, ps: [], nextId: 0, quarter, turn: 0, zones: QUARTERS[quarter].field?.zones?.(st, w, h, rng) ?? [] };
   fill(f, st, rng);
   return f;
 }
 
 /** Nach jedem Funken: räumt Geplatztes weg, lädt auf, was sich auflädt, und füllt auf. Gibt die neuen Teilchen zurück. */
 export function refill(f: Field, st: Stats, rng: Rng): Particle[] {
+  f.turn++;
   f.ps = f.ps.filter((p) => p.alive);
   for (const p of f.ps) KINDS[p.kind].onTurn?.(p, f, st);
   QUARTERS[f.quarter].field?.onTurn?.(f, st);

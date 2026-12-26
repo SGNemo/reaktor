@@ -1,5 +1,5 @@
+import { KARU } from '../../data/balance';
 import type { ComboLooks, KindLook, QuarterLook } from '../../view/style';
-import { boom, chord, hiss, tone } from '../../view/sound';
 
 /** Lampe, Block mit Blitz, Stern, Hufeisen. */
 export const kinds = {
@@ -25,7 +25,17 @@ export const kinds = {
   },
 } satisfies Record<string, KindLook>;
 
+/** Brunnen, Blumenbeet, goldenes Denkmal, Sternlaterne, Festzelt. */
+const keepsakes: QuarterLook['keepsakes'] = [
+  { rows: ['...aaaaa...', '..abbbbba..', '.abbwbbwbba', 'abbbbwbbbba', 'abwbwwwbwba', 'abbbbwbbbba', '.abbwbbwba.', '..abbbbba..', '...aaaaa...'], colors: { a: '#c9b8d8', b: '#2f8fd0', w: '#e6fbff' } },
+  { rows: ['...ggggg...', '..gpgygpg..', '.gygpgpgyg.', 'gpgyggggpgg', 'ggpgyyygygg', 'gpgyggggpgg', '.gygpgpgyg.', '..gpgygpg..', '...ggggg...'], colors: { g: '#3f8a4a', p: '#ff6ac8', y: '#ffd23c' } },
+  { rows: ['....ggg....', '....gwg....', '..g.ggg.g..', '...ggggg...', '....ggg....', '....g.g....', '....g.g....', '..sssssss..', '.sssssssss.'], colors: { g: '#ffd23c', w: '#fff8d8', s: '#8d7f9c' } },
+  { rows: ['.....y.....', '.....y.....', '...yyyyy...', '.yyywwwyyy.', '...ywwwy...', '..yyyyyyy..', '..yy.k.yy..', '.....k.....', '....kkk....'], colors: { y: '#ff8ad6', w: '#ffffff', k: '#6a5a80' } },
+  { rows: ['.....y.....', '....rwr....', '...rrwrr...', '..rrwwwrr..', '.rrrwwwrrr.', 'rrwwwwwwwrr', 'r.w.kkk.w.r', '..w.kkk.w..', '..w.kkk.w..'], colors: { y: '#ffd23c', r: '#ff4f5e', w: '#fff1d6', k: '#3a1f40' } },
+];
+
 export const look: QuarterLook = {
+  keepsakes,
   style: {
     night: '#0b0818', street: '#f08a3e', accent: '#ffb255', ink: '#fff1d6', outline: '#080512', gold: '#ffd23c', unknown: '#ff7ae0',
   },
@@ -54,33 +64,71 @@ export const combos = {
   loch: {
     color: '#fff1d6',
     spot: { glow: '#b9a5ff', core: '#000000' },
-    arm: () => tone('sine', 82, 55, 0.14, 0.5),
     shade: 0.78,
     stop: [0.32, 0.12],
     rate: () => 0.5,
     play(fx, c, t) {
       fx.holes.push({ ...c, armed: false, t: 0, start: t });
-      tone('sawtooth', 150, 28, 0.2, 2.7, 0.3, 0.2);
-      tone('sine', 70, 30, 0.4, 2.8, 0.2, 0.4);
-      hiss(180, 2800, 0.22, 2.4, 0.3, 1.4, 1.9);
     },
   },
   feuer: {
     color: '#ffd23c',
     spot: { glow: '#ffd23c', core: '#fff3c4' },
-    arm: () => tone('sine', 660, 990, 0.14, 0.5),
     shade: 0.62,
     stop: [0.45, 0.15],
     rate: (fx) => (fx.streaks.some((s) => s.rocket && s.t < s.d) ? 0.5 : 0.9),
     play(fx, c, _t, rockets) {
       const gold = '#ffd23c';
-      hiss(900, 7000, 0.13, 0.42, 0, 3, 0.3);
-      boom(0.45, 120, 0.5, 0.45);
-      chord([392, 523, 659, 784], 0.1, 0.05, 0.8);
       fx.burst(c.x, c.y, gold, 46, 1.4);
-      for (const r of rockets) {
-        fx.streak(r.from, r.to, r.wait, r.time, gold, true);
-        tone('sine', 500 + Math.random() * 200, 1900 + Math.random() * 500, 0.045, 0.5, r.wait / 0.5, 0.05);
+      for (const r of rockets) fx.streak(r.from, r.to, r.wait, r.time, gold, true);
+    },
+  },
+  karu: {
+    color: '#ff8fd8',
+    spot: { glow: '#ff6ac8', core: '#ffffff' },
+    shade: 0.68,
+    stop: [0.4, 0.12],
+    rate: () => 0.7,
+    play(fx, c) {
+      fx.burst(c.x, c.y, '#ff8fd8', 30, 0.9);
+    },
+    length: 4,
+    draw(p, { x, y, scale, t, now, said }) {
+      const paint = ['#ff6ac8', '#fff3c4', '#ff4f5e'];
+      const rings = (said[0]?.data ?? []) as { r: number; wait: number }[];
+      const end = Math.max(0, ...rings.map((g) => g.wait)) + KARU.round;
+      const out = Math.min(1, t / 0.2) * Math.min(1, Math.max(0, (end + 0.3 - t) / 0.3));
+      if (!out) return;
+      const turn = (t / KARU.round) * Math.PI * 2;
+      // Dach in der Mitte: gestreift, dreht sich mit.
+      p.addHalo(p.fxGlow, '#ff6ac8', x, y, 90 * scale, 0.7 * out);
+      for (let i = 0; i < 48; i++) for (let j = 1; j <= 4; j++) {
+        const a = (i / 48) * Math.PI * 2 + turn;
+        p.fx.dot(x + Math.cos(a) * j * 7 * scale, y + Math.sin(a) * j * 7 * scale, 5 * scale, paint[Math.floor(i / 8) % 2]!, out);
+      }
+      for (const { r, wait } of rings) {
+        const open = Math.min(1, Math.max(0, (t - wait + 0.22) / 0.22));
+        const k = Math.min(1, Math.max(0, (t - wait) / KARU.round));
+        const gone = Math.min(1, Math.max(0, (wait + KARU.round + 0.3 - t) / 0.3));
+        if (!open || !gone) continue;
+        const R = r * scale * open;
+        p.ring(p.fx, x, y, R, 4, '#ff6ac8', 0.35 * gone);
+        for (let j = 0; j < KARU.lights; j++) {
+          const at = (j / KARU.lights + k) * Math.PI * 2;
+          const color = paint[j % 3]!;
+          // Kette vom Dach zum Licht.
+          for (let d = 34 * scale; d < R - 10; d += 14) p.fx.dot(x + Math.cos(at) * d, y + Math.sin(at) * d, 3, '#ffd9f1', 0.4 * gone);
+          // Schweif bis dorthin, wo das Licht davor gestartet ist.
+          const tail = Math.min(k, 1 / KARU.lights) * Math.PI * 2;
+          for (let i = 0; i < 22; i++) {
+            const a = at - (tail * i) / 22;
+            p.fxGlow.dot(x + Math.cos(a) * R, y + Math.sin(a) * R, 13 - i * 0.45, i < 2 ? '#ffffff' : color, (1 - i / 22) * gone);
+          }
+          const lx = x + Math.cos(at) * R;
+          const ly = y + Math.sin(at) * R;
+          p.addHalo(p.fxGlow, color, lx, ly, 44 * (0.9 + 0.1 * Math.sin(now * 30 + j)), 0.95 * gone);
+          p.light(lx, ly, 60 * scale * gone);
+        }
       }
     },
   },
