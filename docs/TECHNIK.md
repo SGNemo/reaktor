@@ -31,7 +31,7 @@ Eingetragen wird ein Viertel einmal unten in `balance.ts` und in `src/content/in
 
 ## Kette
 Reihenfolge: normale Kette, bekannte Kombis, unbekannte Kombis, zuletzt alles mit Zufall. Die Vorschau rechnet die ersten beiden Schritte und ist darum nie zu hoch.
-- Eine Art hat `onPop`, `onHit` (`stay` = Stockwerke, `absorb` = Ladung), `onPlace`, `onTurn` (nach jedem Funken). Eigener Zustand steht in `p.data`, bei Flächen in `zone.data`. Nur Zahlen, die Vorschau kopiert ihn.
+- Eine Art hat `onPop`, `onHit` (`stay` = Stockwerke, `absorb` = Ladung), `onPlace`, `onTurn` (nach jedem Funken). Eigener Zustand steht in `p.data`, bei Flächen in `zone.data`. Nur Zahlen, die Vorschau kopiert ihn. `onPlace` bekommt `add(kind)` und kann so einen Partner dazulegen. Mit `most` in den Zahlen der Art gibt es höchstens so viele auf dem Feld.
 - Schalter, Meister-Skills und Ähnliches sind Regeln (`ChainRule`): `onSpark`, `onPop`, `worth` (Faktor auf den Strom), `reach` (Faktor auf den Radius), `onCalm` (normale Kette durch). Sie laufen immer und fragen `chain.st`, ob sie gelten. Einhängen über `RULE_LIST`.
 - Bausteine: `hit`, `explode`, `shoot`, `beam` (fährt eine Strecke ab, auch mit Knick), `pull`, `nearest`, `alive`, `at`, `amplify`, `bonus`, `spawn`, `memo`, `say`.
 - Zufall gibt es nur in `chain.luck(...)`. Was dort passiert, zeigt die Vorschau nicht.
@@ -57,6 +57,7 @@ Der Kern meldet, was passiert, das `look.ts` zeigt es zur richtigen Zeit. Am Erg
 - `chain.explode(t, { ..., source, via: me })`: Eine Fläche explodiert, weil `me` sie ausgelöst hat. Auftritt in `export const blasts` unter dem Namen `source`.
 - `chain.show('zone', zone)` nach jeder Änderung an `data`, dann zeichnet `zone()` den Stand, der gerade zu sehen ist. `soon` ist beim Zielen der Stand nach der Kette. Bei Teilchen `chain.show('particle', p)` und `KindLook.mark`.
 - Kombi: `play` am Anfang, `draw` jedes Bild, `boom` je Explosion. Als `source` die id der Kombi nehmen, dann behalten die Treffer ihr Tempo. `loose: true` am Treffer lässt die Leitung weg.
+- `life(p, { lit, now })` im `look`: Leben in der Stadt unter dem Feld, jedes Bild, zum Beispiel Schiffe oder ein Leuchtfeuer ab Haus 12.
 
 ## Prüfen
 Der Zufallstest „verspricht nie zu viel“ nimmt jedes Viertel, jede Art und jeden Skill von selbst mit. Er muss grün sein, bevor etwas nach `main` geht.
