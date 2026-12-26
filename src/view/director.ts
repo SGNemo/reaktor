@@ -11,7 +11,7 @@ import { bank, wishesDone } from '../core/wishes';
 import { giftOf } from '../content/labels';
 import { along, clamp, ease, Effects } from './effects';
 import type { Painter } from './painter';
-import { linksOf, record, type Moment, type Node, type Replay } from './replay';
+import { CROWD, linksOf, mainPath, record, type Moment, type Node, type Replay } from './replay';
 import { layWires, type Path } from './wiring';
 import { LIT, PIXEL } from './style';
 import { muffle } from './sound';
@@ -24,12 +24,14 @@ import * as ui from './ui';
 type Mode = 'aim' | 'chain' | 'win' | 'flow' | 'shop';
 interface Aim { x: number; y: number; chain: Chain; hits: Set<number>; paths: Path[] }
 /** Was nur die Grafik über ein Teilchen wissen muss. */
-interface Look { born: number; phase: number; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number } }
+interface Look { born: number; phase: number; /** Beim Zielen auf vollen Feldern tritt zurück, was nicht getroffen wird. 1 = ganz. */ back?: number; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number } }
 
 const TOP = 56;
 const BOTTOM = 44;
 /** So dunkel wird die Stadt während der Kette, damit nur der Strom zu sehen ist. */
 const DARK = 0.72;
+/** So lange steht der Jackpot allein im Bild, bevor ausgezahlt wird. */
+const JACKPOT = 1.1;
 /** Farbe einer Leiterbahn, über die der Strom schon gelaufen ist. */
 const TRACE = '#9a6a45';
 /** So lange dauert der große Moment, wenn das Viertel fertig ist. */
@@ -45,7 +47,16 @@ export class Director {
   replay: Replay | null = null;
   now = 0;
   private nextMoment = 0;
-  private wires: { node: Node; path: Path }[] = [];
+  /** main = gehört zum Hauptweg. fly = fliegt schräg, das zeigt schon der Auftritt der Art. Die Leitung kommt erst danach und liegt auf der Straße. */
+  private wires: { node: Node; path: Path; main: boolean; fly: boolean }[] = [];
+  private main = new Set<Node>();
+  /** Beim Zielen auf vollen Feldern wird die Stadt dunkler. */
+  private dusk = 0;
+  /** Teilchen, die beim Zielen erst ab der dritten Welle platzen. Ihre Hinweise bleiben weg. */
+  private deep: { aim: Aim | null; at: Set<string> } = { aim: null, at: new Set() };
+  /** Jackpots dieses Runs. Nur der erste bekommt den großen Auftritt, wenn der Kreis geschlossen ist. */
+  private jackpots = 0;
+  private jackpot = 0;
   /** Feld, wie es beim Zünden aussah, und was davon schon geplatzt ist. */
   private stage: Particle[] = [];
   private zones: Zone[] = [];
@@ -132,6 +143,7 @@ export class Director {
     if (this.p.visit(this.g.quarter)) this.showCity();
     this.fx.clear();
     this.sum = this.g.current?.sum ?? 0;
+    this.jackpots = 0;
     this.left = Math.min(this.g.current?.left ?? this.st.sparks, this.st.sparks);
     this.replay = null;
     this.wires = [];
@@ -278,6 +290,7 @@ export class Director {
     this.solos = [];
     this.shows = [];
     this.gold = { n: 0, sum: 0, t: 9 };
+    this.jackpot = 0;
     this.replay = record({ field: this.field, stats: this.st, known: [...this.g.found], x: a.x, y: a.y, rng: this.rng }, (name) => SPECIAL_LOOKS[name]?.time ?? 0);
     this.nextMoment = 0;
     this.gone.clear();
@@ -300,8 +313,11 @@ export class Director {
   private layCircuit(): void {
     const { X, Y } = this.fx;
     const links = linksOf(this.replay!.nodes.map((n) => n.q), X, Y);
-    const paths = this.lay(links.map((l) => l.link), this.stage);
-    this.wires = links.map((l, i) => ({ node: this.byId.get(l.q.p.id)!.find((n) => n.q === l.q)!, path: paths[i]! }));
+    const slant = links.map(({ link: { way } }) => !!way && way.some((b, i) => i > 0 && Math.abs(b[0] - way[i - 1]![0]) > 3 && Math.abs(b[1] - way[i - 1]![1]) > 3));
+    const paths = this.lay(links.map(({ link }, i) => { if (!slant[i]) return link; const { way: _, ...free } = link; return free; }), this.stage);
+    this.fx.crowded = this.replay!.nodes.length > CROWD;
+    const main = (this.main = mainPath(this.replay!.nodes));
+    this.wires = links.map((l, i) => { const node = this.byId.get(l.q.p.id)!.find((n) => n.q === l.q)!; return { node, path: paths[i]!, main: main.has(node), fly: slant[i]! }; });
   }
 
   // ---------- Regie der Kette ----------
@@ -315,7 +331,7 @@ export class Director {
         if ('blast' in c) return;
         const { kind } = c.q.p;
         if (m.source === 'relight') this.playRelight(c.q.x, c.q.y);
-        else fx.ring(c.q.x, c.q.y, c.q.reach, 0.32, style.kinds[kind], kind === 'b' ? 6 : 3.5);
+        else if (this.main.has(c)) fx.ring(c.q.x, c.q.y, c.q.reach, 0.32, style.kinds[kind], kind === 'b' ? 6 : 3.5);
       }
       sfx.wave(m.wave, m.length);
       return;
@@ -375,7 +391,7 @@ export class Director {
     fx.blink(0.5);
     fx.kick(12);
     sfx.cleared();
-    fx.float(`Feld leer! +${Math.round(this.st.clearBonus * 100)} %`, this.field.w / 2, this.field.h * 0.72, 44, style.accent, 1.8);
+    // Der Text kommt mit der Auszahlung und steht über ihr.
   }
   /** Nachzünder: Der zweite Funke schlägt ein wie der erste. */
   private playRelight(x: number, y: number): void {
@@ -398,7 +414,7 @@ export class Director {
     if (!q.stays) this.gone.add(q.p.id);
     this.earned += n.gain;
     fx.punch = 1;
-    fx.burst(q.x, q.y, c, q.gold ? 24 : 6, 0.7);
+    fx.burst(q.x, q.y, c, q.gold && this.gold.n < 2 ? 24 : 6, 0.7);
     fx.lamp(q.x, q.y, 44, 0.5);
     if (q.from.source === 'rocket') {
       const k = fx.blooms.length % 3;
@@ -430,13 +446,8 @@ export class Director {
       COMBO_LOOKS[a.id].arm?.();
     }
     if (jackpot) {
-      fx.stop(0.5);
-      fx.blink(0.5, style.gold);
-      fx.kick(16);
-      fx.banner = { text: 'Jackpot', sub: `+${ui.fmt(jackpot)} kW`, t: 0, d: 1.9, color: style.gold };
-      fx.coins(this.field.w, this.field.h, [style.gold, style.ink]);
-      fx.lamp(q.x, q.y, 520, 1.4);
-      sfx.jackpot();
+      // Der erste im Run wartet auf den Schluss, weitere zählen nur beim Strom mit.
+      if (!this.jackpots++) this.jackpot = jackpot;
     }
   }
   private playFinale(m: Extract<Moment, { kind: 'finale' }>): void {
@@ -494,6 +505,18 @@ export class Director {
     this.fx.shadeTo = 0.1;
     for (const n of this.replay!.nodes) this.fx.lamp(n.q.x, n.q.y, 62, 1, 1, true);
     sfx.circuit(this.counter);
+    if (this.jackpot) this.playJackpot(this.jackpot);
+  }
+  /** Der eine große Jackpot im Run: Alles ist geplatzt, das Bild gehört ihm allein. */
+  private playJackpot(strom: number): void {
+    const { fx } = this;
+    const { style } = this.p;
+    fx.blink(0.5, style.gold);
+    fx.kick(16);
+    fx.banner = { text: 'Jackpot', sub: `+${ui.fmt(strom)} kW`, t: 0, d: JACKPOT + 0.7, color: style.gold };
+    fx.coins(this.field.w, this.field.h, [style.gold, style.ink]);
+    for (const q of this.replay!.nodes) if (q.q.gold) fx.lamp(q.q.x, q.q.y, 160, 1.4);
+    sfx.jackpot();
   }
   private closeTime(): number { return this.fast ? 0.1 : this.counter < 4 ? 0.2 : Math.min(0.6, 0.3 + this.counter * 0.012); }
   /** Der Takt steht schon im Ablauf. Lange Ketten laufen als Ganzes schneller, eine neu entdeckte Kombi langsamer. */
@@ -523,7 +546,7 @@ export class Director {
       this.playWish(wish.text, wish.reward);
     }
     fx.banner = null;
-    fx.payout = { text: `+${ui.fmt(got)} kW`, n, t: 0, big, low: this.pointer.on && this.pointer.y < this.p.h * 0.55 };
+    fx.payout = { text: `+${ui.fmt(got)} kW`, n, t: 0, big, low: this.pointer.on && this.pointer.y < this.p.h * 0.55, top: c.cleared ? `Feld leer! +${Math.round(this.st.clearBonus * 100)} %` : '' };
     sfx.payout(n);
     fx.kick(3 + 9 * big);
     if (n > 14) fx.blink(0.18 * big, this.p.style.accent);
@@ -677,7 +700,7 @@ export class Director {
       while (this.nextMoment < moments.length && moments[this.nextMoment]!.t <= this.chainTime) this.play(moments[this.nextMoment++]!);
       if (this.closing >= 0) {
         this.closing += dt;
-        if (this.closing > this.closeTime() + (this.fast ? 0 : 0.12)) this.payOut();
+        if (this.closing > this.closeTime() + (this.fast ? 0 : 0.12) + (this.jackpot ? JACKPOT * (this.fast ? 0.6 : 1) : 0)) this.payOut();
       } else if (this.nextMoment >= moments.length && this.chainTime > end + 0.08 && fx.freeze <= 0) this.closeCircuit();
     } else if (this.wires.length) {
       this.wireFade -= dt * 3;
@@ -775,6 +798,7 @@ export class Director {
     if (this.city < this.houses.length - 1e-6) this.drawTarget();
 
     const a = this.takeAim();
+    this.dusk += ((a && f.ps.length > CROWD ? 0.42 : 0) - this.dusk) * 0.15;
     (this.replay ? this.zones : f.zones).forEach((zone, i) => p.look.zone?.(p, { zone, soon: a?.chain.zones[i], x: X(zone.x), y: Y(zone.y), r: zone.r * view.s, scale: view.s, now: fx.calm ? 0 : now }));
     fx.drawLights();
     if (a) {
@@ -786,7 +810,15 @@ export class Director {
       p.light(this.aimX, this.aimY, sparkRadius(this.field, this.st) * view.s * 1.1);
       // Erst fließt der Strom der letzten Kette ab, dann kommen die blassen Leitungen der Vorschau.
       if (!fx.payout || fx.payout.t > 0.6) for (const path of a.paths) p.wire(path, 1, [[6, style.outline, 0.4], [2, style.ink, 0.65]]);
-      for (const m of a.chain.said) SPECIAL_LOOKS[m.name]?.hint?.(p, fx, m.data);
+      if (this.deep.aim !== a) {
+        const early = new Set(this.early(a.chain));
+        this.deep = { aim: a, at: new Set(f.ps.length > CROWD ? a.chain.popped.filter((q) => !early.has(q)).map((q) => q.x + '|' + q.y) : []) };
+      }
+      for (const m of a.chain.said) {
+        const d = m.data as { x?: number; y?: number; from?: { x: number; y: number } } | undefined;
+        const at = d?.from ?? d;
+        if (!this.deep.at.has(at?.x + '|' + at?.y)) SPECIAL_LOOKS[m.name]?.hint?.(p, fx, m.data);
+      }
       // Was die Kette neu ins Feld legt, ist als leerer Kreis zu sehen.
       for (const { p: q } of a.chain.spawned) p.ring(p.fx, X(q.x), Y(q.y), 11 * Math.max(0.6, view.s), 3, style.kinds.n, 0.55);
     }
@@ -815,7 +847,7 @@ export class Director {
     const sh = fx.shake;
     p.end({
       x: sh ? (Math.random() - 0.5) * sh : 0, y: sh ? (Math.random() - 0.5) * sh : 0,
-      zoom: 1 + fx.zoom + sh * 0.0012, shade: fx.shade, flash: Math.min(0.62, fx.flash), flashColor: fx.flashColor,
+      zoom: 1 + fx.zoom + sh * 0.0012, shade: Math.max(fx.shade, this.dusk), flash: Math.min(0.62, fx.flash), flashColor: fx.flashColor,
     });
   }
   /** Neues Haus: Licht läuft Reihe für Reihe das Haus hinauf, der Block ist kurz taghell, daneben steht der Name. */
@@ -889,12 +921,23 @@ export class Director {
     const pad = (x: number, y: number, size: number, color: string, a: number) => { p.wires.dot(x, y, size + 6, outline, a); p.wires.dot(x, y, size, color, a); };
     // Die letzten zwei Wellen bleiben stehen, ältere treten zurück. Zum Schluss kommen alle wieder.
     const faint = (node: Node) => clamp(1 - (t - node.hit - 0.8) / 0.4, 0.25, 1);
-    for (const w of old) p.wire(w.path, 1, [[8, outline, 0.8 * faint(w.node)], [4, TRACE, faint(w.node)]]);
-    for (const { path, node } of old) { if (node.q.from.pulled) continue; const e = path[path.length - 1]!; pad(e[0], e[1], 8, TRACE, faint(node)); }
-    for (const { path, node } of lit) {
+    for (const w of old) {
+      // Nebentreffer verschwinden ganz, sobald ihre Welle vorbei ist.
+      if (!w.main) { const a = 0.6 * clamp(1 - (t - w.node.hit - 0.3) / 0.4, 0, 1); if (a) p.wire(w.path, 1, [[2, TRACE, a]]); continue; }
+      p.wire(w.path, 1, [[8, outline, 0.8 * faint(w.node)], [4, TRACE, faint(w.node)]]);
+    }
+    for (const { path, node, main } of old) { if (node.q.from.pulled || !main) continue; const e = path[path.length - 1]!; pad(e[0], e[1], 8, TRACE, faint(node)); }
+    for (const { path, node, main, fly } of lit) {
       const on = sweep < 0 ? 1 : clamp((sweep * 1.3 - node.hit / last) * 5, 0, 1);
       const k = sweep < 0 ? clamp((t - node.start) / ((node.hit - node.start) * (node.q.from.pulled ? 0.5 : 1)), 0, 1) : 1;
       const color = on > 0.5 ? accent : TRACE;
+      if (fly && sweep < 0) { if (k >= 1) pad(...path[path.length - 1]!, 8, '#ffffff', fade); continue; }
+      if (!main) {
+        p.wire(path, k, [[6, outline, 0.7 * fade], [2, color, fade]]);
+        const [x, y] = along(path, k);
+        if (sweep < 0) p.fxGlow.dot(x, y, 6, '#ffffff', k < 1 ? 1 : 0.6);
+        continue;
+      }
       const size = on > 0.5 ? 8 : 4;
       p.wire(path, k, [[size + 6, outline, 0.9 * fade]]);
       p.wire(path, k, [[size, color, fade], [on > 0.5 ? 4 : 0, '#ffffff', fade]]);
@@ -936,7 +979,10 @@ export class Director {
         y = node.q.y + (dx * Math.sin(w) + dy * Math.cos(w)) * (1 - e);
       }
     }
-    const dim = playing ? 1 : 0.32;
+    // Volle Felder: Nur was der Funke trifft, bleibt hell.
+    const back = a && !hit && ps.length > CROWD ? 0.3 : 1;
+    look.back = (look.back ?? 1) + (back - (look.back ?? 1)) * 0.25;
+    const dim = playing ? look.back : 0.32;
     const sx = fx.X(x);
     const sy = fx.Y(y);
     const tex = p.sprites[q.kind];
@@ -962,6 +1008,7 @@ export class Director {
     const y = b.y + b.h * ((pay.low ? 0.78 : 0.2) - (this.mode === 'aim' ? 0.06 * ease(pay.t) : 0));
     const a = pay.t < 0.75 ? 1 : 1 - (pay.t - 0.75) / 0.4;
     p.text.put(pay.text, p.w / 2, y, size, p.style.accent, a);
+    if (pay.top) p.text.put(pay.top, p.w / 2, y - size * 0.5 - 22 * u, 40 * u, p.style.gold, a);
     if (pay.n > 1) p.text.put(`Kette ${pay.n}`, p.w / 2, y + size * 0.72, size * 0.45, p.style.ink, a);
   }
   private drawBanner(u: number): void {

@@ -10,6 +10,8 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Es gibt nur drei Zustände: laufende Welle dick und fast weiß, alles davor eine schmale matte Leiterbahn, der Rest dunkel. Keine Farbe je Auslöser, kein Regenbogen.
 - Beim Zielen haben nur die ersten zwei Wellen Leitungen, danach leuchten bloß die getroffenen Teilchen. Bekannte Kombis stehen als kleine Schilder da, nicht als Namen. Die Vorschau bleibt immer ganz im Bild.
 - In der Kette bleiben die letzten zwei Wellen als Leitung stehen, ältere sinken auf ein Viertel. Beim Schlusslicht kommen alle zurück. Gold steht ab dem dritten Treffer zusammen unter dem Zähler.
+- Ab 100 Gliedern (`CROWD` in `replay.ts`) ist nur der Hauptweg dick: was selbst noch mindestens drei andere auslöst. Nebentreffer sind dünn und verschwinden mit ihrer Welle. Schräge Flüge zeigt der Pfeil selbst, die Leitung danach liegt auf der Straße. Liegen mehr als 100 Teilchen im Feld, wird beim Zielen die Stadt dunkler und alles Ungetroffene blass.
+- Der Jackpot kommt groß erst, wenn der Kreis geschlossen ist, und nur einmal pro Run. „Feld leer!“ steht über der Auszahlung.
 - Neues Haus: Licht läuft die Fensterreihen hinauf, der Block ist kurz taghell, der Name steht groß daneben. Alles unter einer Sekunde.
 - Die Stadt ist während der Kette fast aus (72 % dunkler). Teilchen, die nicht drankommen, sind blass. Was eine Kombi erst noch holt, ist auch blass, sonst wäre sie verraten.
 - Leitungen werden wie auf einer Platine verlegt (`src/view/wiring.ts`): möglichst ohne Kreuzung, nie aufeinander, nicht durch fremde Teilchen. Vorschau und Kette nehmen dieselben Wege.

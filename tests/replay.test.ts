@@ -4,7 +4,7 @@ import { Chain, type Popped } from '../src/core/chain';
 import { makeField, type Field, type Kind } from '../src/core/field';
 import { newGame, stats } from '../src/core/game';
 import { makeRng } from '../src/core/rng';
-import { linksOf, paceOf, record } from '../src/view/replay';
+import { CROWD, linksOf, mainPath, paceOf, record, type Node } from '../src/view/replay';
 import { layWires } from '../src/view/wiring';
 
 /** Volles Spiel mit allem, was der Baum hat, und beiden Kombis. */
@@ -140,5 +140,27 @@ describe('Kombis treffen noch etwas', () => {
     const c = new Chain({ field: f, stats: st, known: ['loch'], x: 1000, y: 1000 }).advance();
     expect(400).toBeGreaterThan(st.holeRadius);
     expect(c.popped.map((q) => q.p.id)).toEqual([0, 1, 2]);
+  });
+});
+
+describe('Hauptweg langer Ketten', () => {
+  /** Ein Strang von n Gliedern, an jedem hängt noch ein Nebentreffer. */
+  const strand = (n: number): Node[] => {
+    const out: Node[] = [];
+    let parent: Node | null = null;
+    for (let i = 0; i < n; i++) {
+      const node = { q: {}, parent, act: 0, wave: i + 1 } as unknown as Node;
+      out.push(node, { q: {}, parent: node, act: 0, wave: i + 2 } as unknown as Node);
+      parent = node;
+    }
+    return out;
+  };
+  it('zeichnet kurze Ketten ganz und in langen nur, was weiter trägt', () => {
+    const short = strand(CROWD / 2);
+    expect(mainPath(short).size).toBe(short.length);
+    const long = strand(CROWD);
+    const main = mainPath(long);
+    expect(main.has(long[0]!)).toBe(true);
+    expect(long.filter((_, i) => i % 2).some((n) => main.has(n))).toBe(false);
   });
 });
