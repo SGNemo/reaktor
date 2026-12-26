@@ -193,6 +193,8 @@ export function isQuarterOpen(g: GameState, id: QuarterId): boolean {
 }
 /** Das Viertel, das dieses hier öffnet. */
 export const nextQuarter = (id: QuarterId): QuarterId | undefined => QUARTER_IDS.find((q) => QUARTERS[q].after === id);
+/** Ist das eigene Viertel fertig: das nächste offene, in dem es noch dunkel ist. */
+export const nextGoal = (g: GameState): QuarterId | undefined => (isQuarterDone(g, g.quarter) ? QUARTER_IDS.find((id) => isQuarterOpen(g, id) && !isQuarterDone(g, id)) : undefined);
 /** Wechselt das Viertel. Geht nur zwischen zwei Runs. */
 export function travel(g: GameState, id: QuarterId): boolean {
   if (g.current || !isQuarterOpen(g, id)) return false;

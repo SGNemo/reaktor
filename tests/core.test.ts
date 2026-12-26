@@ -4,7 +4,7 @@ import { Chain, fire as shot, predict } from '../src/core/chain';
 import { makeField, refill, type Field, type Particle } from '../src/core/field';
 import { fmt } from '../src/core/format';
 import {
-  activeKinds, buy, canBuy, cityProgress, totalAt, collectIdle, costOf, earn, goalOf, idleRate, isQuarterOpen, isVisible, level, maxLevel, newGame, plug, stats, travel, type GameState, type Stats, toggleKind, setMix,
+  activeKinds, buy, canBuy, cityProgress, totalAt, collectIdle, costOf, earn, goalOf, idleRate, isQuarterOpen, isVisible, level, maxLevel, newGame, nextGoal, plug, stats, travel, type GameState, type Stats, toggleKind, setMix,
 } from '../src/core/game';
 import { makeRng } from '../src/core/rng';
 import { deserialize, exportText, importText, serialize } from '../src/core/save';
@@ -334,6 +334,16 @@ describe('Viertel und Idle', () => {
     expect(g.quarters.altstadt!.total).toBe(goalOf('altstadt'));
     g.current = { left: 2, sum: 5 };
     expect(travel(g, 'altstadt')).toBe(false);
+  });
+  it('Ziel nach einem fertigen Viertel ist das nächste dunkle', () => {
+    const g = newGame();
+    expect(nextGoal(g)).toBeUndefined();
+    g.quarters.altstadt = { total: 1e12, wonAt: 1 };
+    expect(nextGoal(g)).toBe('hafen');
+    g.quarters.hafen = { total: 1e12, wonAt: 2 };
+    expect(nextGoal(g)).toBe('bahnhof');
+    g.quarter = 'bahnhof';
+    expect(nextGoal(g)).toBeUndefined();
   });
   it('sammelt gedeckelt, füllt nur die Kasse und verliert keine Bruchteile', () => {
     const g = lit();
