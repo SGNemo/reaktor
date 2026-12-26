@@ -204,12 +204,12 @@ Drei Wege, die sich lohnen sollen:
 | id | Name | Ast | Platz | braucht | Stufen | Wirkung |
 |---|---|---|---|---|---|---|
 | akku | Akku | arten | f | | 1 | neue Art akku |
-| kessel | Dicker Kessel | feld | f | | 4 | mul `boilerBlast` 1,05 |
+| kessel | Dicker Kessel | feld | f | | 4 | mul `boilerBlast` 1,1 |
 | aal_w | Aal-Strom | strom | f | aal 1 | 5 | mul `value_aal` 1,4 |
 | akku_n | Mehr Zellen | arten | m | akku 1 | 3 | add `chargeMax` 1 und `chargeStart` 1 (kommt vorgeladen) |
 | ventil | Lockeres Ventil | feld | m | kessel 1 | 3 | add `boilerNeed` -1 |
 | slot2 | Zweiter Schalter | netz | m | kasten 1 | 1 | add `slots` 1 |
-| spez | ◆ Spezialist | arten | m | kasten 1 | 1 | die erste Art der Mischung kommt 1,5-mal so oft |
+| spez | ◆ Spezialist | arten | m | kasten 1 | 1 | die erste Art der Mischung kommt 1,5-mal so oft, die anderen 0,85-mal |
 | welle2 | Dicke Luft | welle | m | druck 1 | 4 | mul `blast` 1,02 |
 | akku_w | Akku-Strom | strom | m | akku 1 | 5 | mul `value_akku` 1,4 |
 | super | Größere Supernova | kombis | m | Kombi super | 3 | add `novaBlast` 30 |
@@ -217,9 +217,9 @@ Drei Wege, die sich lohnen sollen:
 | feld4 | Werksgelände | feld | m | feld3 2 | 3 | add `hand` 5, Fläche passend |
 | b_x | ★ Trümmer | arten | s | brock 1 | 1 | Brocken schießen zusätzlich 1 Geschoss auf ein entferntes Teilchen |
 | pfeil_w | Pfeil-Strom | strom | s | pfeil 1 | 5 | mul `value_pfeil` 1,4 |
-| rausch | Kombi-Rausch | kombis | s | kombo1 3 | 5 | jede gezündete Kombi: alles danach in der Kette bringt 4 % mehr |
+| rausch | Kombi-Rausch | kombis | s | kombo1 3 | 5 | jede gezündete Kombi: alles danach in der Kette bringt 8 % mehr |
 | beben | ◆ Nachbeben | welle | s | slot2 1 | 1 | jede 8. Explosion ist 80 % größer |
-| dampf | Dampfmaschine | strom | s | ventil 1 | 1 | ein Kesselknall bringt 25 x Kettenlänge Strom |
+| dampf | Dampfmaschine | strom | s | ventil 1 | 1 | ein Kesselknall bringt 90 x Kettenlänge Strom |
 | idle3 | Schichtbetrieb | netz | s | idle1 4 | 4 | mul `idle` 1,25 |
 
 ### Rummel

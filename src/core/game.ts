@@ -54,7 +54,7 @@ export function stats(g: Build): Stats {
   const q = QUARTERS[g.quarter ?? 'altstadt'];
   for (const k of SPECIAL) if (!active.has(k)) st[shareOf(k)] = 0;
   const first = favorite(g, [...active]);
-  if (first) st[shareOf(first)] *= st.focus;
+  for (const k of active) st[shareOf(k)] *= k === first ? st.focus : st.unfocus;
   if (q.home) st[shareOf(q.home)] = Math.max(st[shareOf(q.home)], q.homeShare ?? 0);
   return st;
 }
