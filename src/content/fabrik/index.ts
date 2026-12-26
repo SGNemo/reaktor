@@ -10,7 +10,7 @@ const reachOf = (st: Chain['st']) => st.boilerReach * st.boilerBlast * st.blast;
 
 export const quarter: QuarterInfo = {
   name: 'Fabrik',
-  after: 'bahnhof',
+  after: 'hafen',
   rule: 'Kessel unter Druck: Jedes Teilchen, das im Umkreis platzt, füllt den Kessel. Ist er voll, knallt er. Der Druck bleibt bis zum Ende des Runs.',
   houses: ['Pförtnerhaus', 'Schlosserei', 'Kantine', 'Lagerhalle', 'Gießerei', 'Weberei', 'Kohlebunker', 'Autowerk', 'Glashütte', 'Brauerei', 'Gasometer', 'Hochofen'],
   home: 'akku',
@@ -117,10 +117,10 @@ export const skills: Record<keyof typeof FABRIK_SKILLS, SkillInfo> = {
   akku_w: { name: 'Akku-Strom', text: 'Akkus bringen mehr Strom, mit jeder Ladung.', branch: 'strom', quarter: 'fabrik', need: { akku: 1 } },
   super: { name: 'Größere Supernova', icon: 'nova', text: 'Die Supernova reicht weiter.', branch: 'kombis', quarter: 'fabrik', combo: 'super' },
   kurz: { name: 'Fetter Kurzschluss', icon: 'strom', text: 'Der Kurzschluss trifft mehr Sonderarten.', branch: 'kombis', quarter: 'fabrik', combo: 'kurz' },
-  feld4: { name: 'Werksgelände', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', quarter: 'fabrik', need: { feld3: 2 } },
+  feld4: { name: 'Werksgelände', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', quarter: 'fabrik', need: { feld2: 2 } },
   b_x: { name: 'Trümmer', icon: 'truemmer', text: 'Brocken schleudern Trümmer auf entfernte Teilchen.', branch: 'arten', quarter: 'fabrik', need: { brock: 1 } },
-  pfeil_w: { name: 'Pfeil-Strom', text: 'Pfeile bringen mehr Strom.', branch: 'strom', quarter: 'fabrik', need: { pfeil: 1 } },
-  rausch: { name: 'Kombi-Rausch', text: 'Nach jeder Kombi bringt der Rest der Kette mehr Strom.', branch: 'kombis', quarter: 'fabrik', need: { kombo1: 3 } },
+  pfeil_w: { name: 'Pfeil-Strom', text: 'Pfeile bringen mehr Strom.', branch: 'strom', quarter: 'fabrik', need: { aal: 1 } },
+  rausch: { name: 'Kombi-Rausch', text: 'Nach jeder Kombi bringt der Rest der Kette mehr Strom.', branch: 'kombis', quarter: 'fabrik', need: { kasten: 1 } },
   beben: { name: 'Nachbeben', icon: 'beben', text: 'In festem Takt ist eine Explosion der Kette viel größer.', branch: 'welle', quarter: 'fabrik', need: { slot2: 1 }, switch: true },
   dampf: { name: 'Dampfmaschine', icon: 'dampf', text: 'Jeder Kesselknall bringt Strom, je länger die Kette, desto mehr.', branch: 'strom', quarter: 'fabrik', need: { ventil: 1 } },
   idle3: { name: 'Schichtbetrieb', icon: 'haus', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', quarter: 'fabrik', need: { idle1: 4 } },

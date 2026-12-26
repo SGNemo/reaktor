@@ -200,6 +200,7 @@ const FABRIK_BASE = {
   chargeReach: 0.12,
   share_akku: 0,
   value_akku: 0,
+  value_pfeil: 0,
   /** Supernova: Radius, Zuschlag aus dem Baum, Zuschlag je Ladung. */
   novaReach: 150,
   novaBlast: 0,
