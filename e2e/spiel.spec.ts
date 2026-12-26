@@ -20,7 +20,7 @@ test('Funken zünden, Run beenden, Knoten kaufen, Stand bleibt', async ({ page }
   await page.goto('/?seed=7&test');
   await expect(page.locator('body.ready')).toBeVisible();
   // Startkapital, damit der Kauf nicht vom Glück abhängt.
-  await page.evaluate(() => { (window as any).reaktor.d.g.strom = 100; });
+  await page.evaluate(() => { (window as any).reaktor.d.g.strom = 200; });
 
   for (let left = 5; left > 0; left--) {
     // Eine Kette dauert ein paar Sekunden, ohne Grafikkarte deutlich länger.
@@ -39,7 +39,7 @@ test('Funken zünden, Run beenden, Knoten kaufen, Stand bleibt', async ({ page }
 
   await page.locator('#n-druck').click();
   await expect(page.locator('#n-druck')).toHaveClass(/max/);
-  expect((await state(page)).strom).toBe(before.strom - 80);
+  expect((await state(page)).strom).toBe(before.strom - 110);
   await expect(page.locator('#n-feuer')).toBeHidden();
 
   await page.keyboard.press('Space');

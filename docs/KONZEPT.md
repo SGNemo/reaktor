@@ -26,37 +26,44 @@ Ich setze einen Funken in ein Feld leuchtender Teilchen und schaue der Kettenrea
 Beide Arten platzen in derselben Kette höchstens 85 Einheiten auseinander. Sie zünden als Finale nach der normalen Kette, bekannte vor unbekannten, jede einmal pro Kette. Bonus: 5 x Kettenlänge x Verstärkungen.
 - Feuerwerk = Brocken + Splitter: 4 Raketen.
 - Schwarzes Loch = Brocken + Magnet: zieht bis zu 7 Teilchen aus Radius 240, nach 1,25 s Explosion mit Radius 170.
+- Karussell = Splitter + Magnet: 6 Lichter kreisen einmal auf Radius 180 und treffen alles auf dem Ring.
 
 ## Glück (nie in der Vorschau)
 - Gold: 2,5 % pro Teilchen, fünffacher Strom.
 - Jackpot: Beim 4. Gold einer Kette kommt der bisherige Strom der Kette (ohne Gold) noch einmal dazu.
 
 ## Baum der Altstadt
-| Knoten | Preis | Braucht | Wirkung |
-|---|---|---|---|
-| Zündkerze | 45 | | Funke 40 % größer |
-| Druckwelle I | 80 | | Explosionen 12 % größer |
-| Splitter | 190 | Druckwelle I | neu im Feld |
-| Größeres Feld I | 420 | Druckwelle I | 50 Teilchen, Fläche x 2,05 |
-| Sechster Funke | 700 | Zündkerze | 6 Funken |
-| Feuerwerk XL | 1.100 | Kombi entdeckt | 8 Raketen |
-| Magnet | 1.300 | Splitter | neu im Feld |
-| Schwere Brocken | 2.000 | Größeres Feld I | Brocken 20 % größer |
-| Goldader I | 3.200 | Sechster Funke | Gold 2,5-mal so oft |
-| Größeres Loch | 5.000 | Kombi entdeckt | 14 Teilchen aus Radius 420 |
-| Hochspannung I | 6.000 | Größeres Feld I | 50 % mehr Strom |
-| Volles Haus | 7.500 | Goldader I | leeres Feld bringt 50 % |
+Preise der ersten Stufe, jede weitere kostet mehr. Alle Werte stehen in `src/data/balance.ts`.
+
+| Skill | Stufen | Preis | Braucht | Wirkung |
+|---|---|---|---|---|
+| Zündkerze | 3 | 70 | | Funke 40 / 55 / 70 % größer |
+| Druckwelle | 1 | 110 | | Explosionen 12 % größer |
+| Kupferdraht | 5 | 200 | | je 10 % mehr Strom |
+| Splitter | 1 | 480 | Druckwelle | neu im Feld |
+| Größeres Feld | 1 | 1.200 | Druckwelle | 50 Teilchen, Fläche x 2,3 |
+| Sechster Funke | 1 | 2.200 | Zündkerze | 6 Funken |
+| Mehr Geschosse | 2 | 3.400 | Splitter | je 1 Geschoss mehr |
+| Feuerwerk XL | 3 | 3.900 | Kombi entdeckt | 8 / 9 / 10 Raketen |
+| Magnet | 1 | 4.900 | Splitter | neu im Feld |
+| Starker Magnet | 3 | 9.400 | Magnet | je 1 Teilchen und 15 Radius mehr |
+| Schwere Brocken | 1 | 10.000 | Größeres Feld | Brocken 20 % größer |
+| Schnelles Karussell | 2 | 10.000 | Kombi entdeckt | je 1 Ring mehr |
+| Goldader | 1 | 12.500 | Sechster Funke oder Kupferdraht 3 | Gold 2,5-mal so oft |
+| Größeres Loch | 1 | 18.000 | Kombi entdeckt | 14 Teilchen aus Radius 420 |
+| Hochspannung | 1 | 25.000 | Größeres Feld | 50 % mehr Strom |
+| Volles Haus | 1 | 32.000 | Goldader | leeres Feld bringt 50 % |
 
 ## Skills
 Skills können mehrere Stufen haben, jede kostet mehr. Der Baum hat sieben Äste um eine Mitte, jedes Viertel ist ein Ring weiter außen. Klick kauft, Festhalten kauft weiter.
 
 ## Viertel
 Es zählt der Strom, der im Viertel selbst erspielt wurde, Ausgeben macht nichts dunkel. Leuchten alle 12 Häuser, öffnet das nächste. Zurück geht immer, aber nur zwischen zwei Runs.
-- **Altstadt:** keine Feldregel. Häuser bei 60, 200, 450, 950, 1.900, 3.400, 5.600, 9.000, 14.000, 21.000, 28.000, 37.000.
+- **Altstadt:** keine Feldregel. Häuser bei 60, 350, 1.400, 4.500, 12.000, 25.000, 46.000, 76.000, 115.000, 162.000, 215.000, 270.000.
 - **Hafen:** Wasser leitet. Platzt etwas in einem der 2 Becken, springt der Strom zum nächsten Teilchen im selben Becken, 2-mal pro Becken und Kette. Heimart Zitteraal (14 / 45 / 1): 2 Sprünge zum jeweils nächsten Teilchen.
 
 ## Idle-Strom
-Fertige Viertel liefern dauernd etwas Strom in die Kasse (Altstadt 1,2 kW pro Sekunde), auch bei geschlossenem Spiel, dann höchstens für 8 Stunden. Er macht keine Häuser hell.
+Fertige Viertel liefern dauernd etwas Strom in die Kasse (Altstadt 11 kW pro Sekunde), auch bei geschlossenem Spiel, dann höchstens für 8 Stunden. Er macht keine Häuser hell.
 
 ## Bot-Richtwerte
 Minuten bis alles hell ist (Median, Altstadt / Hafen): gut 9 / 27, locker 10 / 36, blind 16 / 58. Ziele für das ganze Spiel: `docs/BALANCING.md`.
