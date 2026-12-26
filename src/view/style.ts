@@ -58,7 +58,7 @@ export interface KindLook extends PixelArt {
 export interface SpecialLook {
   /** So lange dauert er. Was das meldende Teilchen auslöst, kommt nicht schneller an. */
   time?: number;
-  /** Einmal, wenn es losgeht: Ton, Blitz, Wackeln. */
+  /** Einmal, wenn es losgeht: Blitz, Wackeln. Ton steht in content/sounds.ts. */
   play?(fx: Effects, data: any): void;
   /** Jedes Bild. k läuft in time Sekunden von 0 bis 1. */
   draw?(p: Painter, fx: Effects, data: any, k: number): void;
@@ -77,13 +77,13 @@ export interface QuarterLook {
   /** Zeichnet eine Fläche der Feldregel, unter den Teilchen. Alles in Bildschirmpixeln. soon = dieselbe Fläche, wie sie nach der gezielten Kette aussieht. */
   zone?(p: Painter, z: { zone: Zone; soon?: Zone | undefined; x: number; y: number; r: number; scale: number; now: number }): void;
 }
-/** Auftritt einer Kombi. Ändert nur Bild und Ton, nie das Ergebnis. */
+/** Auftritt einer Kombi. Ändert nur das Bild, nie das Ergebnis. Der Ton steht in content/sounds.ts. */
 export interface ComboLook {
   color: string;
   /** Ein Punkt markiert, wo sie gleich zündet. */
   spot: { glow: string; core: string };
-  /** Ton, wenn beide Teile geplatzt sind. */
-  arm(): void;
+  /** Zusatz, wenn beide Teile geplatzt sind. Der Ton steht in content/sounds.ts. */
+  arm?(): void;
   /** So dunkel wird die Stadt, und so lange steht die Zeit (beim ersten Mal, danach). */
   shade: number;
   stop: readonly [number, number];

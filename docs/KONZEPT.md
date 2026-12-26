@@ -62,4 +62,4 @@ Fertige Viertel liefern dauernd etwas Strom in die Kasse (Altstadt 1,2 kW pro Se
 Minuten bis alles hell ist (Median, Altstadt / Hafen): gut 9 / 31, locker 10 / 38, blind 16 / 64. Ziele für das ganze Spiel: `docs/BALANCING.md`.
 
 ## Parkliste
-Nachschub als Schatten vorab zeigen, Endlos-Modus, Handy-Version, richtige Musik, Steam-Version.
+Nachschub als Schatten vorab zeigen, Endlos-Modus, Handy-Version, Steam-Version.
