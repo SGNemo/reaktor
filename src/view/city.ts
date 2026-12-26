@@ -193,7 +193,8 @@ export function buildCity(w: number, h: number, style: QuarterStyle, plan: CityP
     spots.forEach((s, i) => { const e = Math.hypot(s.x - q.x, s.y - q.y); if (e < d) { d = e; best = i; } });
     if (d < reach * 0.8) around[best]!.push({ ...q, d: d * (0.8 + r() * 0.4) });
   }
-  const windows = spots.map((_, i) => [...own[i]!.sort(() => r() - 0.5), ...around[i]!.sort((p, q) => p.d - q.d)]);
+  const windows = spots.map((_, i) => // Das Haus selbst geht reihenweise an, von unten nach oben.
+    [...own[i]!.sort(() => r() - 0.5).sort((p, q) => q.y - p.y), ...around[i]!.sort((p, q) => p.d - q.d)]);
 
   const cars = Array.from({ length: 46 }, (_, i): Car => {
     const vertical = r() < 0.5;
