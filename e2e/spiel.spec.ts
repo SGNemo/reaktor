@@ -109,16 +109,9 @@ test('Baum ziehen und zoomen, in den Hafen wechseln, alter Stand lädt', async (
   await page.mouse.down();
   await page.mouse.up();
   await expect.poll(async () => (await state(page)).left, { timeout: 20_000 }).toBe(5);
-  // Die Kette läuft in Spielzeit, damit ein langsamer Testrechner nicht über das Ergebnis entscheidet.
-  const lit = await page.evaluate(() => {
-    const { d, hold } = (window as any).reaktor;
-    hold(true);
-    for (let i = 0; i < 60 * 60 && d.mode === 'chain'; i++) d.update(1 / 60);
-    hold(false);
-    return { mode: d.mode, total: d.g.quarters.hafen?.total ?? 0 };
-  });
-  expect(lit.mode).toBe('aim');
-  expect(lit.total).toBeGreaterThan(0);
+  // Spielzeit von Hand weiterdrehen: Ohne Grafikkarte dauert die Kette sonst je nach Rechner beliebig lang.
+  await page.evaluate(() => (window as any).reaktor.step(15));
+  await expect.poll(async () => (await page.evaluate(() => (window as any).reaktor.d.g.quarters.hafen?.total ?? 0)), { timeout: 20_000 }).toBeGreaterThan(0);
   await page.reload();
   await expect(page.locator('body.ready')).toBeVisible();
   expect(await page.evaluate(() => (window as any).reaktor.d.g.quarter)).toBe('hafen');

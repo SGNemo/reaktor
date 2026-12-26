@@ -1,61 +1,165 @@
-import { QUARTER_IDS, SKILLS, type QuarterId } from '../../src/content';
-import { fire, predict, type Chain } from '../../src/core/chain';
-import { fieldSize, makeField, refill } from '../../src/core/field';
-import { buy, canBuy, collectIdle, costOf, earn, finishRun, isQuarterDone, newGame, nextQuarter, stats, travel, type GameState } from '../../src/core/game';
-import { makeRng } from '../../src/core/rng';
+// Der Bot: spielt ganze Spiele durch und rechnet die echte Spielzeit mit.
+import type { Chain } from '../../src/core/chain';
+import type { Stats } from '../../src/core/game';
+import { makeRng, type Rng } from '../../src/core/rng';
+import type { Welt } from './welt';
 
-export interface RunLog { sum: number; length: number; hand: number; cleared: number; seconds: number; bought: number; found: number; shots: number; quarter: QuarterId }
-export interface GameLog { game: GameState; runs: RunLog[]; shots: number; tooHigh: number; seconds: number }
+/** aims = wie viele Stellen pro Funke probiert werden. */
+export const STYLES = { blind: 1, locker: 8, gut: 24 } as const;
+export type Style = keyof typeof STYLES;
 
-/** Spielt alle Viertel der Reihe nach durch. aims = wie viele Stellen der Bot pro Funke probiert. */
-export function playGame(seed: number, aims: number, maxRuns = 400): GameLog {
-  const rng = makeRng(seed);
-  const g = newGame();
-  const out: GameLog = { game: g, runs: [], shots: 0, tooHigh: 0, seconds: 0 };
-  while (g.run <= maxRuns && !QUARTER_IDS.every((id) => isQuarterDone(g, id))) {
-    const st = stats(g);
-    const { w, h } = fieldSize(1.7, st.area);
-    const f = makeField(st, w, h, rng, g.quarter);
-    const log: RunLog = { sum: 0, length: 0, hand: st.hand, cleared: 0, seconds: 0, bought: 0, found: 0, shots: st.sparks, quarter: g.quarter };
+/** Sekunden, die ein Mensch neben der Kette braucht. */
+export const HUMAN = {
+  aim: 3.5, run: 2.5, shop: 4, buy: 2.5,
+  /** So lange schaut man einer Kette zu, dann spult man vor (Tempo aus director.ts). */
+  patience: 7, fast: 3.2,
+};
+export const watched = (s: number): number => Math.min(s, HUMAN.patience) + Math.max(0, s - HUMAN.patience) / HUMAN.fast;
+
+export const quantile = (a: readonly number[], p = 0.5) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))] ?? 0;
+
+export interface Shot { strom: number; length: number; hand: number; seconds: number; cleared: boolean; lied: boolean; fired: readonly string[] }
+
+export function shoot(w: Welt, f: ReturnType<Welt['field']>, st: Stats, aims: number, rng: Rng): Shot {
+  let best: { v: number; x: number; y: number; p: Chain } | undefined;
+  for (let i = 0; i < aims; i++) {
+    const at = f.ps[Math.floor(rng() * f.ps.length)]!;
+    const x = at.x + (rng() - 0.5) * 90;
+    const y = at.y + (rng() - 0.5) * 90;
+    const p = w.aim(f, st, x, y);
+    // "+ ???" macht neugierig.
+    const v = p.sure * (p.hasUnknown ? 1.6 : 1);
+    if (!best || v > best.v) best = { v, x, y, p };
+  }
+  const { x, y, p } = best!;
+  const hand = f.ps.length;
+  const { chain: c, seconds } = w.fire(f, st, x, y, rng);
+  return { strom: c.strom, length: c.length, hand, seconds: watched(seconds), cleared: c.cleared, lied: c.sure < p.sure || c.length < p.length, fired: c.fired };
+}
+
+/** Mittlerer Strom pro Run bei festen Werten, immer auf denselben Feldern (dadurch gut vergleichbar). */
+export function income(w: Welt, st: Stats, aims: number, runs: number, seed = 1): number {
+  let sum = 0;
+  for (let i = 0; i < runs; i++) {
+    const rng = makeRng(seed * 1000 + i);
+    const f = w.field(st, rng);
     for (let k = 0; k < st.sparks; k++) {
-      let best: { v: number; x: number; y: number; p: Chain } | null = null;
-      for (let i = 0; i < aims; i++) {
-        const p0 = f.ps[Math.floor(rng() * f.ps.length)]!;
-        const x = p0.x + (rng() - 0.5) * 90;
-        const y = p0.y + (rng() - 0.5) * 90;
-        const p = predict(f, st, g.found, x, y);
-        const v = p.sure * (p.hasUnknown ? 1.6 : 1);
-        if (!best || v > best.v) best = { v, x, y, p };
+      sum += shoot(w, f, st, aims, rng).strom;
+      w.refill(f, st, rng);
+    }
+  }
+  return sum / runs;
+}
+
+export interface RunLog { quarter: number; start: number; seconds: number; sum: number; shots: number; length: number; hand: number; cleared: number; bought: string[] }
+export interface GameLog { runs: RunLog[]; shots: number; tooHigh: number; done: boolean; seconds: number }
+
+/**
+ * Kaufweisen:
+ * billig  nimmt immer das Billigste (so kaufen die meisten)
+ * klug    nimmt, was sich am schnellsten bezahlt macht, und spart auch mal darauf
+ * sparer  spart auf das Teuerste, das in Reichweite ist
+ * zufall  kauft irgendetwas
+ */
+export const BUYERS = ['billig', 'klug', 'sparer', 'zufall'] as const;
+export type Buyer = (typeof BUYERS)[number];
+
+class Shopper {
+  private gain = new Map<string, number>();
+  private plan: string | null = null;
+  private at = -1;
+  constructor(private w: Welt, private how: Buyer, private rng: Rng) {}
+
+  /** Nächster Kauf oder null, wenn gewartet wird. perRun = Strom pro Run zuletzt. */
+  pick(perRun: number): string | null {
+    const { w, rng } = this;
+    const open = w.open().map((id) => ({ id, cost: w.cost(id) })).sort((a, b) => a.cost - b.cost);
+    const can = open.filter((o) => o.cost <= w.cash());
+    if (this.how === 'klug') return this.smart(open, perRun);
+    if (!can.length) return null;
+    if (this.how === 'billig') return can[0]!.id;
+    if (this.how === 'zufall') return can[Math.floor(rng() * can.length)]!.id;
+    const near = open.filter((o) => o.cost <= w.cash() + perRun * 3);
+    const top = near[near.length - 1]!;
+    return top.cost <= w.cash() ? top.id : null;
+  }
+
+  private smart(open: { id: string; cost: number }[], perRun: number): string | null {
+    const { w } = this;
+    if (!open.length) return null;
+    if (this.at !== w.quarter()) { this.at = w.quarter(); this.gain.clear(); this.plan = null; }
+    if (!this.plan || !open.some((o) => o.id === this.plan)) {
+      let base = 0;
+      let best = Infinity;
+      for (const o of open) {
+        if (o.cost > w.cash() + perRun * 6) continue;
+        let g = this.gain.get(o.id);
+        if (g === undefined) {
+          base ||= income(w, w.stats(), 3, 5);
+          g = income(w, w.statsWith(o.id, 1), 3, 5) / base - 1;
+          this.gain.set(o.id, g);
+        }
+        // Runs, bis der Skill sein Geld wieder drin hat, plus Runs, die man noch sparen muss.
+        const wait = Math.max(0, o.cost - w.cash()) / perRun;
+        const score = o.cost / perRun / Math.max(0.004, g) + wait * 10;
+        if (score < best) { best = score; this.plan = o.id; }
       }
-      const { x, y, p } = best!;
-      const c = fire(f, st, g.found, x, y, rng);
+    }
+    if (!this.plan || w.cost(this.plan) > w.cash()) return null;
+    const id = this.plan;
+    this.plan = null;
+    return id;
+  }
+}
+
+export interface PlayOptions { seed: number; aims: number; buyer: Buyer; maxHours?: number; onBuy?: (id: string, cost: number) => void; onQuarterEnd?: (w: Welt, q: number) => void }
+
+export function playGame(w: Welt, o: PlayOptions): GameLog {
+  const rng = makeRng(o.seed);
+  const shop = new Shopper(w, o.buyer, makeRng(o.seed + 7777));
+  const out: GameLog = { runs: [], shots: 0, tooHigh: 0, done: false, seconds: 0 };
+  const recent: number[] = [];
+  let st = w.stats();
+  while (out.seconds < (o.maxHours ?? 40) * 3600) {
+    const f = w.field(st, rng);
+    const log: RunLog = { quarter: w.quarter(), start: out.seconds, seconds: HUMAN.run, sum: 0, shots: st.sparks, length: 0, hand: 0, cleared: 0, bought: [] };
+    for (let k = 0; k < st.sparks; k++) {
+      const s = shoot(w, f, st, o.aims, rng);
+      log.sum += s.strom;
+      log.length += s.length;
+      log.hand += s.hand;
+      log.cleared += s.cleared ? 1 : 0;
+      log.seconds += s.seconds + HUMAN.aim;
       out.shots++;
-      if (c.sure < p.sure || c.length < p.length) out.tooHigh++;
-      for (const id of c.fired) if (!g.found.includes(id)) g.found.push(id);
-      log.sum += c.strom;
-      log.length += c.length;
-      log.cleared += c.cleared ? 1 : 0;
-      log.seconds += c.t;
-      earn(g, c.strom);
-      refill(f, st, rng);
+      if (s.lied) out.tooHigh++;
+      w.discover(s.fired);
+      w.earn(s.strom);
+      w.refill(f, st, rng);
     }
-    finishRun(g, log.sum);
-    // Kauft immer den billigsten Skill, den er sich leisten kann.
-    for (;;) {
-      const id = Object.keys(SKILLS).filter((i) => canBuy(g, i)).sort((a, b) => costOf(g, a) - costOf(g, b))[0];
-      if (!id) break;
-      buy(g, id);
-      log.bought++;
+    w.endRun(log.sum);
+    recent.push(log.sum);
+    if (recent.length > 5) recent.shift();
+    const perRun = recent.reduce((a, b) => a + b, 0) / recent.length;
+    let end = false;
+    if (w.progress() >= 1) {
+      o.onQuarterEnd?.(w, w.quarter());
+      end = !w.next();
+      st = w.stats();
     }
-    log.found = g.found.length;
-    out.seconds += log.seconds + st.sparks * 4 + 12;
+    for (let id = end ? null : shop.pick(perRun); id; id = shop.pick(perRun)) {
+      const cost = w.cost(id);
+      if (!w.buy(id)) break;
+      log.bought.push(id);
+      o.onBuy?.(id, cost);
+    }
+    if (log.bought.length) {
+      log.seconds += HUMAN.shop + log.bought.length * HUMAN.buy;
+      st = w.stats();
+    }
+    w.idle(log.seconds);
+    out.seconds += log.seconds;
     out.runs.push(log);
-    collectIdle(g, 1 + out.seconds * 1000);
-    const next = nextQuarter(g.quarter);
-    if (next && isQuarterDone(g, g.quarter)) travel(g, next);
+    if (end) { out.done = true; break; }
   }
   return out;
 }
-
-export const quantile = (a: number[], p = 0.5) => [...a].sort((x, y) => x - y)[Math.floor(a.length * p)] ?? 0;
-export const STYLES = { blind: 1, locker: 8, gut: 30 } as const;
