@@ -43,6 +43,7 @@ export class TreeView {
   private wantList: boolean | null = null;
   private list: TreeList;
   private pointed: SkillId | null = null;
+  private pointT = 0;
   private hold = 0;
   private glide = 0;
   private view = $('tree');
@@ -52,7 +53,7 @@ export class TreeView {
   constructor(private act: TreeActions) {
     this.list = new TreeList({
       buy: (id) => { act.buy(id); },
-      point: (id) => { this.pointed = id; for (const [n, b] of this.nodes) b.classList.toggle('look', n === id); },
+      point: (id) => this.point(id),
       icon: (id) => this.icon(id),
     });
     this.build();
@@ -285,6 +286,17 @@ export class TreeView {
       if (e < 1) this.glide = requestAnimationFrame(step);
     };
     if (quick) step(t0 + time + 1); else this.glide = requestAnimationFrame(step);
+  }
+  /** Markiert einen Skill aus der Liste. Liegt er außerhalb, fährt der Baum kurz danach hin, aber nicht beim bloßen Drüberwischen. */
+  private point(id: SkillId | null): void {
+    this.pointed = id;
+    for (const [n, b] of this.nodes) b.classList.toggle('look', n === id);
+    clearTimeout(this.pointT);
+    if (id && this.width > 0) this.pointT = window.setTimeout(() => {
+      if (this.pointed !== id || this.inView(id)) return;
+      const at = LAYOUT.spots.get(id)!;
+      this.flyTo(at.x, at.y, this.cam.k);
+    }, 250);
   }
   /** Breite neben der Liste. */
   private get width(): number { return this.view.clientWidth - (this.view.classList.contains('list') && this.view.clientWidth >= 900 ? 340 : 0); }
