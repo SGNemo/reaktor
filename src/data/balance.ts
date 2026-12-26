@@ -146,7 +146,7 @@ const HAFEN_BASE = {
   eelJumps: 1,
   /** Flutwelle: so hoch ist der Streifen, den sie überspült. */
   floodHeight: 120,
-  /** Echo: so viele der letzten Explosionen kommen noch einmal, und so viel größer. */
+  /** Echo: so viele der größten Explosionen kommen noch einmal, und so viel größer. */
   echoCount: 5,
   echoSize: 1.6,
   /** Langer Atem: Ab diesem Kettenglied bringt jedes Teilchen so viel mehr. */

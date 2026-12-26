@@ -74,7 +74,7 @@ export const kinds = {
 /** Sekunden bis zum Start der Flutwelle, für einmal durchs Feld, und zwischen zwei Echos. */
 export const FLOOD_LEAD = 0.25;
 export const FLOOD_TIME = 1.1;
-const ECHO_STEP = 0.17;
+export const ECHO_STEP = 0.17;
 
 export const combos = {
   flut: {
@@ -89,10 +89,14 @@ export const combos = {
     },
   },
   echo: {
-    name: 'Echo', parts: ['zwil', 'b'], text: 'Brocken neben Zwilling: Am Ende der Kette kommen die letzten Explosionen noch einmal, nur größer.',
+    name: 'Echo', parts: ['zwil', 'b'], text: 'Brocken neben Zwilling: Am Ende der Kette kommen die größten Explosionen noch einmal, und noch größer.',
     finale(chain) {
-      chain.popped.slice(-chain.st.echoCount).forEach((q, i) => {
-        chain.explode(chain.t + FLOOD_LEAD + i * ECHO_STEP, { x: q.x, y: q.y, r: q.reach * chain.st.echoSize, source: 'echo' });
+      const big = [...chain.popped].sort((a, b) => b.reach - a.reach || b.order - a.order).slice(0, chain.st.echoCount);
+      big.sort((a, b) => a.order - b.order).forEach((q, i) => {
+        const t = chain.t + FLOOD_LEAD + i * ECHO_STEP;
+        const spot = { x: q.x, y: q.y, r: q.reach * chain.st.echoSize };
+        chain.at(t, () => chain.say('echo', spot));
+        chain.explode(t, { ...spot, source: 'echo' });
       });
     },
   },

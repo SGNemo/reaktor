@@ -1,6 +1,6 @@
 import type { Painter } from '../../view/painter';
 import type { ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
-import { FLOOD_LEAD, FLOOD_TIME } from '.';
+import { ECHO_STEP, FLOOD_LEAD, FLOOD_TIME } from '.';
 
 export const kinds = {
   aal: {
@@ -196,21 +196,32 @@ export const combos = {
     stop: [0.42, 0.14],
     rate: () => 0.75,
     play(fx, c) {
-      for (let i = 0; i < 4; i++) fx.shocks.push({ x: c.x, y: c.y, t: -i * 0.09, d: 0.5, r: 150 + i * 60, w: 8, screen: false });
+      fx.burst(c.x, c.y, TWIN, 40, 1.3);
+      fx.kick(8);
     },
     boom(fx, b, i) {
-      // Jede alte Explosion hallt dreifach nach, von Mal zu Mal lauter.
-      const color = i % 2 ? '#6fe8ff' : TWIN;
-      fx.ring(b.x, b.y, b.r, 0.38, '#ffffff', 9);
-      fx.ring(b.x, b.y, b.r, 0.62, color, 9);
-      fx.ring(b.x, b.y, b.r * 1.12, 0.95, color, 6);
-      fx.lamp(b.x, b.y, b.r * 1.7, 1);
-      fx.shocks.push({ x: b.x, y: b.y, t: 0, d: 0.45, r: b.r * 1.5, w: 12, screen: false });
-      fx.burst(b.x, b.y, color, 26, 1.5);
+      fx.lamp(b.x, b.y, b.r * 1.6, 1);
+      fx.burst(b.x, b.y, i % 2 ? '#6fe8ff' : TWIN, 26, 1.5);
       fx.burst(b.x, b.y, '#ffffff', 10, 1);
       fx.kick(8 + i * 1.5);
-      fx.blink(0.14 + i * 0.03, '#d9c2ff');
+      fx.blink(0.1, '#b98cff');
       fx.zoom = Math.max(fx.zoom, 0.025 + i * 0.006);
     },
+    draw(p, { scale, t, fx, said }) {
+      // Jede alte Explosion hallt dreifach nach: ein heller Kern und drei Ringe kurz hintereinander.
+      said.filter((m) => m.name === 'echo' && t >= m.at && t < m.at + 0.95).forEach((m, i) => {
+        const { x, y, r } = m.data as { x: number; y: number; r: number };
+        const age = t - m.at;
+        const a = 1 - age / 0.95;
+        const [sx, sy, R] = [fx.X(x), fx.Y(y), r * scale];
+        const grow = (wait: number) => 1 - (1 - Math.min(1, Math.max(0, age - wait) / 0.32)) ** 3;
+        const color = i % 2 ? '#6fe8ff' : TWIN;
+        p.addDisc(p.fx, color, sx, sy, R * grow(0), 0.42 * a * a);
+        p.addHalo(p.fxGlow, color, sx, sy, R * 1.5 * grow(0), 0.9 * a);
+        ['#ffffff', color, color].forEach((c, k) => { if (age > k * 0.13) p.ring(p.fxGlow, sx, sy, R * grow(k * 0.13) * (1 - k * 0.04), 10 - k * 2, c, Math.min(1, a * 1.5)); });
+        p.light(sx, sy, R * 1.7 * Math.sqrt(a));
+      });
+    },
+    length: FLOOD_LEAD + 14 * ECHO_STEP + 1,
   },
 } satisfies ComboLooks;
