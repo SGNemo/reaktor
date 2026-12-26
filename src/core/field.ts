@@ -28,6 +28,8 @@ export interface Field {
   zones: Zone[];
   /** So viele Funken sind in diesem Run schon gefallen. */
   turn: number;
+  /** So oft gab es in diesem Run schon einen Funken zurück. */
+  back?: number;
 }
 
 /** Radius des nächsten Funkens. */
@@ -46,6 +48,7 @@ export function makeField(st: Stats, w: number, h: number, rng: Rng, quarter: Qu
     y: m + 50 + rng() * (h - 2 * m - 100),
   }));
   const f: Field = { w, h, clusters, ps: [], nextId: 0, quarter, turn: 0, zones: QUARTERS[quarter].field?.zones?.(st, w, h, rng) ?? [] };
+  for (const k of RARE) for (let i = 0; i < st.goldkStart; i++) add(f, st, rng, k);
   fill(f, st, rng);
   return f;
 }
@@ -56,20 +59,36 @@ export function refill(f: Field, st: Stats, rng: Rng): Particle[] {
   f.ps = f.ps.filter((p) => p.alive);
   for (const p of f.ps) KINDS[p.kind].onTurn?.(p, f, st);
   QUARTERS[f.quarter].field?.onTurn?.(f, st);
-  return fill(f, st, rng);
+  const rare = RARE.flatMap((k) => {
+    const chance = st[KINDS[k].chance!];
+    return chance > 0 && rng() < chance && f.ps.filter((p) => p.kind === k).length < (KINDS[k].most ?? 1) ? add(f, st, rng, k) : [];
+  });
+  return [...rare, ...fill(f, st, rng)];
+}
+/** Freifahrt: Feld leer heißt, der Funke kommt zurück, höchstens st.freeRide-mal pro Run. Sagt, ob es so ist. */
+export function sparkBack(f: Field, st: Stats, cleared: boolean): boolean {
+  if (!cleared || (f.back ?? 0) >= st.freeRide) return false;
+  f.back = (f.back ?? 0) + 1;
+  return true;
+}
+/** Seltene Arten, die nur mit eigener Chance kommen. */
+const RARE = KIND_IDS.filter((k) => KINDS[k].chance);
+/** Legt ein Teilchen samt allem, was dazugehört. */
+function add(f: Field, st: Stats, rng: Rng, kind: Kind): Particle[] {
+  const fresh: Particle[] = [];
+  const lay = (k: Kind): Particle => {
+    const p = place(f, k, rng);
+    f.ps.push(p);
+    fresh.push(p);
+    return p;
+  };
+  const p = lay(kind);
+  KINDS[p.kind].onPlace?.(p, f, st, rng, lay);
+  return fresh;
 }
 function fill(f: Field, st: Stats, rng: Rng): Particle[] {
   const fresh: Particle[] = [];
-  while (f.ps.length < Math.round(st.hand)) {
-    const add = (kind: Kind): Particle => {
-      const p = place(f, kind, rng);
-      f.ps.push(p);
-      fresh.push(p);
-      return p;
-    };
-    const p = add(pickKind(f, st, rng));
-    KINDS[p.kind].onPlace?.(p, f, st, rng, add);
-  }
+  while (f.ps.length < Math.round(st.hand)) fresh.push(...add(f, st, rng, pickKind(f, st, rng)));
   return fresh;
 }
 

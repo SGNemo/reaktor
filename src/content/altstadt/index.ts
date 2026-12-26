@@ -26,17 +26,17 @@ export const kinds = {
   },
   m: {
     name: 'Magnet', hint: 'zieht Nachbarn von weit her zu sich',
-    onPop: (c, me) => c.pull(me, c.st.magnetRadius, c.st.magnetCount, 'm'),
+    onPop: (c, me) => c.pull(me, c.st.magnetRadius, c.st.magnetCount, 'm', c.st.gather ? (p) => p.kind !== 'n' : undefined),
   },
 } satisfies Record<string, KindInfo>;
 
 export const combos = {
   feuer: {
-    name: 'Feuerwerk', parts: ['b', 's'], text: 'Brocken neben Splitter: Am Ende der Kette steigen Raketen auf.',
+    name: 'Feuerwerk', parts: ['b', 's'], text: 'Brocken neben Splitter: Am Ende der Kette steigen Raketen auf.', grows: ['rockets'],
     finale: (c, at) => c.shoot(at, c.st.rockets, 0, true),
   },
   loch: {
-    name: 'Schwarzes Loch', parts: ['b', 'm'], text: 'Brocken neben Magnet: Am Ende der Kette saugt es alles in der Nähe an.',
+    name: 'Schwarzes Loch', parts: ['b', 'm'], text: 'Brocken neben Magnet: Am Ende der Kette saugt es alles in der Nähe an.', grows: ['holeCount', 'holeRadius'],
     finale: (c, at) => {
       c.pull(at, c.st.holeRadius, c.st.holeCount, 'hole');
       c.explode(c.t + RULES.holeDelay, { x: at.x, y: at.y, r: RULES.holeBlast * c.st.blast, source: 'hole' });

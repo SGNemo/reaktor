@@ -5,6 +5,8 @@ import type { Stats } from './game';
 import type { Rng } from './rng';
 
 export interface Combo { id: ComboId; x: number; y: number; /** Die beteiligten Teilchen. Fehlt bei Doppelkombis. */ group?: readonly Popped[] }
+/** Ein Finale, das in dieser Kette schon gelaufen ist, und so viele Teilchen hat es geholt. */
+export interface Act { combo: Combo; hits: number }
 /** Wer zündet: eine Teilchenart, der Funke, das Schwarze Loch oder etwas aus einem Viertel ('zone', 'beam', ...). */
 export type Source = Kind | 'spark' | 'hole' | 'rocket' | (string & {});
 export interface Blast { x: number; y: number; r: number; source: Source; /** Dieses Teilchen trifft sie nicht. */ skip?: number;
@@ -106,6 +108,8 @@ export class Chain {
   /** So oft gab es Gold. */
   golds = 0;
   jackpots = 0;
+  /** Gerade eben gab es Gold. */
+  private hot = false;
   private events: Event[] = [];
   private waiting: Combo[] = [];
   private last: ((rng: Rng) => void)[] = [];
@@ -114,15 +118,16 @@ export class Chain {
   private notes = new Map<string, unknown>();
   private now: Popped | null = null;
   private calm = false;
-  private ran: ComboId[] = [];
+  private ran: { combo: Combo; from: number }[] = [];
   private rules: readonly ChainRule[];
 
   constructor(private o: ChainOptions) {
     this.st = o.stats;
-    this.explode(0, { x: o.x, y: o.y, r: sparkRadius(o.field, this.st), source: 'spark' });
+    const r = sparkRadius(o.field, this.st);
+    this.explode(0, { x: o.x, y: o.y, r, source: 'spark' });
     const own = QUARTERS[o.field.quarter].field;
     this.rules = own ? [own, ...RULE_LIST] : RULE_LIST;
-    for (const r of this.rules) r.onSpark?.(this, { x: o.x, y: o.y });
+    for (const rule of this.rules) rule.onSpark?.(this, { x: o.x, y: o.y, r });
   }
 
   /** Garantierter Strom, ohne Glück. */
@@ -152,7 +157,10 @@ export class Chain {
         this.extra = Math.max(this.extra, Math.round(this.raw * this.st.clearBonus));
       }
       if (this.waiting.length) {
-        const i = Math.max(0, this.waiting.findIndex((c) => this.o.known.includes(c.id)));
+        // Bekannte zuerst, denn nur die hat die Vorschau versprochen. Dann, wer auf die anderen wartet.
+        const known = (c: Combo) => this.o.known.includes(c.id);
+        const group = this.waiting.some(known) ? this.waiting.filter(known) : this.waiting;
+        const i = this.waiting.indexOf(group.find((c) => !COMBOS[c.id].late) ?? group[0]!);
         const c = this.waiting.splice(i, 1)[0]!;
         this.at(this.t + RULES.comboDelay, () => this.finale(c));
         continue;
@@ -222,8 +230,10 @@ export class Chain {
     return count;
   }
   /** Zieht die n nächsten Teilchen im Umkreis heran und zündet sie dort. */
-  pull(c: { x: number; y: number }, radius: number, n: number, source: Source): void {
-    this.nearest(c.x, c.y, n, -1, radius).forEach(({ q }, i) => {
+  pull(c: { x: number; y: number }, radius: number, n: number, source: Source, first?: (p: Particle) => boolean): void {
+    // Was first nennt, kommt zuerst dran, auch wenn anderes näher liegt.
+    const wanted = first ? this.nearest(c.x, c.y, n, -1, radius, first) : [];
+    [...wanted, ...this.nearest(c.x, c.y, n - wanted.length, -1, radius, first && ((p) => !first(p)))].forEach(({ q }, i) => {
       const a = Math.atan2(q.y - c.y, q.x - c.x);
       const to = { x: c.x + Math.cos(a) * 26, y: c.y + Math.sin(a) * 26 };
       const time = 0.38 + i * 0.05;
@@ -280,6 +290,28 @@ export class Chain {
     this.events.splice(i, 0, { t, run });
   }
 
+  /** Finale, die in dieser Kette schon gelaufen sind, der Reihe nach. Ruft ein Finale das ab, steht es selbst als letztes mit 0 Treffern dabei. */
+  get acts(): Act[] { return this.ran.map(({ combo, from }, i) => ({ combo, hits: (this.ran[i + 1]?.from ?? this.length) - from })); }
+  /**
+   * Ein gelaufenes Finale kommt noch einmal, ohne neuen Bonus. power 1 = so stark wie sonst: Es wirkt auf Radien und
+   * auf die Werte, die die Kombi unter grows nennt. Nie eine Zugabe wiederholen, sonst endet die Kette nicht.
+   */
+  encore(combo: Combo, power = 1): void {
+    this.say('encore', { combo, power });
+    const { grows = [], finale } = COMBOS[combo.id];
+    const st = { ...this.st };
+    for (const k of grows) st[k] = Math.max(1, Math.round(st[k] * power));
+    const chain = this;
+    finale(new Proxy<Chain>(this, {
+      get(_, key) {
+        if (key === 'st') return st;
+        if (key === 'explode') return (t: number, b: Blast) => chain.explode(t, { ...b, r: b.r * power });
+        const v = Reflect.get(chain, key, chain) as unknown;
+        return typeof v === 'function' ? v.bind(chain) : v;
+      },
+    }), combo);
+  }
+
   // ---------- Ablauf ----------
   private arrive(p: Particle, to?: { x: number; y: number }): void {
     const what = KINDS[p.kind].onHit?.(this, p) ?? 'pop';
@@ -299,10 +331,11 @@ export class Chain {
     else p.alive = false;
     this.length++;
     let worth = (kind.value + (VALUE[p.kind] ? this.st[VALUE[p.kind]!] : 0)) * this.length * this.st.volt * this.mult;
-    for (const r of this.rules) if (r.worth) worth *= r.worth(this, p);
+    for (const r of this.rules) if (r.worth) worth *= r.worth(this, p, this.origins.get(p.id)!);
     const base = Math.max(1, Math.round(worth));
     this.raw += base;
-    const gold = !!this.o.rng && this.o.rng() < this.st.gold;
+    const gold = !!this.o.rng && this.o.rng() < this.st.gold * (this.hot ? this.st.goldRush : 1);
+    this.hot = gold;
     if (gold) {
       this.golds++;
       this.lucky += Math.round(base * this.st.goldExtra);
@@ -317,7 +350,7 @@ export class Chain {
     this.o.listener?.pop?.(me);
     if (gold && !this.jackpots && this.golds + (this.o.field.turn ? 0 : this.st.firstGold) >= this.st.jackpotAt) {
       this.jackpots++;
-      const extra = this.raw;
+      const extra = Math.round(this.raw * this.st.jackpotShare);
       this.lucky += extra;
       this.o.listener?.jackpot?.(extra, me);
     }
@@ -361,12 +394,12 @@ export class Chain {
     this.o.listener?.finale?.(c);
     this.bonus(COMBOS[c.id].bonus * this.length * this.st.volt * this.mult * this.st.comboBonus);
     for (const r of this.rules) r.onFinale?.(this, c);
+    this.ran.push({ combo: c, from: this.length });
     COMBOS[c.id].finale(this, c);
     // Doppelkombis: Alle Teile sind in dieser Kette gelaufen.
-    this.ran.push(c.id);
     for (const id of COMBO_IDS) {
       const need = COMBOS[id].combos;
-      if (need?.includes(c.id) && !this.fired.includes(id) && need.every((q) => this.ran.includes(q))) this.arm({ id, x: c.x, y: c.y });
+      if (need?.includes(c.id) && !this.fired.includes(id) && need.every((q) => this.ran.some((r) => r.combo.id === q))) this.arm({ id, x: c.x, y: c.y });
     }
   }
 }

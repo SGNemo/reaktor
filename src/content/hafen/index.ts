@@ -88,7 +88,7 @@ export const ECHO_STEP = 0.17;
 
 export const combos = {
   flut: {
-    name: 'Flutwelle', parts: ['aal', 'b'], text: 'Brocken neben Zitteraal: Am Ende der Kette rollt eine Welle quer durchs ganze Feld.',
+    name: 'Flutwelle', parts: ['aal', 'b'], text: 'Brocken neben Zitteraal: Am Ende der Kette rollt eine Welle quer durchs ganze Feld.', grows: ['floodHeight'],
     finale(chain, at) {
       const half = chain.st.floodHeight / 2;
       chain.say('flut', { half, width: chain.width });
@@ -99,7 +99,7 @@ export const combos = {
     },
   },
   echo: {
-    name: 'Echo', parts: ['zwil', 'b'], text: 'Brocken neben Zwilling: Am Ende der Kette kommen die größten Explosionen noch einmal, und noch größer.',
+    name: 'Echo', parts: ['zwil', 'b'], text: 'Brocken neben Zwilling: Am Ende der Kette kommen die größten Explosionen noch einmal, und noch größer.', grows: ['echoCount'],
     finale(chain) {
       const big = [...chain.popped].sort((a, b) => b.reach - a.reach || b.order - a.order).slice(0, chain.st.echoCount);
       big.sort((a, b) => a.order - b.order).forEach((q, i) => {

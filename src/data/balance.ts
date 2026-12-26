@@ -303,10 +303,81 @@ const FABRIK_QUARTER = {
   mul: { area: 1.75 },
 } satisfies QuarterNumbers;
 
+// ==================== Rummel ====================
+const RUMMEL_BASE = {
+  /** Spiegel: Größe des gespiegelten Funkens im Vergleich zum echten. mirrors = 1 links und rechts, 2 auch oben und unten. */
+  mirrorSpark: 0.6,
+  mirrors: 1,
+  /** Discokugel: So viele Sonderarten macht sie nach. */
+  discoMoves: 1,
+  share_disco: 0,
+  value_disco: 0,
+  /** Goldkugel: Chance je Nachschub, so viele liegen am Anfang des Runs, und jeder wievielte Run startet mit einer mehr. */
+  goldkChance: 0,
+  goldkStart: 0,
+  goldkEvery: 0,
+  /** Gold: So viel Strom der Kette bringt ein Jackpot, und Faktor auf die Chance direkt nach einem Gold. */
+  jackpotShare: 1,
+  goldRush: 1,
+  /** Konfetti: neue Teilchen und Explosion. */
+  confetti: 10,
+  confettiReach: 150,
+  /** Zugabe: Stärke der Wiederholung, und Explosion, wenn es nichts zu wiederholen gibt. */
+  encoreSize: 1,
+  encoreReach: 200,
+  /** Sammelpunkt: Magnete holen Sonderarten zuerst, Gezogene bringen so viel mehr. */
+  gather: 0,
+  /** Zweite Luft: wie Langer Atem, ab einem späteren Glied. */
+  breathFrom2: 40,
+  breath2: 0,
+  /** So oft pro Run gibt ein leeres Feld den Funken zurück. */
+  freeRide: 0,
+};
+const RUMMEL_KINDS = {
+  disco: { r: 15, blast: 58, value: 1 },
+  goldk: { r: 13, blast: 58, value: 15, most: 2 },
+} satisfies Record<string, KindNumbers>;
+const RUMMEL_COMBOS = {
+  konf: { bonus: 5 },
+  zug: { bonus: 5 },
+} satisfies Record<string, ComboNumbers>;
+export const RUMMEL_SKILLS = {
+  disco: { cost: 600000000, set: { share_disco: [0.06] } },
+  spiegel: { cost: 390000000, grow: 1.75, max: 4, add: { mirrorSpark: 0.1 } },
+  goldx: { cost: 420000000, grow: 1.6, max: 5, add: { goldExtra: 1 } },
+  goldk: { cost: 1500000000, set: { goldkChance: [0.15] } },
+  mix6: { cost: 1500000000, add: { mix: 1 } },
+  dirig: { cost: 2400000000, set: { comboMax: [2] } },
+  jack: { cost: 1600000000, set: { jackpotAt: [3] } },
+  feld5: { cost: 900000000, grow: 1.7, max: 3, add: { hand: 5, area: 84000 } },
+  konf: { cost: 800000000, grow: 1.6, max: 3, add: { confetti: 3 } },
+  zug: { cost: 800000000, grow: 1.6, max: 3, add: { encoreSize: 0.1 } },
+  m_x: { cost: 2200000000, set: { gather: [1] } },
+  atem2: { cost: 900000000, grow: 1.45, max: 5, add: { breath2: 0.15 } },
+  disco_w: { cost: 800000000, grow: 1.45, max: 5, add: { value_disco: 1 } },
+  goldk_n: { cost: 1900000000, grow: 1.25, max: 4, add: { goldkChance: 0.05 } },
+  jack_w: { cost: 1800000000, grow: 1.25, max: 4, add: { jackpotShare: 0.25 } },
+  wert3: { cost: 1700000000, grow: 1.25, max: 5, mul: { volt: 1.08 } },
+  zurueck: { cost: 2200000000, grow: 1.6, max: 2, add: { freeRide: 1 } },
+  idle4: { cost: 1700000000, grow: 1.4, max: 3, mul: { idle: 1.3 } },
+  rush: { cost: 4000000000, set: { goldRush: [4] } },
+  disco_x: { cost: 4000000000, add: { discoMoves: 1 } },
+  funke8: { cost: 4000000000, add: { sparks: 1 } },
+  kabinett: { cost: 5000000000, set: { mirrors: [2] } },
+} satisfies Record<string, SkillNumbers>;
+const RUMMEL_QUARTER = {
+  houses: [1800000000, 4500000000, 8100000000, 12000000000, 16000000000, 22000000000, 28000000000, 36000000000, 46000000000, 59000000000, 73000000000, 90000000000],
+  idle: 580000,
+  gifts: { ...GIFTS, 12: { set: { goldkEvery: [10] } } },
+  wishes: [{ goal: 5, reward: 700000000 }, { goal: 15, reward: 1300000000 }, { goal: 3, reward: 2300000000 }, { goal: 1, reward: 3600000000 }, { goal: 55, reward: 5200000000 }],
+  homeShare: 0.1,
+  mul: { area: 1.75 },
+} satisfies QuarterNumbers;
+
 // ==================== Zusammensetzen ====================
-export const BASE = { ...CORE_BASE, ...ALTSTADT_BASE, ...HAFEN_BASE, ...KASTEN_BASE, ...FABRIK_BASE };
-export type Stat = keyof (typeof CORE_BASE & typeof ALTSTADT_BASE & typeof HAFEN_BASE & typeof KASTEN_BASE & typeof FABRIK_BASE);
-export const KIND_NUMBERS = { ...ALTSTADT_KINDS, ...HAFEN_KINDS, ...FABRIK_KINDS };
-export const COMBO_NUMBERS = { ...ALTSTADT_COMBOS, ...HAFEN_COMBOS, ...FABRIK_COMBOS };
-export const SKILL_NUMBERS = { ...ALTSTADT_SKILLS, ...HAFEN_SKILLS, ...KASTEN_SKILLS, ...FABRIK_SKILLS };
-export const QUARTER_NUMBERS = { altstadt: ALTSTADT_QUARTER, hafen: HAFEN_QUARTER, fabrik: FABRIK_QUARTER };
+export const BASE = { ...CORE_BASE, ...ALTSTADT_BASE, ...HAFEN_BASE, ...KASTEN_BASE, ...FABRIK_BASE, ...RUMMEL_BASE };
+export type Stat = keyof (typeof CORE_BASE & typeof ALTSTADT_BASE & typeof HAFEN_BASE & typeof KASTEN_BASE & typeof FABRIK_BASE & typeof RUMMEL_BASE);
+export const KIND_NUMBERS = { ...ALTSTADT_KINDS, ...HAFEN_KINDS, ...FABRIK_KINDS, ...RUMMEL_KINDS };
+export const COMBO_NUMBERS = { ...ALTSTADT_COMBOS, ...HAFEN_COMBOS, ...FABRIK_COMBOS, ...RUMMEL_COMBOS };
+export const SKILL_NUMBERS = { ...ALTSTADT_SKILLS, ...HAFEN_SKILLS, ...KASTEN_SKILLS, ...FABRIK_SKILLS, ...RUMMEL_SKILLS };
+export const QUARTER_NUMBERS = { altstadt: ALTSTADT_QUARTER, hafen: HAFEN_QUARTER, fabrik: FABRIK_QUARTER, rummel: RUMMEL_QUARTER };
