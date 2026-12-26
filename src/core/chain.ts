@@ -130,6 +130,7 @@ export class Chain {
   /** Alles zusammen. */
   get strom(): number { return this.sure + this.lucky; }
   get zones(): readonly Zone[] { return this.o.field.zones; }
+  get width(): number { return this.o.field.w; }
 
   /** Rechnet alles aus, was bis zum Zeitpunkt now passiert. */
   advance(now = Infinity): this {
