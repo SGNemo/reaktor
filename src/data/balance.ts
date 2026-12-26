@@ -622,7 +622,7 @@ const REAKTOR_QUARTER = {
   homeShare: 0.06,
   mul: { area: 1.05, volt: 720 },
   gifts: { ...GIFTS },
-  wishes: [{ goal: 5, reward: 150e9 }, { goal: 20, reward: 300e9 }, { goal: 2, reward: 600e9 }, { goal: 6, reward: 1000e9 }, { goal: 90, reward: 1500e9 }],
+  wishes: [{ goal: 5 }, { goal: 20 }, { goal: 2 }, { goal: 6 }, { goal: 90 }],
 } satisfies QuarterNumbers;
 
 // ==================== Zusammensetzen ====================
