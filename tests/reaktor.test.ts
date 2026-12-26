@@ -74,7 +74,7 @@ describe('Reaktor', () => {
     expect(c.fired).toContain('sonne');
     expect(c.spawned.length).toBeGreaterThan(20);
     expect(c.strom).toBeGreaterThanOrEqual(p.sure);
-    expect(c.sure).toBe(p.sure);
+    expect(c.sure).toBeGreaterThan(p.sure);
   });
   it('Sturmflut räumt eine Zeile und eine Spalte', () => {
     const st = base();

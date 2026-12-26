@@ -142,9 +142,16 @@ export const combos = {
       // Mit Zufall, also ganz zum Schluss und nicht in der Vorschau: Nachschub und ein zweiter Schein.
       chain.luck((rng) => {
         const { w, h } = chain.size;
-        const free = Math.round(chain.st.hand) - chain.alive().length;
-        for (let i = 0; i < free; i++) chain.spawn(RULES.margin + rng() * (w - 2 * RULES.margin), RULES.margin + rng() * (h - 2 * RULES.margin), spot);
-        chain.explode(chain.t + REAKTOR.sunAgain, { ...spot, r: chain.st.sunBlast * REAKTOR.sunShare, source: 'sonne' });
+        // Nur rund um die Sonne: Der zweite Schein holt sie gleich ab. Sonst wäre das Feld danach voller normaler Teilchen.
+        const reach = chain.st.sunBlast * REAKTOR.sunShare;
+        for (let i = 0; i < REAKTOR.sunRain; i++) {
+          const a = rng() * TAU;
+          const d = reach * Math.sqrt(rng());
+          const x = Math.min(w - RULES.margin, Math.max(RULES.margin, spot.x + Math.cos(a) * d));
+          const y = Math.min(h - RULES.margin, Math.max(RULES.margin, spot.y + Math.sin(a) * d));
+          chain.spawn(x, y, spot);
+        }
+        chain.explode(chain.t + REAKTOR.sunAgain, { ...spot, r: reach, source: 'sonne' });
       });
     },
   },
