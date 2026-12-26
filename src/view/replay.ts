@@ -95,8 +95,8 @@ export function record(options: Omit<ChainOptions, 'listener'>): Replay {
       if (f.k !== 'finale') continue;
       const flying = mine.filter((n) => n.wave === 1);
       t += 0.35;
-      const next = log[log.indexOf(f) + 1]!;
-      const bonus = (next.k === 'pop' ? next.strom - next.q.strom : next.strom) - f.strom;
+      const next = log[log.indexOf(f) + 1];
+      const bonus = (!next ? chain.strom : next.k === 'pop' ? next.strom - next.q.strom : next.strom) - f.strom;
       moments.push({ t, kind: 'finale', combo: f.c, rockets: f.rockets, pulled: flying.filter((n) => n.q.from.pulled), gain: bonus });
       let done = t + 0.3;
       for (const n of flying) {
