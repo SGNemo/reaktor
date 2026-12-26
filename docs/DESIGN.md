@@ -98,7 +98,7 @@ Radius / Explosion / Wert. Anteil je aktive Art rund 6 %, Brocken 9 %, Heimart i
 | ant | Antenne | 6, Heimart | 15 / 45 / 1 | was danach im Umkreis 200 platzt, bringt doppelten Strom |
 | spalt | Spalter | 7, Heimart | 17 / 50 / 2 | zerfällt in 3 neue normale Teilchen, die 0,3 s später treffbar sind |
 
-**Mischung:** Die Automatik nimmt Brocken und die neuesten Arten. Sobald man selbst wählt, bleibt die eigene Wahl. Ein Knopf stellt die Automatik wieder an.
+**Mischung:** Die Automatik nimmt Splitter und die neuesten Arten. Sobald man selbst wählt, bleibt die eigene Wahl. Ein Knopf stellt die Automatik wieder an.
 
 ## 7. Geheime Kombis
 Regeln wie bisher (Abstand 85, Finale nach der Kette, Bonus 5 x Kettenlänge). Zu jeder gibt es im Baum einen Skill, der erst nach der Entdeckung auftaucht. Das Spiel zeigt höchstens, wie viele noch fehlen, nie welche und nie den Weg dahin.
@@ -173,7 +173,7 @@ Drei Wege, die sich lohnen sollen:
 | zwil | Zwilling | arten | m | aal 1 | 1 | neue Art zwil |
 | zwil_w | Doppelt verdient | strom | s | zwil 1 | 4 | mul `value_zwil` 1,4 |
 | flut | Springflut | kombis | m | Kombi flut | 3 | add `floodHeight` 20 |
-| echo | Langes Echo | kombis | s | Kombi echo | 3 | add `echoCount` 2 |
+| echo | Langes Echo | kombis | s | Kombi echo | 3 | add `echoCount` 1, `echoSize` 0,3 |
 | domino | ◆ Domino | welle | s | kasten 1 | 1 | Explosionen starten 15 % kleiner, jedes Glied macht die nächsten 1 % größer, höchstens +45 % |
 | atem1 | Langer Atem | strom | s | feld2 1 | 5 | ab Glied 20 bringt jedes Teilchen 12 % mehr |
 

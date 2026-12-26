@@ -126,7 +126,7 @@ export const skills: Record<keyof typeof HAFEN_SKILLS, SkillInfo> = {
   b_w: { name: 'Brocken-Strom', text: 'Brocken bringen mehr Strom.', branch: 'strom', quarter: 'hafen' },
   zwil: { name: 'Zwilling', text: 'Neu im Feld: Paare am Kabel, die immer zusammen platzen.', branch: 'arten', quarter: 'hafen', need: { aal: 1 }, unlocks: 'zwil' },
   flut: { name: 'Springflut', icon: 'flut', text: 'Die Flutwelle wird breiter.', branch: 'kombis', quarter: 'hafen', combo: 'flut' },
-  echo: { name: 'Langes Echo', icon: 'echo', text: 'Mehr Explosionen kommen noch einmal.', branch: 'kombis', quarter: 'hafen', combo: 'echo' },
+  echo: { name: 'Langes Echo', icon: 'echo', text: 'Mehr Explosionen kommen noch einmal, und noch größer.', branch: 'kombis', quarter: 'hafen', combo: 'echo' },
   zwil_w: { name: 'Doppelt verdient', text: 'Zwillinge bringen mehr Strom.', branch: 'strom', quarter: 'hafen', need: { zwil: 1 } },
   atem1: { name: 'Langer Atem', icon: 'atem', text: 'Je länger die Kette, desto besser: Späte Kettenglieder bringen mehr Strom.', branch: 'strom', quarter: 'hafen', need: { feld2: 1 } },
 };
@@ -139,5 +139,6 @@ export const labels: Labels = {
   value_zwil: ['Wert der Zwillinge', plus],
   floodHeight: ['Breite der Flutwelle', count],
   echoCount: ['Explosionen im Echo', count],
+  echoSize: ['Größe im Echo', percent],
   breath: ['Mehr Strom ab Glied 20', percent],
 };
