@@ -94,7 +94,7 @@ export const combos = {
     },
   },
   kurz: {
-    name: 'Kurzschluss', parts: ['akku', 'aal'], text: 'Akku neben Zitteraal: Am Ende der Kette schlägt der Strom in alle Sonderarten der Nähe ein, gleichzeitig.',
+    name: 'Kurzschluss', parts: ['akku', 'aal'], text: 'Akku neben Zitteraal: Am Ende der Kette schlägt der Strom in alle Sonderarten der Nähe ein, gleichzeitig.', grows: ['shortCount'],
     finale(c, at) {
       const hits = c.nearest(at.x, at.y, c.st.shortCount, -1, Infinity, (p) => p.kind !== 'n');
       c.say('kurz', { to: hits.map(({ q }) => ({ x: q.x, y: q.y })) });

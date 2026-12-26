@@ -46,18 +46,21 @@ export function trial(w: Welt, st: Stats, aims: number, runs: number, seed = 1):
   let sum = 0;
   let seconds = 0;
   let cleared = 0;
+  let shots = 0;
   for (let i = 0; i < runs; i++) {
     const rng = makeRng(seed * 1000 + i);
     const f = w.field(st, rng);
-    for (let k = 0; k < st.sparks; k++) {
+    for (let left = st.sparks; left > 0; left--) {
       const s = shoot(w, f, st, aims, rng);
+      if (w.back(f, st, s.cleared)) left++;
+      shots++;
       sum += s.strom;
       seconds += s.seconds + HUMAN.aim;
       cleared += s.cleared ? 1 : 0;
       w.refill(f, st, rng);
     }
   }
-  return { sum: sum / runs, perMinute: (sum / (seconds + runs * HUMAN.run)) * 60, cleared: cleared / (runs * st.sparks) };
+  return { sum: sum / runs, perMinute: (sum / (seconds + runs * HUMAN.run)) * 60, cleared: cleared / shots };
 }
 
 export interface RunLog { quarter: number; start: number; seconds: number; sum: number; shots: number; length: number; hand: number; cleared: number; bought: string[] }
@@ -131,9 +134,11 @@ export function playGame(w: Welt, o: PlayOptions): GameLog {
   let st = w.stats();
   while (out.seconds < (o.maxHours ?? 40) * 3600) {
     const f = w.field(st, rng);
-    const log: RunLog = { quarter: w.quarter(), start: out.seconds, seconds: HUMAN.run, sum: 0, shots: st.sparks, length: 0, hand: 0, cleared: 0, bought: [] };
-    for (let k = 0; k < st.sparks; k++) {
+    const log: RunLog = { quarter: w.quarter(), start: out.seconds, seconds: HUMAN.run, sum: 0, shots: 0, length: 0, hand: 0, cleared: 0, bought: [] };
+    for (let left = st.sparks; left > 0; left--) {
       const s = shoot(w, f, st, o.aims, rng);
+      if (w.back(f, st, s.cleared)) left++;
+      log.shots++;
       log.sum += s.strom;
       log.length += s.length;
       log.hand += s.hand;

@@ -154,3 +154,7 @@ export const plug = () => { hiss(2600, 1400, 0.12, 0.03, 0, 1.5); tone('square',
 export const travel = () => { hiss(300, 2400, 0.12, 0.5, 0, 0.8, 0.3); chord([0, 2, 5, 7].map(step), 0.09, 0.07, 0.9); };
 /** Probe beim Verstellen der Lautstärke. */
 export const sample = () => { if (rare('probe', 0.15)) { bell(step(5), 0.1, 0.4, 0, 2, 0.8); boom(0.25, 130, 0.25); } };
+/** Freifahrt: Der Funke kommt zurück. */
+export function back(): void {
+  [5, 7, 9, 12].forEach((n, k) => { bell(step(n), 0.09, 0.5, k * 0.07, 3.01, 0.7); tone('triangle', step(n - 5), 0, 0.08, 0.2, k * 0.07); });
+}
