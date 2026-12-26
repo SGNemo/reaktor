@@ -73,7 +73,7 @@ Das nächste Viertel öffnet, wenn das vorige ganz leuchtet. Zurück geht immer.
 1. **Altstadt:** keine Regel.
 2. **Hafen, „Wasser leitet“:** 2 Becken bedecken rund 30 % des Feldes. Platzt etwas im Becken, trifft der Strom das nächste Teilchen im selben Becken, egal wie weit. Pro Kette leitet jedes Becken anfangs 1-mal.
 3. **Bahnhof, „Die Bahn kommt“:** ein Gleis quer, eins senkrecht. Platzt etwas auf dem Gleis (Abstand bis 28), fährt von dort in beide Richtungen eine Bahn und trifft auf 180 Einheiten alles auf dem Gleis. Jedes Gleis einmal pro Kette.
-4. **Fabrik, „Kessel unter Druck“:** 3 Kessel. Jedes Teilchen, das im Umkreis 110 platzt, gibt 1 Druck. Bei 8 knallt der Kessel mit Radius 190 und fängt bei 0 an. Druck bleibt bis zum Ende des Runs.
+4. **Fabrik, „Kessel unter Druck“:** 3 Kessel, rund um sie liegen etwas mehr Teilchen. Jedes Teilchen, das im Umkreis 120 platzt, gibt 1 Druck. Bei 8 knallt der Kessel mit Radius 190 und fängt bei 0 an. Druck bleibt bis zum Ende des Runs.
 5. **Rummel, „Spiegel“:** Eine Spiegellinie teilt das Feld. Der Funke zündet auch an der gespiegelten Stelle, mit 60 % Radius. Die Vorschau zeigt beide. Zielen heißt jetzt: eine Stelle suchen, die auf beiden Seiten passt.
 6. **Hochhäuser, „Stock für Stock“:** 8 Teilchen sind Türme mit 2 Stockwerken. Jeder Treffer lässt eins platzen und zählt als eigenes Kettenglied. Das nächste ist nach 0,3 s wieder treffbar. Angefangene Türme bleiben stehen.
 7. **Reaktor, „Der Kern“:** In der Mitte sitzt der Kern und zählt jedes geplatzte Teilchen im ganzen Run. Bei 80 zündet er am Ende der normalen Kette mit Radius 320, der Rest bleibt gespeichert. Er kann nie durchbrennen.
@@ -92,7 +92,7 @@ Radius / Explosion / Wert. Anteil je aktive Art rund 6 %, Brocken 9 %, Heimart i
 | aal | Zitteraal | 2, Heimart | 14 / 45 / 1 | Strom springt von ihm zum nächsten Teilchen, anfangs 1 Sprung, später weiter |
 | zwil | Zwilling | 2 | 13 / 58 / 1 | liegt immer als Paar mit sichtbarem Kabel. Platzt einer, platzt der andere, egal wo. Höchstens 2 Paare im Feld |
 | pfeil | Pfeil | 3, Heimart | 14 / 40 / 1 | fliegt weg von dem, was ihn gezündet hat, und trifft auf 200 Einheiten alles auf der Linie |
-| akku | Akku | 4, Heimart | 16 / 58 / 2 | jede Kette, die er übersteht: +1 Ladung, höchstens 5. Pro Ladung doppelter Grundwert dazu und Explosion 12 % größer |
+| akku | Akku | 4, Heimart | 16 / 58 / 2 | jede Kette, die er übersteht: +1 Ladung, höchstens 3, mit Skill 6. Pro Ladung einmal der Wert dazu und Explosion 7 % größer |
 | disco | Discokugel | 5, Heimart | 15 / 58 / 1 | macht nach, was die letzte andere Sonderart der Kette gemacht hat. Ohne Vorgänger: normale Explosion |
 | goldk | Goldkugel | 5 | 13 / 58 / 15 | selten und sichtbar: 15 % Chance pro Nachschub, höchstens 2. Belegt keinen Platz in der Mischung |
 | ant | Antenne | 6, Heimart | 15 / 45 / 1 | was danach im Umkreis 200 platzt, bringt doppelten Strom |
@@ -204,22 +204,22 @@ Drei Wege, die sich lohnen sollen:
 | id | Name | Ast | Platz | braucht | Stufen | Wirkung |
 |---|---|---|---|---|---|---|
 | akku | Akku | arten | f | | 1 | neue Art akku |
-| kessel | Dicker Kessel | feld | f | | 4 | mul `boilerBlast` 1,08 |
+| kessel | Dicker Kessel | feld | f | | 4 | mul `boilerBlast` 1,05 |
 | aal_w | Aal-Strom | strom | f | aal 1 | 5 | mul `value_aal` 1,4 |
-| akku_n | Mehr Zellen | arten | m | akku 1 | 3 | add `chargeMax` 1 |
+| akku_n | Mehr Zellen | arten | m | akku 1 | 3 | add `chargeMax` 1 und `chargeStart` 1 (kommt vorgeladen) |
 | ventil | Lockeres Ventil | feld | m | kessel 1 | 3 | add `boilerNeed` -1 |
 | slot2 | Zweiter Schalter | netz | m | kasten 1 | 1 | add `slots` 1 |
-| spez | ◆ Spezialist | arten | m | kasten 1 | 1 | die erste Art der Mischung kommt dreimal so oft |
+| spez | ◆ Spezialist | arten | m | kasten 1 | 1 | die erste Art der Mischung kommt 1,5-mal so oft |
 | welle2 | Dicke Luft | welle | m | druck 1 | 4 | mul `blast` 1,02 |
 | akku_w | Akku-Strom | strom | m | akku 1 | 5 | mul `value_akku` 1,4 |
-| super | Größere Supernova | kombis | m | Kombi super | 3 | add `novaBlast` 20 |
+| super | Größere Supernova | kombis | m | Kombi super | 3 | add `novaBlast` 30 |
 | kurz | Fetter Kurzschluss | kombis | m | Kombi kurz | 3 | add `shortCount` 2 |
 | feld4 | Werksgelände | feld | m | feld3 2 | 3 | add `hand` 5, Fläche passend |
-| b_x | ★ Trümmer | arten | s | brock 1 | 1 | Brocken schießen zusätzlich 2 Geschosse |
+| b_x | ★ Trümmer | arten | s | brock 1 | 1 | Brocken schießen zusätzlich 1 Geschoss auf ein entferntes Teilchen |
 | pfeil_w | Pfeil-Strom | strom | s | pfeil 1 | 5 | mul `value_pfeil` 1,4 |
 | rausch | Kombi-Rausch | kombis | s | kombo1 3 | 5 | jede gezündete Kombi: alles danach in der Kette bringt 4 % mehr |
 | beben | ◆ Nachbeben | welle | s | slot2 1 | 1 | jede 8. Explosion ist 80 % größer |
-| dampf | Dampfmaschine | strom | s | ventil 1 | 1 | ein Kesselknall bringt 10 x Kettenlänge Strom |
+| dampf | Dampfmaschine | strom | s | ventil 1 | 1 | ein Kesselknall bringt 25 x Kettenlänge Strom |
 | idle3 | Schichtbetrieb | netz | s | idle1 4 | 4 | mul `idle` 1,25 |
 
 ### Rummel

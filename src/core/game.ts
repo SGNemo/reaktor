@@ -53,6 +53,8 @@ export function stats(g: Build): Stats {
   const active = new Set(activeKinds(g, st));
   const q = QUARTERS[g.quarter ?? 'altstadt'];
   for (const k of SPECIAL) if (!active.has(k)) st[shareOf(k)] = 0;
+  const first = favorite(g, [...active]);
+  if (first) st[shareOf(first)] *= st.focus;
   if (q.home) st[shareOf(q.home)] = Math.max(st[shareOf(q.home)], q.homeShare ?? 0);
   return st;
 }
@@ -97,6 +99,9 @@ export function activeKinds(g: Build, st = allStats(g)): Kind[] {
   const picked = [...wanted, ...auto].slice(0, Math.min(room, st.mix));
   return [...SPECIAL.filter((k) => picked.includes(k)), ...(home ? [home] : [])];
 }
+
+/** Die erste Art der Mischung. Der Spezialist macht sie häufiger. */
+export const favorite = (g: Build, active = activeKinds(g)): Kind | undefined => (g.mix ?? []).find((k) => active.includes(k)) ?? active[0];
 
 // ---------- Baum ----------
 export const level = (g: Pick<GameState, 'own'>, id: SkillId): number => g.own[id] ?? 0;
