@@ -541,7 +541,7 @@ const HOCHHAUS_QUARTER = {
   gifts: { ...GIFTS, 12: { add: { comboNear: 15 } } },
   wishes: [{ goal: 25 }, { goal: 10 }, { goal: 3 }, { goal: 6 }, { goal: 65 }],
   homeShare: 0.06,
-  mul: { area: 2.4, volt: 4200 },
+  mul: { area: 2.4, volt: 4500 },
 } satisfies QuarterNumbers;
 
 // ==================== Reaktor ====================
@@ -625,7 +625,7 @@ const REAKTOR_QUARTER = {
   houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 7800000000000),
   idle: 5000000000,
   homeShare: 0.06,
-  mul: { area: 2.15, volt: 6800 },
+  mul: { area: 2.15, volt: 7400 },
   gifts: { ...GIFTS },
   wishes: [{ goal: 5 }, { goal: 20 }, { goal: 2 }, { goal: 6 }, { goal: 90 }],
 } satisfies QuarterNumbers;

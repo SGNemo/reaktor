@@ -21,7 +21,7 @@ Eingetragen wird ein Viertel einmal unten in `balance.ts` und in `src/content/in
 - **Wunsch:** in `_QUARTER` unter `wishes` nur `{ goal, reward }` (rund 3 Runs Strom), im Viertel an derselben Stelle `{ text, per, count, kind? }`. `count(chain)` liest die fertige Kette: `popped`, `from.source`, `from.shot`, `fired`, `golds`, `jackpots`, `cleared` oder eigenes aus `chain.memo`. `per`: `chain` = in einer Kette, `run` = in einem Run, `ever` = über alle Runs. Mit `kind` wartet er, bis die Art im Feld ist.
 - Es ist immer ein Wunsch offen, ab Run 2. Die Belohnung geht in die Kasse und macht keine Häuser hell. Ein Wunsch darf nie eine Kombi verraten.
 - **Andenken:** in `look.ts` unter `keepsakes` ein Pixelbild je Wunsch, etwa 9 x 9. Es steht danach auf einer Kreuzung.
-- Nur für die erste Kette im Run: `firstSpark` (Faktor auf den Funken) und `firstGold` (Vorsprung auf der Jackpot-Uhr). `field.turn` zählt die Funken im Run.
+- Nur für die erste Kette im Run: `firstSpark` (Faktor auf den Funken). `field.turn` zählt die Funken im Run.
 - Verbucht wird eine Kette mit `bank(g, chain)` aus `src/core/wishes.ts`, im Spiel und im Bot.
 
 ## Türme und was sonst stehen bleibt

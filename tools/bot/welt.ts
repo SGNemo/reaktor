@@ -38,7 +38,7 @@ export interface Welt {
   /** Alle Schalter der offenen Viertel, auch noch nicht gekaufte. */
   switches(): string[];
   /** Werte, wenn nur dieser Schalter steckt. null = keiner. */
-  statsPlugged(id: string | null): Stats;
+  statsPlugged(id: string | null, later?: number): Stats;
   endRun(sum: number): void;
   field(st: Stats, rng: Rng): Field;
   refill(f: Field, st: Stats, rng: Rng): void;
