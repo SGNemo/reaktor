@@ -444,23 +444,23 @@ export const RUMMEL_SKILLS = {
   atem2: { cost: 32000000000, grow: 1.45, max: 5, add: { breath2: 0.1 } },
   disco_w: { cost: 6000000000, grow: 1.45, max: 5, set: { value_disco: TIMES_1_6 } },
   goldk_n: { cost: 79000000000, grow: 1.25, max: 4, add: { goldkChance: 0.05 } },
-  jack_w: { cost: 71000000000, grow: 1.25, max: 4, add: { jackpotShare: 0.1 } },
-  wert3: { cost: 70000000000, grow: 1.25, max: 5, mul: { volt: 1.06 } },
+  jack_w: { cost: 71000000000, grow: 1.5, max: 4, add: { jackpotShare: 0.1 } },
+  wert3: { cost: 60000000000, grow: 1.5, max: 5, mul: { volt: 1.06 } },
   zurueck: { cost: 86000000000, grow: 1.6, max: 2, add: { freeRide: 1 } },
   idle4: { cost: 1500000000, grow: 1.15, max: 3, mul: { idle: 1.1 } },
   rush: { cost: 160000000000, set: { goldRush: [2] } },
-  disco_x: { cost: 280000000000, add: { discoMoves: 1 } },
+  disco_x: { cost: 170000000000, add: { discoMoves: 1 } },
   funke8: { cost: 220000000000, add: { sparks: 1 } },
-  kabinett: { cost: 300000000000, set: { mirrors: [2] } },
+  kabinett: { cost: 220000000000, set: { mirrors: [2] } },
 } satisfies Record<string, SkillNumbers>;
 const RUMMEL_QUARTER = {
-  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 49000000000),
+  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 39000000000),
   idle: 85000000,
   gifts: { ...GIFTS, 12: { set: { goldkEvery: [10] } } },
   wishes: [{ goal: 5 }, { goal: 15 }, { goal: 3 }, { goal: 1 }, { goal: 55 }],
   homeShare: 0.1,
   partner: 0.5,
-  mul: { area: 10, hand: 0.95, volt: 2800 },
+  mul: { area: 11, hand: 0.95, volt: 3300 },
 } satisfies QuarterNumbers;
 
 // ==================== Hochhäuser ====================
@@ -541,7 +541,7 @@ const HOCHHAUS_QUARTER = {
   gifts: { ...GIFTS, 12: { add: { comboNear: 15 } } },
   wishes: [{ goal: 25 }, { goal: 10 }, { goal: 3 }, { goal: 6 }, { goal: 65 }],
   homeShare: 0.06,
-  mul: { area: 2.2, volt: 7700 },
+  mul: { area: 2.4, volt: 4200 },
 } satisfies QuarterNumbers;
 
 // ==================== Reaktor ====================
@@ -625,7 +625,7 @@ const REAKTOR_QUARTER = {
   houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 7800000000000),
   idle: 5000000000,
   homeShare: 0.06,
-  mul: { area: 1.85, volt: 7000 },
+  mul: { area: 2.15, volt: 6800 },
   gifts: { ...GIFTS },
   wishes: [{ goal: 5 }, { goal: 20 }, { goal: 2 }, { goal: 6 }, { goal: 90 }],
 } satisfies QuarterNumbers;
