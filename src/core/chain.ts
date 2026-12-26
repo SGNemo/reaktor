@@ -1,5 +1,5 @@
-import { RULES } from '../data/balance';
-import { COMBO_IDS, COMBOS, KINDS, QUARTERS, type ComboId, type Kind, type Zone } from '../content';
+import { BASE, RULES, type Stat } from '../data/balance';
+import { COMBO_IDS, COMBOS, KINDS, QUARTERS, RULE_LIST, type ChainRule, type ComboId, type Kind, type Zone } from '../content';
 import type { Field, Particle } from './field';
 import type { Stats } from './game';
 import type { Rng } from './rng';
@@ -42,6 +42,8 @@ export interface ChainOptions {
   listener?: ChainListener;
 }
 
+/** Name des Wertes mit dem Zuschlag je Art, falls es ihn gibt. */
+const VALUE = Object.fromEntries(Object.keys(KINDS).map((k) => [k, `value_${k}` in BASE ? `value_${k}` : undefined])) as Record<Kind, Stat | undefined>;
 type Event = { t: number; run: () => void };
 type Near = { q: Particle; d: number };
 
@@ -50,7 +52,7 @@ type Near = { q: Particle; d: number };
  * 1. normale Kette samt Feldregel, 2. bekannte Kombis, 3. unbekannte Kombis, 4. was mit Zufall Teilchen zündet oder nachlegt.
  * Dadurch ist die Vorschau (1 und 2) ein Anfangsstück der echten Kette und nie zu hoch.
  *
- * Inhalte (src/content) benutzen: hit, explode, shoot, pull, nearest, alive, amplify, bonus, spawn, luck, memo, say, st, zones, t.
+ * Inhalte (src/content) benutzen: hit, explode, shoot, pull, nearest, alive, at, amplify, bonus, spawn, luck, memo, say, st, zones, t.
  */
 export class Chain {
   readonly st: Stats;
@@ -75,10 +77,16 @@ export class Chain {
   private used = new Set<string>();
   private notes = new Map<string, unknown>();
   private now: Popped | null = null;
+  private calm = false;
+  private ran: ComboId[] = [];
+  private rules: readonly ChainRule[];
 
   constructor(private o: ChainOptions) {
     this.st = o.stats;
     this.explode(0, { x: o.x, y: o.y, r: RULES.sparkRadius * this.st.spark, source: 'spark' });
+    const own = QUARTERS[o.field.quarter].field;
+    this.rules = own ? [own, ...RULE_LIST] : RULE_LIST;
+    for (const r of this.rules) r.onSpark?.(this, { x: o.x, y: o.y });
   }
 
   /** Garantierter Strom, ohne Glück. */
@@ -96,6 +104,11 @@ export class Chain {
         e.run();
       }
       if (this.events.length) break;
+      if (!this.calm) {
+        this.calm = true;
+        for (const r of this.rules) r.onCalm?.(this);
+        if (this.events.length) continue;
+      }
       // Feld leer: sofort buchen. Was danach noch nachgelegt wird, nimmt den Bonus nicht wieder weg.
       if (this.o.field.ps.every((p) => !p.alive)) {
         this.cleared = true;
@@ -161,13 +174,13 @@ export class Chain {
   /** Teilchen, die noch liegen und nicht schon getroffen sind. */
   alive(): Particle[] { return this.o.field.ps.filter((q) => q.alive && !q.due); }
   /** Die n nächsten davon mit min < Abstand <= max, von nah nach fern. */
-  nearest(x: number, y: number, n: number, min = -1, max = Infinity): Near[] {
+  nearest(x: number, y: number, n: number, min = -1, max = Infinity, ok?: (p: Particle) => boolean): Near[] {
     const out: Near[] = [];
     if (n < 1) return out;
     for (const q of this.o.field.ps) {
       if (!q.alive || q.due) continue;
       const d = Math.hypot(q.x - x, q.y - y);
-      if (d <= min || d > max || (out.length >= n && d >= out[out.length - 1]!.d)) continue;
+      if (d <= min || d > max || (out.length >= n && d >= out[out.length - 1]!.d) || (ok && !ok(q))) continue;
       let i = out.length;
       while (i > 0 && out[i - 1]!.d > d) i--;
       out.splice(i, 0, { q, d });
@@ -223,7 +236,9 @@ export class Chain {
     if (stays) p.due = false;
     else p.alive = false;
     this.length++;
-    const base = Math.max(1, Math.round(kind.value * this.length * this.st.volt * this.mult));
+    let worth = (kind.value + (VALUE[p.kind] ? this.st[VALUE[p.kind]!] : 0)) * this.length * this.st.volt * this.mult;
+    for (const r of this.rules) if (r.worth) worth *= r.worth(this, p);
+    const base = Math.max(1, Math.round(worth));
     this.raw += base;
     const gold = !!this.o.rng && this.o.rng() < this.st.gold;
     if (gold) {
@@ -243,10 +258,12 @@ export class Chain {
     }
     this.findCombos(me);
     this.popped.push(me);
-    QUARTERS[this.o.field.quarter].field?.onPop?.(this, me);
+    for (const r of this.rules) r.onPop?.(this, me);
     kind.onPop?.(this, me);
+    let reach = kind.blast * this.st.blast * (kind.blastStat ? this.st[kind.blastStat] : 1);
+    for (const r of this.rules) if (r.reach) reach *= r.reach(this, p);
     this.explode(this.t + 0.02, {
-      x: p.x, y: p.y, r: kind.blast * this.st.blast * (kind.blastStat ? this.st[kind.blastStat] : 1), source: p.kind, ...(stays ? { skip: p.id } : {}),
+      x: p.x, y: p.y, r: reach, source: p.kind, ...(stays ? { skip: p.id } : {}),
     });
     this.now = null;
   }
@@ -276,16 +293,17 @@ export class Chain {
       this.waiting.push(c);
       this.o.listener?.arm?.(c);
     }
-    // Doppelkombis: Alle Teile haben in dieser Kette gezündet.
-    for (const id of COMBO_IDS) {
-      const need = COMBOS[id].combos;
-      if (need?.includes(c.id) && !this.fired.includes(id) && need.every((q) => this.fired.includes(q))) this.arm({ id, x: c.x, y: c.y });
-    }
   }
   private finale(c: Combo): void {
     this.o.listener?.finale?.(c);
     this.bonus(COMBOS[c.id].bonus * this.length * this.st.volt * this.mult * this.st.comboBonus);
     COMBOS[c.id].finale(this, c);
+    // Doppelkombis: Alle Teile sind in dieser Kette gelaufen.
+    this.ran.push(c.id);
+    for (const id of COMBO_IDS) {
+      const need = COMBOS[id].combos;
+      if (need?.includes(c.id) && !this.fired.includes(id) && need.every((q) => this.ran.includes(q))) this.arm({ id, x: c.x, y: c.y });
+    }
   }
 }
 

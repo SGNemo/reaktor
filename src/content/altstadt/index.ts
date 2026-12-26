@@ -34,16 +34,16 @@ export const combos = {
 } satisfies Record<string, ComboInfo>;
 
 export const skills: Record<keyof typeof ALTSTADT_SKILLS, SkillInfo> = {
-  kerze: { name: 'Zündkerze', text: 'Dein Funke trifft weiter.', branch: 'funke', at: [0, 0] },
-  funke: { name: 'Sechster Funke', text: 'Ein Funke mehr pro Run.', branch: 'funke', at: [0, 1], need: { kerze: 1 } },
-  gold: { name: 'Goldader I', text: 'Gold kommt öfter.', branch: 'funke', at: [0, 2], need: { funke: 1 } },
-  voll: { name: 'Volles Haus', text: 'Ein leeres Feld bringt mehr extra.', branch: 'funke', at: [-1, 3], need: { gold: 1 } },
-  druck: { name: 'Druckwelle I', text: 'Alle Explosionen werden größer.', branch: 'druck', at: [0, 0] },
-  brock: { name: 'Schwere Brocken', text: 'Brocken explodieren größer.', branch: 'druck', at: [0, 2], need: { feld: 1 } },
-  feld: { name: 'Größeres Feld I', text: 'Mehr Teilchen auf mehr Platz.', branch: 'druck', at: [0, 1], need: { druck: 1 } },
-  volt: { name: 'Hochspannung I', text: 'Jedes Teilchen bringt mehr Strom.', branch: 'druck', at: [1, 2], need: { feld: 1 } },
-  s: { name: 'Splitter', text: 'Neu im Feld: schießt auf entfernte Teilchen.', branch: 'teilchen', at: [0, 0], need: { druck: 1 }, unlocks: 's' },
-  m: { name: 'Magnet', text: 'Neu im Feld: zieht Nachbarn heran.', branch: 'teilchen', at: [0, 1], need: { s: 1 }, unlocks: 'm' },
-  feuer: { name: 'Feuerwerk XL', text: 'Mehr Raketen.', branch: 'kombi', at: [0, 0], combo: 'feuer' },
-  loch: { name: 'Größeres Loch', text: 'Das Schwarze Loch saugt mehr Teilchen von weiter her an.', branch: 'kombi', at: [1, 0], combo: 'loch' },
+  kerze: { name: 'Zündkerze', text: 'Dein Funke trifft weiter.', branch: 'zuendung' },
+  funke: { name: 'Sechster Funke', text: 'Ein Funke mehr pro Run.', branch: 'zuendung', need: { kerze: 1 } },
+  gold: { name: 'Goldader', text: 'Gold kommt öfter.', branch: 'strom', need: { funke: 1 } },
+  voll: { name: 'Volles Haus', text: 'Ein leeres Feld bringt mehr extra.', branch: 'strom', need: { gold: 1 } },
+  druck: { name: 'Druckwelle', text: 'Alle Explosionen werden größer.', branch: 'welle' },
+  brock: { name: 'Schwere Brocken', text: 'Brocken explodieren größer.', branch: 'welle', need: { feld: 1 } },
+  feld: { name: 'Größeres Feld', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', need: { druck: 1 } },
+  volt: { name: 'Hochspannung', text: 'Jedes Teilchen bringt mehr Strom.', branch: 'strom', need: { feld: 1 } },
+  s: { name: 'Splitter', text: 'Neu im Feld: schießt auf entfernte Teilchen.', branch: 'arten', need: { druck: 1 }, unlocks: 's' },
+  m: { name: 'Magnet', text: 'Neu im Feld: zieht Nachbarn heran.', branch: 'arten', need: { s: 1 }, unlocks: 'm' },
+  feuer: { name: 'Feuerwerk XL', text: 'Mehr Raketen.', branch: 'kombis', combo: 'feuer' },
+  loch: { name: 'Größeres Loch', text: 'Das Schwarze Loch saugt mehr Teilchen von weiter her an.', branch: 'kombis', combo: 'loch' },
 };

@@ -1,7 +1,7 @@
 import { COMBO_NUMBERS, KIND_NUMBERS, QUARTER_NUMBERS, SKILL_NUMBERS, type QuarterNumbers } from '../data/balance';
 import * as altstadt from './altstadt';
 import * as hafen from './hafen';
-import type { Branch, ComboDef, ComboId, ComboInfo, Kind, KindDef, KindInfo, QuarterDef, QuarterId, QuarterInfo, SkillDef, SkillId, SkillInfo } from './types';
+import type { Branch, BranchId, ChainRule, ComboDef, ComboId, ComboInfo, Kind, KindDef, KindInfo, QuarterDef, QuarterId, QuarterInfo, SkillDef, SkillId, SkillInfo } from './types';
 
 export type * from './types';
 
@@ -10,7 +10,7 @@ export type * from './types';
  * oder umgekehrt, meldet es `npm run check`. Neues Viertel: Ordner anlegen und hier eintragen.
  */
 const kinds: Record<Kind, KindInfo> = { ...altstadt.kinds, ...hafen.kinds };
-const combos: Record<ComboId, ComboInfo> = { ...altstadt.combos, ...hafen.combos };
+const combos: Record<ComboId, ComboInfo> = { ...altstadt.combos };
 const quarters: Record<QuarterId, QuarterInfo> = { altstadt: altstadt.quarter, hafen: hafen.quarter };
 const skills: Record<keyof typeof SKILL_NUMBERS, SkillInfo> = { ...altstadt.skills, ...hafen.skills };
 
@@ -33,10 +33,16 @@ export const COMBO_IDS = Object.keys(COMBOS) as ComboId[];
 /** In der Reihenfolge, in der sie sich öffnen. */
 export const QUARTER_IDS = Object.keys(QUARTERS) as QuarterId[];
 
-/** Äste des Baums. Der Ursprung ist die Stelle, von der aus `at` zählt. */
-export const BRANCHES: Record<string, Branch> = {
-  funke: { name: 'Funke und Glück', color: '#ffd23c', origin: [1, 0] },
-  druck: { name: 'Wucht und Feld', color: '#ffb255', origin: [4, 0] },
-  teilchen: { name: 'Teilchen', color: '#ff6ac8', origin: [7, 1] },
-  kombi: { name: 'Kombis', color: '#b9a5ff', origin: [9, 0] },
+/** Regeln, die in jeder Kette mitlaufen, in fester Reihenfolge. Jedes Viertel kann eigene mitbringen: export const rules. */
+export const RULE_LIST: readonly ChainRule[] = [];
+
+/** Äste des Baums, im Uhrzeigersinn. Der erste zeigt nach oben. */
+export const BRANCHES: Record<BranchId, Branch> = {
+  zuendung: { name: 'Zündung', color: '#ffb255' },
+  welle: { name: 'Wucht', color: '#ff7a4d' },
+  feld: { name: 'Feld', color: '#59e08a' },
+  arten: { name: 'Teilchen', color: '#ff6ac8' },
+  kombis: { name: 'Kombis', color: '#b98cff' },
+  strom: { name: 'Strom', color: '#ffd23c' },
+  netz: { name: 'Netz', color: '#5fe3ff' },
 };

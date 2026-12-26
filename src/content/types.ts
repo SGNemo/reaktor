@@ -42,9 +42,10 @@ export interface SkillInfo {
   name: string;
   /** Ein kurzer Satz ohne Zahlen. Das Fenster zeigt „jetzt“ und „danach“ von selbst. */
   text: string;
-  branch: string;
-  /** Spalte und Zeile, gezählt vom Ursprung des Astes. */
-  at: readonly [number, number];
+  /** Richtung im Baum. Der Ring ergibt sich aus quarter, die Reihenfolge im Ring aus der Reihenfolge in der Datei. */
+  branch: BranchId;
+  /** Pixelbild aus src/view/icons.ts. Fehlt es: das der neuen Art oder des Astes. */
+  icon?: string;
   /** Alle genannten Skills müssen mindestens diese Stufe haben. */
   need?: Record<SkillId, number>;
   /** Einer davon reicht. */
@@ -58,15 +59,32 @@ export interface SkillInfo {
   unlocks?: Kind;
 }
 /** Ast im Baum. */
-export interface Branch { name: string; color: string; origin: readonly [number, number] }
+export interface Branch { name: string; color: string }
+export type BranchId = 'zuendung' | 'welle' | 'feld' | 'arten' | 'kombis' | 'strom' | 'netz';
 
-/** Fläche im Feld mit eigener Regel, zum Beispiel ein Wasserbecken. data bleibt zwischen den Funken erhalten. */
-export interface Zone { id: number; x: number; y: number; r: number; data?: Record<string, number> }
-/** Eigene Feldregel eines Viertels. */
-export interface FieldRule {
-  zones?(st: Stats, w: number, h: number, rng: Rng): Zone[];
-  /** Läuft bei jedem geplatzten Teilchen. Gemerktes pro Kette gehört in chain.memo, denn Vorschau und Kette laufen nebeneinander. */
+/** Fläche im Feld mit eigener Regel, zum Beispiel ein Wasserbecken. Mit x2, y2 eine Linie. data bleibt zwischen den Funken erhalten. */
+export interface Zone { id: number; x: number; y: number; r: number; x2?: number; y2?: number; data?: Record<string, number> }
+
+/**
+ * Regel, die in jede Kette eingreift: Feldregel eines Viertels, Schalter, Meister-Skills, Langer Atem ...
+ * Sie läuft immer und entscheidet selbst an den Werten (chain.st), ob sie gilt.
+ * Gemerktes pro Kette gehört in chain.memo, denn Vorschau und Kette laufen nebeneinander. Zufall gibt es nur in chain.luck.
+ */
+export interface ChainRule {
+  /** Der Funke fällt. Weitere Zündstellen mit chain.explode. */
+  onSpark?(chain: Chain, at: { x: number; y: number }): void;
+  /** Ein Teilchen ist geplatzt, vor dem Verhalten seiner Art. */
   onPop?(chain: Chain, me: Popped): void;
+  /** Faktor auf den Strom des nächsten Teilchens. Nie unter 1 wegen langer Kette. */
+  worth?(chain: Chain, p: Particle): number;
+  /** Faktor auf den Radius einer Explosion. */
+  reach?(chain: Chain, p: Particle): number;
+  /** Die normale Kette ist durch, die Kombis kommen erst noch. Einmal pro Kette. */
+  onCalm?(chain: Chain): void;
+}
+/** Eigene Feldregel eines Viertels. Gilt nur dort. */
+export interface FieldRule extends ChainRule {
+  zones?(st: Stats, w: number, h: number, rng: Rng): Zone[];
   /** Nach jedem Funken. */
   onTurn?(f: Field, st: Stats): void;
 }

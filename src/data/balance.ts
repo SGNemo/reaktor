@@ -56,7 +56,7 @@ const CORE_BASE = {
   mix: 4,
 };
 
-/** Zahlen eines Teilchens: Radius, Explosionsradius, Wert. Der Anteil am Nachschub ist der Wert share_<id>. */
+/** Zahlen eines Teilchens: Radius, Explosionsradius, Wert. Dazu in BASE: share_<id> = Anteil am Nachschub, value_<id> = Zuschlag auf den Wert. */
 export interface KindNumbers { r: number; blast: number; value: number }
 /** Bonus einer Kombi: bonus * aktuelle Kettenlänge * Verstärkungen. */
 export interface ComboNumbers { bonus: number }
@@ -101,6 +101,10 @@ const ALTSTADT_BASE = {
   share_b: 0.09,
   share_s: 0,
   share_m: 0,
+  // Kommt zum Wert der Art dazu.
+  value_b: 0,
+  value_s: 0,
+  value_m: 0,
 };
 const ALTSTADT_KINDS = {
   n: { r: 12, blast: 58, value: 1 },
@@ -133,49 +137,38 @@ const ALTSTADT_QUARTER = {
 
 // ==================== Hafen ====================
 const HAFEN_BASE = {
-  /** Becken: Anzahl und kleinster und größter Radius. */
-  pools: 4,
-  poolMin: 95,
-  poolMax: 140,
-  /** So viele weitere Becken setzt ein getroffenes Becken unter Strom. */
-  cable: 0,
-  /** Verstärker: so viel mehr bringt der Rest der Kette, und so oft wirkt er pro Kette. */
-  amp: 2,
-  ampMax: 1,
-  /** Prisma: Zahl der Strahlen. */
-  beams: 6,
-  share_v: 0,
+  /** Becken: Anzahl und Anteil am Feld, den sie zusammen bedecken. */
+  pools: 2,
+  poolShare: 0.3,
+  /** So oft leitet jedes Becken pro Kette. */
+  waterHits: 2,
+  /** Zitteraal: So oft springt der Strom weiter. */
+  eelJumps: 2,
+  share_aal: 0,
+  value_aal: 0,
 };
 const HAFEN_KINDS = {
-  v: { r: 14, blast: 52, value: 1 },
+  aal: { r: 14, blast: 45, value: 1 },
 } satisfies Record<string, KindNumbers>;
-const HAFEN_COMBOS = {
-  prisma: { bonus: 5 },
-} satisfies Record<string, ComboNumbers>;
 export const HAFEN_SKILLS = {
-  druck2: { cost: 11000, grow: 4.5, max: 3, mul: { blast: 1.08 } },
-  split2: { cost: 16000, grow: 8, max: 2, add: { shards: 1 } },
-  mag2: { cost: 24000, set: { magnetCount: [8], magnetRadius: [250] } },
-  v: { cost: 36000, set: { share_v: [0.03] } },
-  funke2: { cost: 55000, add: { sparks: 1 } },
-  prisma: { cost: 80000, set: { beams: [12] } },
-  gold2: { cost: 70000, grow: 3, max: 2, mul: { gold: 1.3 } },
-  kabel: { cost: 90000, grow: 2.5, max: 2, add: { cable: 1 } },
-  feld2: { cost: 180000, mul: { hand: 1.43, area: 1.41 } },
-  jack: { cost: 300000, add: { jackpotAt: -1 } },
-  zwei: { cost: 380000, add: { comboMax: 1 } },
-  volt2: { cost: 60000, grow: 2.6, max: 3, mul: { volt: 1.15 } },
+  aal: { cost: 9000, set: { share_aal: [0.06] } },
+  salz: { cost: 8000, grow: 1.9, max: 4, add: { waterHits: 1 } },
+  idle1: { cost: 15000, grow: 1.7, max: 4, mul: { idle: 1.25 } },
+  b_w: { cost: 12000, grow: 1.7, max: 5, add: { value_b: 0.8 } },
+  aal_n: { cost: 30000, grow: 1.9, max: 3, add: { eelJumps: 1 } },
+  feld2: { cost: 45000, grow: 2, max: 3, add: { hand: 5, area: 84000 } },
 } satisfies Record<string, SkillNumbers>;
 const HAFEN_QUARTER = {
-  houses: [12000, 32000, 65000, 115000, 190000, 300000, 450000, 650000, 920000, 1250000, 1700000, 2200000],
+  houses: [30000, 80000, 160000, 280000, 440000, 660000, 940000, 1300000, 1750000, 2300000, 3000000, 3800000],
   idle: 40,
-  mul: { hand: 1.4, area: 1.41 },
+  homeShare: 0.06,
+  mul: { volt: 2.5, hand: 1.4, area: 1.8 },
 } satisfies QuarterNumbers;
 
 // ==================== Zusammensetzen ====================
 export const BASE = { ...CORE_BASE, ...ALTSTADT_BASE, ...HAFEN_BASE };
 export type Stat = keyof (typeof CORE_BASE & typeof ALTSTADT_BASE & typeof HAFEN_BASE);
 export const KIND_NUMBERS = { ...ALTSTADT_KINDS, ...HAFEN_KINDS };
-export const COMBO_NUMBERS = { ...ALTSTADT_COMBOS, ...HAFEN_COMBOS };
+export const COMBO_NUMBERS = { ...ALTSTADT_COMBOS };
 export const SKILL_NUMBERS = { ...ALTSTADT_SKILLS, ...HAFEN_SKILLS };
 export const QUARTER_NUMBERS = { altstadt: ALTSTADT_QUARTER, hafen: HAFEN_QUARTER };
