@@ -15,8 +15,8 @@ export interface KindInfo {
   hint: string;
   /** Dieser Wert macht nur die Explosionen dieser Art größer. */
   blastStat?: Stat;
-  /** Beim Legen, zum Beispiel für eigenen Zustand in p.data. */
-  onPlace?(p: Particle, f: Field, st: Stats, rng: Rng): void;
+  /** Beim Legen, zum Beispiel für eigenen Zustand in p.data. add legt sofort ein weiteres dazu, zum Beispiel einen Partner. */
+  onPlace?(p: Particle, f: Field, st: Stats, rng: Rng, add: (kind: Kind) => Particle): void;
   /** Nach jedem Funken, solange es noch liegt. So lädt sich etwas über mehrere Funken auf. */
   onTurn?(p: Particle, f: Field, st: Stats): void;
   /**

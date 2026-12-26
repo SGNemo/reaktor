@@ -6,6 +6,11 @@ export const kinds = {
     rows: ['.......aaaa..', '......abbbba.', '.....abbkbbba', '.....abbbbbba', '......abbaaa.', '..aaa.abba...', '.abbba.abba..', 'abbabba.abba.', 'abba.abbabba.', '.aba..abbba..', '..a....aaa...'],
     colors: { a: '#3f7a12', b: '#b8ff4a', k: '#0b1a04' },
   },
+  zwil: {
+    color: '#b98cff',
+    rows: ['...cc.cc...', '...cc.cc...', '..aaaaaaa..', '.abbbbbbba.', 'abbwwbbbbba', 'abwwkbbkbba', 'abbbkbbkbba', 'abbbbbbbbba', 'abbbkkkkbda', '.abbbbbbda.', '..aaaaaaa..'],
+    colors: { a: '#4a2a8f', b: '#b98cff', w: '#ffffff', c: '#e9dcff', d: '#8a5ae0', k: '#1a0b3a' },
+  },
 } satisfies Record<string, KindLook>;
 
 export const look: QuarterLook = {
@@ -80,3 +85,4 @@ export const look: QuarterLook = {
     edge(12, 4, '#6ff0dc', 0.75, r);
   },
 };
+export const combos = {} as any;

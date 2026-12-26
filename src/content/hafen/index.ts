@@ -1,8 +1,8 @@
-import type { HAFEN_SKILLS } from '../../data/balance';
+import { KIND_NUMBERS, RULES, type HAFEN_SKILLS } from '../../data/balance';
 import type { Particle } from '../../core/field';
 import type { Labels } from '../labels';
-import { count, plus } from '../format';
-import type { KindInfo, QuarterInfo, SkillInfo, Zone } from '../types';
+import { count, percent, plus } from '../format';
+import type { ChainRule, ComboInfo, KindInfo, QuarterInfo, SkillInfo, Zone } from '../types';
 
 const inside = (z: Zone, p: { x: number; y: number }) => Math.hypot(z.x - p.x, z.y - p.y) <= z.r;
 
@@ -56,7 +56,51 @@ export const kinds = {
       jump(me);
     },
   },
+  zwil: {
+    name: 'Zwilling', hint: 'liegt als Paar am Kabel. Platzt einer, platzt der andere mit',
+    onPlace(p, _f, _st, _rng, add) {
+      p.data = { pair: p.id };
+      add('zwil').data = { pair: p.id };
+    },
+    onPop(chain, me) {
+      for (const q of chain.alive()) {
+        if (q.kind !== 'zwil' || q.data?.pair !== me.p.data?.pair) continue;
+        chain.say('twin', { from: { x: me.x, y: me.y }, to: q });
+        chain.hit(q, chain.t + 0.12, { x: me.x, y: me.y, source: 'zwil', pulled: false });
+      }
+    },
+  },
 } satisfies Record<string, KindInfo>;
+
+/** Sekunden, bis die Flutwelle einmal durchs Feld ist, und Abstand zwischen zwei Echos. */
+export const FLOOD_TIME = 1.1;
+const ECHO_STEP = 0.17;
+
+export const combos = {
+  flut: {
+    name: 'Flutwelle', parts: ['aal', 'b'], text: 'Brocken neben Zitteraal: Am Ende der Kette rollt eine Welle quer durchs ganze Feld.',
+    finale(chain, at) {
+      const half = chain.st.floodHeight / 2;
+      for (const q of chain.alive()) {
+        if (Math.abs(q.y - at.y) > half + KIND_NUMBERS[q.kind].r * RULES.hitShare) continue;
+        chain.hit(q, chain.t + 0.25 + (q.x / chain.width) * FLOOD_TIME, { x: at.x, y: at.y, source: 'flut', pulled: false, loose: true });
+      }
+    },
+  },
+  echo: {
+    name: 'Echo', parts: ['zwil', 'b'], text: 'Brocken neben Zwilling: Am Ende der Kette kommen die letzten Explosionen noch einmal, nur größer.',
+    finale(chain) {
+      chain.popped.slice(-chain.st.echoCount).forEach((q, i) => {
+        chain.explode(chain.t + 0.25 + i * ECHO_STEP, { x: q.x, y: q.y, r: q.reach * chain.st.echoSize, source: 'echo' });
+      });
+    },
+  },
+} satisfies Record<string, ComboInfo>;
+
+/** Langer Atem: Späte Kettenglieder bringen mehr. */
+export const rules: readonly ChainRule[] = [
+  { worth: (chain) => (chain.length >= chain.st.breathFrom ? 1 + chain.st.breath : 1) },
+];
 
 export const skills: Record<keyof typeof HAFEN_SKILLS, SkillInfo> = {
   aal: { name: 'Zitteraal', text: 'Zitteraale schwimmen jetzt in jedem Viertel mit.', branch: 'arten', quarter: 'hafen', unlocks: 'aal' },
@@ -65,6 +109,11 @@ export const skills: Record<keyof typeof HAFEN_SKILLS, SkillInfo> = {
   feld2: { name: 'Hafenbecken', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', quarter: 'hafen', need: { feld: 1 } },
   idle1: { name: 'Hafenkraftwerk', icon: 'haus', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', quarter: 'hafen' },
   b_w: { name: 'Brocken-Strom', text: 'Brocken bringen mehr Strom.', branch: 'strom', quarter: 'hafen' },
+  zwil: { name: 'Zwilling', text: 'Neu im Feld: Paare am Kabel, die immer zusammen platzen.', branch: 'arten', quarter: 'hafen', need: { aal: 1 }, unlocks: 'zwil' },
+  flut: { name: 'Springflut', icon: 'welle_w', text: 'Die Flutwelle wird breiter.', branch: 'kombis', quarter: 'hafen', combo: 'flut' },
+  echo: { name: 'Langes Echo', icon: 'echo', text: 'Mehr Explosionen kommen noch einmal.', branch: 'kombis', quarter: 'hafen', combo: 'echo' },
+  zwil_w: { name: 'Doppelt verdient', text: 'Zwillinge bringen mehr Strom.', branch: 'strom', quarter: 'hafen', need: { zwil: 1 } },
+  atem1: { name: 'Langer Atem', icon: 'atem', text: 'Je länger die Kette, desto besser: Späte Kettenglieder bringen mehr Strom.', branch: 'strom', quarter: 'hafen', need: { feld2: 1 } },
 };
 
 /** So heißen die Werte dieses Viertels im Baum. */
@@ -72,4 +121,8 @@ export const labels: Labels = {
   waterHits: ['Jedes Becken leitet', (v) => count(v) + '-mal'],
   eelJumps: ['Sprünge vom Zitteraal', count],
   value_aal: ['Wert der Zitteraale', plus],
+  value_zwil: ['Wert der Zwillinge', plus],
+  floodHeight: ['Breite der Flutwelle', count],
+  echoCount: ['Explosionen im Echo', count],
+  breath: ['Mehr Strom ab Glied 20', percent],
 };

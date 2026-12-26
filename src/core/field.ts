@@ -55,10 +55,14 @@ export function refill(f: Field, st: Stats, rng: Rng): Particle[] {
 function fill(f: Field, st: Stats, rng: Rng): Particle[] {
   const fresh: Particle[] = [];
   while (f.ps.length < Math.round(st.hand)) {
-    const p = place(f, pickKind(f, st, rng), rng);
-    f.ps.push(p);
-    KINDS[p.kind].onPlace?.(p, f, st, rng);
-    fresh.push(p);
+    const add = (kind: Kind): Particle => {
+      const p = place(f, kind, rng);
+      f.ps.push(p);
+      fresh.push(p);
+      return p;
+    };
+    const p = add(pickKind(f, st, rng));
+    KINDS[p.kind].onPlace?.(p, f, st, rng, add);
   }
   return fresh;
 }
@@ -75,7 +79,7 @@ function pickKind(f: Field, st: Stats, rng: Rng): Kind {
   for (const [k] of shares) if (!f.ps.some((p) => p.kind === k)) return k;
   let x = rng();
   for (const [k, share] of shares) {
-    if (x < share) return k;
+    if (x < share) return f.ps.filter((p) => p.kind === k).length < (KINDS[k].most ?? Infinity) ? k : 'n';
     x -= share;
   }
   return 'n';

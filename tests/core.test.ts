@@ -276,6 +276,36 @@ describe('Hafen', () => {
     const f = () => field(['aal', 0, 0], ['n', 300, 0], ['n', 600, 0], ['n', 900, 0], far);
     expect(fire(f(), { ...base(), eelJumps: 2 }, [], 0, 0).length).toBe(3);
   });
+  it('Zwillinge liegen immer als Paar und platzen immer zusammen, egal wie weit weg', () => {
+    const rng = makeRng(8);
+    const st = { ...base(), hand: 60, area: 9e5, share_zwil: 0.4 };
+    const f = makeField(st, 1200, 750, rng);
+    for (let i = 0; i < 60; i++) {
+      const twins = f.ps.filter((p) => p.kind === 'zwil');
+      expect(twins.length).toBeGreaterThan(0);
+      expect(twins.length).toBeLessThanOrEqual(4);
+      for (const p of twins) expect(twins.filter((q) => q.data!.pair === p.data!.pair)).toHaveLength(2);
+      fire(f, st, [], rng() * f.w, rng() * f.h, rng);
+      refill(f, st, rng);
+    }
+  });
+  it('die Flutwelle trifft alles auf ihrer Höhe und sonst nichts', () => {
+    const f = field(['b', 500, 500], ['aal', 560, 500], ['n', 1900, 555], ['n', 20, 450], ['n', 1200, 700]);
+    const c = fire(f, { ...base(), eelJumps: 0 }, [], 500, 500);
+    expect(c.fired).toEqual(['flut']);
+    expect(f.ps.filter((p) => p.alive).map((p) => p.id)).toEqual([4]);
+  });
+  it('das Echo wiederholt Explosionen und reicht weiter als sie', () => {
+    const f = field(['b', 500, 500], ['zwil', 560, 500], ['n', 500, 640], ['n', 500, 700]);
+    const c = fire(f, base(), [], 500, 500);
+    expect(c.fired).toEqual(['echo']);
+    expect(f.ps[2]!.alive).toBe(false);
+  });
+  it('Langer Atem zählt erst ab dem 20. Glied', () => {
+    const row = () => field(...Array.from({ length: 21 }, (_, i): [Kind, number, number] => ['n', i * 50, 0]), far);
+    const plain = fire(row(), base(), [], 0, 0).strom;
+    expect(fire(row(), { ...base(), breath: 0.5 }, [], 0, 0).strom).toBe(plain + 10 + 11);
+  });
   it('die Heimart liegt immer im Feld, auch ohne Skill', () => {
     const g = lit();
     expect(stats(g).share_aal).toBe(0);

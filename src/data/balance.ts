@@ -57,7 +57,7 @@ const CORE_BASE = {
 };
 
 /** Zahlen eines Teilchens: Radius, Explosionsradius, Wert. Dazu in BASE: share_<id> = Anteil am Nachschub, value_<id> = Zuschlag auf den Wert. */
-export interface KindNumbers { r: number; blast: number; value: number }
+export interface KindNumbers { r: number; blast: number; value: number; /** So viele liegen höchstens gleichzeitig im Feld. */ most?: number }
 /** Bonus einer Kombi: bonus * aktuelle Kettenlänge * Verstärkungen. */
 export interface ComboNumbers { bonus: number }
 /**
@@ -144,12 +144,27 @@ const HAFEN_BASE = {
   waterHits: 1,
   /** Zitteraal: So oft springt der Strom weiter. */
   eelJumps: 1,
+  /** Flutwelle: so hoch ist der Streifen, den sie überspült. */
+  floodHeight: 120,
+  /** Echo: so viele der letzten Explosionen kommen noch einmal, und so viel größer. */
+  echoCount: 5,
+  echoSize: 1.4,
+  /** Langer Atem: Ab diesem Kettenglied bringt jedes Teilchen so viel mehr. */
+  breathFrom: 20,
+  breath: 0,
   share_aal: 0,
+  share_zwil: 0,
   value_aal: 0,
+  value_zwil: 0,
 };
 const HAFEN_KINDS = {
   aal: { r: 14, blast: 45, value: 1 },
+  zwil: { r: 13, blast: 58, value: 1, most: 4 },
 } satisfies Record<string, KindNumbers>;
+const HAFEN_COMBOS = {
+  flut: { bonus: 5 },
+  echo: { bonus: 5 },
+} satisfies Record<string, ComboNumbers>;
 export const HAFEN_SKILLS = {
   aal: { cost: 20000, set: { share_aal: [0.1] } },
   salz: { cost: 17000, grow: 1.6, max: 4, add: { waterHits: 1 } },
@@ -157,6 +172,11 @@ export const HAFEN_SKILLS = {
   b_w: { cost: 18000, grow: 1.3, max: 5, add: { value_b: 0.8 } },
   aal_n: { cost: 38000, grow: 1.7, max: 2, add: { eelJumps: 1 } },
   feld2: { cost: 28000, grow: 1.35, max: 3, add: { hand: 5, area: 84000 } },
+  zwil: { cost: 60000, set: { share_zwil: [0.06] } },
+  flut: { cost: 50000, grow: 1.5, max: 3, add: { floodHeight: 20 } },
+  echo: { cost: 60000, grow: 1.5, max: 3, add: { echoCount: 2 } },
+  zwil_w: { cost: 60000, grow: 1.3, max: 4, add: { value_zwil: 2 } },
+  atem1: { cost: 65000, grow: 1.25, max: 5, add: { breath: 0.12 } },
 } satisfies Record<string, SkillNumbers>;
 const HAFEN_QUARTER = {
   houses: [25000, 54000, 87000, 120000, 170000, 220000, 270000, 340000, 410000, 490000, 590000, 700000],
@@ -169,6 +189,6 @@ const HAFEN_QUARTER = {
 export const BASE = { ...CORE_BASE, ...ALTSTADT_BASE, ...HAFEN_BASE };
 export type Stat = keyof (typeof CORE_BASE & typeof ALTSTADT_BASE & typeof HAFEN_BASE);
 export const KIND_NUMBERS = { ...ALTSTADT_KINDS, ...HAFEN_KINDS };
-export const COMBO_NUMBERS = { ...ALTSTADT_COMBOS };
+export const COMBO_NUMBERS = { ...ALTSTADT_COMBOS, ...HAFEN_COMBOS };
 export const SKILL_NUMBERS = { ...ALTSTADT_SKILLS, ...HAFEN_SKILLS };
 export const QUARTER_NUMBERS = { altstadt: ALTSTADT_QUARTER, hafen: HAFEN_QUARTER };
