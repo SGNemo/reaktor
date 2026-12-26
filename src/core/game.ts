@@ -1,66 +1,174 @@
-import { BASE, COMBOS, HOUSES, NODES } from '../data/balance';
+import { BASE, type Effects, type Stat } from '../data/balance';
+import { QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type Kind, type QuarterId, type SkillId } from '../content';
+import { shareOf, SPECIAL } from './field';
 
-export type ComboId = keyof typeof COMBOS;
-export type NodeId = string;
-export type Stats = { -readonly [K in keyof typeof BASE]: number };
+export type { ComboId };
+export type NodeId = SkillId;
+export type Stats = Record<Stat, number>;
 
 /** Alles, was gespeichert wird. Neue Felder nur ergänzen, nie umdeuten (siehe save.ts). */
 export interface GameState {
   run: number;
   /** Strom zum Ausgeben. */
   strom: number;
-  /** Insgesamt verdient. Nur das zählt für das Licht der Stadt. */
+  /** Insgesamt erspielt, ohne Idle-Strom. */
   total: number;
-  own: Record<NodeId, 1>;
+  /** Gekaufte Skills mit ihrer Stufe. */
+  own: Record<SkillId, number>;
   found: ComboId[];
   /** Ergebnisse der letzten Runs. */
   hist: number[];
   best: number;
-  /** Schon vorgestellte Teilchenarten. */
+  /** Schon vorgestellte Teilchenarten und Viertel. */
   seen: Record<string, 1>;
   /** Angefangener Run: übrige Funken und bisheriger Strom. */
   current: { left: number; sum: number } | null;
-  /** Run, in dem das Viertel komplett hell wurde. */
-  wonAt: number;
+  /** Hier spielt man gerade. */
+  quarter: QuarterId;
+  /** Erspielter Strom je Viertel, nur er macht Häuser hell. wonAt = Run, in dem es ganz hell wurde. */
+  quarters: Partial<Record<QuarterId, { total: number; wonAt: number }>>;
+  /** Eingesteckte Schalter. */
+  plugged: SkillId[];
+  /** Gewählte Sonderarten, wenn mehr frei sind als gleichzeitig ins Feld dürfen. */
+  mix: Kind[];
+  /** Bis zu diesem Zeitpunkt (ms) ist der Idle-Strom abgeholt. 0 = noch nie. */
+  idleAt: number;
 }
 
 export function newGame(): GameState {
-  return { run: 1, strom: 0, total: 0, own: {}, found: [], hist: [], best: 0, seen: {}, current: null, wonAt: 0 };
+  return {
+    run: 1, strom: 0, total: 0, own: {}, found: [], hist: [], best: 0, seen: {}, current: null,
+    quarter: 'altstadt', quarters: {}, plugged: [], mix: [], idleAt: 0,
+  };
 }
 
-export function stats(g: Pick<GameState, 'own'>): Stats {
+// ---------- Werte ----------
+type Build = Pick<GameState, 'own'> & Partial<GameState>;
+
+/** Alle Werte des nächsten Runs. Ändert sich nur durch Kaufen, Umstecken, Mischen, Wechseln oder ein neues Haus. */
+export function stats(g: Build): Stats {
+  const st = allStats(g);
+  const active = new Set(activeKinds(g, st));
+  const q = QUARTERS[g.quarter ?? 'altstadt'];
+  for (const k of SPECIAL) if (!active.has(k)) st[shareOf(k)] = 0;
+  if (q.home) st[shareOf(q.home)] = Math.max(st[shareOf(q.home)], q.homeShare ?? 0);
+  return st;
+}
+function allStats(g: Build): Stats {
   const st: Stats = { ...BASE };
-  for (const [id, n] of Object.entries(NODES)) {
-    if (!g.own[id]) continue;
-    for (const [k, v] of Object.entries(n.set ?? {})) st[k as keyof Stats] = v;
-    for (const [k, v] of Object.entries(n.add ?? {})) st[k as keyof Stats] += v;
-    for (const [k, v] of Object.entries(n.mul ?? {})) st[k as keyof Stats] *= v;
+  const list: [Effects, number][] = [];
+  for (const [id, lv] of Object.entries(g.own)) {
+    const s = SKILLS[id];
+    if (s && lv > 0 && (!s.switch || g.plugged?.includes(id))) list.push([s, lv]);
   }
+  for (const id of QUARTER_IDS) {
+    const { gifts, goals } = QUARTERS[id];
+    const total = g.quarters?.[id]?.total ?? 0;
+    for (const [house, effects] of Object.entries(gifts ?? {})) if (total >= (goals[Number(house) - 1] ?? Infinity)) list.push([effects, 1]);
+  }
+  const { mul } = QUARTERS[g.quarter ?? 'altstadt'];
+  if (mul) list.push([{ mul }, 1]);
+  const each = <V>(o: Partial<Record<Stat, V>> | undefined, run: (k: Stat, v: V) => void) => { for (const k in o) run(k as Stat, o[k as Stat]!); };
+  for (const [e, lv] of list) each(e.set, (k, v) => { st[k] = v[Math.min(lv, v.length) - 1]!; });
+  for (const [e, lv] of list) each(e.add, (k, v) => { st[k] += v * lv; });
+  for (const [e, lv] of list) each(e.mul, (k, v) => { st[k] *= v ** lv; });
   return st;
 }
 
-/** Kombi-Knoten bleiben unsichtbar, bis die Kombi entdeckt ist. */
-export function isVisible(g: GameState, id: NodeId): boolean {
-  const n = NODES[id];
-  return !!n && (!n.combo || g.found.includes(n.combo));
+/** Freigeschaltete Sonderarten, ohne die Heimart des Viertels. */
+export function unlockedKinds(g: Build, st = allStats(g)): Kind[] {
+  const { home } = QUARTERS[g.quarter ?? 'altstadt'];
+  return SPECIAL.filter((k) => k !== home && st[shareOf(k)] > 0);
 }
-export function isOpen(g: GameState, id: NodeId): boolean {
-  const n = NODES[id];
-  return !!n && !g.own[id] && isVisible(g, id) && (!n.need || !!g.own[n.need]);
+/** Sonderarten, die ins Feld kommen: erst die gewählten, freie Plätze füllen die neuesten. */
+export function activeKinds(g: Build, st = allStats(g)): Kind[] {
+  const { home } = QUARTERS[g.quarter ?? 'altstadt'];
+  const free = unlockedKinds(g, st);
+  const wanted = (g.mix ?? []).filter((k) => free.includes(k));
+  const picked = [...wanted, ...free.filter((k) => !wanted.includes(k)).reverse()].slice(0, st.mix);
+  return [...SPECIAL.filter((k) => picked.includes(k)), ...(home ? [home] : [])];
 }
-export function canBuy(g: GameState, id: NodeId): boolean {
-  return isOpen(g, id) && g.strom >= NODES[id]!.cost;
+
+// ---------- Baum ----------
+export const level = (g: Pick<GameState, 'own'>, id: SkillId): number => g.own[id] ?? 0;
+export const maxLevel = (id: SkillId): number => SKILLS[id]?.max ?? 1;
+
+/** Preis der nächsten Stufe, Infinity wenn alles gekauft ist. */
+export function costOf(g: Pick<GameState, 'own'>, id: SkillId): number {
+  const s = SKILLS[id];
+  const lv = level(g, id);
+  if (!s || lv >= maxLevel(id)) return Infinity;
+  return lv ? round2(s.cost * (s.grow ?? 1) ** lv) : s.cost;
 }
-export function buy(g: GameState, id: NodeId): boolean {
+/** Zwei zählende Stellen, damit Preise glatt bleiben. */
+function round2(v: number): number {
+  const unit = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1);
+  return Math.round(v / unit) * unit;
+}
+
+/** Skills zu einer Kombi bleiben unsichtbar, bis sie entdeckt ist. */
+export function isVisible(g: GameState, id: SkillId): boolean {
+  const s = SKILLS[id];
+  return !!s && (!s.combo || g.found.includes(s.combo));
+}
+/** Voraussetzungen erfüllt, egal ob schon gekauft oder bezahlbar. */
+export function isReady(g: GameState, id: SkillId): boolean {
+  const s = SKILLS[id];
+  const has = ([k, lv]: [string, number]) => level(g, k) >= lv;
+  return !!s && isVisible(g, id) && (!s.quarter || isQuarterOpen(g, s.quarter))
+    && Object.entries(s.need ?? {}).every(has) && (!s.needAny || Object.entries(s.needAny).some(has));
+}
+export function isOpen(g: GameState, id: SkillId): boolean {
+  return isReady(g, id) && level(g, id) < maxLevel(id);
+}
+export function canBuy(g: GameState, id: SkillId): boolean {
+  return isOpen(g, id) && g.strom >= costOf(g, id);
+}
+/** Kauft eine Stufe. Ein neuer Schalter steckt sich in einen freien Platz. */
+export function buy(g: GameState, id: SkillId): boolean {
   if (!canBuy(g, id)) return false;
-  g.strom -= NODES[id]!.cost;
-  g.own[id] = 1;
+  g.strom -= costOf(g, id);
+  g.own[id] = level(g, id) + 1;
+  if (SKILLS[id]!.switch && !g.plugged.includes(id) && g.plugged.length < stats(g).slots) g.plugged.push(id);
+  return true;
+}
+/** Steckt einen Schalter ein oder aus. Kostet nichts. Ist alles voll, passiert nichts. */
+export function plug(g: GameState, id: SkillId): boolean {
+  if (!SKILLS[id]?.switch || !level(g, id)) return false;
+  if (g.plugged.includes(id)) g.plugged = g.plugged.filter((p) => p !== id);
+  else if (g.plugged.length < stats(g).slots) g.plugged.push(id);
+  else return false;
+  return true;
+}
+/** Legt fest, welche Sonderarten ins Feld kommen. */
+export function setMix(g: GameState, kinds: readonly Kind[]): void {
+  g.mix = [...new Set(kinds)];
+}
+
+// ---------- Viertel ----------
+export const quarterTotal = (g: GameState, id: QuarterId): number => g.quarters[id]?.total ?? 0;
+export const goalOf = (id: QuarterId): number => QUARTERS[id].goals[QUARTERS[id].goals.length - 1]!;
+export const isQuarterDone = (g: GameState, id: QuarterId): boolean => quarterTotal(g, id) >= goalOf(id);
+export function isQuarterOpen(g: GameState, id: QuarterId): boolean {
+  const { after } = QUARTERS[id];
+  return !after || isQuarterDone(g, after);
+}
+/** Das Viertel, das dieses hier öffnet. */
+export const nextQuarter = (id: QuarterId): QuarterId | undefined => QUARTER_IDS.find((q) => QUARTERS[q].after === id);
+/** Wechselt das Viertel. Geht nur zwischen zwei Runs. */
+export function travel(g: GameState, id: QuarterId): boolean {
+  if (g.current || !isQuarterOpen(g, id)) return false;
+  g.quarter = id;
   return true;
 }
 
+/** Strom aus einer Kette: in die Kasse und ins aktuelle Viertel. */
 export function earn(g: GameState, strom: number): void {
   g.strom += strom;
   g.total += strom;
+  const q = (g.quarters[g.quarter] ??= { total: 0, wonAt: 0 });
+  q.total += strom;
+  if (!q.wonAt && isQuarterDone(g, g.quarter)) q.wonAt = g.run;
 }
 export function finishRun(g: GameState, sum: number): void {
   g.hist.push(sum);
@@ -70,13 +178,31 @@ export function finishRun(g: GameState, sum: number): void {
   g.current = null;
 }
 
-/** Fortschritt der Stadt: 3,5 = drei Häuser am Netz, das vierte halb. */
-export function cityProgress(total: number): number {
+/** Fortschritt eines Viertels: 3,5 = drei Häuser am Netz, das vierte halb. */
+export function cityProgress(total: number, id: QuarterId = 'altstadt'): number {
+  const { goals } = QUARTERS[id];
   let from = 0;
-  for (let i = 0; i < HOUSES.length; i++) {
-    const to = HOUSES[i]!.at;
+  for (let i = 0; i < goals.length; i++) {
+    const to = goals[i]!;
     if (total < to) return i + (total - from) / (to - from);
     from = to;
   }
-  return HOUSES.length;
+  return goals.length;
+}
+
+// ---------- Idle ----------
+/** Idle-Strom aller fertigen Viertel in kW pro Sekunde. */
+export function idleRate(g: GameState, st = stats(g)): number {
+  return QUARTER_IDS.reduce((sum, id) => sum + (isQuarterDone(g, id) ? QUARTERS[id].idle : 0), 0) * st.idle;
+}
+/** Holt den Idle-Strom bis zum Zeitpunkt now (ms) in die Kasse, höchstens idleHours. Häuser macht er nicht hell. */
+export function collectIdle(g: GameState, now: number): number {
+  const st = stats(g);
+  const rate = idleRate(g, st);
+  const seconds = g.idleAt ? Math.min(st.idleHours * 3600, Math.max(0, (now - g.idleAt) / 1000)) : 0;
+  const got = Math.floor(rate * seconds);
+  // Bruchteile bleiben stehen, damit auch wenig Idle-Strom ankommt.
+  g.idleAt = rate > 0 && g.idleAt ? Math.round(now - ((rate * seconds - got) / rate) * 1000) : now;
+  g.strom += got;
+  return got;
 }

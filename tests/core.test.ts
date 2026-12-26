@@ -1,31 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { Chain, predict } from '../src/core/chain';
-import { makeField, refill, type Field, type Kind, type Particle } from '../src/core/field';
-import { buy, canBuy, cityProgress, earn, isVisible, newGame, stats, type ComboId, type Stats } from '../src/core/game';
+import { BRANCHES, COMBO_IDS, COMBOS, KIND_IDS, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type Kind } from '../src/content';
+import { Chain, fire as shot, predict } from '../src/core/chain';
+import { makeField, refill, type Field, type Particle } from '../src/core/field';
+import { fmt } from '../src/core/format';
+import {
+  activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, earn, goalOf, idleRate, isQuarterOpen, isVisible, level, maxLevel, newGame, plug, stats, travel,
+  type GameState, type Stats,
+} from '../src/core/game';
 import { makeRng } from '../src/core/rng';
 import { deserialize, exportText, importText, serialize } from '../src/core/save';
-import { BASE, GOAL, HOUSES, NODES } from '../src/data/balance';
+import { BASE } from '../src/data/balance';
 
 const luckless = () => 0.999;
 const field = (...ps: [Kind, number, number][]): Field => ({
-  w: 2000, h: 2000, clusters: [], nextId: ps.length,
+  w: 2000, h: 2000, clusters: [], nextId: ps.length, quarter: 'altstadt', zones: [],
   ps: ps.map(([kind, x, y], id): Particle => ({ id, kind, x, y, alive: true, due: false })),
 });
 const fire = (f: Field, st: Stats, known: ComboId[], x: number, y: number, rng = luckless) =>
-  new Chain({ particles: f.ps, stats: st, known, x, y, rng }).advance();
+  shot(f, st, known, x, y, rng);
 const base = (): Stats => ({ ...BASE });
 
 describe('Vorschau', () => {
   it('verspricht über tausende zufällige Schüsse nie zu viel', () => {
     const rng = makeRng(42);
-    const ids = Object.keys(NODES);
-    for (let i = 0; i < 700; i++) {
-      const own = Object.fromEntries(ids.filter(() => rng() < 0.6).map((id) => [id, 1 as const]));
-      const known = (['feuer', 'loch'] as ComboId[]).filter(() => rng() < 0.5);
-      const st = stats({ own });
+    const ids = Object.keys(SKILLS);
+    for (let i = 0; i < 500 * QUARTER_IDS.length; i++) {
+      const own = Object.fromEntries(ids.filter(() => rng() < 0.6).map((id) => [id, 1 + Math.floor(rng() * maxLevel(id))]));
+      const known = COMBO_IDS.filter(() => rng() < 0.5);
+      const quarter = QUARTER_IDS[i % QUARTER_IDS.length]!;
+      const st = stats({ own, quarter, plugged: ids.filter(() => rng() < 0.3) });
       st.gold = rng() * 0.4;
       const w = Math.sqrt(st.area * 1.7);
-      const f = makeField(st, w, st.area / w, rng);
+      const f = makeField(st, w, st.area / w, rng, quarter);
       for (let k = 0; k < 6; k++) {
         const x = rng() * f.w;
         const y = rng() * f.h;
@@ -68,7 +74,7 @@ describe('Kette', () => {
   it('kommt in kleinen Zeitschritten zum selben Ergebnis', () => {
     const run = (step: number) => {
       const f = makeField(base(), 800, 525, makeRng(5));
-      const c = new Chain({ particles: f.ps, stats: base(), known: [], x: f.ps[0]!.x, y: f.ps[0]!.y, rng: makeRng(9) });
+      const c = new Chain({ field: f, stats: base(), known: [], x: f.ps[0]!.x, y: f.ps[0]!.y, rng: makeRng(9) });
       for (let t = 0; !c.done; t += step) c.advance(t);
       return [c.length, c.strom];
     };
@@ -151,7 +157,7 @@ describe('Stadt', () => {
     expect(cityProgress(0)).toBe(0);
     expect(cityProgress(60)).toBe(1);
     expect(cityProgress(130)).toBe(1.5);
-    expect(cityProgress(GOAL)).toBe(HOUSES.length);
+    expect(cityProgress(goalOf('altstadt'))).toBe(QUARTERS.altstadt.houses.length);
   });
 });
 
@@ -168,7 +174,24 @@ describe('Spielstand', () => {
   it('lädt einen festen Stand der Version 1 für immer', () => {
     const old = '{"v":1,"game":{"run":4,"strom":10,"total":700,"own":{"druck":1,"gibtsnicht":1},"found":["feuer"],"hist":[100,600],"best":600}}';
     const l = deserialize(old)!;
-    expect(l).toMatchObject({ run: 4, strom: 10, total: 700, own: { druck: 1 }, found: ['feuer'], best: 600, current: null, wonAt: 0 });
+    expect(l).toMatchObject({ run: 4, strom: 10, total: 700, own: { druck: 1 }, found: ['feuer'], best: 600, current: null, quarter: 'altstadt', quarters: { altstadt: { total: 700, wonAt: 0 } } });
+    expect(cityProgress(l.quarters.altstadt!.total)).toBe(3.5);
+  });
+  it('lädt eine fertige Altstadt der Version 1 und öffnet den Hafen', () => {
+    const own = '"kerze":1,"druck":1,"s":1,"feld":1,"funke":1,"feuer":1,"m":1,"brock":1,"gold":1,"loch":1,"volt":1,"voll":1';
+    const l = deserialize(`{"v":1,"game":{"run":15,"strom":900,"total":41000,"own":{${own}},"found":["feuer","loch"],"hist":[9000],"best":12000,"seen":{"s":1,"m":1},"current":null,"wonAt":14}}`)!;
+    expect(Object.keys(l.own)).toHaveLength(12);
+    expect(l.quarters.altstadt).toEqual({ total: 41000, wonAt: 14 });
+    expect(isQuarterOpen(l, 'hafen')).toBe(true);
+    const st = stats(l);
+    expect([st.sparks, st.hand, st.shards, st.rockets, st.volt, st.share_s]).toEqual([6, 50, 3, 8, 1.5, 0.07]);
+  });
+  it('lädt einen festen Stand der Version 2 für immer', () => {
+    const l = deserialize('{"v":2,"game":{"run":30,"strom":5,"total":90000,"own":{"druck":1,"druck2":99},"found":[],"hist":[],"best":1,"seen":{},"current":null,"quarter":"hafen","quarters":{"altstadt":{"total":40000,"wonAt":14},"hafen":{"total":50000,"wonAt":0}},"plugged":["druck","weg"],"mix":["s","weg"],"idleAt":1000}}')!;
+    expect(l).toMatchObject({ quarter: 'hafen', own: { druck: 1, druck2: maxLevel('druck2') }, plugged: [], mix: ['s'], idleAt: 1000 });
+  });
+  it('lässt niemanden in einem verschlossenen Viertel stehen', () => {
+    expect(deserialize('{"v":2,"game":{"quarter":"hafen","quarters":{}}}')!.quarter).toBe('altstadt');
   });
   it('lehnt Unsinn ab', () => {
     for (const t of ['', 'hallo', 'REAKTOR:###', '{"v":99,"game":{}}', '{"v":1}', 'null']) {
@@ -176,5 +199,204 @@ describe('Spielstand', () => {
       expect(deserialize(t)).toBeNull();
     }
     expect(deserialize('{"v":1,"game":{"strom":-5,"total":"x"}}')).toMatchObject({ strom: 0, total: 0 });
+  });
+});
+
+/** Spielstand mit fertiger Altstadt. */
+const lit = (): GameState => {
+  const g = newGame();
+  earn(g, goalOf('altstadt'));
+  return g;
+};
+
+describe('Skills mit Stufen', () => {
+  it('werden teurer und enden bei der letzten Stufe', () => {
+    const g = lit();
+    Object.assign(g, { strom: 1e9, own: { druck: 1, feld: 1, brock: 1 } });
+    const costs: number[] = [];
+    while (canBuy(g, 'druck2')) { costs.push(costOf(g, 'druck2')); buy(g, 'druck2'); }
+    expect(costs).toHaveLength(maxLevel('druck2'));
+    expect(costs).toEqual([...costs].sort((a, b) => a - b));
+    expect(g.strom).toBe(1e9 - costs.reduce((a, b) => a + b));
+    expect(costOf(g, 'druck2')).toBe(Infinity);
+    expect(stats(g).blast).toBeCloseTo(1.12 * 1.08 ** 3);
+  });
+  it('Hafen-Skills warten auf den Hafen', () => {
+    const g = newGame();
+    Object.assign(g, { strom: 1e9, own: { kerze: 1, funke: 1 } });
+    expect(buy(g, 'funke2')).toBe(false);
+    earn(g, goalOf('altstadt'));
+    expect(buy(g, 'funke2')).toBe(true);
+    expect(stats(g).sparks).toBe(7);
+  });
+});
+
+describe('Inhalte passen zusammen', () => {
+  it('jeder Skill hat einen Ast, einen eigenen Platz und erreichbare Voraussetzungen', () => {
+    const places = new Map<string, string>();
+    for (const [id, s] of Object.entries(SKILLS)) {
+      const b = BRANCHES[s.branch]!;
+      expect(b, `${id}: Ast ${s.branch}`).toBeDefined();
+      const at = [b.origin[0] + s.at[0], b.origin[1] + s.at[1]].join();
+      expect(places.get(at), `${id} liegt auf demselben Platz`).toBeUndefined();
+      places.set(at, id);
+      for (const [n, lv] of Object.entries({ ...s.need, ...s.needAny })) expect(maxLevel(n), `${id} braucht ${n}`).toBeGreaterThanOrEqual(SKILLS[n] ? lv : Infinity);
+      for (const v of Object.values(s.set ?? {})) expect(v, id).toHaveLength(maxLevel(id));
+    }
+  });
+  it('alles ist irgendwann kaufbar', () => {
+    const g = newGame();
+    g.strom = Infinity;
+    g.found = [...COMBO_IDS];
+    for (const id of QUARTER_IDS) g.quarters[id] = { total: goalOf(id), wonAt: 1 };
+    for (let more = true; more; ) more = Object.keys(SKILLS).some((id) => buy(g, id));
+    for (const id of Object.keys(SKILLS)) expect(level(g, id), id).toBe(maxLevel(id));
+  });
+  it('jedes Viertel hat so viele Schwellen wie Häuser, und sie steigen', () => {
+    for (const id of QUARTER_IDS) {
+      const { goals, houses } = QUARTERS[id];
+      expect(goals).toHaveLength(houses.length);
+      expect([...goals]).toEqual([...goals].sort((a, b) => a - b));
+    }
+  });
+});
+
+describe('Hafen', () => {
+  const pool = (...ps: [Kind, number, number][]): Field => ({ ...field(...ps), quarter: 'hafen', zones: [{ id: 0, x: 500, y: 500, r: 120 }, { id: 1, x: 1500, y: 500, r: 120 }] });
+  const far: [Kind, number, number] = ['n', 1900, 1900];
+  it('ein Teilchen im Becken zündet alle darin', () => {
+    const f = pool(['n', 400, 500], ['n', 600, 500], ['n', 500, 600], ['n', 1500, 500], far);
+    expect(fire(f, base(), [], 380, 500).length).toBe(3);
+    expect(f.ps[3]!.alive).toBe(true);
+  });
+  it('ein Treffer daneben lässt das Becken in Ruhe', () => {
+    expect(fire(pool(['n', 200, 500], ['n', 600, 500], far), base(), [], 200, 500).length).toBe(1);
+  });
+  it('das Seekabel springt ins nächste Becken', () => {
+    expect(fire(pool(['n', 400, 500], ['n', 1500, 500], far), { ...base(), cable: 1 }, [], 380, 500).length).toBe(2);
+  });
+  it('der Verstärker verdoppelt den Rest der Kette, aber nur einmal', () => {
+    const c = fire(field(['n', 0, 0], ['v', 50, 0], ['v', 100, 0], ['n', 150, 0], far), base(), [], 0, 0);
+    expect(c.sure).toBe(1 + 2 + 3 * 2 + 4 * 2);
+  });
+});
+
+describe('Viertel und Idle', () => {
+  it('der Hafen öffnet erst, wenn die Altstadt leuchtet, und zählt für sich', () => {
+    const g = newGame();
+    expect(travel(g, 'hafen')).toBe(false);
+    earn(g, goalOf('altstadt'));
+    expect(g.quarters.altstadt!.wonAt).toBe(1);
+    expect(travel(g, 'hafen')).toBe(true);
+    earn(g, 100);
+    expect(g.quarters.hafen!.total).toBe(100);
+    expect(g.quarters.altstadt!.total).toBe(goalOf('altstadt'));
+    g.current = { left: 2, sum: 5 };
+    expect(travel(g, 'altstadt')).toBe(false);
+  });
+  it('sammelt gedeckelt, füllt nur die Kasse und verliert keine Bruchteile', () => {
+    const g = lit();
+    const rate = idleRate(g);
+    expect(rate).toBeGreaterThan(0);
+    const { strom, total } = g;
+    expect(collectIdle(g, 1e6)).toBe(0);
+    for (let t = 1; t <= 200; t++) collectIdle(g, 1e6 + t * 50);
+    expect(g.strom - strom).toBeGreaterThanOrEqual(Math.floor(rate * 10) - 1);
+    expect(g.strom - strom).toBeLessThanOrEqual(rate * 10);
+    expect(g.total).toBe(total);
+    expect(collectIdle(g, 1e15)).toBe(Math.floor(rate * stats(g).idleHours * 3600));
+    expect(collectIdle(g, 5)).toBe(0);
+  });
+  it('ohne fertiges Viertel gibt es nichts', () => {
+    const g = newGame();
+    collectIdle(g, 1000);
+    expect(collectIdle(g, 1e12)).toBe(0);
+  });
+});
+
+describe('Mischung und Schalter', () => {
+  it('neue Arten füllen freie Plätze, die Wahl geht vor', () => {
+    const own = { druck: 1, s: 1, m: 1 };
+    expect(activeKinds({ own })).toEqual(['b', 's', 'm']);
+    const st = { ...stats({ own }), mix: 2 };
+    expect(activeKinds({ own }, st)).toEqual(['s', 'm']);
+    expect(activeKinds({ own, mix: ['b'] }, st)).toEqual(['b', 'm']);
+  });
+  it('ein Schalter wirkt nur eingesteckt', () => {
+    SKILLS.probe = { name: 'Probe', text: '', branch: 'funke', at: [99, 99], cost: 1, switch: true, mul: { volt: 3 } };
+    SKILLS.platz = { name: 'Platz', text: '', branch: 'funke', at: [98, 99], cost: 1, add: { slots: 1 } };
+    const g = newGame();
+    g.strom = 10;
+    buy(g, 'probe');
+    expect(stats(g).volt).toBe(1);
+    expect(plug(g, 'probe')).toBe(false);
+    buy(g, 'platz');
+    expect(plug(g, 'probe')).toBe(true);
+    expect(stats(g).volt).toBe(3);
+    plug(g, 'probe');
+    expect(stats(g).volt).toBe(1);
+    delete SKILLS.probe;
+    delete SKILLS.platz;
+  });
+});
+
+describe('Bausteine für neue Inhalte', () => {
+  /** Tauscht für einen Test das Verhalten einer Art aus. */
+  const withKind = (k: Kind, change: object, run: () => void) => {
+    const old = { ...KINDS[k] };
+    Object.assign(KINDS[k], { onPop: undefined }, change);
+    try { run(); } finally {
+      for (const key of Object.keys(KINDS[k])) delete (KINDS[k] as unknown as Record<string, unknown>)[key];
+      Object.assign(KINDS[k], old);
+    }
+  };
+  it('Stockwerke: ein Teilchen platzt mehrmals, die Vorschau lässt den Zustand in Ruhe', () => {
+    withKind('b', { onHit: (_: Chain, p: Particle) => (--p.data!.floors! > 0 ? 'stay' : 'pop') }, () => {
+      const f = field(['b', 0, 0], ['n', 50, 0], ['n', 1500, 1500]);
+      f.ps[0]!.data = { floors: 2 };
+      expect(predict(f, base(), [], 0, 0).length).toBe(3);
+      expect(f.ps[0]!.data.floors).toBe(2);
+      expect(fire(f, base(), [], 0, 0).length).toBe(3);
+      expect(f.ps[0]!.alive).toBe(false);
+    });
+  });
+  it('Ladung: ein Teilchen schluckt Treffer und behält den Zustand', () => {
+    withKind('b', { onHit: (_: Chain, p: Particle) => (++p.data!.load! >= 2 ? 'pop' : 'absorb') }, () => {
+      const f = field(['b', 0, 0], ['n', 1500, 1500]);
+      f.ps[0]!.data = { load: 0 };
+      expect(fire(f, base(), [], 0, 0).length).toBe(0);
+      expect(fire(f, base(), [], 0, 0).length).toBe(1);
+    });
+  });
+  it('Nachschub in der Kette nimmt den Bonus fürs leere Feld nicht wieder weg', () => {
+    withKind('b', { onPop: (c: Chain) => c.luck(() => { c.spawn(1900, 1900); }) }, () => {
+      const f = field(['b', 0, 0], ['n', 50, 0]);
+      const p = predict(f, base(), [], 0, 0);
+      const c = fire(f, base(), [], 0, 0);
+      expect(p.cleared).toBe(true);
+      expect(c.sure).toBe(p.sure);
+      expect(f.ps.some((q) => q.alive)).toBe(true);
+    });
+  });
+  it('Doppelkombi zündet, wenn beide Teile gezündet haben', () => {
+    const old = { ...COMBOS.prisma };
+    Object.assign(COMBOS.prisma, { parts: undefined, combos: ['feuer', 'loch'], finale: () => undefined });
+    try {
+      const f = () => field(['b', 0, 0], ['s', 50, 0], ['m', 0, 50], ['n', 1900, 1900]);
+      const known: ComboId[] = ['feuer', 'loch'];
+      expect(predict(f(), base(), known, 0, 0).hasUnknown).toBe(true);
+      expect(fire(f(), base(), known, 0, 0).fired).toContain('prisma');
+    } finally { Object.assign(COMBOS.prisma, old); }
+  });
+  it('jede Art und jede Kombi kommt ohne Fehler durch', () => {
+    for (const k of KIND_IDS) expect(fire(field([k, 100, 100], ['n', 150, 100]), base(), [], 100, 100).length).toBe(2);
+  });
+});
+
+describe('Zahlen', () => {
+  it('bleiben lesbar', () => {
+    expect([0, 1234.4, 999999, 1e6, 12345678, 999999999, 4.2e9, 1.5e13, 7e15].map(fmt)).toEqual(
+      ['0', '1.234', '999.999', '1,00\u00a0Mio.', '12,3\u00a0Mio.', '999\u00a0Mio.', '4,20\u00a0Mrd.', '15,0\u00a0Bio.', '7,00\u00a0Brd.'],
+    );
   });
 });
