@@ -17,6 +17,8 @@ export interface KindInfo {
   blastStat?: Stat;
   /** Seltene Art: Mit dieser Chance liegt nach jedem Funken eine im Nachschub. Sie steht nicht in der Mischung und braucht `most`. */
   chance?: Stat;
+  /** Gehört fest zur Feldregel ihres Viertels: Discokugeln machen sie nicht nach. */
+  bound?: true;
   /** Beim Legen, zum Beispiel für eigenen Zustand in p.data. add legt sofort ein weiteres dazu, zum Beispiel einen Partner. */
   onPlace?(p: Particle, f: Field, st: Stats, rng: Rng, add: (kind: Kind) => Particle): void;
   /** Nach jedem Funken, solange es noch liegt. So lädt sich etwas über mehrere Funken auf. */

@@ -4,6 +4,7 @@ import { fire, predict } from '../src/core/chain';
 import { makeField, refill, sparkBack, type Field } from '../src/core/field';
 import { newGame, stats, unlockedKinds, type Stats } from '../src/core/game';
 import { openWish } from '../src/core/wishes';
+import { record } from '../src/view/replay';
 import { makeRng } from '../src/core/rng';
 import { BASE } from '../src/data/balance';
 
@@ -24,6 +25,11 @@ describe('Rummel', () => {
     // Der gespiegelte Funke ist kleiner: 40 daneben trifft er noch nicht, voll ausgebaut schon.
     const off = (mirrorSpark: number) => { const st = base({ mirrorSpark }); return fire(fair(st, ['n', 1000, 1000], ['n', 2040, 1000]), st, [], 1000, 1000, luckless).length; };
     expect([off(0.6), off(1)]).toEqual([1, 2]);
+  });
+  it('der Spiegel ist von Anfang an im Bild', () => {
+    const st = base();
+    const shot = record({ field: fair(st, ['n', 1000, 1000], ['n', 2000, 1000]), stats: st, known: [], x: 1000, y: 1000 });
+    expect(JSON.stringify(shot)).toContain('spiegel');
   });
   it('Discokugel macht die letzte Sonderart nach, mit zwei Takten die letzten zwei', () => {
     const moves = (st: Stats, ...ps: [Kind, number, number][]) => fire(fair(st, ...ps), st, [], ps[0]![1], ps[0]![2], luckless);
@@ -54,7 +60,7 @@ describe('Rummel', () => {
     expect(c.acts.map((a) => a.hits)).toEqual([2, 2]);
     expect(show(1.5).acts[1]!.hits).toBe(3);
     // Der Bonus zählt je Kombi nur einmal.
-    expect(c.fired).toEqual(['feuer', 'zug']);
+    expect([...c.fired].sort()).toEqual(['feuer', 'zug']);
     const alone = fire(fair(st, ['disco', 500, 500], ['zwil', 550, 500], ['n', 700, 500]), st, ['zug'], 500, 500, luckless);
     expect(alone.length).toBe(3);
   });

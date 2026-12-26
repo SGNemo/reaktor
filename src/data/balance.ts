@@ -383,6 +383,9 @@ const RUMMEL_BASE = {
   goldkEvery: 0,
   /** Gold: So viel Strom der Kette bringt ein Jackpot, und Faktor auf die Chance direkt nach einem Gold. */
   jackpotShare: 1,
+  /** So viele Jackpots gehen pro Kette, und jeder weitere braucht so viel mal mehr Gold. */
+  jackpotMax: 1,
+  jackpotNext: 3,
   goldRush: 1,
   /** Konfetti: neue Teilchen und Explosion. */
   confetti: 10,
@@ -400,7 +403,7 @@ const RUMMEL_BASE = {
 };
 const RUMMEL_KINDS = {
   disco: { r: 15, blast: 58, value: 1 },
-  goldk: { r: 13, blast: 58, value: 15, most: 2 },
+  goldk: { r: 13, blast: 58, value: 60, most: 2 },
 } satisfies Record<string, KindNumbers>;
 const RUMMEL_COMBOS = {
   konf: { bonus: 5 },
@@ -413,19 +416,19 @@ export const RUMMEL_SKILLS = {
   goldk: { cost: 1500000000, set: { goldkChance: [0.15] } },
   mix6: { cost: 1500000000, add: { mix: 1 } },
   dirig: { cost: 2400000000, set: { comboMax: [2] } },
-  jack: { cost: 1600000000, set: { jackpotAt: [3] } },
+  jack: { cost: 1600000000, set: { jackpotMax: [2] } },
   feld5: { cost: 900000000, grow: 1.7, max: 3, add: { hand: 5, area: 84000 } },
   konf: { cost: 800000000, grow: 1.6, max: 3, add: { confetti: 3 } },
   zug: { cost: 800000000, grow: 1.6, max: 3, add: { encoreSize: 0.1 } },
-  m_x: { cost: 2200000000, set: { gather: [1] } },
-  atem2: { cost: 900000000, grow: 1.45, max: 5, add: { breath2: 0.15 } },
+  m_x: { cost: 2200000000, set: { gather: [3] } },
+  atem2: { cost: 900000000, grow: 1.45, max: 5, add: { breath2: 0.1 } },
   disco_w: { cost: 800000000, grow: 1.45, max: 5, add: { value_disco: 1 } },
   goldk_n: { cost: 1900000000, grow: 1.25, max: 4, add: { goldkChance: 0.05 } },
   jack_w: { cost: 1800000000, grow: 1.25, max: 4, add: { jackpotShare: 0.25 } },
   wert3: { cost: 1700000000, grow: 1.25, max: 5, mul: { volt: 1.08 } },
   zurueck: { cost: 2200000000, grow: 1.6, max: 2, add: { freeRide: 1 } },
   idle4: { cost: 1700000000, grow: 1.4, max: 3, mul: { idle: 1.3 } },
-  rush: { cost: 4000000000, set: { goldRush: [4] } },
+  rush: { cost: 4000000000, set: { goldRush: [2] } },
   disco_x: { cost: 4000000000, add: { discoMoves: 1 } },
   funke8: { cost: 4000000000, add: { sparks: 1 } },
   kabinett: { cost: 5000000000, set: { mirrors: [2] } },
@@ -436,7 +439,7 @@ const RUMMEL_QUARTER = {
   gifts: { ...GIFTS, 12: { set: { goldkEvery: [10] } } },
   wishes: [{ goal: 5, reward: 700000000 }, { goal: 15, reward: 1300000000 }, { goal: 3, reward: 2300000000 }, { goal: 1, reward: 3600000000 }, { goal: 55, reward: 5200000000 }],
   homeShare: 0.1,
-  mul: { area: 1.75 },
+  mul: { area: 3.6, hand: 0.85 },
 } satisfies QuarterNumbers;
 
 // ==================== Zusammensetzen ====================

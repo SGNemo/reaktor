@@ -377,7 +377,7 @@ export class Chain {
     };
     this.now = me;
     this.o.listener?.pop?.(me);
-    if (gold && !this.jackpots && this.golds + (this.o.field.turn ? 0 : this.st.firstGold) >= this.st.jackpotAt) {
+    if (gold && this.jackpots < this.st.jackpotMax && this.golds + (this.o.field.turn ? 0 : this.st.firstGold) >= this.st.jackpotAt * this.st.jackpotNext ** this.jackpots) {
       this.jackpots++;
       const extra = Math.round(this.raw * this.st.jackpotShare);
       this.lucky += extra;
