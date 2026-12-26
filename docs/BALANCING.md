@@ -20,7 +20,7 @@ Zusammen 12,0 h, 328 Stufen, 686 Runs.
 - Strom pro Run wächst in jedem Viertel um das 20-fache: doppelt so viel sofort beim Betreten, der Rest über die Skills.
 - 330 Stufen auf 12 Stunden heißt: am Anfang ein Kauf pro Run, am Ende alle 2 bis 3 Runs.
 - Die größte Zahl (90 Bio.) liegt weit unter der Grenze, bis zu der der Browser genau rechnet (9 Brd.).
-- Das gilt nur bei rund x20 Strom pro Viertel. Gebaut wächst der Bahnhof schon x30. Mit x50 in jedem Viertel lägen die letzten Häuser über der Grenze. Neue Viertel müssen deshalb nahe x20 bleiben.
+- Das gilt nur bei rund x20 Strom pro Viertel. Gebaut sind es mehr: Das letzte Haus im Reaktor liegt bei 0,78 Brd., also bei einem Zwölftel der Grenze. Weiter hoch darf es nicht mehr viel gehen.
 
 Eine Strecke gilt als Fehler, wenn mehr als 6 Runs lang nichts kaufbar ist, das Viertel mehr als 30 % von seiner Zeit abweicht oder Zielen weniger als 50 % mehr bringt als blindes Klicken.
 
@@ -39,7 +39,9 @@ Eine Strecke gilt als Fehler, wenn mehr als 6 Runs lang nichts kaufbar ist, das 
 
 **Wünsche.** Kein Viertel legt Belohnungen fest. `RULES.wishHouses` sagt, mit welchem Haus ein Wunsch kommt, `RULES.wishShare`, wie viel er vom Weg zum nächsten Haus bringt. Ein Haus braucht rund 2 bis 8 Runs, ein Wunsch ist also höchstens etwa 4 Runs wert.
 
-**Feldgröße.** In jedem Viertel wächst das Feld mit jedem Haus (`RULES.growArea`, `RULES.growHand`). Ziel: In den letzten 10 Runs eines Viertels leeren höchstens 15 % der Funken das Feld. Reicht das nicht, `mul.area` im Viertel anheben.
+**Feldgröße.** In jedem Viertel wächst das Feld mit jedem Haus (`RULES.growArea`, `RULES.growHand`). Ziel: In den letzten 10 Runs eines Viertels leeren höchstens 15 % der Funken das Feld. Reicht das nicht, `mul.area` im Viertel anheben. Weil auf dem größeren Feld die Ketten kürzer werden, bringt jedes Haus auch mehr Strom (`RULES.growVolt`). Ohne das stand der Strom pro Run bis zu 70 % des Viertels still und sprang erst am Schluss.
+
+**Starke Skills in die Mitte.** Was viel bringt (weitere Kiste, zweite Bewegung der Discokugel), darf nicht das Teuerste sein. Sonst zieht sich die Mitte, und der Schluss rast. `npm run bot -- kurz` zeigt Strom pro Run in Zehnteln und wo Pausen liegen.
 
 ## Was Wirkungen wert sind
 Mehr Strom pro Run, gemessen mit der echten Kette bei 50 bis 150 Teilchen:

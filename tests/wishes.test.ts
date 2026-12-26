@@ -34,9 +34,9 @@ describe('Wünsche', () => {
     });
   });
   it('mit jedem Haus wächst das Feld des Viertels', () => {
-    const size = (total: number) => { const st = stats(game({ quarters: { altstadt: { total, wonAt: 0 } } })); return [st.hand, st.area]; };
+    const size = (total: number) => { const st = stats(game({ quarters: { altstadt: { total, wonAt: 0 } } })); return [st.hand, st.area, st.volt]; };
     const sizes = [0, ...QUARTERS.altstadt.goals].map(size);
-    for (let i = 1; i < sizes.length; i++) for (const k of [0, 1]) expect(sizes[i]![k]!).toBeGreaterThan(sizes[i - 1]![k]!);
+    for (let i = 1; i < sizes.length; i++) for (const k of [0, 1, 2]) expect(sizes[i]![k]!).toBeGreaterThan(sizes[i - 1]![k]!);
   });
   it('in einem Run: zählt über Ketten, fängt im nächsten Run neu an und zahlt genau einmal', () => {
     const g = game();
@@ -101,7 +101,8 @@ describe('Geschenke', () => {
     const { goals } = QUARTERS.altstadt;
     const bare = stats(g);
     earn(g, goals[3]!);
-    expect(stats(g).volt).toBeCloseTo(bare.volt * 1.1);
+    // Dazu wächst der Strom mit jedem hellen Haus, hier mit 4 von 12.
+    expect(stats(g).volt).toBeCloseTo(bare.volt * 1.1 * (1 + RULES.growVolt / 3));
     expect(stats(g).gold).toBe(bare.gold);
     earn(g, goals[7]! - goals[3]!);
     expect(stats(g).gold).toBeCloseTo(bare.gold + 0.005);

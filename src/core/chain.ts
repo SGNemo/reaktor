@@ -333,6 +333,8 @@ export class Chain {
   }
 
   /** Finale, die in dieser Kette schon gelaufen sind, der Reihe nach. Ruft ein Finale das ab, steht es selbst als letztes dabei. */
+  /** So viele Kombis sind in dieser Kette schon gelaufen. */
+  get finales(): number { return this.ran.length; }
   get acts(): Act[] { return this.ran.map((combo) => ({ combo, hits: this.popped.filter((q) => q.act === combo).length })); }
   /**
    * Ein gelaufenes Finale kommt noch einmal, ohne neuen Bonus. power 1 = so stark wie sonst: Es wirkt auf Radien und

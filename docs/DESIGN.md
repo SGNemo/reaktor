@@ -186,7 +186,7 @@ Drei Wege, die sich lohnen sollen:
 | pfeil_n | Weiter Flug | arten | m | pfeil 1 | 3 | add `arrowRange` 60 |
 | feld3 | Gleisvorfeld | feld | m | feld2 2 | 3 | add `hand` 5, Fläche passend |
 | mix5 | Fünfte Kiste | arten | m | pfeil 1 | 1 | add `mix` 1 |
-| regen | ◆ Funkenregen | zuendung | m | kasten 1 | 1 | 4 Funken mehr, Strom x1,25 |
+| regen | ◆ Funkenregen | zuendung | m | kasten 1 | 1 | 4 Funken mehr, Strom x1,35 |
 | s_x | ★ Durchschuss | arten | m | s_n 2 | 1 | Geschosse treffen auch alles auf ihrem Weg |
 | wert2 | Silberdraht | strom | m | wert1 5 | 5 | mul `volt` 1,07 |
 | wind | Große Windrose | kombis | m | Kombi wind | 3 | add `windRange` 50 |
@@ -217,7 +217,7 @@ Drei Wege, die sich lohnen sollen:
 | feld4 | Werksgelände | feld | m | feld3 2 | 3 | add `hand` 5, Fläche passend |
 | b_x | ★ Trümmer | arten | s | brock 1 | 1 | Brocken schießen zusätzlich 1 Geschoss auf ein entferntes Teilchen |
 | pfeil_w | Pfeil-Strom | strom | s | pfeil 1 | 5 | mul `value_pfeil` 1,6 |
-| rausch | Kombi-Rausch | kombis | s | kombo1 3 | 5 | jede gezündete Kombi: alles danach in der Kette bringt 12 % mehr |
+| rausch | Kombi-Rausch | kombis | s | kombo1 3 | 5 | jede gezündete Kombi: legt für alles danach in der Kette 10 % drauf (addiert, nicht malgenommen) |
 | beben | ◆ Nachbeben | welle | s | slot2 1 | 1 | jede 8. Explosion ist 140 % größer |
 | dampf | Dampfmaschine | strom | s | ventil 1 | 1 | ein Kesselknall bringt 90 x Kettenlänge Strom |
 | idle3 | Schichtbetrieb | netz | s | idle1 4 | 4 | mul `idle` 1,15 |
@@ -231,7 +231,7 @@ Drei Wege, die sich lohnen sollen:
 | goldk | Goldkugel | arten | m | goldx 1 | 1 | neue Art goldk |
 | goldk_n | Kugelregen | arten | s | goldk 1 | 4 | add `goldkChance` 0,05 |
 | mix6 | Sechste Kiste | arten | m | mix5 1 | 1 | add `mix` 1 |
-| dirig | ◆ Dirigent | kombis | m | slot2 1 | 1 | jede Kombi darf zweimal pro Kette zünden, ihre Teile dürfen 1,5-mal so weit auseinander liegen, dafür Strom x0,85 |
+| dirig | ◆ Dirigent | kombis | m | slot2 1 | 1 | jede Kombi darf zweimal pro Kette zünden, ihre Teile dürfen 1,1-mal so weit auseinander liegen, dafür Strom x0,95 |
 | jack | Jackpot | strom | m | goldx 2 | 1 | set `jackpotMax` 2 (zweiter Jackpot, braucht dreimal so viel Gold; `jackpotAt` 3 machte ihn früher und damit kleiner) |
 | jack_w | Dicker Jackpot | strom | s | jack 1 | 4 | add `jackpotShare` 0,25 |
 | feld5 | Festwiese | feld | m | feld4 2 | 3 | add `hand` 5, Fläche passend |
@@ -258,15 +258,15 @@ Drei Wege, die sich lohnen sollen:
 | ant_w | Starkes Signal | strom | m | ant 1 | 5 | add `antennaFactor` 0,2 |
 | slot3 | Dritter Schalter | netz | m | slot2 1 | 1 | add `slots` 1 |
 | stock | Aufstocken | feld | m | turm 2 | 2 | add `floors` 1, `floorWorth` 4 |
-| finale | ◆ Großes Finale | kombis | m | slot2 1 | 1 | Kombi-Bonus mal Zahl der verschiedenen Kombis dieser Kette |
+| finale | ◆ Großes Finale | kombis | m | slot2 1 | 1 | Kombi-Bonus wächst mit jeder weiteren verschiedenen Kombi dieser Kette um das Vierfache des einfachen Bonus |
 | satel | Mehr Satelliten | kombis | m | Kombi satel | 3 | add `satellites` 1 |
 | voll2 | Unter Volllast | kombis | m | Kombi voll2 | 3 | add `fullLoad` 0,15 |
 | welle3 | Fernwirkung | welle | m | welle2 2 | 4 | mul `blast` 1,02 |
 | feld6 | Hochbahn | feld | m | feld5 2 | 3 | add `hand` 5, Fläche passend |
 | zwil_x | ★ Drillinge | arten | m | zwil_w 2 | 1 | aus jedem Paar wird ein Dreier |
 | aal_x | ★ Gabelung | arten | s | aal_n 2 | 1 | der Aal springt vom letzten Ziel aus in zwei Richtungen weiter, je 1 Sprung |
-| eng | ◆ Dicht an dicht | feld | s | slot2 1 | 1 | gleiche Zahl Teilchen auf 20 % weniger Fläche, dafür 25 % weniger Kombi-Bonus |
-| kombo2 | Standing Ovations | kombis | s | kombo1 5 | 5 | add `comboBonus` 5 |
+| eng | ◆ Dicht an dicht | feld | s | slot2 1 | 1 | gleiche Zahl Teilchen auf 12 % weniger Fläche, dafür 25 % weniger Kombi-Bonus |
+| kombo2 | Standing Ovations | kombis | s | kombo1 5 | 5 | add `comboBonus` 2,5 |
 | einsturz | Einsturz | feld | s | stock 1 | 1 | das letzte Stockwerk explodiert wie ein Brocken |
 | urknall | Großer Urknall | kombis | s | Kombi urknall | 2 | add `bangRockets` 4 |
 | idle5 | Börsenstrom | netz | s | idle4 1 | 4 | mul `idle` 1,1 |
@@ -287,7 +287,7 @@ Beim Einbau geändert, weil gemessen: Türme sind eine eigene Art, stehen in kei
 | sonne | Hellere Sonne | kombis | m | Kombi sonne | 3 | add `sunBlast` 40 |
 | feld7 | Reaktorhof | feld | m | feld6 2 | 1 | add `hand` 5, Fläche passend |
 | akku_x | ★ Notstrom | arten | m | akku_n 3 | 1 | neue Akkus kommen mit 2 Ladungen |
-| rein | ◆ Reinform | strom | m | slot2 1 | 1 | nur 2 Sonderarten in der Mischung, normale Teilchen zählen dreifach |
+| rein | ◆ Reinform | strom | m | slot2 1 | 1 | nur 4 Sonderarten in der Mischung, normale Teilchen zählen 20-fach |
 | masse | ◆ Kritische Masse | strom | m | slot3 1 | 1 | ab Glied 50 zählt jedes Teilchen doppelt |
 | ant_x | ★ Sendernetz | arten | s | ant_n 3 | 1 | mehrere Antennen verstärken sich gegenseitig, höchstens 3 |
 | spalt_x | ★ Enkel | arten | s | spalt_n 2 | 1 | die neuen Teilchen zerfallen selbst noch einmal in 2 |
