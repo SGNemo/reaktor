@@ -3,7 +3,8 @@ import { deserialize, serialize } from '../core/save';
 
 const KEY = 'reaktor-spielstand';
 const SETTINGS = 'reaktor-einstellungen';
-export interface Settings { sound: boolean; calm: boolean }
+/** music und effects sind Lautstärken von 0 bis 1. */
+export interface Settings { sound: boolean; calm: boolean; music: number; effects: number }
 
 function read(key: string): string | null {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -25,6 +26,9 @@ export const saveGame = (g: GameState): void => write(KEY, serialize(g));
 
 export function loadSettings(): Settings {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  try { return { sound: true, calm, ...(JSON.parse(read(SETTINGS) ?? '{}') as Partial<Settings>) }; } catch { return { sound: true, calm }; }
+  const s: Settings = { sound: true, calm, music: 0.7, effects: 0.8 };
+  try { Object.assign(s, JSON.parse(read(SETTINGS) ?? '{}')); } catch { /* kaputte Einstellungen: Standard nehmen */ }
+  for (const k of ['music', 'effects'] as const) s[k] = Number.isFinite(s[k]) ? Math.min(1, Math.max(0, s[k])) : 0.7;
+  return s;
 }
 export const saveSettings = (s: Settings): void => write(SETTINGS, JSON.stringify(s));

@@ -26,6 +26,8 @@ Eine Leiterplatte: Skills sind Chips mit Pixelbild und Beinchen, Leitungen knick
 
 ## Spielgefühl
 - Ketten starten langsam und ziehen an. Töne liegen auf festem Takt und steigen.
+- Klang wächst mit: Der Ton steigt endlos, alle zehn Glieder kommt ein größerer Akkord, darunter brummt der Strom immer offener. Die Musik geht währenddessen zurück.
+- Musik ist ruhig, entsteht aus Code und wiederholt sich nicht starr. Jedes Viertel hat eine eigene Stimmung, und mit jedem Haus spielt mehr mit.
 - Vor einer Kombi: Zeitstopp, Dunkelheit, Zeitlupe. Ab dem zweiten Mal im selben Run kürzer.
 - Beim Zünden steht das Ergebnis fest. `src/view/replay.ts` macht daraus den Ablauf in Wellen. Tempo und Reihenfolge auf dem Bildschirm sind frei, das Ergebnis nie.
 - Clunky ist ein Fehler, kein Detail.

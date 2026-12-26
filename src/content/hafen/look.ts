@@ -168,7 +168,6 @@ export const combos = {
   flut: {
     color: '#6fe8ff',
     spot: { glow: '#38c8ff', core: '#e8fbff' },
-    arm: () => {},
     shade: 0.6,
     stop: [0.4, 0.14],
     rate: () => 0.8,
@@ -225,7 +224,6 @@ export const combos = {
   echo: {
     color: '#c9a6ff',
     spot: { glow: TWIN, core: '#f4ecff' },
-    arm: () => {},
     shade: 0.68,
     stop: [0.42, 0.14],
     rate: () => 0.75,

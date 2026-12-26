@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reaktor Klangprobe</title>
+<style>
+:root { color-scheme: dark }
+* { box-sizing: border-box }
+body { margin: 0; padding: 24px 16px 48px; background: #0b0818; color: #fff1d6; font: 17px/1.45 'Segoe UI', system-ui, sans-serif }
+main { max-width: 720px; margin: auto }
+h1 { font-size: 30px; margin: 0 0 4px; color: #ffb255 }
+h2 { font-size: 20px; margin: 30px 0 8px }
+p { margin: 0 0 10px; color: #c5b5ca }
+.row { display: flex; flex-wrap: wrap; gap: 8px }
+button { min-height: 46px; padding: 0 16px; background: #17122a; color: inherit; border: 1px solid #4a3a5e; font: inherit; cursor: pointer }
+button:hover { border-color: #5fe3ff }
+button:focus-visible, input:focus-visible { outline: 2px solid #5fe3ff; outline-offset: 2px }
+button[aria-pressed=true] { background: #ffb255; color: #2a1400; border-color: #ffb255 }
+label { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; min-height: 44px }
+input { width: 100%; accent-color: #ffb255 }
+@media (max-width: 520px) { label { grid-template-columns: 104px 1fr } }
+</style>
+</head>
+<body><main>
+<h1>Klangprobe</h1>
+<p>Dieselben Klänge wie im Spiel, direkt zum Anklicken.</p>
+<h2>Musik der Viertel</h2>
+<div class="row" id="moods"></div>
+<label>Häuser an<input type="range" id="level" min="0" max="12" value="6"></label>
+<p>Je mehr Häuser leuchten, desto mehr Instrumente spielen mit. Die Änderung kommt mit dem nächsten Takt.</p>
+<h2>Ketten</h2>
+<div class="row" id="chains"></div>
+<h2>Momente</h2>
+<div class="row" id="moments"></div>
+<h2>Lautstärke</h2>
+<label>Musik<input type="range" id="music" min="0" max="100" value="70"></label>
+<label>Effekte<input type="range" id="effects" min="0" max="100" value="80"></label>
+</main>
+<script type="module" src="./klangprobe.ts"></script>
+</body>
+</html>

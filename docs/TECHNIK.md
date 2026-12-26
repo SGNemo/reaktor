@@ -40,6 +40,17 @@ Reihenfolge: normale Kette, bekannte Kombis, unbekannte Kombis, zuletzt alles mi
 - `spot` in der Feldregel schlägt Plätze für den Nachschub vor.
 - Doppelkombi: `combos` statt `parts`.
 
+## Klang
+Alles steht in `src/content/sounds.ts` und wird über die id gefunden. Für fast alles aus `docs/DESIGN.md` gibt es schon einen Eintrag, ohne Eintrag klingt ein Standard. In `look.ts` gehört kein Ton, auch nicht in `play` und `boom`.
+- `COMBO_SOUNDS`: Finale einer Kombi. `s.at(t)` = echte Sekunden bis zum Moment t der Kette, Zeitstopp und Zeitlupe sind drin. `s.boom(i, t)` ist die Explosion Nummer i der Kombi. So liegt der Knall auf dem Bild. Zu leise oder zu laut: `COMBO_LEVEL`.
+- `ARM_SOUNDS`: Vorahnung, wenn beide Teile geplatzt sind.
+- `KIND_SOUNDS`: Zusatz, wenn eine Art platzt. `SOURCE_SOUNDS`: Zusatz nach `from.source`, zum Beispiel Wasser.
+- `RULE_SOUNDS`: Feldregel und Meldungen. Der Name ist der aus `chain.say` oder `source` aus `explode` mit `via`, er klingt dann von selbst. Eine Explosion mit `via` ohne Eintrag nimmt den Klang des Viertels.
+- `MOODS`: Musik des Viertels (Tonleiter, Tempo, Akkorde, Instrumente, Geräusch). Mehr leuchtende Häuser = mehr Instrumente.
+- Bausteine: `tone`, `hiss` (Rauschen), `bell` (Glocke), `boom`, `chord`. Töne mit `step(i)` nehmen, dann passen sie zur Musik. `chord` stimmt von selbst.
+- Neuer Moment im Ablauf: benannte Funktion in `src/view/sfx.ts`, nie Töne direkt in `director.ts`.
+- Danach `npm run klang`: Finale sollen im lautesten Moment zwischen -18 und -11 liegen, Spitze unter 0,98.
+
 ## Auftritte
 Der Kern meldet, was passiert, das `look.ts` zeigt es zur richtigen Zeit. Am Ergebnis ändert das nichts.
 - `chain.say(name, data)`: einmaliges Ereignis. Auftritt in `export const specials` mit `play`, `draw`, `time` (Mindestdauer) und `hint` (blass in der Vorschau). Neues Viertel mit Auftritten in `looks.ts` bei `ALL` eintragen.
