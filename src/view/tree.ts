@@ -303,7 +303,7 @@ export class TreeView {
   /** Alles, was offen ist, auf einen Blick. */
   overview(quick = false): void {
     const open = [...LAYOUT.spots.keys()].filter((id) => !this.nodes.get(id)!.disabled && !this.nodes.get(id)!.hidden);
-    this.frame(open, 1.15, quick, [{ x: -60, y: -60 }, { x: 60, y: 60 }]);
+    this.frame(open, 1.15, quick, [{ x: 0, y: -LAYOUT.rings.filter((r) => isQuarterOpen(this.g, r.quarter)).at(-1)!.ry }, { x: -60, y: -60 }, { x: 60, y: 60 }]);
   }
   /** Fährt so nah heran, dass alle genannten Skills gerade noch ins Bild passen. */
   private frame(ids: SkillId[], max: number, quick: boolean, more: { x: number; y: number }[] = []): void {
