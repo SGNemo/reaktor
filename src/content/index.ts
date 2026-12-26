@@ -23,10 +23,12 @@ export const COMBOS: Record<ComboId, ComboDef> = join(COMBO_NUMBERS, combos);
 export const SKILLS: Record<SkillId, SkillDef> = join(SKILL_NUMBERS, skills);
 export const QUARTERS = Object.fromEntries(
   (Object.keys(quarters) as QuarterId[]).map((id) => {
-    const { houses: goals, ...rest } = QUARTER_NUMBERS[id] as QuarterNumbers;
-    return [id, { ...rest, ...quarters[id], goals }];
+    const { houses: goals, wishes: numbers = [], ...rest } = QUARTER_NUMBERS[id] as QuarterNumbers;
+    const { gifts: giftTexts = {}, wishes: infos = [], ...info } = quarters[id];
+    const wishes = infos.map((w, i) => ({ ...w, ...numbers[i]! }));
+    return [id, { ...rest, ...info, goals, giftTexts, wishes }];
   }),
-) as Record<QuarterId, QuarterDef>;
+) as unknown as Record<QuarterId, QuarterDef>;
 
 export const KIND_IDS = Object.keys(KINDS) as Kind[];
 export const COMBO_IDS = Object.keys(COMBOS) as ComboId[];

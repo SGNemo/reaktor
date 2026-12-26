@@ -13,7 +13,7 @@ import { BASE } from '../src/data/balance';
 
 const luckless = () => 0.999;
 const field = (...ps: [Kind, number, number][]): Field => ({
-  w: 2000, h: 2000, clusters: [], nextId: ps.length, quarter: 'altstadt', zones: [],
+  w: 2000, h: 2000, clusters: [], nextId: ps.length, quarter: 'altstadt', zones: [], turn: 1,
   ps: ps.map(([kind, x, y], id): Particle => ({ id, kind, x, y, alive: true, due: false })),
 });
 const fire = (f: Field, st: Stats, known: ComboId[], x: number, y: number, rng = luckless) =>
@@ -183,8 +183,9 @@ describe('Spielstand', () => {
     expect(Object.keys(l.own)).toHaveLength(12);
     expect(l.quarters.altstadt).toEqual({ total: 41000, wonAt: 14 });
     expect(isQuarterOpen(l, 'hafen')).toBe(true);
+    // Haus 4 schenkt inzwischen 10 % Strom dazu.
     const st = stats(l);
-    expect([st.sparks, st.hand, st.shards, st.rockets, st.volt, st.share_s]).toEqual([6, 50, 3, 8, 1.5, 0.07]);
+    expect([st.sparks, st.hand, st.shards, st.rockets, st.volt / 1.1, st.share_s]).toEqual([6, 50, 3, 8, expect.closeTo(1.5), 0.07]);
   });
   it('lädt einen festen Stand der Version 2 für immer', () => {
     const l = deserialize('{"v":2,"game":{"run":30,"strom":5,"total":90000,"own":{"druck":1,"salz":99},"found":[],"hist":[],"best":1,"seen":{},"current":null,"quarter":"hafen","quarters":{"altstadt":{"total":40000,"wonAt":14},"hafen":{"total":50000,"wonAt":0}},"plugged":["druck","weg"],"mix":["s","weg"],"idleAt":1000}}')!;

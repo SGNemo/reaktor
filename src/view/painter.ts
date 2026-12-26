@@ -7,7 +7,7 @@ import type { Kind } from '../core/field';
 import { buildCity, makeCanvas, type City } from './city';
 import { KIND_LOOKS, QUARTER_LOOKS, styleOf } from '../content/looks';
 import type { QuarterId } from '../content';
-import { FONT, LIT, PIXEL, type QuarterLook, type QuarterStyle } from './style';
+import { FONT, LIT, PIXEL, type PixelArt, type QuarterLook, type QuarterStyle } from './style';
 
 /** Sammelt pro Bild einfache Sprites und verwendet sie im nächsten Bild wieder. */
 export class Batch {
@@ -133,6 +133,13 @@ function radial(size: number, stops: [number, number][]): Texture {
   return texOf(c, false);
 }
 
+function spriteOf({ rows, colors }: PixelArt): Texture {
+  const c = makeCanvas(rows[0]!.length, rows.length);
+  const g = c.getContext('2d')!;
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (colors[ch]) { g.fillStyle = colors[ch]; g.fillRect(x, y, 1, 1); } }));
+  return texOf(c);
+}
+
 /** Zeichenfläche. Kennt Ebenen und Formen, aber keine Spielregeln. */
 export class Painter {
   readonly app = new Application();
@@ -154,6 +161,8 @@ export class Painter {
   readonly over = new Batch();
   readonly text = new Labels();
   sprites!: Record<Kind, Texture>;
+  /** Andenken der erfüllten Wünsche in diesem Viertel. */
+  keepsakes: Texture[] = [];
   private halo!: Texture;
   private disc!: Texture;
   private lamp!: Texture;
@@ -213,12 +222,7 @@ export class Painter {
       g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fill();
       return texOf(c, false);
     })();
-    this.sprites = Object.fromEntries(Object.entries(KIND_LOOKS).map(([k, { rows, colors }]) => {
-      const c = makeCanvas(rows[0]!.length, rows.length);
-      const g = c.getContext('2d')!;
-      rows.forEach((row, y) => [...row].forEach((ch, x) => { if (colors[ch]) { g.fillStyle = colors[ch]; g.fillRect(x, y, 1, 1); } }));
-      return [k, texOf(c)];
-    })) as Record<Kind, Texture>;
+    this.sprites = Object.fromEntries(Object.entries(KIND_LOOKS).map(([k, look]) => [k, spriteOf(look)])) as Record<Kind, Texture>;
     this.warp = new Filter({ glProgram: GlProgram.from({ vertex: FILTER_VERT, fragment: WARP_FRAG, name: 'loch' }), resources: { warp: this.warpUniforms }, resolution: 'inherit' });
     this.lightRoot.addChild(this.lightsKeep.node, this.lightsNow.node);
     this.shade.tint = '#030108';
@@ -243,6 +247,8 @@ export class Painter {
   }
   private newCity(cw: number, ch: number): void {
     this.city = buildCity(cw, ch, this.style, this.look.city);
+    for (const t of this.keepsakes) t.destroy(true);
+    this.keepsakes = (this.look.keepsakes ?? []).map(spriteOf);
     this.lightMap.resize(cw, ch);
     for (const c of this.cityLayer.removeChildren()) c.destroy({ children: true });
     const res = this.uniforms.uniforms;

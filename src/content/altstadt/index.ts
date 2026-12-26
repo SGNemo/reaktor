@@ -6,6 +6,14 @@ import type { ComboInfo, KindInfo, QuarterInfo, SkillInfo } from '../types';
 export const quarter: QuarterInfo = {
   name: 'Altstadt',
   houses: ['Bäckerei', 'Wohnblock', 'Kiosk', 'Kino', 'Altbau', 'Hotel', 'Krankenhaus', 'Spielhalle', 'Bürohaus', 'Rathaus', 'Hochhaus', 'Funkturm'],
+  gifts: { 12: 'Die erste Kette jedes Runs startet mit einem Gold auf der Jackpot-Uhr' },
+  wishes: [
+    { text: '30 Teilchen in einem Run', per: 'run', count: (c) => c.length },
+    { text: '3 Brocken in einer Kette', per: 'chain', count: (c) => c.popped.filter((q) => q.p.kind === 'b').length },
+    { text: '5-mal Gold', per: 'ever', count: (c) => c.golds },
+    { text: '10 Teilchen mit Splittern treffen', per: 'ever', kind: 's', count: (c) => c.popped.filter((q) => q.from.source === 's' && q.from.shot).length },
+    { text: 'Das Feld einmal ganz leeren', per: 'ever', count: (c) => (c.cleared ? 1 : 0) },
+  ],
 };
 
 export const kinds = {

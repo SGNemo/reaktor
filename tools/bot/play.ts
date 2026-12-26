@@ -1,7 +1,8 @@
 import { QUARTER_IDS, SKILLS, type QuarterId } from '../../src/content';
 import { fire, predict, type Chain } from '../../src/core/chain';
 import { fieldSize, makeField, refill } from '../../src/core/field';
-import { buy, canBuy, collectIdle, costOf, earn, finishRun, isQuarterDone, newGame, nextQuarter, stats, travel, type GameState } from '../../src/core/game';
+import { buy, canBuy, collectIdle, costOf, finishRun, isQuarterDone, newGame, nextQuarter, stats, travel, type GameState } from '../../src/core/game';
+import { bank } from '../../src/core/wishes';
 import { makeRng } from '../../src/core/rng';
 
 export interface RunLog { sum: number; length: number; hand: number; cleared: number; seconds: number; bought: number; found: number; shots: number; quarter: QuarterId }
@@ -36,7 +37,7 @@ export function playGame(seed: number, aims: number, maxRuns = 400): GameLog {
       log.length += c.length;
       log.cleared += c.cleared ? 1 : 0;
       log.seconds += c.t;
-      earn(g, c.strom);
+      bank(g, c);
       refill(f, st, rng);
     }
     finishRun(g, log.sum);

@@ -31,6 +31,8 @@ export interface GameState {
   plugged: SkillId[];
   /** Gewählte Sonderarten, wenn mehr frei sind als gleichzeitig ins Feld dürfen. */
   mix: Kind[];
+  /** Wünsche je Viertel: erfüllte, Stand des offenen und in welchem Run er zuletzt zählte. */
+  wishes: Partial<Record<QuarterId, { done: number; have: number; run: number }>>;
   /** Bis zu diesem Zeitpunkt (ms) ist der Idle-Strom abgeholt. 0 = noch nie. */
   idleAt: number;
 }
@@ -38,7 +40,7 @@ export interface GameState {
 export function newGame(): GameState {
   return {
     run: 1, strom: 0, total: 0, own: {}, found: [], hist: [], best: 0, seen: {}, current: null,
-    quarter: 'altstadt', quarters: {}, plugged: [], mix: [], idleAt: 0,
+    quarter: 'altstadt', quarters: {}, plugged: [], mix: [], wishes: {}, idleAt: 0,
   };
 }
 
@@ -176,6 +178,11 @@ export function finishRun(g: GameState, sum: number): void {
   g.best = Math.max(g.best, sum);
   g.run++;
   g.current = null;
+}
+
+/** Häuser, die zwischen zwei Ständen neu ans Netz gegangen sind, ab 1 gezählt. */
+export function newHouses(id: QuarterId, before: number, after: number): number[] {
+  return QUARTERS[id].goals.flatMap((goal, i) => (goal > before && goal <= after ? [i + 1] : []));
 }
 
 /** Fortschritt eines Viertels: 3,5 = drei Häuser am Netz, das vierte halb. */

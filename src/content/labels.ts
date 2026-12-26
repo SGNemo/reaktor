@@ -1,6 +1,7 @@
-import type { Stat } from '../data/balance';
+import type { Effects, Stat } from '../data/balance';
 import * as altstadt from './altstadt';
 import { count, de, hours, percent } from './format';
+import { QUARTERS, type QuarterId } from './index';
 import * as hafen from './hafen';
 
 /** Name eines Wertes und wie er im Baum steht. Werte ohne Eintrag zeigt der Baum nicht an. */
@@ -25,3 +26,21 @@ const core: Labels = {
   mix: ['Sonderarten im Feld', count],
 };
 export const LABELS: Labels = { ...core, ...altstadt.labels, ...hafen.labels };
+
+/** Wirkung in Worten, zum Beispiel „Strom pro Teilchen +10 %“. */
+export function describe(e: Effects): string {
+  const parts: string[] = [];
+  const each = (o: Partial<Record<Stat, unknown>> | undefined, show: (l: Label, v: number) => string) => {
+    for (const [k, v] of Object.entries(o ?? {})) { const l = LABELS[k as Stat]; if (l) parts.push(`${l[0]} ${show(l, Array.isArray(v) ? v[0] : v as number)}`); }
+  };
+  each(e.set, (l, v) => l[1](v));
+  each(e.add, (l, v) => '+' + l[1](v).replace(/^\+/, ''));
+  each(e.mul, (_, v) => '+' + percent(v - 1));
+  return parts.join(', ');
+}
+/** Was Haus Nummer house (ab 1) schenkt, oder null. */
+export function giftOf(id: QuarterId, house: number): string | null {
+  const { gifts, giftTexts } = QUARTERS[id];
+  const e = gifts?.[house];
+  return e ? giftTexts[house] ?? describe(e) : null;
+}

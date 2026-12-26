@@ -1,6 +1,6 @@
 import { BASE, RULES, type Stat } from '../data/balance';
 import { COMBO_IDS, COMBOS, KINDS, QUARTERS, RULE_LIST, type ChainRule, type ComboId, type Kind, type Zone } from '../content';
-import type { Field, Particle } from './field';
+import { sparkRadius, type Field, type Particle } from './field';
 import type { Stats } from './game';
 import type { Rng } from './rng';
 
@@ -9,7 +9,7 @@ export interface Combo { id: ComboId; x: number; y: number }
 export type Source = Kind | 'spark' | 'hole' | 'rocket' | (string & {});
 export interface Blast { x: number; y: number; r: number; source: Source; /** Dieses Teilchen trifft sie nicht. */ skip?: number }
 /** Wer hat gezündet, und wo lag das Teilchen vorher? Nur zum Zeichnen der Leitungen. */
-export interface Origin { x: number; y: number; source: Source; pulled: boolean }
+export interface Origin { x: number; y: number; source: Source; pulled: boolean; /** Von einem Geschoss getroffen, nicht von der Explosion. */ shot?: boolean }
 export interface Popped { p: Particle; x: number; y: number; homeX: number; homeY: number; from: Origin; order: number; strom: number; gold: boolean }
 
 /** Meldungen an Grafik und Ton. Sie dürfen am Ergebnis nichts ändern. */
@@ -69,7 +69,9 @@ export class Chain {
   private raw = 0;
   private extra = 0;
   private lucky = 0;
-  private golds = 0;
+  /** So oft gab es Gold. */
+  golds = 0;
+  jackpots = 0;
   private events: Event[] = [];
   private waiting: Combo[] = [];
   private last: ((rng: Rng) => void)[] = [];
@@ -83,7 +85,7 @@ export class Chain {
 
   constructor(private o: ChainOptions) {
     this.st = o.stats;
-    this.explode(0, { x: o.x, y: o.y, r: RULES.sparkRadius * this.st.spark, source: 'spark' });
+    this.explode(0, { x: o.x, y: o.y, r: sparkRadius(o.field, this.st), source: 'spark' });
     const own = QUARTERS[o.field.quarter].field;
     this.rules = own ? [own, ...RULE_LIST] : RULE_LIST;
     for (const r of this.rules) r.onSpark?.(this, { x: o.x, y: o.y });
@@ -158,7 +160,7 @@ export class Chain {
       const wait = rocket ? i * 0.07 : 0;
       const time = (rocket ? 0.32 : 0.14) + d / 950;
       this.o.listener?.shard?.({ x: from.x, y: from.y }, q, wait, time, rocket);
-      this.hit(q, this.t + wait + time, { x: from.x, y: from.y, source: rocket ? 'rocket' : 's', pulled: false });
+      this.hit(q, this.t + wait + time, { x: from.x, y: from.y, source: rocket ? 'rocket' : 's', pulled: false, shot: true });
     });
   }
   /** Zieht die n nächsten Teilchen im Umkreis heran und zündet sie dort. */
@@ -251,7 +253,8 @@ export class Chain {
     };
     this.now = me;
     this.o.listener?.pop?.(me);
-    if (gold && this.golds === Math.max(1, this.st.jackpotAt)) {
+    if (gold && !this.jackpots && this.golds + (this.o.field.turn ? 0 : this.st.firstGold) >= this.st.jackpotAt) {
+      this.jackpots++;
       const extra = this.raw;
       this.lucky += extra;
       this.o.listener?.jackpot?.(extra, me);
