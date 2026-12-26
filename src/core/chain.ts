@@ -197,9 +197,21 @@ export class Chain {
         continue;
       }
       this.done = true;
+      if (this.golds >= this.st.jackpotAt) this.jackpot();
       if (this.cleared) this.o.listener?.clear?.();
     }
     return this;
+  }
+
+  /** Der eine Jackpot im Run: Er kommt am Ende der Kette, damit die ganze Kette zählt, und erst ab dem ausgelosten Funken. */
+  private jackpot(): void {
+    const { field } = this.o;
+    if (field.won || field.turn < (field.lucky ?? 0)) return;
+    field.won = 'neu';
+    this.jackpots = 1;
+    const extra = Math.round(this.raw * this.st.jackpotShare);
+    this.lucky += extra;
+    this.o.listener?.jackpot?.(extra, this.popped[this.popped.length - 1]!);
   }
 
   // ---------- Bausteine, auch für Inhalte ----------
@@ -397,12 +409,6 @@ export class Chain {
     };
     this.now = me;
     this.o.listener?.pop?.(me);
-    if (gold && this.jackpots < this.st.jackpotMax && this.golds + (this.o.field.turn ? 0 : this.st.firstGold) >= this.st.jackpotAt * this.st.jackpotNext ** this.jackpots) {
-      this.jackpots++;
-      const extra = Math.round(this.raw * this.st.jackpotShare);
-      this.lucky += extra;
-      this.o.listener?.jackpot?.(extra, me);
-    }
     this.findCombos(me);
     this.popped.push(me);
     for (const r of this.rules) r.onPop?.(this, me);

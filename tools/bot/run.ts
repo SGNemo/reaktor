@@ -9,7 +9,7 @@ import { fork } from 'node:child_process';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { adjust, minutesFor, quarterSum, type QuarterSum } from './eichen';
-import { BUYERS, income, playGame, quantile as q, STYLES, trial, type Buyer, type GameLog, type Style } from './play';
+import { BUYERS, income, playGame, quantile as q, STYLES, trial, type Buyer, type GameLog, type RunLog, type Style } from './play';
 import type { Stats } from '../../src/core/game';
 import { Probe } from './probe';
 import { Spiel } from './spiel';
@@ -42,8 +42,11 @@ function work(j: Job): Result {
       if (j.aim) aim.push(income(w, st, STYLES.locker, 25, 9) / income(w, st, STYLES.blind, 60, 9));
       const ids = j.switches && quarter + 1 >= FROM ? w.switches() : [];
       if (ids.length) for (const id of [null, ...ids]) {
-        const t = trial(w, w.statsPlugged(id), STYLES.locker, 60, j.seed);
-        plugs.push({ quarter, id: id ?? 'ohne', perMinute: t.perMinute, cleared: t.cleared });
+        // Die Automatik mischt jeden Run anders, darum über mehrere Runs mitteln.
+        for (const later of [0, 1, 2, 3]) {
+          const t = trial(w, w.statsPlugged(id, later), STYLES.locker, 15, j.seed);
+          plugs.push({ quarter, id: id ?? 'ohne', perMinute: t.perMinute, cleared: t.cleared });
+        }
       }
       if (!j.skills) return;
       const RUNS = 40;
@@ -131,6 +134,13 @@ async function report(probe: boolean, tune?: Tune[], mode?: 'kurz' | 'schnell'):
         dry = 0;
       });
       console.log(`  ${name.padEnd(11)} ${steps.join(' | ')}   ${gaps.join(', ')}`);
+    });
+    console.log('\nGlück und Kombis, je Anfang / Mitte / Ende des Viertels (Mittel aller Spiele):');
+    names.forEach((name, k) => {
+      const part = (i: number) => of(0).flatMap((r) => { const runs = r.log.runs.filter((x) => x.quarter === k); return runs.slice(Math.floor((i * runs.length) / 3), Math.floor(((i + 1) * runs.length) / 3)); });
+      const sum = (i: number, f: (r: RunLog) => number) => part(i).reduce((s, r) => s + f(r), 0);
+      const three = (f: (i: number) => string) => [0, 1, 2].map(f).join(' / ');
+      console.log(`  ${name.padEnd(11)} Gold ${three((i) => pct(1 - sum(i, (r) => r.sure) / sum(i, (r) => r.sum)))}, Jackpots pro Run ${three((i) => de(sum(i, (r) => r.jackpots) / part(i).length))}, Kombis pro Kette ${three((i) => de(sum(i, (r) => r.combos) / sum(i, (r) => r.shots)))}`);
     });
   }
 

@@ -109,7 +109,7 @@ describe('Geschenke', () => {
   });
   it('jedes Geschenk hat einen Text', () => {
     expect(giftOf('altstadt', 4)).toMatch(/Strom pro Teilchen \+10/);
-    expect(giftOf('altstadt', 8)).toMatch(/Gold \+0,5/);
+    expect(giftOf('altstadt', 8)).toMatch(/Gold \+0,3/);
     expect(giftOf('altstadt', 5)).toBeNull();
     for (const id of QUARTER_IDS) for (const h of Object.keys(QUARTERS[id].gifts ?? {})) expect(giftOf(id, Number(h)), `${id} Haus ${h}`).toBeTruthy();
   });
@@ -118,17 +118,16 @@ describe('Geschenke', () => {
     expect(newHouses('altstadt', 0, goals[2]!)).toEqual([1, 2, 3]);
     expect(newHouses('altstadt', goals[2]!, goals[2]! + 1)).toEqual([]);
   });
-  it('das Gold auf der Uhr gilt nur für die erste Kette im Run', () => {
-    const st = { ...stats(newGame()), gold: 1, firstGold: 1, jackpotAt: 4 };
-    const at = (turn: number) => {
+  it('der Jackpot kommt erst ab dem ausgelosten Funken und nur einmal im Run', () => {
+    const st = { ...stats(newGame()), gold: 1, jackpotAt: 3 };
+    const at = (turn: number, won?: 'alt') => {
       const f = makeField(st, 900, 500, makeRng(5));
       // Genau drei Teilchen dicht beieinander, alle bringen Gold.
       f.ps = f.ps.slice(0, 3).map((p, i) => ({ ...p, kind: 'n' as const, x: 300 + i * 30, y: 200 }));
-      f.turn = turn;
+      Object.assign(f, { turn, won, lucky: 2 });
       return new Chain({ field: f, stats: st, known: [], x: 300, y: 200, rng: makeRng(1) }).advance().jackpots;
     };
-    expect(at(0)).toBe(1);
-    expect(at(1)).toBe(0);
+    expect([at(1), at(2), at(4), at(4, 'alt')]).toEqual([0, 1, 1, 0]);
   });
   it('ein größerer erster Funke steht auch in der Vorschau', () => {
     const st = { ...stats(newGame()), firstSpark: 1.5 };

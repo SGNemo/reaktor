@@ -22,7 +22,7 @@ const core: Labels = {
   volt: ['Strom pro Teilchen', percent],
   gold: ['Chance auf Gold', percent],
   goldExtra: ['Gold bringt zusätzlich', (v) => de(v, 1) + '-fach'],
-  jackpotAt: ['Gold bis zum Jackpot', count],
+  jackpotAt: ['Gold in einer Kette bis zum Jackpot', count],
   clearBonus: ['Extra für ein leeres Feld', percent],
   comboMax: ['Zündungen je Kombi', count],
   comboBonus: ['Bonus je Kombi', percent],

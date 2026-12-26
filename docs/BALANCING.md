@@ -41,6 +41,10 @@ Eine Strecke gilt als Fehler, wenn mehr als 6 Runs lang nichts kaufbar ist, das 
 
 **Feldgröße.** In jedem Viertel wächst das Feld mit jedem Haus (`RULES.growArea`, `RULES.growHand`). Ziel: In den letzten 10 Runs eines Viertels leeren höchstens 15 % der Funken das Feld. Reicht das nicht, `mul.area` im Viertel anheben. Weil auf dem größeren Feld die Ketten kürzer werden, bringt jedes Haus auch mehr Strom (`RULES.growVolt`). Ohne das stand der Strom pro Run bis zu 70 % des Viertels still und sprang erst am Schluss.
 
+**Glück.** Gold samt Jackpot bringt höchstens rund die Hälfte vom Strom, sonst zählt die Vorschau beim Zielen kaum. Stromwerte gehören in feste Werte. `npm run bot -- kurz` nennt Goldanteil, Jackpots pro Run und Kombis pro Kette.
+
+**Kombis der Heimart.** Ist das Feld weit, finden sich Paare selten. `partner` im Viertel legt die Heimart so oft neben eine Art, mit der sie eine Kombi bildet.
+
 **Starke Skills in die Mitte.** Was viel bringt (weitere Kiste, zweite Bewegung der Discokugel), darf nicht das Teuerste sein. Sonst zieht sich die Mitte, und der Schluss rast. `npm run bot -- kurz` zeigt Strom pro Run in Zehnteln und wo Pausen liegen.
 
 ## Was Wirkungen wert sind

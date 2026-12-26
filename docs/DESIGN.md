@@ -137,7 +137,7 @@ Regeln wie bisher (Abstand 85, Finale nach der Kette, Bonus 5 x Kettenlänge). Z
 Drei Wege, die sich lohnen sollen:
 - **Lange Kette:** feld, welle, Langer Atem, Schalter Domino und Kritische Masse. Viele Glieder, spätes Wachstum.
 - **Kombi-Jagd:** arten, kombis, Schalter Dirigent und Großes Finale. Zielt auf Paare statt auf Haufen.
-- **Schnelles Gold:** zuendung, Gold, Schalter Funkenregen und Goldrausch. Viele kurze Ketten, viele Jackpots.
+- **Schnelles Gold:** zuendung, Gold, Schalter Funkenregen und Goldrausch. Viele kurze Ketten.
 
 ### Altstadt
 | id | Name | Ast | Platz | braucht | Stufen | Wirkung |
@@ -192,7 +192,7 @@ Drei Wege, die sich lohnen sollen:
 | wind | Große Windrose | kombis | m | Kombi wind | 3 | add `windRange` 50 |
 | walze | Schwere Walze | kombis | m | Kombi walze | 3 | add `rollWidth` 20 |
 | kombo1 | Applaus | kombis | m | s_n 1 | 5 | add `comboBonus` 1 |
-| gold2 | Goldregen | strom | s | gold 1 | 3 | mul `gold` 1,3 |
+| gold2 | Goldregen | strom | s | gold 1 | 3 | mul `gold` 1,2 |
 | idle2 | Nachtspeicher | netz | s | idle1 2 | 3 | add `idleHours` 2 |
 | m_w | Magnet-Strom | strom | s | s_w 1 | 5 | mul `value_m` 1,6 |
 | takt | Dichter Takt | feld | s | bahn 3 | 1 | jedes Gleis fährt zweimal pro Kette |
@@ -227,13 +227,13 @@ Drei Wege, die sich lohnen sollen:
 |---|---|---|---|---|---|---|
 | disco | Discokugel | arten | f | | 1 | neue Art disco |
 | spiegel | Klarer Spiegel | zuendung | f | | 4 | add `mirrorSpark` 0,10 |
-| goldx | Schweres Gold | strom | f | gold2 1 | 5 | add `goldExtra` 1 |
+| goldx | Schweres Gold | strom | f | gold2 1 | 5 | add `goldExtra` 0,15 |
 | goldk | Goldkugel | arten | m | goldx 1 | 1 | neue Art goldk |
 | goldk_n | Kugelregen | arten | s | goldk 1 | 4 | add `goldkChance` 0,05 |
 | mix6 | Sechste Kiste | arten | m | mix5 1 | 1 | add `mix` 1 |
 | dirig | ◆ Dirigent | kombis | m | slot2 1 | 1 | jede Kombi darf zweimal pro Kette zünden, ihre Teile dürfen 1,1-mal so weit auseinander liegen, dafür Strom x0,95 |
-| jack | Jackpot | strom | m | goldx 2 | 1 | set `jackpotMax` 2 (zweiter Jackpot, braucht dreimal so viel Gold; `jackpotAt` 3 machte ihn früher und damit kleiner) |
-| jack_w | Dicker Jackpot | strom | s | jack 1 | 4 | add `jackpotShare` 0,25 |
+| jack | Jackpot | strom | m | goldk 1 | 1 | set `jackpotBall` 1 (nach einem Jackpot liegt eine Goldkugel im Feld) |
+| jack_w | Dicker Jackpot | strom | s | jack 1 | 4 | add `jackpotShare` 0,1 |
 | feld5 | Festwiese | feld | m | feld4 2 | 3 | add `hand` 5, Fläche passend |
 | konf | Mehr Konfetti | kombis | m | Kombi konf | 3 | add `confetti` 3 |
 | zug | Laute Zugabe | kombis | m | Kombi zug | 3 | die Zugabe ist 10 % größer |
@@ -301,7 +301,7 @@ Jedes Viertel hat 12 Häuser. Haus 4 schenkt dauerhaft 10 % mehr Strom, Haus 8 s
 
 | Viertel | Häuser der Reihe nach | Geschenk des Wahrzeichens |
 |---|---|---|
-| Altstadt | wie bisher, Wahrzeichen Funkturm | jeder Run startet mit einem Gold mehr auf der Jackpot-Uhr |
+| Altstadt | wie bisher, Wahrzeichen Funkturm | der Jackpot braucht ein Gold weniger |
 | Hafen | Fischbude, Bootshaus, Netzlager, Hafenkneipe, Zollhaus, Werft, Kühlhaus, Fischmarkt, Reederei, Trockendock, Containerkran, Leuchtturm | erster Funke jedes Runs 50 % größer |
 | Bahnhof | Stellwerk, Blumenladen, Wartehalle, Imbiss, Fahrradladen, Lokschuppen, Postamt, Güterhalle, Bahnhofshotel, Busbahnhof, Drehscheibe, Hauptbahnhof | nach jeder Kette 1 Teilchen mehr Nachschub, bis 5 über voll |
 | Fabrik | Pförtnerhaus, Schlosserei, Kantine, Lagerhalle, Gießerei, Weberei, Kohlebunker, Autowerk, Glashütte, Brauerei, Gasometer, Hochofen | ein Kessel startet halb voll |

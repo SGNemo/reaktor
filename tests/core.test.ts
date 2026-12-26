@@ -79,7 +79,7 @@ describe('Kette', () => {
     };
     expect(run(1 / 60)).toEqual(run(0.4));
   });
-  it('Gold bringt fünffach, das 4. Gold den Jackpot', () => {
+  it('Gold bringt fünffach, und viel Gold am Ende den Jackpot', () => {
     const f = field(['n', 0, 0], ['n', 50, 0], ['n', 100, 0], ['n', 150, 0], ['n', 1500, 1500]);
     const c = fire(f, base(), [], 0, 0, () => 0);
     expect(c.sure).toBe(10);

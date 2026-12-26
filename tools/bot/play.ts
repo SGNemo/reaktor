@@ -63,7 +63,7 @@ export function trial(w: Welt, st: Stats, aims: number, runs: number, seed = 1):
   return { sum: sum / runs, perMinute: (sum / (seconds + runs * HUMAN.run)) * 60, cleared: cleared / shots };
 }
 
-export interface RunLog { quarter: number; start: number; seconds: number; sum: number; shots: number; length: number; hand: number; cleared: number; bought: string[] }
+export interface RunLog { quarter: number; start: number; seconds: number; sum: number; shots: number; length: number; hand: number; cleared: number; /** Garantierter Strom ohne Glück. */ sure: number; jackpots: number; combos: number; bought: string[] }
 export interface GameLog { runs: RunLog[]; shots: number; tooHigh: number; done: boolean; seconds: number; found: string[] }
 
 /**
@@ -134,12 +134,15 @@ export function playGame(w: Welt, o: PlayOptions): GameLog {
   let st = w.stats();
   while (out.seconds < (o.maxHours ?? 40) * 3600) {
     const f = w.field(st, rng);
-    const log: RunLog = { quarter: w.quarter(), start: out.seconds, seconds: HUMAN.run, sum: 0, shots: 0, length: 0, hand: 0, cleared: 0, bought: [] };
+    const log: RunLog = { quarter: w.quarter(), start: out.seconds, seconds: HUMAN.run, sum: 0, shots: 0, length: 0, hand: 0, cleared: 0, sure: 0, jackpots: 0, combos: 0, bought: [] };
     for (let left = st.sparks; left > 0; left--) {
       const s = shoot(w, f, st, o.aims, rng);
       if (w.back(f, st, s.cleared)) left++;
       log.shots++;
       log.sum += s.strom;
+      log.sure += s.chain.sure;
+      log.jackpots += s.chain.jackpots;
+      log.combos += s.fired.length;
       log.length += s.length;
       log.hand += s.hand;
       log.cleared += s.cleared ? 1 : 0;
