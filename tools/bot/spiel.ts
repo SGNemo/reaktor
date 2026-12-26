@@ -49,6 +49,8 @@ export class Spiel implements Welt {
     const isSwitch = SKILLS[id]!.switch && delta > 0;
     return stats({ ...this.g, own: { ...this.g.own, [id]: level(this.g, id) + delta }, plugged: isSwitch ? [...this.g.plugged, id] : this.g.plugged });
   }
+  switches(): string[] { return Object.keys(SKILLS).filter((id) => SKILLS[id]!.switch && quarterOf(id) <= this.quarter()); }
+  statsPlugged(id: string | null): Stats { return stats({ ...this.g, own: id ? { ...this.g.own, [id]: 1 } : this.g.own, plugged: id ? [id] : [] }); }
   endRun(sum: number): void { finishRun(this.g, sum); }
   field(st: Stats, rng: Rng): Field { const { w, h } = fieldSize(1.7, st.area); return makeField(st, w, h, rng, this.g.quarter); }
   refill(f: Field, st: Stats, rng: Rng): void { refill(f, st, rng); }

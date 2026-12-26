@@ -102,6 +102,8 @@ export class Probe implements Welt {
     st.area = st.hand * 16800;
     return st;
   }
+  switches(): string[] { return []; }
+  statsPlugged(): Stats { return this.stats(); }
   endRun(): void {}
   field(st: Stats, rng: Rng): Field { const { w, h } = fieldSize(1.7, st.area); return makeField(st, w, h, rng); }
   refill(f: Field, st: Stats, rng: Rng): void { refill(f, st, rng); }

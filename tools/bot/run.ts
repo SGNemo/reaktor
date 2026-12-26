@@ -1,20 +1,23 @@
 // npm run bot                     Bericht je Viertel, alle Spiel- und Kaufweisen
 // npm run bot -- skills           was jeder Skill wirklich bringt (Ladenhüter, Pflichtkäufe)
+// npm run bot -- schalter         vergleicht alle Schalter, keiner soll mehr als 30 % vor dem zweiten liegen
 // npm run bot -- eichen           Grundwert und Ziel je Viertel passend zur Zielkurve suchen
 // Zusatz "probe": dasselbe mit den 7 erfundenen Vierteln aus probe.ts
 import { fork } from 'node:child_process';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { adjust, minutesFor, quarterSum, type QuarterSum } from './eichen';
-import { BUYERS, income, playGame, quantile as q, STYLES, type Buyer, type GameLog, type Style } from './play';
+import { BUYERS, income, playGame, quantile as q, STYLES, trial, type Buyer, type GameLog, type Style } from './play';
+import type { Stats } from '../../src/core/game';
 import { Probe } from './probe';
 import { Spiel } from './spiel';
 import type { Tune, Welt } from './welt';
 import { kurz } from './ziel';
 
-interface Job { probe: boolean; seed: number; style: Style; buyer: Buyer; tune?: Tune[] | undefined; aim?: boolean; skills?: boolean; hours?: number }
-interface Worth { id: string; quarter: number; levels: number; gain: number; paid: number; perRun: number; idle: boolean }
-interface Result { log: GameLog; aim: number[]; worth: Worth[] }
+interface Job { probe: boolean; seed: number; style: Style; buyer: Buyer; tune?: Tune[] | undefined; aim?: boolean; skills?: boolean; switches?: boolean; hours?: number }
+interface Worth { id: string; quarter: number; levels: number; gain: number; paid: number; perRun: number; other: boolean }
+interface Plug { quarter: number; id: string; perMinute: number; cleared: number }
+interface Result { plugs: Plug[]; log: GameLog; aim: number[]; worth: Worth[] }
 
 const make = (probe: boolean): Welt => (probe ? new Probe() : new Spiel());
 
@@ -23,6 +26,7 @@ function work(j: Job): Result {
   j.tune?.forEach((t, i) => w.tune(i, t));
   const aim: number[] = [];
   const worth: Worth[] = [];
+  const plugs: Plug[] = [];
   const before = new Map<string, number>();
   const spent: Record<string, number> = {};
   const log = playGame(w, {
@@ -31,20 +35,25 @@ function work(j: Job): Result {
     onQuarterEnd: (_, quarter) => {
       const st = w.stats();
       if (j.aim) aim.push(income(w, st, STYLES.locker, 25, 9) / income(w, st, STYLES.blind, 60, 9));
+      const ids = j.switches ? w.switches() : [];
+      if (ids.length) for (const id of [null, ...ids]) {
+        const t = trial(w, w.statsPlugged(id), STYLES.locker, 60, j.seed);
+        plugs.push({ quarter, id: id ?? 'ohne', perMinute: t.perMinute, cleared: t.cleared });
+      }
       if (!j.skills) return;
       const RUNS = 40;
       const full = income(w, st, 4, RUNS, j.seed);
       for (const [id, n] of w.owned()) {
         const levels = n - (before.get(id) ?? 0);
         before.set(id, n);
-        if (!levels) continue;
+        if (!levels || w.switches().includes(id)) continue;
         const less = income(w, w.statsWith(id, -levels), 4, RUNS, j.seed);
-        worth.push({ id, quarter, levels, gain: full / less - 1, paid: spent[id] ?? 0, perRun: less, idle: st.idle !== w.statsWith(id, -levels).idle || st.idleHours !== w.statsWith(id, -levels).idleHours });
+        worth.push({ id, quarter, levels, gain: full / less - 1, paid: spent[id] ?? 0, perRun: less, other: aside(st, w.statsWith(id, -levels)) });
         spent[id] = 0;
       }
     },
   });
-  return { log, aim, worth };
+  return { log, aim, worth, plugs };
 }
 
 /** Rechnet Aufträge auf allen Kernen. */
@@ -66,6 +75,8 @@ async function all(jobs: Job[]): Promise<Result[]> {
   return out;
 }
 
+/** Unterscheiden sich zwei Ausbauten nur in Werten, die ein Run nicht spürt? */
+const aside = (a: Stats, b: Stats): boolean => (Object.keys(a) as (keyof Stats)[]).every((k) => a[k] === b[k] || ['idle', 'idleHours', 'slots', 'mix'].includes(k));
 const pct = (n: number) => `${Math.round(n * 100)} %`;
 const de = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 
@@ -133,13 +144,31 @@ async function skills(probe: boolean, tune?: Tune[]): Promise<void> {
   names.forEach((name, k) => {
     const mine = rows.filter((r) => r.quarter === k).sort((a, b) => a.back - b.back);
     if (!mine.length) return;
-    const usual = q(mine.filter((r) => !r.idle).map((r) => r.back));
+    const usual = q(mine.filter((r) => !r.other).map((r) => r.back));
     console.log(`\n${name} (üblich: nach ${Math.round(usual)} Runs bezahlt)`);
     for (const r of mine) {
       // Nur urteilen, wenn der Unterschied größer ist als das Messrauschen.
-      const verdict = r.idle ? 'nur Idle-Strom' : (r.gain + 2 * r.error) / r.levels < 0.01 ? 'LADENHÜTER' : r.back < usual / 5 && r.gain > 2 * r.error ? 'PFLICHT' : '';
-      console.log(`  ${r.id.padEnd(12)} ${String(r.levels).padStart(2)} Stufen  +${pct(r.gain)} (± ${pct(r.error)})  bezahlt nach ${r.back > 999 ? 'nie' : `${Math.round(r.back)} Runs`}  ${verdict}`);
+      const verdict = r.other ? 'wirkt nicht auf den Run (Idle, Plätze)' : r.gain + 2 * r.error < 0 ? 'SCHADET' : (r.gain + 2 * r.error) / r.levels < 0.01 ? 'LADENHÜTER' : r.back < usual / 5 && r.gain > 2 * r.error ? 'PFLICHT' : '';
+      console.log(`  ${r.id.padEnd(12)} ${String(r.levels).padStart(2)} Stufen  ${r.gain < 0 ? '' : '+'}${pct(r.gain)} (± ${pct(r.error)})  bezahlt nach ${r.back > 999 ? 'nie' : `${Math.round(r.back)} Runs`}  ${verdict}`);
     }
+  });
+}
+
+async function switches(probe: boolean): Promise<void> {
+  const res = await all([1, 2, 3, 4].map((seed) => ({ probe, seed, style: 'locker', buyer: 'billig', switches: true })));
+  const plugs = res.flatMap((r) => r.plugs);
+  console.log('Strom pro Minute am Ende des Viertels, wenn nur dieser Schalter steckt, gegen keinen Schalter.');
+  make(probe).quarters.forEach((name, k) => {
+    const mine = plugs.filter((p) => p.quarter === k);
+    if (!mine.length) return;
+    const mean = (id: string, f: (p: Plug) => number) => { const a = mine.filter((p) => p.id === id).map(f); return a.reduce((s, x) => s + x, 0) / a.length; };
+    const none = mean('ohne', (p) => p.perMinute);
+    const rows = [...new Set(mine.map((p) => p.id))].map((id) => ({ id, gain: mean(id, (p) => p.perMinute) / none, cleared: mean(id, (p) => p.cleared) })).sort((a, b) => b.gain - a.gain);
+    console.log(`\n${name}`);
+    for (const r of rows) console.log(`  ${r.id.padEnd(12)} x${de(r.gain, 2)}  Feld leer ${pct(r.cleared)}`);
+    const real = rows.filter((r) => r.id !== 'ohne');
+    if (real.length > 1 && real[0]!.gain > real[1]!.gain * 1.3) console.log(`  ZU STARK: ${real[0]!.id}`);
+    for (const r of real) if (r.gain < 1.05) console.log(`  LOHNT NICHT: ${r.id}`);
   });
 }
 
@@ -162,6 +191,7 @@ if (process.argv.includes('--arbeiter')) {
   const args = process.argv.slice(2);
   const probe = args.includes('probe');
   const tune = args.includes('eichen') || probe ? await calibrate(probe) : undefined;
-  if (args.includes('skills')) await skills(probe, tune);
+  if (args.includes('schalter')) await switches(probe);
+  else if (args.includes('skills')) await skills(probe, tune);
   else if (await report(probe, tune)) process.exitCode = 1;
 }

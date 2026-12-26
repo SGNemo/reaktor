@@ -59,7 +59,7 @@ Es zählt der Strom, der im Viertel selbst erspielt wurde, Ausgeben macht nichts
 Fertige Viertel liefern dauernd etwas Strom in die Kasse (Altstadt 1,2 kW pro Sekunde), auch bei geschlossenem Spiel, dann höchstens für 8 Stunden. Er macht keine Häuser hell.
 
 ## Bot-Richtwerte
-Minuten bis alles hell ist (Median, Altstadt / Hafen): gut 9 / 27, locker 10 / 36, blind 16 / 58. Ziele für das ganze Spiel: `docs/BALANCING.md`.
+Minuten bis alles hell ist (Median, Altstadt / Hafen): gut 9 / 31, locker 10 / 38, blind 16 / 64. Ziele für das ganze Spiel: `docs/BALANCING.md`.
 
 ## Parkliste
 Nachschub als Schatten vorab zeigen, Endlos-Modus, Handy-Version, richtige Musik, Steam-Version.
