@@ -137,7 +137,7 @@ export class Chain {
     this.explode(0, { x: o.x, y: o.y, r, source: 'spark' });
     const own = QUARTERS[o.field.quarter].field;
     this.rules = own ? [own, ...RULE_LIST] : RULE_LIST;
-    for (const rule of this.rules) rule.onSpark?.(this, { x: o.x, y: o.y, r });
+    this.at(0, () => { for (const rule of this.rules) rule.onSpark?.(this, { x: o.x, y: o.y, r }); });
   }
 
   /** Garantierter Strom, ohne Glück. */

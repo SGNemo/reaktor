@@ -48,7 +48,7 @@ describe('Rummel', () => {
   it('Zugabe wartet auf die anderen Finale und wiederholt das größte', () => {
     const st = base({ rockets: 2 });
     const far: [Kind, number, number][] = Array.from({ length: 12 }, (_, i) => ['n', 300 + i * 200, 1800]);
-    const show = (encoreSize: number) => fire(fair(st, ['disco', 500, 500], ['zwil', 550, 500], ['n', 610, 500], ['b', 690, 500], ['s', 740, 500], ...far), { ...st, encoreSize }, ['zug', 'feuer'], 500, 500, luckless);
+    const show = (encoreSize: number) => fire(fair(st, ['disco', 500, 500], ['zwil', 550, 500], ['n', 610, 500], ['n', 655, 500], ['b', 700, 500], ['s', 780, 500], ...far), { ...st, encoreSize }, ['zug', 'feuer'], 500, 500, luckless);
     const c = show(1);
     expect(c.acts.map((a) => a.combo.id)).toEqual(['feuer', 'zug']);
     expect(c.acts.map((a) => a.hits)).toEqual([2, 2]);
