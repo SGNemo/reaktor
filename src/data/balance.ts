@@ -26,6 +26,8 @@ export const RULES = {
   holeBlast: 170,
   /** Höchstens dieser Anteil vom Nachschub sind Sonderarten, egal wie viele freigeschaltet sind. */
   maxSpecial: 0.6,
+  /** Fabrik: So viel vom Nachschub landet gezielt rund um die Kessel. */
+  boilerCrowd: 0.22,
 };
 
 /** Grundwerte eines Runs. Skills und Viertel verändern sie. */
@@ -184,7 +186,7 @@ export const KASTEN_SKILLS = {
 const FABRIK_BASE = {
   /** Kessel: Anzahl, Umkreis für den Druck, Größe des Kessels selbst (dort liegt nichts). */
   boilers: 3,
-  boilerArea: 110,
+  boilerArea: 120,
   boilerBody: 30,
   /** So viele Teilchen, bis er knallt, so weit reicht der Knall, Verstärkung davon. */
   boilerNeed: 8,
@@ -195,9 +197,11 @@ const FABRIK_BASE = {
   /** Ein Knall bringt so oft die Kettenlänge als Strom. */
   steam: 0,
   /** Akku: höchste Ladung, pro Ladung so oft der Wert obendrauf und so viel mehr Radius. */
-  chargeMax: 5,
-  chargeWorth: 2,
-  chargeReach: 0.12,
+  chargeMax: 3,
+  /** So viel Ladung bringt ein neuer Akku schon mit. */
+  chargeStart: 0,
+  chargeWorth: 1,
+  chargeReach: 0.07,
   share_akku: 0,
   value_akku: 0,
   value_pfeil: 0,
@@ -225,22 +229,22 @@ const FABRIK_COMBOS = {
 } satisfies Record<string, ComboNumbers>;
 export const FABRIK_SKILLS = {
   akku: { cost: 30000000, set: { share_akku: [0.1] } },
-  kessel: { cost: 20000000, grow: 1.75, max: 4, mul: { boilerBlast: 1.08 } },
+  kessel: { cost: 20000000, grow: 1.75, max: 4, mul: { boilerBlast: 1.05 } },
   aal_w: { cost: 21000000, grow: 1.58, max: 5, add: { value_aal: 0.8 } },
-  akku_n: { cost: 34000000, grow: 2.0, max: 3, add: { chargeMax: 1 } },
+  akku_n: { cost: 34000000, grow: 2.0, max: 3, add: { chargeMax: 1, chargeStart: 1 } },
   ventil: { cost: 34000000, grow: 2.11, max: 3, add: { boilerNeed: -1 } },
   slot2: { cost: 110000000, add: { slots: 1 } },
-  spez: { cost: 100000000, set: { focus: [3] } },
+  spez: { cost: 100000000, set: { focus: [2] } },
   welle2: { cost: 45000000, grow: 1.65, max: 4, mul: { blast: 1.02 } },
-  akku_w: { cost: 34000000, grow: 1.45, max: 5, add: { value_akku: 1.6 } },
-  super: { cost: 42000000, grow: 1.68, max: 3, add: { novaBlast: 20 } },
+  akku_w: { cost: 34000000, grow: 1.45, max: 5, add: { value_akku: 0.8 } },
+  super: { cost: 42000000, grow: 1.68, max: 3, add: { novaBlast: 30 } },
   kurz: { cost: 42000000, grow: 1.68, max: 3, add: { shortCount: 2 } },
   feld4: { cost: 47000000, grow: 1.88, max: 3, add: { hand: 5, area: 84000 } },
   b_x: { cost: 190000000, set: { debris: [2] } },
   pfeil_w: { cost: 60000000, grow: 1.22, max: 5, add: { value_pfeil: 0.8 } },
   rausch: { cost: 68000000, grow: 1.22, max: 5, add: { rush: 0.04 } },
   beben: { cost: 210000000, set: { quake: [0.8] } },
-  dampf: { cost: 170000000, set: { steam: [10] } },
+  dampf: { cost: 170000000, set: { steam: [25] } },
   idle3: { cost: 59000000, grow: 1.31, max: 4, mul: { idle: 1.25 } },
 } satisfies Record<string, SkillNumbers>;
 const FABRIK_QUARTER = {
@@ -248,7 +252,7 @@ const FABRIK_QUARTER = {
   idle: 31000,
   gifts: { 4: { mul: { volt: 1.1 } }, 8: { add: { gold: 0.005 } }, 12: { add: { boilerStart: 0.5 } } },
   homeShare: 0.06,
-  mul: { hand: 1, area: 1, volt: 1 },
+  mul: { area: 1.6 },
 } satisfies QuarterNumbers;
 
 // ==================== Zusammensetzen ====================

@@ -1,4 +1,4 @@
-import type { FABRIK_SKILLS } from '../../data/balance';
+import { RULES, type FABRIK_SKILLS } from '../../data/balance';
 import type { Chain, Popped } from '../../core/chain';
 import type { Labels } from '../labels';
 import { count, de, percent, plus } from '../format';
@@ -30,6 +30,14 @@ export const quarter: QuarterInfo = {
       }
       return out;
     },
+    // Rund um die Kessel ist mehr los, sonst knallt es zu selten.
+    spot(f, rng) {
+      const z = f.zones[Math.floor(rng() * f.zones.length)];
+      if (!z || rng() > RULES.boilerCrowd) return undefined;
+      const a = rng() * Math.PI * 2;
+      const d = z.r * (0.4 + 0.6 * Math.sqrt(rng()));
+      return { x: z.x + Math.cos(a) * d, y: z.y + Math.sin(a) * d };
+    },
     onPop(chain, me) {
       for (const z of chain.zones as readonly Boiler[]) {
         if (Math.hypot(z.x - me.x, z.y - me.y) > z.r) continue;
@@ -60,7 +68,7 @@ const charge = (p: { data?: Record<string, number> }) => p.data?.ladung ?? 0;
 export const kinds = {
   akku: {
     name: 'Akku', hint: 'lädt sich mit jeder Kette auf, die er übersteht: mehr Strom, größere Explosion',
-    onPlace(p, _f, st) { p.data = { ladung: 0, max: st.chargeMax }; },
+    onPlace(p, _f, st) { p.data = { ladung: Math.min(st.chargeMax, st.chargeStart), max: st.chargeMax }; },
     onTurn(p, _f, st) { p.data = { ladung: Math.min(st.chargeMax, charge(p) + 1), max: st.chargeMax }; },
   },
 } satisfies Record<string, KindInfo>;
@@ -109,7 +117,7 @@ export const skills: Record<keyof typeof FABRIK_SKILLS, SkillInfo> = {
   akku: { name: 'Akku', text: 'Akkus liegen jetzt in jedem Viertel und laden sich auf, solange sie nicht platzen.', branch: 'arten', quarter: 'fabrik', unlocks: 'akku' },
   kessel: { name: 'Dicker Kessel', icon: 'kessel', text: 'Kessel knallen größer.', branch: 'feld', quarter: 'fabrik' },
   aal_w: { name: 'Aal-Strom', text: 'Zitteraale bringen mehr Strom.', branch: 'strom', quarter: 'fabrik', need: { aal: 1 } },
-  akku_n: { name: 'Mehr Zellen', icon: 'zellen', text: 'Akkus fassen mehr Ladungen.', branch: 'arten', quarter: 'fabrik', need: { akku: 1 } },
+  akku_n: { name: 'Mehr Zellen', icon: 'zellen', text: 'Akkus fassen mehr Ladungen und kommen vorgeladen ins Feld.', branch: 'arten', quarter: 'fabrik', need: { akku: 1 } },
   ventil: { name: 'Lockeres Ventil', icon: 'ventil', text: 'Kessel knallen früher.', branch: 'feld', quarter: 'fabrik', need: { kessel: 1 } },
   slot2: { name: 'Zweiter Schalter', icon: 'kasten', text: 'Zwei Schalter wirken gleichzeitig.', branch: 'netz', quarter: 'fabrik', need: { kasten: 1 } },
   spez: { name: 'Spezialist', icon: 'ziel', text: 'Die erste Art deiner Mischung kommt viel öfter.', branch: 'arten', quarter: 'fabrik', need: { kasten: 1 }, switch: true },
@@ -133,6 +141,7 @@ export const labels: Labels = {
   boilerStart: ['Ein Kessel startet gefüllt zu', percent],
   steam: ['Strom je Kesselknall', (v) => count(v) + ' x Kette'],
   chargeMax: ['Ladungen je Akku', count],
+  chargeStart: ['Neue Akkus haben schon', count],
   debris: ['Trümmer je Brocken', count],
   novaBlast: ['Supernova reicht weiter um', count],
   shortCount: ['Kurzschluss trifft', count],
