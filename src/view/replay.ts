@@ -245,6 +245,16 @@ export function record(options: Omit<ChainOptions, 'listener'>, timeOf: (special
   return { chain, nodes, moments, end: t, waves, pace: paceOf(t) };
 }
 
+/** Ab so vielen Gliedern oder Teilchen im Feld zeichnet das Bild nur noch den Hauptweg groß. */
+export const CROWD = 100;
+/** Hauptweg: alles in kurzen Ketten, in langen nur, was selbst noch mehrere andere auslöst. */
+export function mainPath(nodes: readonly Node[]): Set<Node> {
+  if (nodes.length <= CROWD) return new Set(nodes);
+  const after = new Map<Node, number>();
+  for (const n of nodes) for (let up = n.parent; up; up = up.parent) if ('q' in up) after.set(up, (after.get(up) ?? 0) + 1);
+  return new Set(nodes.filter((n) => (after.get(n) ?? 0) >= 3));
+}
+
 /** Leitungen zu einer Liste geplatzter Teilchen. Was fliegt oder angesaugt wird, braucht keine. */
 export function linksOf(popped: Popped[], X: (x: number) => number, Y: (y: number) => number): { q: Popped; link: Link }[] {
   const groups = new Map<string, number>();
