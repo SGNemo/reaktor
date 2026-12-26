@@ -54,23 +54,24 @@ export const kinds = {
   aal: {
     name: 'Zitteraal', hint: 'Strom springt von ihm zum nächsten Teilchen und immer weiter',
     onPop(chain, me) {
-      let left = chain.st.eelJumps;
-      const jump = (from: Pick<Particle, 'x' | 'y'>) => {
+      const jump = (from: Pick<Particle, 'x' | 'y'>, left: number, fork: number) => {
+        // Gabelung: Am letzten Ziel teilt sich der Strom noch einmal.
+        if (!left) { if (fork) for (let i = 0; i < 2; i++) jump(from, fork, 0); return; }
         const next = chain.nearest(from.x, from.y, 1)[0];
-        if (!next || left-- <= 0) return;
+        if (!next) return;
         const time = 0.12 + next.d / 1400;
         const to = { x: next.q.x, y: next.q.y };
         chain.hit(next.q, chain.t + time, { x: from.x, y: from.y, source: 'aal', pulled: false });
-        chain.at(chain.t + time, () => jump(to));
+        chain.at(chain.t + time, () => jump(to, left - 1, fork));
       };
-      jump(me);
+      jump(me, chain.st.eelJumps, chain.st.eelFork);
     },
   },
   zwil: {
     name: 'Zwilling', hint: 'liegt als Paar am Kabel. Platzt einer, platzt der andere mit',
-    onPlace(p, _f, _st, _rng, add) {
+    onPlace(p, _f, st, _rng, add) {
       p.data = { pair: p.id };
-      add('zwil').data = { pair: p.id };
+      for (let i = 0; i < st.partners; i++) add('zwil').data = { pair: p.id };
     },
     onPop(chain, me) {
       for (const q of chain.alive()) {

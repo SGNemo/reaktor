@@ -58,6 +58,8 @@ export interface KindLook extends PixelArt {
 export interface SpecialLook {
   /** So lange dauert er. Was das meldende Teilchen auslöst, kommt nicht schneller an. */
   time?: number;
+  /** Bleibt danach stehen (k = 1), bis die Kette vorbei ist. */
+  hold?: boolean;
   /** Einmal, wenn es losgeht: Blitz, Wackeln. Ton steht in content/sounds.ts. */
   play?(fx: Effects, data: any): void;
   /** Jedes Bild. k läuft in time Sekunden von 0 bis 1. */

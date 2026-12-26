@@ -1,5 +1,5 @@
 import { BASE, RULES, type Stat } from '../data/balance';
-import { COMBO_IDS, COMBOS, KINDS, QUARTERS, RULE_LIST, type ChainRule, type ComboId, type Kind, type Zone } from '../content';
+import { COMBO_IDS, COMBOS, KINDS, QUARTER_IDS, QUARTERS, RULE_LIST, type ChainRule, type ComboId, type Kind, type Zone } from '../content';
 import { sparkRadius, type Field, type Particle } from './field';
 import type { Stats } from './game';
 import type { Rng } from './rng';
@@ -51,7 +51,7 @@ export interface Beam {
   /** Ohne Leitung. */
   loose?: boolean;
 }
-export interface Popped { p: Particle; x: number; y: number; homeX: number; homeY: number; from: Origin; order: number; strom: number; gold: boolean; /** So weit reicht seine Explosion wirklich. */ reach: number;
+export interface Popped { p: Particle; x: number; y: number; homeX: number; homeY: number; from: Origin; order: number; strom: number; gold: boolean; /** So weit reicht seine Explosion wirklich. */ reach: number; /** Nur ein Stockwerk ist geplatzt, der Rest steht noch. */ stays?: boolean;
   /** Kombi, die es direkt oder über andere Teilchen gezündet hat. null = normale Kette. */ act: Combo | null }
 
 /** Meldungen an Grafik und Ton. Sie dürfen am Ergebnis nichts ändern. */
@@ -371,7 +371,8 @@ export class Chain {
     const kind = KINDS[p.kind];
     const homeX = p.x;
     const homeY = p.y;
-    if (to) ({ x: p.x, y: p.y } = to);
+    // Was stehen bleibt, lässt sich nicht wegziehen.
+    if (to && !stays) ({ x: p.x, y: p.y } = to);
     if (stays) p.due = false;
     else p.alive = false;
     this.length++;
@@ -389,7 +390,7 @@ export class Chain {
     for (const r of this.rules) if (r.reach) reach *= r.reach(this, p);
     const me: Popped = {
       p, x: p.x, y: p.y, homeX, homeY, from: this.origins.get(p.id)!,
-      order: this.length, strom: gold ? base + Math.round(base * this.st.goldExtra) : base, gold, reach, act: this.stage.combo,
+      order: this.length, strom: gold ? base + Math.round(base * this.st.goldExtra) : base, gold, reach, act: this.stage.combo, ...(stays ? { stays } : {}),
     };
     this.now = me;
     this.o.listener?.pop?.(me);
@@ -418,7 +419,7 @@ export class Chain {
       const group = [me];
       for (const kind of parts) {
         if (kind === me.p.kind) continue;
-        const q = this.popped.find((o) => o.p.kind === kind && free(o) && Math.hypot(o.x - me.x, o.y - me.y) <= RULES.comboDistance * this.st.comboReach);
+        const q = this.popped.find((o) => o.p.kind === kind && free(o) && Math.hypot(o.x - me.x, o.y - me.y) <= RULES.comboDistance * this.st.comboReach + this.st.comboNear);
         if (q) group.push(q);
       }
       if (group.length < parts.length) continue;
@@ -509,7 +510,8 @@ export class Chain {
     c.gain = this.strom - before;
     // Doppelkombis: Alle Teile sind in dieser Kette gelaufen.
     for (const id of COMBO_IDS) {
-      const need = COMBOS[id].combos;
+      const { combos: need, from } = COMBOS[id];
+      if (from && QUARTER_IDS.indexOf(this.o.field.quarter) < QUARTER_IDS.indexOf(from)) continue;
       if (need?.includes(c.id) && !this.fired.includes(id) && need.every((q) => this.ran.some((r) => r.id === q))) this.arm({ id, x: c.x, y: c.y });
     }
   }

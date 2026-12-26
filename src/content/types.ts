@@ -45,6 +45,8 @@ export interface ComboInfo {
   late?: true;
   /** Diese Werte wachsen mit, wenn das Finale mit anderer Stärke wiederholt wird (chain.encore). Radien wachsen von selbst. */
   grows?: readonly Stat[];
+  /** Zündet erst ab diesem Viertel. */
+  from?: QuarterId;
   /** Das Finale nach der normalen Kette. */
   finale(chain: Chain, at: Combo): void;
 }
@@ -99,6 +101,8 @@ export interface FieldRule extends ChainRule {
   zones?(st: Stats, w: number, h: number, rng: Rng): Zone[];
   /** Vorschlag, wo das nächste Teilchen liegen soll. Nichts = wie überall. */
   spot?(f: Field, rng: Rng, st: Stats): { x: number; y: number } | undefined;
+  /** Diese Art muss als Nächstes ins Feld, zum Beispiel ein Turm, wenn einer fehlt. Nichts = wie überall. */
+  kind?(f: Field, st: Stats): Kind | undefined;
   /** Nach jedem Funken. */
   onTurn?(f: Field, st: Stats): void;
 }

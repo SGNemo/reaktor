@@ -65,12 +65,13 @@ Es zählt der Strom, der im Viertel selbst erspielt wurde, Ausgeben macht nichts
 - **Hafen:** Wasser leitet. Platzt etwas in einem der 2 Becken, springt der Strom zum nächsten Teilchen im selben Becken, 2-mal pro Becken und Kette. Heimart Zitteraal (14 / 45 / 1): 2 Sprünge zum jeweils nächsten Teilchen. Zwillinge kommen immer zu zweit und sind verkabelt: Platzt einer, platzt der andere.
 - **Bahnhof:** Zwei Gleise, eins quer, eins senkrecht. Platzt etwas auf einem Gleis, fährt von dort in beide Richtungen eine Bahn und nimmt alles auf ihrer Strecke mit, einmal pro Gleis und Kette. Ein Viertel vom Nachschub landet auf den Gleisen. Heimart Pfeil: zeigt seine Richtung im Feld und schießt dorthin durch, trifft also eine ganze Linie. Schalter: Funkenregen und Großer Knall.
 - **Rummel:** Eine Spiegellinie teilt das Feld. Der Funke zündet auch an der gespiegelten Stelle, mit 60 % Größe, ausgebaut gleich groß. Das Spiegelkabinett spiegelt auch oben und unten. Heimart Discokugel (15 / 58 / 1): macht nach, was die letzte andere Sonderart der Kette gemacht hat, und wird so groß wie sie. Arten mit `bound` macht sie nicht nach. Goldkugel (13 / 58 / 120): nicht in der Mischung, kommt selten im Nachschub, höchstens 2 im Feld. Per Skill gibt es einen zweiten Jackpot pro Kette, er braucht dreimal so viel Gold. Freifahrt: Ein leeres Feld gibt den Funken zurück, höchstens 2-mal pro Run. Schalter: Dirigent (jede Kombi zweimal pro Kette, Teile bis 170 Einheiten auseinander) und Goldrausch.
+- **Hochhäuser:** Stock für Stock. 8 Türme stehen im Feld. Jeder Treffer lässt ein Stockwerk platzen, das zählt als eigenes Kettenglied und bringt doppelt so viel wie ein normales Teilchen. Nach 0,3 Sekunden ist das nächste dran, was stehen bleibt, wartet auf den nächsten Funken. Heimart Antenne (15 / 45 / 1): Alles, was nach ihr in ihrem Umkreis platzt, bringt doppelt so viel. Schalter: Großes Finale und Dicht an dicht.
 
 ## Idle-Strom
 Fertige Viertel liefern dauernd etwas Strom in die Kasse (Altstadt 8 kW pro Sekunde), auch bei geschlossenem Spiel, dann höchstens für 2 Stunden, mit allen Skills 8. Er macht keine Häuser hell.
 
 ## Bot-Richtwerte
-Minuten bis alles hell ist (Median, Altstadt / Hafen / Bahnhof / Fabrik / Rummel): gut 24 / 48 / 70 / 97 / 102, locker 26 / 62 / 80 / 116 / 136, blind 50 / 139 / 136 / 172 / 314. Ziele für das ganze Spiel: `docs/BALANCING.md`.
+Minuten bis alles hell ist (Median, Altstadt / Hafen / Bahnhof / Fabrik / Rummel / Hochhäuser): gut 24 / 48 / 70 / 97 / 102 / 87, locker 26 / 62 / 80 / 116 / 136 / 123, blind 50 / 139 / 136 / 172 / 314 / 239. Ziele für das ganze Spiel: `docs/BALANCING.md`.
 
 ## Parkliste
 Nachschub als Schatten vorab zeigen, Endlos-Modus, Handy-Version, Steam-Version.

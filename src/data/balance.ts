@@ -459,10 +459,91 @@ const RUMMEL_QUARTER = {
   mul: { area: 6.8, hand: 0.85, volt: 4200 },
 } satisfies QuarterNumbers;
 
+// ==================== Hochhäuser ====================
+const HOCHHAUS_BASE = {
+  /** Türme im Feld, Stockwerke je Turm, und so lange (Sekunden) ist das nächste Stockwerk noch nicht treffbar. */
+  towers: 8,
+  floors: 2,
+  /** So viel mehr als ein normales Teilchen bringt jedes Stockwerk. */
+  floorWorth: 2,
+  floorRest: 0.3,
+  /** Einsturz: Das letzte Stockwerk explodiert so oft so weit wie ein Brocken. 0 = aus. */
+  collapse: 0,
+  /** Antenne: Umkreis, Faktor auf den Strom darin, und so viele Antennen verstärken sich höchstens gegenseitig. */
+  antennaRange: 200,
+  antennaFactor: 2,
+  antennaStack: 1,
+  /** Zuschlag auf den Strom aller Sonderarten. */
+  specialWorth: 0,
+  /** Satellit: Zahl der Einschläge, ihr Radius, Sekunden bis zum ersten und bis zum nächsten. */
+  satellites: 3,
+  satelliteBlast: 130,
+  satelliteWait: 0.55,
+  satelliteStep: 0.3,
+  /** Volllast: so viel mehr bringt der Rest der Kette, so viele Akkus werden voll, so weit reicht der Stoß. */
+  fullLoad: 0.5,
+  fullCells: 3,
+  fullBlast: 150,
+  /** Urknall: Umkreis, aus dem alles in einen Punkt fällt, Raketen danach. */
+  bangRadius: 500,
+  bangRockets: 12,
+  bangDelay: 1.15,
+  bangBlast: 200,
+  /** Zwilling: so viele Partner kommen mit. */
+  partners: 1,
+  /** Zitteraal: Am letzten Ziel teilt sich der Strom in zwei, so oft springt jeder Zweig noch. */
+  eelFork: 0,
+  /** Schalter Großes Finale: Jede weitere verschiedene Kombi der Kette bringt ihren Bonus noch so oft dazu. */
+  encore: 0,
+  /** Die beiden Teile einer Kombi dürfen so viel weiter auseinander liegen. */
+  comboNear: 0,
+  share_ant: 0,
+  /** Türme stellt die Feldregel auf, nie der Nachschub. */
+  share_turm: 0,
+};
+const HOCHHAUS_KINDS = {
+  turm: { r: 16, blast: 58, value: 1 },
+  ant: { r: 15, blast: 45, value: 1 },
+} satisfies Record<string, KindNumbers>;
+const HOCHHAUS_COMBOS = {
+  satel: { bonus: 5 },
+  voll2: { bonus: 5 },
+  urknall: { bonus: 15 },
+} satisfies Record<string, ComboNumbers>;
+export const HOCHHAUS_SKILLS = {
+  ant: { cost: 400000000000, set: { share_ant: [0.1] } },
+  turm: { cost: 280000000000, grow: 1.7, max: 4, add: { towers: 1, hand: 1 } },
+  sonder: { cost: 280000000000, grow: 1.45, max: 6, add: { specialWorth: 0.15 } },
+  ant_n: { cost: 510000000000, grow: 1.7, max: 3, add: { antennaRange: 25 } },
+  ant_w: { cost: 440000000000, grow: 1.5, max: 5, add: { antennaFactor: 0.2 } },
+  slot3: { cost: 2200000000000, add: { slots: 1 } },
+  stock: { cost: 1000000000000, grow: 2, max: 2, add: { floors: 1, floorWorth: 4 } },
+  finale: { cost: 2000000000000, set: { encore: [1] } },
+  satel: { cost: 630000000000, grow: 1.7, max: 3, add: { satellites: 1 } },
+  voll2: { cost: 630000000000, grow: 1.7, max: 3, add: { fullLoad: 0.15 } },
+  welle3: { cost: 570000000000, grow: 1.6, max: 4, mul: { blast: 1.02 } },
+  feld6: { cost: 690000000000, grow: 1.7, max: 3, add: { hand: 5, area: 72000 } },
+  zwil_x: { cost: 2100000000000, set: { partners: [2] } },
+  aal_x: { cost: 2800000000000, set: { eelFork: [1] } },
+  eng: { cost: 3200000000000, mul: { area: 0.8, comboBonus: 0.75 } },
+  kombo2: { cost: 1300000000000, grow: 1.22, max: 5, add: { comboBonus: 5 } },
+  einsturz: { cost: 3400000000000, set: { collapse: [1] } },
+  urknall: { cost: 2000000000000, grow: 1.5, max: 2, add: { bangRockets: 4 } },
+  idle5: { cost: 150e9, grow: 1.15, max: 4, mul: { idle: 1.1 } },
+} satisfies Record<string, SkillNumbers>;
+const HOCHHAUS_QUARTER = {
+  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 600000000000),
+  idle: 1000000000,
+  gifts: { ...GIFTS, 12: { add: { comboNear: 15 } } },
+  wishes: [{ goal: 25 }, { goal: 10 }, { goal: 3 }, { goal: 6 }, { goal: 65 }],
+  homeShare: 0.06,
+  mul: { area: 2.2, volt: 4300 },
+} satisfies QuarterNumbers;
+
 // ==================== Zusammensetzen ====================
-export const BASE = { ...CORE_BASE, ...ALTSTADT_BASE, ...HAFEN_BASE, ...BAHNHOF_BASE, ...KASTEN_BASE, ...FABRIK_BASE, ...RUMMEL_BASE };
-export type Stat = keyof (typeof CORE_BASE & typeof ALTSTADT_BASE & typeof HAFEN_BASE & typeof BAHNHOF_BASE & typeof KASTEN_BASE & typeof FABRIK_BASE & typeof RUMMEL_BASE);
-export const KIND_NUMBERS = { ...ALTSTADT_KINDS, ...HAFEN_KINDS, ...BAHNHOF_KINDS, ...FABRIK_KINDS, ...RUMMEL_KINDS };
-export const COMBO_NUMBERS = { ...ALTSTADT_COMBOS, ...HAFEN_COMBOS, ...BAHNHOF_COMBOS, ...FABRIK_COMBOS, ...RUMMEL_COMBOS };
-export const SKILL_NUMBERS = { ...ALTSTADT_SKILLS, ...HAFEN_SKILLS, ...BAHNHOF_SKILLS, ...KASTEN_SKILLS, ...FABRIK_SKILLS, ...RUMMEL_SKILLS };
-export const QUARTER_NUMBERS = { altstadt: ALTSTADT_QUARTER, hafen: HAFEN_QUARTER, bahnhof: BAHNHOF_QUARTER, fabrik: FABRIK_QUARTER, rummel: RUMMEL_QUARTER };
+export const BASE = { ...CORE_BASE, ...ALTSTADT_BASE, ...HAFEN_BASE, ...BAHNHOF_BASE, ...KASTEN_BASE, ...FABRIK_BASE, ...RUMMEL_BASE, ...HOCHHAUS_BASE };
+export type Stat = keyof (typeof CORE_BASE & typeof ALTSTADT_BASE & typeof HAFEN_BASE & typeof BAHNHOF_BASE & typeof KASTEN_BASE & typeof FABRIK_BASE & typeof RUMMEL_BASE & typeof HOCHHAUS_BASE);
+export const KIND_NUMBERS = { ...ALTSTADT_KINDS, ...HAFEN_KINDS, ...BAHNHOF_KINDS, ...FABRIK_KINDS, ...RUMMEL_KINDS, ...HOCHHAUS_KINDS };
+export const COMBO_NUMBERS = { ...ALTSTADT_COMBOS, ...HAFEN_COMBOS, ...BAHNHOF_COMBOS, ...FABRIK_COMBOS, ...RUMMEL_COMBOS, ...HOCHHAUS_COMBOS };
+export const SKILL_NUMBERS = { ...ALTSTADT_SKILLS, ...HAFEN_SKILLS, ...BAHNHOF_SKILLS, ...KASTEN_SKILLS, ...FABRIK_SKILLS, ...RUMMEL_SKILLS, ...HOCHHAUS_SKILLS };
+export const QUARTER_NUMBERS = { altstadt: ALTSTADT_QUARTER, hafen: HAFEN_QUARTER, bahnhof: BAHNHOF_QUARTER, fabrik: FABRIK_QUARTER, rummel: RUMMEL_QUARTER, hochhaus: HOCHHAUS_QUARTER };
