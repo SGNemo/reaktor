@@ -15,7 +15,7 @@ export interface Ziel {
 /** Ein Eintrag pro Viertel, in Spielreihenfolge. */
 export const ZIELE: Ziel[] = [
   { name: 'Altstadt', minutes: 25, levels: 28, runSeconds: 42 },
-  { name: 'Hafen', minutes: 65, levels: 39, runSeconds: 50 },
+  { name: 'Hafen', minutes: 65, levels: 38, runSeconds: 50 },
   { name: 'Bahnhof', minutes: 90, levels: 50, runSeconds: 56 },
   { name: 'Fabrik', minutes: 110, levels: 53, runSeconds: 60 },
   { name: 'Rummel', minutes: 130, levels: 56, runSeconds: 65 },

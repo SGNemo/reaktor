@@ -8,14 +8,14 @@ Gerechnet für normales Spiel: zielt locker, kauft meistens das Billigste.
 | Viertel | Minuten | Ende bei | Runs | Strom pro Run | Ziel (letztes Haus) | Stufen | Preis Anfang / Mitte / Ende | Idle pro Minute |
 |---|---|---|---|---|---|---|---|---|
 | Altstadt | 25 | 0,4 h | 36 | 110 bis 12 Tsd. | 91 Tsd. | 28 | 133 / 1,4 Tsd. / 15 Tsd. | 343 |
-| Hafen | 65 | 1,5 h | 78 | 24 Tsd. bis 240 Tsd. | 7,3 Mio. | 39 | 46 Tsd. / 144 Tsd. / 456 Tsd. | 5,8 Tsd. |
+| Hafen | 65 | 1,5 h | 78 | 24 Tsd. bis 240 Tsd. | 7,3 Mio. | 38 | 47 Tsd. / 148 Tsd. / 468 Tsd. | 5,8 Tsd. |
 | Bahnhof | 90 | 3,0 h | 96 | 480 Tsd. bis 4,8 Mio. | 181 Mio. | 50 | 879 Tsd. / 2,8 Mio. / 8,8 Mio. | 103 Tsd. |
 | Fabrik | 110 | 4,8 h | 110 | 9,6 Mio. bis 96 Mio. | 4,1 Mrd. | 53 | 19 Mio. / 60 Mio. / 189 Mio. | 1,9 Mio. |
 | Rummel | 130 | 7,0 h | 120 | 192 Mio. bis 1,9 Mrd. | 90 Mrd. | 56 | 391 Mio. / 1,2 Mrd. / 3,9 Mrd. | 35 Mio. |
 | Hochhäuser | 145 | 9,4 h | 124 | 3,8 Mrd. bis 38 Mrd. | 1,9 Bio. | 51 | 8,9 Mrd. / 28 Mrd. / 89 Mrd. | 658 Mio. |
 | Reaktor | 155 | 12,0 h | 129 | 77 Mrd. bis 768 Mrd. | 39 Bio. | 52 | 181 Mrd. / 573 Mrd. / 1,8 Bio. | 13 Mrd. |
 
-Zusammen 12.0 h, 329 Stufen, 694 Runs.
+Zusammen 12.0 h, 328 Stufen, 694 Runs.
 
 - Strom pro Run wächst in jedem Viertel um das 20-fache: doppelt so viel sofort beim Betreten, der Rest über die Skills.
 - 330 Stufen auf 12 Stunden heißt: am Anfang ein Kauf pro Run, am Ende alle 2 bis 3 Runs.
