@@ -69,7 +69,7 @@ export class Probe implements Welt {
     return true;
   }
   cash(): number { return this.money; }
-  earn(n: number): void { this.money += n; this.here += n; }
+  bank(c: Chain): void { this.money += c.strom; this.here += c.strom; }
   idle(seconds: number): void { this.money += this.idleRate * seconds; }
   discover(ids: readonly string[]): void { for (const id of ids as ComboId[]) if (!this.found.includes(id)) this.found.push(id); }
   open(): string[] { return this.skills.filter((s) => s.quarter <= this.q && this.level(s.id) < s.max).map((s) => s.id); }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Kind } from '../src/content';
+import { QUARTERS, type Kind } from '../src/content';
 import { fire, predict } from '../src/core/chain';
 import { makeField, refill, type Field } from '../src/core/field';
 import { stats, type Stats } from '../src/core/game';
@@ -16,6 +16,13 @@ const works = (druck: number, ...ps: [Kind, number, number, number?][]): Field =
 } as Field);
 
 describe('Fabrik', () => {
+  it('Wünsche zählen Kessel, volle Akkus und Sonderarten', () => {
+    const st = base();
+    const got = (f: Field, x: number, y: number) => { const c = fire(f, st, [], x, y, luckless); return QUARTERS.fabrik.wishes.map((w) => w.count(c)); };
+    expect(got(works(7, ['n', 60, 0]), 60, 0)).toEqual([1, 1, 0, 1, 0]);
+    expect(got(works(0, ['akku', 1000, 1000, st.chargeMax], ['b', 1040, 1000]), 1000, 1000)).toEqual([0, 2, 1, 0, 2]);
+    expect(got(works(0, ['akku', 1000, 1000, st.chargeMax - 1]), 1000, 1000)[2]).toBe(0);
+  });
   it('füllt den Kessel, lässt ihn knallen und fängt wieder bei 0 an', () => {
     // Ein Teilchen fehlt noch. Das zweite liegt außerhalb jeder normalen Explosion, aber in Reichweite des Knalls.
     const shot = (druck: number) => { const f = works(druck, ['n', 100, 0], ['n', -185, 0]); return { f, c: fire(f, base(), [], 100, 0, luckless) }; };

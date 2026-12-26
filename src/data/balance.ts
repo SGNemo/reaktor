@@ -28,6 +28,8 @@ export const RULES = {
   maxSpecial: 0.6,
   /** Fabrik: So viel vom Nachschub landet gezielt rund um die Kessel. */
   boilerCrowd: 0.22,
+  /** Ab diesem Run hat jemand einen Wunsch. Der erste Run gehört dem Zünden. */
+  wishRun: 2,
 };
 
 /** Grundwerte eines Runs. Skills und Viertel verändern sie. */
@@ -43,6 +45,9 @@ const CORE_BASE = {
   /** Gold bringt den Strom des Teilchens noch so oft obendrauf (4 = insgesamt fünffach). */
   goldExtra: 4,
   jackpotAt: 4,
+  /** Nur für die erste Kette eines Runs: so viel Gold steht schon auf der Jackpot-Uhr, so groß ist der Funke zusätzlich. */
+  firstGold: 0,
+  firstSpark: 1,
   clearBonus: 0.25,
   /** So oft zündet jede Kombi höchstens pro Kette. */
   comboMax: 1,
@@ -88,7 +93,12 @@ export interface QuarterNumbers {
   homeShare?: number;
   /** Geschenke: Leuchtet Haus Nummer x (ab 1), wirkt das dauerhaft und überall. */
   gifts?: Record<number, Effects>;
+  /** Wünsche der Bewohner, der Reihe nach: Ziel und Belohnung in kW, rund 3 Runs. Text und Zählweise stehen beim Viertel. */
+  wishes?: readonly WishNumbers[];
 }
+export interface WishNumbers { goal: number; reward: number }
+/** Diese beiden Geschenke gibt es in jedem Viertel, Haus 12 schenkt etwas Eigenes. */
+const GIFTS = { 4: { mul: { volt: 1.1 } }, 8: { add: { gold: 0.005 } } } satisfies Record<number, Effects>;
 
 // ==================== Altstadt ====================
 const ALTSTADT_BASE = {
@@ -135,6 +145,8 @@ export const ALTSTADT_SKILLS = {
 const ALTSTADT_QUARTER = {
   houses: [60, 200, 450, 950, 1900, 3400, 5600, 9000, 14000, 21000, 28000, 37000],
   idle: 1.2,
+  gifts: { ...GIFTS, 12: { add: { firstGold: 1 } } },
+  wishes: [{ goal: 30, reward: 150 }, { goal: 3, reward: 700 }, { goal: 5, reward: 2000 }, { goal: 10, reward: 5000 }, { goal: 1, reward: 12000 }],
 } satisfies QuarterNumbers;
 
 // ==================== Hafen ====================
@@ -163,6 +175,7 @@ export const HAFEN_SKILLS = {
 const HAFEN_QUARTER = {
   houses: [31000, 67000, 110000, 150000, 210000, 280000, 340000, 430000, 520000, 620000, 740000, 880000],
   idle: 15,
+  gifts: { ...GIFTS },
   homeShare: 0.06,
   mul: { hand: 1.4, area: 1.9 },
 } satisfies QuarterNumbers;
@@ -250,7 +263,8 @@ export const FABRIK_SKILLS = {
 const FABRIK_QUARTER = {
   houses: [83000000, 210000000, 370000000, 540000000, 740000000, 990000000, 1300000000, 1700000000, 2100000000, 2700000000, 3300000000, 4100000000],
   idle: 31000,
-  gifts: { 4: { mul: { volt: 1.1 } }, 8: { add: { gold: 0.005 } }, 12: { add: { boilerStart: 0.5 } } },
+  gifts: { ...GIFTS, 12: { add: { boilerStart: 0.5 } } },
+  wishes: [{ goal: 2, reward: 1 }, { goal: 40, reward: 1 }, { goal: 1, reward: 1 }, { goal: 10, reward: 1 }, { goal: 4, reward: 1 }],
   homeShare: 0.06,
   mul: { area: 1.75 },
 } satisfies QuarterNumbers;

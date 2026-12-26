@@ -25,7 +25,17 @@ export const kinds = {
   },
 } satisfies Record<string, KindLook>;
 
+/** Brunnen, Blumenbeet, goldenes Denkmal, Sternlaterne, Festzelt. */
+const keepsakes: QuarterLook['keepsakes'] = [
+  { rows: ['...aaaaa...', '..abbbbba..', '.abbwbbwbba', 'abbbbwbbbba', 'abwbwwwbwba', 'abbbbwbbbba', '.abbwbbwba.', '..abbbbba..', '...aaaaa...'], colors: { a: '#c9b8d8', b: '#2f8fd0', w: '#e6fbff' } },
+  { rows: ['...ggggg...', '..gpgygpg..', '.gygpgpgyg.', 'gpgyggggpgg', 'ggpgyyygygg', 'gpgyggggpgg', '.gygpgpgyg.', '..gpgygpg..', '...ggggg...'], colors: { g: '#3f8a4a', p: '#ff6ac8', y: '#ffd23c' } },
+  { rows: ['....ggg....', '....gwg....', '..g.ggg.g..', '...ggggg...', '....ggg....', '....g.g....', '....g.g....', '..sssssss..', '.sssssssss.'], colors: { g: '#ffd23c', w: '#fff8d8', s: '#8d7f9c' } },
+  { rows: ['.....y.....', '.....y.....', '...yyyyy...', '.yyywwwyyy.', '...ywwwy...', '..yyyyyyy..', '..yy.k.yy..', '.....k.....', '....kkk....'], colors: { y: '#ff8ad6', w: '#ffffff', k: '#6a5a80' } },
+  { rows: ['.....y.....', '....rwr....', '...rrwrr...', '..rrwwwrr..', '.rrrwwwrrr.', 'rrwwwwwwwrr', 'r.w.kkk.w.r', '..w.kkk.w..', '..w.kkk.w..'], colors: { y: '#ffd23c', r: '#ff4f5e', w: '#fff1d6', k: '#3a1f40' } },
+];
+
 export const look: QuarterLook = {
+  keepsakes,
   style: {
     night: '#0b0818', street: '#f08a3e', accent: '#ffb255', ink: '#fff1d6', outline: '#080512', gold: '#ffd23c', unknown: '#ff7ae0',
   },

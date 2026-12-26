@@ -6,7 +6,12 @@ import type { ChainRule, ComboInfo, KindInfo, QuarterInfo, SkillInfo, Zone } fro
 
 /** Zustand eines Kessels. need und reach stehen dabei, damit ihn das Bild ohne die Werte zeichnen kann. */
 type Boiler = Zone & { data: { druck: number; need: number; knall: number; reach: number } };
+const none = () => ({ n: 0 });
 const reachOf = (st: Chain['st']) => st.boilerReach * st.boilerBlast * st.blast;
+
+const charge = (p: { data?: Record<string, number> }) => p.data?.ladung ?? 0;
+/** So viele Kessel sind in dieser Kette geknallt. */
+const knalle = (chain: Chain) => chain.memo('kessel', none).n;
 
 export const quarter: QuarterInfo = {
   name: 'Fabrik',
@@ -14,6 +19,13 @@ export const quarter: QuarterInfo = {
   rule: 'Kessel unter Druck: Jedes Teilchen, das im Umkreis platzt, füllt den Kessel. Ist er voll, knallt er. Der Druck bleibt bis zum Ende des Runs.',
   houses: ['Pförtnerhaus', 'Schlosserei', 'Kantine', 'Lagerhalle', 'Gießerei', 'Weberei', 'Kohlebunker', 'Autowerk', 'Glashütte', 'Brauerei', 'Gasometer', 'Hochofen'],
   home: 'akku',
+  wishes: [
+    { text: '2 Kessel in einer Kette knallen lassen', per: 'chain', count: knalle },
+    { text: 'Eine Kette mit 40 Gliedern', per: 'chain', count: (c) => c.length },
+    { text: 'Einen voll geladenen Akku zünden', per: 'ever', kind: 'akku', count: (c) => c.popped.filter((q) => q.p.kind === 'akku' && charge(q.p) >= c.st.chargeMax).length },
+    { text: '10 Kessel knallen lassen', per: 'ever', count: knalle },
+    { text: '4 Sonderarten in einer Kette', per: 'chain', count: (c) => new Set(c.popped.map((q) => q.p.kind).filter((k) => k !== 'n')).size },
+  ],
   field: {
     zones(st, w, h, rng) {
       const r = st.boilerArea;
@@ -59,11 +71,9 @@ function bang(chain: Chain, z: Boiler, me: Popped): void {
   const { st } = chain;
   const gain = Math.round(st.steam * chain.length * st.volt * chain.mult);
   chain.bonus(gain);
-  chain.memo('kessel', () => ({ n: 0 })).n++;
+  chain.memo('kessel', none).n++;
   chain.explode(chain.t + 0.18, { x: z.x, y: z.y, r: reachOf(st), source: 'kessel', via: me, gain });
 }
-
-const charge = (p: { data?: Record<string, number> }) => p.data?.ladung ?? 0;
 
 export const kinds = {
   akku: {

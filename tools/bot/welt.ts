@@ -23,7 +23,8 @@ export interface Welt {
   /** Zieht weiter, wenn das Viertel hell ist. false = es gibt kein nächstes. */
   next(): boolean;
   cash(): number;
-  earn(n: number): void;
+  /** Verbucht eine Kette samt Wunsch. */
+  bank(c: Chain): void;
   idle(seconds: number): void;
   discover(ids: readonly string[]): void;
   /** Skills, von denen man gerade eine Stufe kaufen dürfte, egal ob das Geld reicht. */

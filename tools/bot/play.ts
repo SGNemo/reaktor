@@ -18,7 +18,7 @@ export const watched = (s: number): number => Math.min(s, HUMAN.patience) + Math
 
 export const quantile = (a: readonly number[], p = 0.5) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))] ?? 0;
 
-export interface Shot { strom: number; length: number; hand: number; seconds: number; cleared: boolean; lied: boolean; fired: readonly string[] }
+export interface Shot { chain: Chain; strom: number; length: number; hand: number; seconds: number; cleared: boolean; lied: boolean; fired: readonly string[] }
 
 export function shoot(w: Welt, f: ReturnType<Welt['field']>, st: Stats, aims: number, rng: Rng): Shot {
   let best: { v: number; x: number; y: number; p: Chain } | undefined;
@@ -34,7 +34,7 @@ export function shoot(w: Welt, f: ReturnType<Welt['field']>, st: Stats, aims: nu
   const { x, y, p } = best!;
   const hand = f.ps.length;
   const { chain: c, seconds } = w.fire(f, st, x, y, rng);
-  return { strom: c.strom, length: c.length, hand, seconds: watched(seconds), cleared: c.cleared, lied: c.sure < p.sure || c.length < p.length, fired: c.fired };
+  return { chain: c, strom: c.strom, length: c.length, hand, seconds: watched(seconds), cleared: c.cleared, lied: c.sure < p.sure || c.length < p.length, fired: c.fired };
 }
 
 /** Mittlerer Strom pro Run bei festen Werten, immer auf denselben Feldern (dadurch gut vergleichbar). */
@@ -142,7 +142,7 @@ export function playGame(w: Welt, o: PlayOptions): GameLog {
       out.shots++;
       if (s.lied) out.tooHigh++;
       w.discover(s.fired);
-      w.earn(s.strom);
+      w.bank(s.chain);
       w.refill(f, st, rng);
     }
     w.endRun(log.sum);

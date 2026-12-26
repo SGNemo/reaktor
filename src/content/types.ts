@@ -1,4 +1,4 @@
-import type { COMBO_NUMBERS, ComboNumbers, KIND_NUMBERS, KindNumbers, QUARTER_NUMBERS, QuarterNumbers, SkillNumbers, Stat } from '../data/balance';
+import type { COMBO_NUMBERS, ComboNumbers, KIND_NUMBERS, KindNumbers, QUARTER_NUMBERS, QuarterNumbers, SkillNumbers, Stat, WishNumbers } from '../data/balance';
 import type { Chain, Combo, Popped } from '../core/chain';
 import type { Stats } from '../core/game';
 import type { Field, Particle } from '../core/field';
@@ -102,9 +102,29 @@ export interface QuarterInfo {
   /** Diese Art liegt hier immer im Feld, zusätzlich zur Mischung. */
   home?: Kind;
   field?: FieldRule;
+  /** Eigener Text zu einem Geschenk (Hausnummer ab 1). Fehlt er, steht dort die Wirkung mit ihrem Namen aus labels. */
+  gifts?: Record<number, string>;
+  /** Wünsche der Bewohner, gleich viele wie in balance.ts. */
+  wishes?: readonly WishInfo[];
+}
+/** Wunsch eines Bewohners: kein Zeitlimit, kein Scheitern. Er verrät nie eine Kombi. */
+export interface WishInfo {
+  /** Zum Beispiel '3 Brocken in einer Kette'. */
+  text: string;
+  /** chain = am Stück in einer Kette, run = in einem Run, ever = zählt über alle Runs weiter. */
+  per: 'chain' | 'run' | 'ever';
+  /** Was die fertige Kette dafür gebracht hat. Eigenes merkt sich das Viertel vorher in chain.memo. */
+  count(chain: Chain): number;
+  /** Diese Art muss im Feld sein, sonst wartet der Wunsch. */
+  kind?: Kind;
 }
 
 export type KindDef = KindInfo & KindNumbers;
 export type ComboDef = ComboInfo & ComboNumbers;
 export type SkillDef = SkillInfo & SkillNumbers;
-export type QuarterDef = QuarterInfo & Omit<QuarterNumbers, 'houses'> & { goals: readonly number[] };
+export type WishDef = WishInfo & WishNumbers;
+export type QuarterDef = Omit<QuarterInfo, 'gifts' | 'wishes'> & Omit<QuarterNumbers, 'houses' | 'wishes'> & {
+  goals: readonly number[];
+  giftTexts: Record<number, string>;
+  wishes: readonly WishDef[];
+};

@@ -35,7 +35,17 @@ export const kinds = {
   },
 } satisfies Record<string, KindLook>;
 
+/** Andenken: Dampfkessel, Zahnrad, Batterie, Dampflok, Schornstein mit Rauch. */
+const keepsakes: QuarterLook['keepsakes'] = [
+  { rows: ['.....w.....', '....www....', '.....k.....', '..rrrrrrr..', '.rrorrrorr.', '.rryyyyyrr.', '.rrorrrorr.', '..rrrrrrr..', '..k.....k..'], colors: { r: '#c4472a', o: '#ff8a52', y: '#ffd27a', k: '#6a5048', w: '#ffeadb' } },
+  { rows: ['....ggg....', '.gg.ggg.gg.', '.ggggggggg.', '..ggkkkgg..', 'gggkwwwkggg', 'gggkwwwkggg', '..ggkkkgg..', '.ggggggggg.', '.gg.ggg.gg.', '....ggg....'], colors: { g: '#b9853f', k: '#5e3a18', w: '#e0c890' } },
+  { rows: ['....kkk....', '..kkkkkkk..', '..kwwwwwk..', '..kggggwk..', '..kggggwk..', '..kwwwwwk..', '..kggggwk..', '..kggggwk..', '..kkkkkkk..'], colors: { k: '#8a9cae', w: '#1c2a30', g: '#7dff9a' } },
+  { rows: ['.ww........', '..www......', '...k...rrrr', '...k...rbbr', '.kkkkkkrbbr', 'krrrrrrrrrr', 'kryrrrrrrrr', '.kk.kk..kkk', '.kk.kk..kkk'], colors: { w: '#ffeadb', k: '#9a8a86', r: '#e0532f', b: '#ffe9a0', y: '#ffd23c' } },
+  { rows: ['......wwww.', '....wwwww..', '....ww.....', '....rrr....', '....www....', '....rrr....', '....www....', '...rrrrr...', '..kkkkkkk..'], colors: { w: '#ffeadb', r: '#ff5a3c', k: '#8a6a60' } },
+];
+
 export const look: QuarterLook = {
+  keepsakes,
   style: {
     night: '#120a0a', street: '#c4472a', accent: '#ff8a52', ink: '#ffeadb', outline: '#0b0606', gold: '#ffd23c', unknown: '#ff7ae0',
   },
