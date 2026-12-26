@@ -28,6 +28,8 @@ export interface Origin {
   way?: readonly Spot[];
 }
 export interface Spot { x: number; y: number }
+/** Mitten in der Kette neu entstanden, from = da kam es her. */
+export interface Spawn { p: Particle; from?: Spot }
 /** Etwas, das eine Strecke entlangfährt oder fliegt und dabei alles trifft. */
 export interface Beam {
   /** Genau der Ort des geplatzten Auslösers oder der Kombi. */
@@ -54,6 +56,8 @@ export interface ChainListener {
   pull?(p: Particle, to: { x: number; y: number }, time: number, hole: boolean): void;
   arm?(c: Combo): void;
   finale?(c: Combo): void;
+  /** Ein neues Teilchen liegt jetzt im Feld. */
+  spawn?(s: Spawn): void;
   jackpot?(strom: number, at: Popped): void;
   clear?(): void;
   /** Ein Verstärker hat gezündet: Ab jetzt zählt alles mult-mal so viel. */
@@ -97,6 +101,8 @@ export class Chain {
   fired: ComboId[] = [];
   /** Alle Meldungen dieser Kette. Die Vorschau zeichnet daraus, was sie andeuten darf. */
   said: { name: string; data: unknown }[] = [];
+  /** Teilchen, die diese Kette neu ins Feld gelegt hat. */
+  spawned: Spawn[] = [];
   hasUnknown = false;
   cleared = false;
   done = false;
@@ -265,12 +271,17 @@ export class Chain {
   }
   /** Sicherer Strom obendrauf. Zählt in die Vorschau, darf also nicht vom Zufall abhängen. */
   bonus(strom: number): void { this.raw += Math.max(0, Math.round(strom)); }
-  /** Legt mitten in der Kette ein normales Teilchen an einen berechneten Platz. Immer normale, damit jede Kette endet. */
-  spawn(x: number, y: number): Particle {
+  /**
+   * Legt mitten in der Kette ein normales Teilchen an einen berechneten Platz. Immer normale, damit jede Kette endet.
+   * from = genau der Ort des Auslösers (Teilchen oder Kombi), von dort fliegt es am Bildschirm heraus. Ohne from fällt es an seinen Platz.
+   */
+  spawn(x: number, y: number, from?: Spot): Particle {
     const f = this.o.field;
     const p: Particle = { id: f.nextId++, kind: 'n', x: Math.min(f.w, Math.max(0, x)), y: Math.min(f.h, Math.max(0, y)), alive: true, due: false };
     f.ps.push(p);
-    this.say('spawn', p);
+    const born: Spawn = { p, ...(from ? { from: { x: from.x, y: from.y } } : {}) };
+    this.spawned.push(born);
+    this.o.listener?.spawn?.(born);
     return p;
   }
   /** Alles mit Zufall, das Teilchen zündet oder nachlegt, kommt ganz zum Schluss. Die Vorschau lässt es weg. */
