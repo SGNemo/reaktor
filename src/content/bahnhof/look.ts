@@ -192,10 +192,12 @@ function hintTram(p: Painter, fx: Effects, { paths }: Tram, now: number): void {
 function drawFlight(p: Painter, fx: Effects, { path }: Flight, k: number, color = VIOLET, size = 8): void {
   const total = lengthOf(path) * fx.view.s;
   if (total < 4) return;
-  for (let d = 0; d < Math.min(total * k, 170); d += 5) {
+  if (fx.crowded) size *= 0.55;
+  const tail = fx.crowded ? 80 : 170;
+  for (let d = 0; d < Math.min(total * k, tail); d += 5) {
     const q = on(path, k - d / total);
-    const f = 1 - d / 170;
-    p.fxGlow.dot(fx.X(q.x), fx.Y(q.y), 4 + size * f, d < 26 ? '#ffffff' : color, f);
+    const f = 1 - d / tail;
+    p.fxGlow.dot(fx.X(q.x), fx.Y(q.y), (fx.crowded ? 2 : 4) + size * f, d < 26 ? '#ffffff' : color, f);
   }
   const q = on(path, k);
   const [x, y] = [fx.X(q.x), fx.Y(q.y)];

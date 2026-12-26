@@ -30,6 +30,8 @@ export interface Hole extends Point { id: ComboId; armed: boolean; t: number; st
 /** Alle laufenden Effekte. Zeitangaben in Sekunden, Orte in Feldeinheiten, außer screen = true. */
 export class Effects {
   calm = false;
+  /** Sehr lange Kette: Kleine Auftritte, die oft vorkommen, werden schmaler, damit der Hauptweg zu sehen bleibt. */
+  crowded = false;
   rings: Ring[] = [];
   bits: Bit[] = [];
   streaks: Streak[] = [];
@@ -41,7 +43,7 @@ export class Effects {
   wires: Wire[] = [];
   holes: Hole[] = [];
   banner: (Timed & { text: string; sub: string; color: string }) | null = null;
-  payout: { text: string; n: number; t: number; big: number; low: boolean } | null = null;
+  payout: { text: string; n: number; t: number; big: number; low: boolean; /** Steht über der Zahl. */ top: string } | null = null;
   shake = 0;
   flash = 0;
   flashColor = '#ffffff';

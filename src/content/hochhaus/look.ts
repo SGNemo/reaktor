@@ -253,7 +253,7 @@ export const specials: Record<string, SpecialLook> = {
   },
   empfang: {
     play(fx, { x, y, factor }: { x: number; y: number; factor: number }) {
-      fx.float('×' + de(factor, 1), x, y - 14 / fx.view.s, 21, MINT, 0.6);
+      if (fx.floats.filter((f) => f.text[0] === '×').length < 5) fx.float('×' + de(factor, 1), x, y - 14 / fx.view.s, 21, MINT, 0.6);
     },
   },
   ziel: {
