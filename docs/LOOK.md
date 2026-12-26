@@ -19,7 +19,7 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Farben: Nacht #0b0818, Straßenlicht #f08a3e, Akzent #ffb255, Schrift #fff1d6, Teilchen #5fe3ff (Lampe), Brocken #ff8a3c (Block mit Blitz), Splitter #ff6ac8 (Stern), Magnet #ff4f5e (Hufeisen), Gold #ffd23c.
 - Schrift: Jersey 15, kleine Texte in Barlow. Beide liegen im Repo, Lizenz SIL Open Font License 1.1 (`src/assets/fonts`).
 
-Jedes Viertel hat eigene Farben, einen eigenen Stadtplan und eigene Pixelbilder in `src/content/<viertel>/look.ts`. Hafen: türkis, breites Hafenbecken mit Kränen, Schiffen und Containern. Wasserbecken haben eine Kaimauer, Schlepper fahren auf dem Fluss, Zwillinge hängen an einem durchhängenden Kabel. Leuchtet alles, dreht sich der Strahl vom Leuchtturm über der Stadt. Bahnhof: bernstein, Gleisvorfeld mit Zügen. Die zwei spielbaren Gleise sind immer die hellsten Linien, das Vorfeld bleibt matt. Fabrik: rostrot, Sägezahnhallen, Schlote und Loren am schmalen Werkskanal. Jeder Kessel trägt seine Druckanzeige als Ring, eine Zelle je Teilchen, und beim Zielen sieht man, ob er knallt und wie weit.
+Jedes Viertel hat eigene Farben, einen eigenen Stadtplan und eigene Pixelbilder in `src/content/<viertel>/look.ts`. Hafen: türkis, breites Hafenbecken mit Kränen, Schiffen und Containern. Wasserbecken haben eine Kaimauer, Schlepper fahren auf dem Fluss, Zwillinge hängen an einem durchhängenden Kabel. Leuchtet alles, dreht sich der Strahl vom Leuchtturm über der Stadt. Bahnhof: bernstein, Gleisvorfeld mit Zügen. Die zwei spielbaren Gleise sind immer die hellsten Linien, das Vorfeld bleibt matt. Fabrik: rostrot, Sägezahnhallen, Schlote und Loren am schmalen Werkskanal. Jeder Kessel trägt seine Druckanzeige als Ring, eine Zelle je Teilchen, und beim Zielen sieht man, ob er knallt und wie weit. Rummel: pink und violett, Zelte, Buden, Achterbahn und ein Riesenrad, das sich dreht, sobald alles leuchtet. Die Spiegellinie ist eine feine Glaskante, der gespiegelte Funke zeigt sich beim Zielen als Ring auf der anderen Seite.
 
 ## Skilltree
 Eine Leiterplatte: Skills sind Chips mit Pixelbild und Beinchen, Leitungen knicken in 45 Grad. Orange = kaufbar, blau = gekauft, gestrichelt = Voraussetzung fehlt, leere dunkle Chips = Ring noch verschlossen. Weit weg verschwinden die Namen, Kaufbares leuchtet dann stärker.
@@ -28,6 +28,8 @@ Eine Leiterplatte: Skills sind Chips mit Pixelbild und Beinchen, Leitungen knick
 - Ketten starten langsam und ziehen an. Töne liegen auf festem Takt und steigen.
 - Klang wächst mit: Der Ton steigt endlos, alle zehn Glieder kommt ein größerer Akkord, darunter brummt der Strom immer offener. Die Musik geht währenddessen zurück.
 - Musik ist ruhig, entsteht aus Code und wiederholt sich nicht starr. Jedes Viertel hat eine eigene Stimmung, und mit jedem Haus spielt mehr mit.
-- Vor einer Kombi: Zeitstopp, Dunkelheit, Zeitlupe. Ab dem zweiten Mal im selben Run kürzer.
+- Eine neu entdeckte Kombi bekommt Zeitstopp, Dunkelheit und Zeitlupe. Danach reicht ein kurzer Stopp, und Kombis laufen auch übereinander.
+- Eine Kombi, die nichts mehr trifft, ist nur ein Blitz mit Namen.
+- Eine Kette dauert typisch höchstens 8, längstens 12 Sekunden. Lange Ketten laufen als Ganzes schneller (`paceOf` in `replay.ts`).
 - Beim Zünden steht das Ergebnis fest. `src/view/replay.ts` macht daraus den Ablauf in Wellen. Tempo und Reihenfolge auf dem Bildschirm sind frei, das Ergebnis nie.
 - Clunky ist ein Fehler, kein Detail.

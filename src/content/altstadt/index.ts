@@ -26,24 +26,24 @@ export const kinds = {
   },
   m: {
     name: 'Magnet', hint: 'zieht Nachbarn von weit her zu sich',
-    onPop: (c, me) => c.pull(me, c.st.magnetRadius, c.st.magnetCount, 'm'),
+    onPop: (c, me) => c.pull(me, c.st.magnetRadius, c.st.magnetCount, 'm', c.st.gather ? (p) => p.kind !== 'n' : undefined),
   },
 } satisfies Record<string, KindInfo>;
 
 export const combos = {
   feuer: {
-    name: 'Feuerwerk', parts: ['b', 's'], text: 'Brocken neben Splitter: Am Ende der Kette steigen Raketen auf.',
+    name: 'Feuerwerk', parts: ['b', 's'], text: 'Brocken neben Splitter: Zum Finale steigen Raketen auf.', grows: ['rockets'],
     finale: (c, at) => c.shoot(at, c.st.rockets, 0, true),
   },
   loch: {
-    name: 'Schwarzes Loch', parts: ['b', 'm'], reach: ['holeRadius'], text: 'Brocken neben Magnet: Am Ende der Kette saugt es alles in der Nähe an.',
+    name: 'Schwarzes Loch', parts: ['b', 'm'], reach: ['holeRadius'], grows: ['holeCount', 'holeRadius'], text: 'Brocken neben Magnet: Zum Finale saugt es alles in der Nähe an.',
     finale: (c, at) => {
       c.pull(at, c.st.holeRadius, c.st.holeCount, 'hole');
       c.explode(c.t + RULES.holeDelay, { x: at.x, y: at.y, r: RULES.holeBlast * c.st.blast, source: 'hole' });
     },
   },
   karu: {
-    name: 'Karussell', parts: ['s', 'm'], reach: ['karuRadius'], text: 'Splitter neben Magnet: Am Ende der Kette kreisen Lichter und treffen alles auf ihrem Ring.',
+    name: 'Karussell', parts: ['s', 'm'], reach: ['karuRadius'], grows: ['karuWidth'], text: 'Splitter neben Magnet: Zum Finale kreisen Lichter und treffen alles auf ihrem Ring.',
     // Ein Ring nach dem anderen, jeder dort, wo am meisten liegt. Jedes Licht fährt eine ganze Runde, das erste, das vorbeikommt, trifft.
     finale: (c, at) => {
       const { karuRings, karuRadius, karuGap, karuWidth } = c.st;

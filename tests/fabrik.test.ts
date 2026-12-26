@@ -60,7 +60,7 @@ describe('Fabrik', () => {
   });
   it('zündet beide Kombis, die eine weiter mit Ladung, die andere nur in Sonderarten', () => {
     // Vier Lampen gleich daneben, damit sie nicht weiter ausholt als nötig.
-    const nova = (ladung: number) => fire(works(0, ['akku', 1000, 1000, ladung], ['b', 1050, 1000], ['n', 1025, 1235], ['n', 985, 810], ['n', 1025, 805], ['n', 1065, 810], ['n', 1105, 830]), base(), ['super'], 1000, 1000, luckless).length;
+    const nova = (ladung: number) => fire(works(0, ['akku', 1000, 1000, ladung], ['b', 1050, 1000], ['n', 1025, 1235], ['n', 1000, 850], ['n', 1050, 850], ['n', 1000, 1150], ['n', 1050, 1150]), base(), ['super'], 1000, 1000, luckless).length;
     expect([nova(0), nova(5)]).toEqual([6, 7]);
     const c = fire(works(0, ['akku', 1000, 1000, 0], ['aal', 1045, 1000], ['n', 1020, 1200], ['b', 1700, 1000], ['s', 1000, 1800]), base({ eelJumps: 0 }), ['kurz'], 1000, 1000, luckless);
     expect(c.popped.filter((q) => q.from.source === 'kurz').map((q) => q.p.kind).sort()).toEqual(['b', 's']);

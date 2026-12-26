@@ -130,7 +130,7 @@ describe('Kombis treffen noch etwas', () => {
   });
   it('hält auch lange Ketten kurz', () => {
     expect(Math.max(...runs.map((r) => r.end / r.pace))).toBeLessThan(11);
-    expect(paceOf(4)).toBe(1);
+    expect(paceOf(3)).toBe(1);
     expect(100 / paceOf(100)).toBeLessThan(11);
   });
   it('holt weiter aus, wenn in der Nähe nichts mehr liegt', () => {

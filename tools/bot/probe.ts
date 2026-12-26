@@ -1,7 +1,7 @@
 // Probebaum: 7 erfundene Viertel, deren Preise nur aus der Zielkurve kommen.
 // Prüft, ob Kurve und Preisformel zusammen aufgehen, auch ohne echten Content.
 import { predict, type Chain } from '../../src/core/chain';
-import { fieldSize, makeField, refill, type Field } from '../../src/core/field';
+import { fieldSize, makeField, refill, sparkBack, type Field } from '../../src/core/field';
 import type { ComboId, Stats } from '../../src/core/game';
 import type { Rng } from '../../src/core/rng';
 import { BASE } from '../../src/data/balance';
@@ -107,6 +107,7 @@ export class Probe implements Welt {
   endRun(): void {}
   field(st: Stats, rng: Rng): Field { const { w, h } = fieldSize(1.7, st.area); return makeField(st, w, h, rng); }
   refill(f: Field, st: Stats, rng: Rng): void { refill(f, st, rng); }
+  back(f: Field, st: Stats, cleared: boolean): boolean { return sparkBack(f, st, cleared); }
   aim(f: Field, st: Stats, x: number, y: number): Chain { return predict(f, st, this.found, x, y); }
   fire(f: Field, st: Stats, x: number, y: number, rng: Rng): Shown { return show(f, st, this.found, x, y, rng); }
 }

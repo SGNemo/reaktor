@@ -54,8 +54,8 @@ const FLASH = 0.3;
 /** Takt der Wellen, die eine Kombi auslöst. */
 const AFTER = 0.3;
 /** Bis hierhin läuft eine Kette in ihrem eigenen Tempo, darüber immer schneller. Länger als LONGEST wird keine. */
-const EASY = 5;
-const LONGEST = 11;
+const EASY = 3;
+const LONGEST = 9;
 export const paceOf = (end: number): number => (end <= EASY ? 1 : end / (LONGEST - (LONGEST - EASY) ** 2 / (end - EASY + LONGEST - EASY)));
 const sourceOf = (n: Node | Relay): Source => ('blast' in n ? n.blast.source : n.q.from.source);
 

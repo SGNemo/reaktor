@@ -79,7 +79,8 @@ export const arm = (id: string) => (ARM_SOUNDS[id] ?? ARM_DEFAULT)();
 /** Finale. freeze = so lange steht die Zeit noch, rate = Tempo danach. */
 export function combo(id: string, isNew: boolean, len: number, freeze: number, rate: number, rockets: Shot['rockets'], booms: readonly number[] = []): void {
   duck(0.2, freeze + 1.6 / rate);
-  hush();
+  // Kombis laufen auch übereinander: Die alte klingt aus, statt abzubrechen.
+  hush(0.4);
   onStage(COMBO_LEVEL[id] ?? 1, () => (COMBO_SOUNDS[id] ?? COMBO_DEFAULT)({ len, rockets, at: (t) => freeze + t / rate, boom: (i, t) => freeze + (booms[i] ?? t) / rate, booms: booms.length }));
   // Neu entdeckt: eine kleine Fanfare obendrauf.
   if (isNew) [5, 7, 9, 10].forEach((n, k) => bell(step(n + 3), 0.08, k === 3 ? 1.4 : 0.35, 0.1 + k * 0.1, 2, 0.8));
@@ -89,7 +90,7 @@ export const skip = () => hush(0.04);
 /** Großer Knall am Ende eines Finales. */
 export function blast(len: number): void {
   const w = power(len);
-  hush(0.03);
+  hush(0.15);
   boom(0.55 + 0.2 * w, 190, 1.1);
   hiss(4000, 90, 0.3 + 0.12 * w, 1.3);
   chord([110, 165, 220, 330, 440], 0.1, 0, 1.4);
@@ -154,3 +155,7 @@ export const plug = () => { hiss(2600, 1400, 0.12, 0.03, 0, 1.5); tone('square',
 export const travel = () => { hiss(300, 2400, 0.12, 0.5, 0, 0.8, 0.3); chord([0, 2, 5, 7].map(step), 0.09, 0.07, 0.9); };
 /** Probe beim Verstellen der Lautstärke. */
 export const sample = () => { if (rare('probe', 0.15)) { bell(step(5), 0.1, 0.4, 0, 2, 0.8); boom(0.25, 130, 0.25); } };
+/** Freifahrt: Der Funke kommt zurück. */
+export function back(): void {
+  [5, 7, 9, 12].forEach((n, k) => { bell(step(n), 0.09, 0.5, k * 0.07, 3.01, 0.7); tone('triangle', step(n - 5), 0, 0.08, 0.2, k * 0.07); });
+}

@@ -231,8 +231,8 @@ Drei Wege, die sich lohnen sollen:
 | goldk | Goldkugel | arten | m | goldx 1 | 1 | neue Art goldk |
 | goldk_n | Kugelregen | arten | s | goldk 1 | 4 | add `goldkChance` 0,05 |
 | mix6 | Sechste Kiste | arten | m | mix5 1 | 1 | add `mix` 1 |
-| dirig | ◆ Dirigent | kombis | m | slot2 1 | 1 | jede Kombi darf zweimal pro Kette zünden |
-| jack | Jackpot | strom | m | goldx 2 | 1 | set `jackpotAt` 3 |
+| dirig | ◆ Dirigent | kombis | m | slot2 1 | 1 | jede Kombi darf zweimal pro Kette zünden, ihre Teile dürfen doppelt so weit auseinander liegen |
+| jack | Jackpot | strom | m | goldx 2 | 1 | set `jackpotMax` 2 (zweiter Jackpot, braucht dreimal so viel Gold; `jackpotAt` 3 machte ihn früher und damit kleiner) |
 | jack_w | Dicker Jackpot | strom | s | jack 1 | 4 | add `jackpotShare` 0,25 |
 | feld5 | Festwiese | feld | m | feld4 2 | 3 | add `hand` 5, Fläche passend |
 | konf | Mehr Konfetti | kombis | m | Kombi konf | 3 | add `confetti` 3 |

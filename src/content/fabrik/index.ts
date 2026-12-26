@@ -85,7 +85,7 @@ export const kinds = {
 
 export const combos = {
   super: {
-    name: 'Supernova', parts: ['akku', 'b'], reach: ['novaReach'], text: 'Akku neben Brocken: Am Ende der Kette stürzt alles Licht zusammen und zerreißt das Feld. Je voller der Akku, desto weiter.',
+    name: 'Supernova', parts: ['akku', 'b'], reach: ['novaReach'], text: 'Akku neben Brocken: Zum Finale stürzt alles Licht zusammen und zerreißt das Feld. Je voller der Akku, desto weiter.',
     finale(c, at) {
       const akku = at.group?.find((q) => q.p.kind === 'akku');
       const ladung = akku ? charge(akku.p) : 0;
@@ -94,7 +94,7 @@ export const combos = {
     },
   },
   kurz: {
-    name: 'Kurzschluss', parts: ['akku', 'aal'], text: 'Akku neben Zitteraal: Am Ende der Kette schlägt der Strom in alle Sonderarten der Nähe ein, gleichzeitig.',
+    name: 'Kurzschluss', parts: ['akku', 'aal'], text: 'Akku neben Zitteraal: Zum Finale schlägt der Strom in alle Sonderarten der Nähe ein, gleichzeitig.', grows: ['shortCount'],
     finale(c, at) {
       const hits = c.nearest(at.x, at.y, c.st.shortCount, -1, Infinity, (p) => p.kind !== 'n');
       c.say('kurz', { to: hits.map(({ q }) => ({ x: q.x, y: q.y })) });

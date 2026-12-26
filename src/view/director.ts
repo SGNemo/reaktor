@@ -1,7 +1,7 @@
-import { COMBOS, QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type QuarterId, type Zone } from '../content';
+import { COMBOS, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type QuarterId, type Zone } from '../content';
 import { BLAST_LOOKS, COMBO_LOOKS, KIND_LOOKS, SPECIAL_LOOKS } from '../content/looks';
 import { predict, type Chain, type Combo } from '../core/chain';
-import { fieldSize, makeField, refill, sparkRadius, type Field, type Kind, type Particle } from '../core/field';
+import { fieldSize, makeField, refill, sparkBack, sparkRadius, type Field, type Kind, type Particle } from '../core/field';
 import { RULES } from '../data/balance';
 import {
   activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, finishRun, isOpen, isQuarterDone, maxLevel, newGame, newHouses, nextQuarter, quarterTotal, stats, travel, isQuarterOpen, plug, setMix, toggleKind, type GameState, type Stats,
@@ -51,8 +51,8 @@ export class Director {
   private zones: Zone[] = [];
   /** Laufende Auftritte aus chain.say. */
   private shows: Extract<Moment, { kind: 'special' }>[] = [];
-  /** Die Kombi, die gerade ihren Auftritt hat. */
-  private solo: { c: Combo; start: number; said: Extract<Moment, { kind: 'finale' }>['said'] } | null = null;
+  /** Kombis, die gerade ihren Auftritt haben, auch mehrere zugleich. Die neueste steht hinten. */
+  private solos: { c: Combo; start: number; said: Extract<Moment, { kind: 'finale' }>['said'] }[] = [];
   private gone = new Set<number>();
   private byId = new Map<number, Node>();
   private act = 0;
@@ -64,8 +64,10 @@ export class Director {
   private chainTime = 0;
   private settle = 0;
   private fast = false;
-  private finale: ComboId | null = null;
-  private seen: Partial<Record<ComboId, number>> = {};
+  /** Eine Kombi zündet zum allerersten Mal: Sie bekommt Zeitlupe, alles andere läuft im Takt des Ablaufs. */
+  private debut: { id: ComboId; act: number } | null = null;
+  /** Nummer der letzten Kombi mit vollem Auftritt. */
+  private star = 0;
   private aim: Aim | null = null;
   private aimKey = '';
   /** Nach der Auszahlung verblassen die Leitungen. */
@@ -127,7 +129,6 @@ export class Director {
     this.fx.clear();
     this.sum = this.g.current?.sum ?? 0;
     this.left = Math.min(this.g.current?.left ?? this.st.sparks, this.st.sparks);
-    this.seen = {};
     this.replay = null;
     this.wires = [];
     this.counter = 0;
@@ -168,6 +169,8 @@ export class Director {
     this.fit();
   }
   private appear(ps: Particle[], step: number): void {
+    // Seltene Arten stehen nicht in der Mischung und stellen sich vor, wenn die erste auftaucht.
+    for (const { kind } of ps) if (KINDS[kind].chance && !this.g.seen[kind]) { this.g.seen[kind] = 1; this.fresh = kind; ui.introduce(kind); }
     ps.forEach((p, i) => this.looks.set(p.id, { born: this.now + i * step, phase: Math.random() * 7 }));
   }
   fit(): void {
@@ -248,7 +251,7 @@ export class Director {
     this.chainTime = 0;
     this.settle = 0;
     this.fast = false;
-    this.finale = null;
+    this.debut = null;
     this.mode = 'chain';
     this.fresh = null;
     this.fx.payout = null;
@@ -256,12 +259,12 @@ export class Director {
     this.aim = null;
     this.stage = this.field.ps.map((q) => ({ ...q, ...(q.data ? { data: { ...q.data } } : {}) }));
     this.zones = this.field.zones.map((z) => ({ ...z, ...(z.data ? { data: { ...z.data } } : {}) }));
-    this.solo = null;
+    this.solos = [];
     this.shows = [];
     this.replay = record({ field: this.field, stats: this.st, known: [...this.g.found], x: a.x, y: a.y, rng: this.rng }, (name) => SPECIAL_LOOKS[name]?.time ?? 0);
     this.nextMoment = 0;
     this.gone.clear();
-    this.act = 0;
+    this.act = this.star = 0;
     this.earned = 0;
     this.closing = -1;
     this.byId = new Map(this.replay.nodes.map((n) => [n.q.p.id, n]));
@@ -271,6 +274,10 @@ export class Director {
     this.fx.ring(a.x, a.y, sparkRadius(this.field, this.st), 0.4, this.p.style.ink, 6);
     this.fx.lamp(a.x, a.y, 90, 0.5);
     this.fx.shadeTo = DARK;
+    if (this.replay.end / this.replay.pace > 5 && !this.g.seen['tempo']) {
+      this.g.seen['tempo'] = 1;
+      ui.tip('Lange Kette', 'Klick: schneller', 4000);
+    }
   }
   private layCircuit(): void {
     const { X, Y } = this.fx;
@@ -303,8 +310,13 @@ export class Director {
     }
     if (m.kind === 'pop') return this.playPop(m.node, m.arm, m.jackpot);
     if (m.kind === 'finale') return this.playFinale(m);
-    if (m.kind === 'calm') { this.finale = null; fx.shadeTo = DARK; return; }
+    if (m.kind === 'calm') {
+      if (this.debut?.act === m.act) this.debut = null;
+      if (this.star === m.act) fx.shadeTo = DARK;
+      return;
+    }
     if (m.kind === 'special') {
+      if (m.name === 'encore') return this.playEncore((m.data as { combo: Combo }).combo, m.t, m.data);
       sfx.rule(m.name);
       if (SPECIAL_LOOKS[m.name]?.draw && m.time) this.shows.push(m);
       return SPECIAL_LOOKS[m.name]?.play?.(fx, m.data);
@@ -410,27 +422,50 @@ export class Director {
     const { fx } = this;
     const c = m.combo;
     const isNew = !this.g.found.includes(c.id);
-    const again = (this.seen[c.id] = (this.seen[c.id] ?? 0) + 1) > 1;
-    this.finale = c.id;
-    this.act++;
+    this.act = m.act;
     this.earned += m.gain;
     fx.holes = fx.holes.filter((h) => h.id !== c.id);
     if (isNew) this.g.found.push(c.id);
     const look = COMBO_LOOKS[c.id];
-    fx.stop(look.stop[again ? 1 : 0]);
+    // Trifft sie nichts mehr, reicht ein Blitz mit Namen.
+    if (c.dry) return this.playDry(c);
+    this.star = m.act;
+    if (isNew) this.debut = { id: c.id, act: m.act };
+    fx.stop(isNew ? look.stop[0] : look.stop[1] / this.replay!.pace);
     fx.shadeTo = look.shade;
     look.play(fx, c, m.t, m.rockets);
     sfx.combo(c.id, isNew, this.counter, Math.max(0, fx.freeze), this.rate(), m.rockets, this.boomsOf(m));
-    this.solo = look.draw ? { c, start: m.t, said: m.said } : null;
+    if (look.draw) this.solos.push({ c, start: m.t, said: m.said });
     fx.kick(7);
-    fx.banner = { text: COMBOS[c.id].name, sub: isNew ? 'Neue Kombi entdeckt!' : '', t: 0, d: isNew ? 2.6 : 1.7, color: look.color };
+    fx.banner = { text: COMBOS[c.id].name, sub: isNew ? 'Neue Kombi entdeckt!' : '', t: 0, d: isNew ? 2.6 : 1.1, color: look.color };
     if (isNew) ui.tip('Geheime Kombi', COMBOS[c.id].text + ' Im Baum ist ein Skill aufgetaucht.', 7000);
   }
+  private playDry(c: Combo): void {
+    const { fx } = this;
+    const { color } = COMBO_LOOKS[c.id];
+    fx.ring(c.x, c.y, 60, 0.35, color, 6);
+    fx.lamp(c.x, c.y, 120, 0.4);
+    fx.burst(c.x, c.y, color, 16, 1);
+    fx.float(COMBOS[c.id].name, c.x, c.y - 20, 34, color, 0.8);
+    fx.kick(3);
+    sfx.arm(c.id);
+  }
+  /** Zugabe: Der Auftritt einer Kombi läuft noch einmal, an einem neuen Ort. */
+  private playEncore(c: Combo, t: number, data: unknown): void {
+    const { fx } = this;
+    const lastAct = this.replay!.moments.find((m): m is Extract<Moment, { kind: 'finale' }> => m.kind === 'finale' && m.said.some((s) => s.data === data));
+    const look = COMBO_LOOKS[c.id];
+    const rockets = lastAct?.rockets ?? [];
+    const late = t - (lastAct?.t ?? t);
+    look.play(fx, c, t, rockets);
+    fx.kick(9);
+    fx.banner = { text: COMBOS[c.id].name, sub: 'Noch einmal!', t: 0, d: 1.7, color: look.color };
+    if (look.draw) this.solos.push({ c, start: t, said: (lastAct?.said ?? []).filter((s) => s.at >= late - 1e-6).map((s) => ({ ...s, at: s.at - late })) });
+    sfx.combo(c.id, false, this.counter, Math.max(0, fx.freeze), this.rate(), rockets, lastAct ? this.boomsOf(lastAct).map((b) => b - late) : []);
+  }
   /** Wann die Explosionen dieses Finales kommen, in Sekunden der Kette nach dem Zünden. */
-  private boomsOf(m: Moment): number[] {
-    const rest = this.replay!.moments.slice(this.replay!.moments.indexOf(m) + 1);
-    const end = rest.findIndex((q) => q.kind === 'finale');
-    return rest.slice(0, end < 0 ? undefined : end).flatMap((q) => (q.kind === 'boom' ? [q.t - m.t] : []));
+  private boomsOf(m: Extract<Moment, { kind: 'finale' }>): number[] {
+    return this.replay!.moments.flatMap((q) => (q.kind === 'boom' && q.act === m.act ? [q.t - m.t] : []));
   }
   /** Alles geplatzt: Der ganze Stromkreis leuchtet einmal vom Funken aus auf, die Stadt darunter geht an. */
   private closeCircuit(): void {
@@ -440,11 +475,10 @@ export class Director {
     sfx.circuit(this.counter);
   }
   private closeTime(): number { return this.fast ? 0.1 : this.counter < 4 ? 0.2 : Math.min(0.6, 0.3 + this.counter * 0.012); }
-  /** Die Wellen haben ihren Takt schon im Ablauf, nur Kombis laufen in Zeitlupe. */
+  /** Der Takt steht schon im Ablauf. Lange Ketten laufen als Ganzes schneller, eine neu entdeckte Kombi langsamer. */
   private rate(): number {
-    if (this.fast) return 3.2;
-    const again = this.finale && (this.seen[this.finale] ?? 0) > 1 ? 1.7 : 1;
-    return this.finale ? COMBO_LOOKS[this.finale].rate(this.fx) * again : 1;
+    if (this.fast) return 3.2 * (this.replay?.pace ?? 1);
+    return this.debut ? COMBO_LOOKS[this.debut.id].rate(this.fx) : this.replay?.pace ?? 1;
   }
 
   /** Kette fertig: Der Strom fließt sofort in die Stadt. */
@@ -473,7 +507,7 @@ export class Director {
     fx.kick(3 + 9 * big);
     if (n > 14) fx.blink(0.18 * big, this.p.style.accent);
     this.replay = null;
-    this.finale = null;
+    this.debut = null;
     this.wireFade = 1;
     fx.shadeTo = 0;
     fx.holes = [];
@@ -486,6 +520,11 @@ export class Director {
       this.mode = 'win';
       this.settle = 0;
       document.body.classList.add('wait');
+    }
+    if (sparkBack(this.field, this.st, c.cleared)) {
+      this.left++;
+      fx.float('Freifahrt! Der Funke ist zurück', this.field.w / 2, this.field.h * 0.6, 38, this.p.style.gold, 2.2);
+      sfx.back();
     }
     if (this.left) {
       const fresh = refill(this.field, this.st, this.rng);
@@ -530,7 +569,7 @@ export class Director {
   }
 
   // ---------- Baum ----------
-  get midRun(): boolean { return this.left > 0 && this.left < this.st.sparks; }
+  get midRun(): boolean { return this.left > 0 && !!this.g.current; }
   openShop(): void {
     if (this.mode === 'chain' || this.mode === 'win') return;
     if (this.mode !== 'shop') sfx.openTree();
@@ -716,8 +755,7 @@ export class Director {
     fx.drawWires();
     if (this.replay) { const ps = this.stage.filter((q) => !this.gone.has(q.id)); for (const q of ps) this.drawParticle(q, null, ps); }
     else if (this.mode !== 'win') for (const q of f.ps) this.drawParticle(q, a, f.ps);
-    if (this.solo && this.replay) {
-      const { c, start, said } = this.solo;
+    if (this.replay) for (const { c, start, said } of this.solos) {
       const look = COMBO_LOOKS[c.id];
       if (this.chainTime - start < (look.length ?? 2)) look.draw!(p, { combo: c, x: X(c.x), y: Y(c.y), scale: view.s, t: this.chainTime - start, now, fx, said });
     }
@@ -816,7 +854,7 @@ export class Director {
     }
     const node = this.replay ? this.byId.get(q.id) : undefined;
     // In der Kette zählen nur die Teilchen, die noch drankommen. Was eine Kombi holt, bleibt geheim, bis sie zündet.
-    const playing = !this.replay || node?.act === this.act;
+    const playing = !this.replay || (!!node && node.act <= this.act);
     let hit = !!a?.hits.has(q.id);
     if (node && playing && this.chainTime >= node.start) {
       hit = true;
@@ -865,7 +903,8 @@ export class Director {
     const b = fx.banner;
     if (!b) return;
     // Der Name weicht aus, wenn die Kombi oben zündet, sonst verdeckt er ihren Auftritt.
-    const low = this.solo && fx.Y(this.solo.c.y) < p.h * 0.5;
+    const solo = this.solos.at(-1);
+    const low = solo && fx.Y(solo.c.y) < p.h * 0.5;
     const y = this.box().y + this.box().h * (low ? 0.74 : 0.22);
     const alpha = clamp((b.d - b.t) * 3.5, 0, 1);
     const width = (s: string) => [...s].reduce((w, c) => w + (c === ' ' ? 0.3 : 'il.!'.includes(c) ? 0.24 : 'mwMW'.includes(c) ? 0.62 : 0.44), 0);
