@@ -1,6 +1,7 @@
 import { COMBO_NUMBERS, KIND_NUMBERS, QUARTER_NUMBERS, SKILL_NUMBERS, type QuarterNumbers } from '../data/balance';
 import * as altstadt from './altstadt';
 import * as hafen from './hafen';
+import * as schalter from './schalter';
 import type { Branch, BranchId, ChainRule, ComboDef, ComboId, ComboInfo, Kind, KindDef, KindInfo, QuarterDef, QuarterId, QuarterInfo, SkillDef, SkillId, SkillInfo } from './types';
 
 export type * from './types';
@@ -12,7 +13,7 @@ export type * from './types';
 const kinds: Record<Kind, KindInfo> = { ...altstadt.kinds, ...hafen.kinds };
 const combos: Record<ComboId, ComboInfo> = { ...altstadt.combos, ...hafen.combos };
 const quarters: Record<QuarterId, QuarterInfo> = { altstadt: altstadt.quarter, hafen: hafen.quarter };
-const skills: Record<keyof typeof SKILL_NUMBERS, SkillInfo> = { ...altstadt.skills, ...hafen.skills };
+const skills: Record<keyof typeof SKILL_NUMBERS, SkillInfo> = { ...altstadt.skills, ...hafen.skills, ...schalter.skills };
 
 function join<K extends string, N extends object, I extends object>(numbers: Record<K, N>, info: Record<K, I>): Record<K, N & I> {
   return Object.fromEntries((Object.keys(numbers) as K[]).map((k) => [k, { ...numbers[k], ...info[k] }])) as Record<K, N & I>;
@@ -34,7 +35,7 @@ export const COMBO_IDS = Object.keys(COMBOS) as ComboId[];
 export const QUARTER_IDS = Object.keys(QUARTERS) as QuarterId[];
 
 /** Regeln, die in jeder Kette mitlaufen, in fester Reihenfolge. Jedes Viertel kann eigene mitbringen: export const rules. */
-export const RULE_LIST: readonly ChainRule[] = [...hafen.rules];
+export const RULE_LIST: readonly ChainRule[] = [...hafen.rules, ...schalter.rules];
 
 /** Äste des Baums, im Uhrzeigersinn. Der erste zeigt nach oben. */
 export const BRANCHES: Record<BranchId, Branch> = {

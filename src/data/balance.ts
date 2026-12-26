@@ -185,10 +185,25 @@ const HAFEN_QUARTER = {
   mul: { volt: 1.9, hand: 1.2, area: 2.05 },
 } satisfies QuarterNumbers;
 
+// ==================== Schaltkasten ====================
+const KASTEN_BASE = {
+  /** Nachzünder: Größe des zweiten Funkens im Vergleich zum ersten, 0 = aus. */
+  relight: 0,
+  /** Domino: So viel wachsen Explosionen pro Glied, 0 = aus. Dazu Anfang und Deckel. */
+  domino: 0,
+  dominoLow: 0.85,
+  dominoHigh: 1.45,
+};
+export const KASTEN_SKILLS = {
+  kasten: { cost: 40000, add: { slots: 1 } },
+  nach: { cost: 60000, set: { relight: [2.2] } },
+  domino: { cost: 90000, set: { domino: [0.01] } },
+} satisfies Record<string, SkillNumbers>;
+
 // ==================== Zusammensetzen ====================
-export const BASE = { ...CORE_BASE, ...ALTSTADT_BASE, ...HAFEN_BASE };
-export type Stat = keyof (typeof CORE_BASE & typeof ALTSTADT_BASE & typeof HAFEN_BASE);
+export const BASE = { ...CORE_BASE, ...ALTSTADT_BASE, ...HAFEN_BASE, ...KASTEN_BASE };
+export type Stat = keyof (typeof CORE_BASE & typeof ALTSTADT_BASE & typeof HAFEN_BASE & typeof KASTEN_BASE);
 export const KIND_NUMBERS = { ...ALTSTADT_KINDS, ...HAFEN_KINDS };
 export const COMBO_NUMBERS = { ...ALTSTADT_COMBOS, ...HAFEN_COMBOS };
-export const SKILL_NUMBERS = { ...ALTSTADT_SKILLS, ...HAFEN_SKILLS };
+export const SKILL_NUMBERS = { ...ALTSTADT_SKILLS, ...HAFEN_SKILLS, ...KASTEN_SKILLS };
 export const QUARTER_NUMBERS = { altstadt: ALTSTADT_QUARTER, hafen: HAFEN_QUARTER };

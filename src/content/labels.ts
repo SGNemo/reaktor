@@ -2,6 +2,7 @@ import type { Stat } from '../data/balance';
 import * as altstadt from './altstadt';
 import { count, de, hours, percent } from './format';
 import * as hafen from './hafen';
+import * as schalter from './schalter';
 
 /** Name eines Wertes und wie er im Baum steht. Werte ohne Eintrag zeigt der Baum nicht an. */
 export type Label = readonly [name: string, show: (v: number) => string];
@@ -21,7 +22,6 @@ const core: Labels = {
   comboBonus: ['Bonus je Kombi', percent],
   idle: ['Idle-Strom', percent],
   idleHours: ['Sammelt höchstens', hours],
-  slots: ['Schalterplätze', count],
   mix: ['Sonderarten im Feld', count],
 };
-export const LABELS: Labels = { ...core, ...altstadt.labels, ...hafen.labels };
+export const LABELS: Labels = { ...core, ...altstadt.labels, ...hafen.labels, ...schalter.labels };

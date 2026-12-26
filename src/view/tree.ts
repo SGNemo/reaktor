@@ -86,7 +86,7 @@ export class TreeView {
       this.nodes.set(id, b);
     }
   }
-  private icon(id: SkillId): HTMLImageElement {
+  icon(id: SkillId): HTMLImageElement {
     const s = SKILLS[id]!;
     if (s.unlocks) return iconImg('kind-' + s.unlocks, KIND_LOOKS[s.unlocks].rows, KIND_LOOKS[s.unlocks].colors);
     const key = s.icon && ICONS[s.icon] ? s.icon : s.branch;
@@ -109,7 +109,7 @@ export class TreeView {
       const buyable = canBuy(g, id);
       const dark = !!s.quarter && !isQuarterOpen(g, s.quarter);
       if (buyable) can++;
-      b.className = ['nd', s.unlocks && 'new', s.switch && 'switch', dark ? 'dark' : [
+      b.className = ['nd', s.unlocks && 'new', s.switch && 'switch', g.plugged.includes(id) && 'plugged', dark ? 'dark' : [
         lv >= max ? 'max' : buyable ? 'can' : isOpen(g, id) ? 'open' : 'lock', lv > 0 && 'own',
       ].filter(Boolean).join(' '), id === hit && 'hit'].filter(Boolean).join(' ');
       b.hidden = !isVisible(g, id);
@@ -188,7 +188,7 @@ export class TreeView {
     }
     const cost = costOf(g, id);
     const foot = el('p', 'foot');
-    if (lv >= max) foot.textContent = 'Alles gekauft';
+    if (lv >= max) foot.textContent = !s.switch ? 'Alles gekauft' : g.plugged.includes(id) ? 'Steckt im Schaltkasten' : 'Liegt im Schaltkasten, nicht eingesteckt';
     else if (!isReady(g, id)) foot.textContent = 'Braucht ' + missing(g, id);
     else if (g.strom >= cost) { foot.className = 'foot can'; foot.textContent = `${fmt(cost)} kW, klicken zum Kaufen`; }
     else foot.textContent = `${fmt(cost)} kW, es fehlen ${fmt(Math.ceil(cost - g.strom))}`;
@@ -395,7 +395,7 @@ export class TreeView {
 }
 
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-function iconImg(key: string, rows: readonly string[], colors: string | Record<string, string>): HTMLImageElement {
+export function iconImg(key: string, rows: readonly string[], colors: string | Record<string, string>): HTMLImageElement {
   const img = el('img');
   img.alt = '';
   img.draggable = false;

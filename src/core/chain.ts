@@ -18,10 +18,10 @@ export interface Origin {
   y: number;
   source: Source;
   pulled: boolean;
+  /** Keine Leitung zeichnen, der Auftritt zeigt selbst, was trifft. */
+  loose?: boolean;
   /** Feste Punkte, durch die die Leitung läuft, zum Beispiel am Gleis entlang. */
   way?: readonly Spot[];
-  /** Kein Strom auf der Straße, zum Beispiel eine Welle: keine Leitung zeichnen. */
-  loose?: boolean;
 }
 export interface Spot { x: number; y: number }
 /** Etwas, das eine Strecke entlangfährt oder fliegt und dabei alles trifft. */
@@ -38,7 +38,7 @@ export interface Beam {
   /** Sekunden bis zur Abfahrt. */
   wait?: number;
 }
-export interface Popped { p: Particle; x: number; y: number; homeX: number; homeY: number; from: Origin; order: number; strom: number; gold: boolean; /** So weit reicht seine Explosion. */ reach: number }
+export interface Popped { p: Particle; x: number; y: number; homeX: number; homeY: number; from: Origin; order: number; strom: number; gold: boolean; /** So weit reicht seine Explosion wirklich. */ reach: number }
 
 /** Meldungen an Grafik und Ton. Sie dürfen am Ergebnis nichts ändern. */
 export interface ChainListener {

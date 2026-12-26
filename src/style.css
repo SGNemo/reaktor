@@ -4,7 +4,10 @@
 :root { color-scheme: dark; --bg: #0b0818; --panel: #17122af0; --line: #4a3a5e; --ink: #fff1d6; --dim: #c5b5ca; --hot: #ffb255; --on: #5fe3ff; --dark: #2a1400; --f: 'Jersey 15', 'Trebuchet MS', sans-serif }
 * { box-sizing: border-box; min-width: 0 }
 html, body { height: 100%; margin: 0 }
-body { background: var(--bg); color: var(--ink); font: 500 16px/1.35 'Barlow', 'Segoe UI', system-ui, sans-serif; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
+/* clip auf body: Sonst verschiebt ein Fokus im aufgehenden Fenster die ganze Seite. */
+html { overflow: hidden }
+body { position: relative; overflow: clip }
+body { background: var(--bg); color: var(--ink); font: 500 16px/1.35 'Barlow', 'Segoe UI', system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
 button { font: inherit; color: inherit; cursor: pointer }
 button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--on); outline-offset: 2px }
 #stage { position: absolute; inset: 0; touch-action: none; outline: 0; cursor: none }
