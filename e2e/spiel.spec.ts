@@ -118,6 +118,36 @@ test('Baum ziehen und zoomen, in den Hafen wechseln, alter Stand lädt', async (
   expect(errors).toEqual([]);
 });
 
+test('Fertiges Viertel: Der große Knopf führt ins neue, die Liste kauft', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  await page.evaluate(() => {
+    const { d } = (window as any).reaktor;
+    Object.assign(d.g, { strom: 3000, run: 40, hist: [900, 1200], quarters: { altstadt: { total: 1e12, wonAt: 1 } } });
+    d.start();
+    d.openShop();
+  });
+  // Ab drei kaufbaren Skills ist die Liste von selbst offen.
+  await expect(page.locator('#treeList')).toBeVisible();
+  await page.locator('#l-druck').click();
+  expect((await state(page)).own.druck).toBe(1);
+  await page.locator('#treeFind').click();
+  await expect(page.locator('#treeList')).toBeHidden();
+
+  await expect(page.locator('#go')).toHaveText('Weiter: Hafen');
+  await page.locator('#go').click();
+  await expect.poll(async () => (await state(page)).mode).toBe('aim');
+  expect(await page.evaluate(() => (window as any).reaktor.d.g.quarter)).toBe('hafen');
+  // Wer zum Farmen zurückgeht, wird nicht mehr weggeschickt.
+  await page.locator('#bTree').click();
+  await page.locator('#q-altstadt').click();
+  await page.locator('#bTree').click();
+  await expect(page.locator('#go')).toHaveText('Nächster Run');
+  expect(errors).toEqual([]);
+});
+
 test('Schaltkasten: umstecken und Arten mischen', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -177,7 +207,7 @@ test('Ton läuft nach dem ersten Klick, Lautstärken bleiben gespeichert', async
   await expect.poll(async () => (await sound()).state).toBe('suspended');
   await page.reload();
   await expect(page.locator('body.ready')).toBeVisible();
-  await expect(page.locator('#bSound')).toHaveText('Ton aus');
+  await expect(page.locator('#bSound')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#volMusic')).toHaveValue('25');
   await expect(page.locator('#volEffects')).toHaveValue('0');
   expect(errors).toEqual([]);

@@ -16,6 +16,8 @@ body.wait #stage { cursor: default }
 header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 6px 22px; padding: 8px 16px; pointer-events: none; z-index: 3; background: linear-gradient(var(--bg), transparent) }
 #hud { flex: 1; display: flex; align-items: center; gap: 16px }
 #sum { font: 400 40px/1 var(--f); font-variant-numeric: tabular-nums; white-space: nowrap }
+/* Zwischen zwei Runs steht das Ergebnis groß im Fenster darunter. */
+body.between #hud { visibility: hidden }
 #sum small { font-size: .55em; color: var(--dim) }
 #sparks { display: flex; gap: 8px }
 #sparks i { width: 12px; height: 12px; background: var(--hot); box-shadow: 0 0 12px var(--hot); rotate: 45deg; transition: scale .2s, opacity .2s }
@@ -23,7 +25,7 @@ header { position: absolute; inset: 0 0 auto; display: flex; align-items: center
 #tools { display: flex; gap: 6px; pointer-events: auto }
 .flat { background: var(--panel); border: 1px solid var(--line); min-height: 44px; padding: 0 14px; color: var(--ink); font-size: 15px; white-space: nowrap }
 .flat:hover { border-color: var(--on) }
-#tip { position: absolute; left: 16px; bottom: 56px; z-index: 2; max-width: min(420px, 46vw); opacity: 0; transition: opacity .25s; pointer-events: none; text-shadow: 0 1px 4px #000, 0 0 12px #000 }
+#tip { position: absolute; left: 16px; bottom: 56px; z-index: 2; max-width: min(420px, 46vw); opacity: 0; transition: opacity .25s; pointer-events: none; background: #0d0a1ce6; border-left: 4px solid var(--hot); padding: 8px 14px 10px }
 #tip.on { opacity: 1 }
 #tip b { font: 400 26px/1.1 var(--f); color: var(--hot); display: block }
 #next { position: absolute; left: 16px; bottom: 10px; z-index: 2; font-size: 15px; background: var(--panel); padding: 4px 10px; pointer-events: none }
