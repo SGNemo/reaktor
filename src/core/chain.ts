@@ -136,6 +136,7 @@ export class Chain {
   /** Größe des Feldes. */
   get size(): { w: number; h: number } { return this.o.field; }
   get zones(): readonly Zone[] { return this.o.field.zones; }
+  get width(): number { return this.o.field.w; }
 
   /** Rechnet alles aus, was bis zum Zeitpunkt now passiert. */
   advance(now = Infinity): this {

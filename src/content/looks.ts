@@ -6,7 +6,7 @@ import type { ComboId, Kind, QuarterId } from './types';
 
 /** Aussehen aller Inhalte. Nur die Grafik lädt diese Datei, nie der Kern. */
 export const KIND_LOOKS: Record<Kind, KindLook> = { ...altstadt.kinds, ...hafen.kinds, ...bahnhof.kinds };
-export const COMBO_LOOKS: Record<ComboId, ComboLook> = { ...altstadt.combos, ...bahnhof.combos };
+export const COMBO_LOOKS: Record<ComboId, ComboLook> = { ...altstadt.combos, ...hafen.combos, ...bahnhof.combos };
 export const QUARTER_LOOKS: Record<QuarterId, QuarterLook> = { altstadt: altstadt.look, hafen: hafen.look, bahnhof: bahnhof.look };
 /** Alle Viertel. specials und blasts darf eins weglassen. */
 const ALL: readonly { specials?: Record<string, SpecialLook>; blasts?: Record<string, BlastLook> }[] = [altstadt as object, hafen as object, bahnhof];
