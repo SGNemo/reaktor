@@ -206,23 +206,23 @@ export const look: QuarterLook = {
     // along läuft am Spiegel entlang, off quer dazu.
     const bar = (b: Painter['yards'], along: number, off: number, l: number, w: number, color: string, a: number) =>
       flat ? b.rect(snap(x + along), snap(y + off), l, w, color, a) : b.rect(snap(x + off), snap(y + along), w, l, color, a);
-    bar(p.yards, 0, -10, len, 20, '#0a0414', 0.85);
-    bar(p.yards, 0, -6, len, 12, '#4a2f8c', 0.9);
-    bar(p.yards, 0, -2, len, 4, GLASS, 0.75);
-    bar(p.yards, 0, -10, len, 2, '#ff9adf', 0.9);
-    bar(p.yards, 0, 8, len, 2, '#ff9adf', 0.9);
+    bar(p.yards, 0, -8, len, 16, '#0a0414', 0.7);
+    bar(p.yards, 0, -4, len, 8, '#4a2f8c', 0.6);
+    bar(p.yards, 0, -1, len, 2, GLASS, 0.6);
+    bar(p.yards, 0, -8, len, 2, '#ff9adf', 0.45);
+    bar(p.yards, 0, 6, len, 2, '#ff9adf', 0.45);
     // Glanz
     for (let i = 0; i < 5; i++) {
       const at = (((now * 46 + (i * len) / 5) % len) + len) % len;
-      for (let j = 0; j < 6; j++) if (at - j * 6 > 0) bar(p.yards, at - j * 6, -6 + j * 2, 10, 2, '#ffffff', 0.9 - j * 0.1);
+      for (let j = 0; j < 6; j++) if (at - j * 6 > 0) bar(p.yards, at - j * 6, -4 + j, 10, 2, '#ffffff', 0.7 - j * 0.1);
     }
     // Glühbirnen am Rahmen, Lauflicht.
-    for (let at = 14, i = 0; at < len; at += 34, i++) {
+    for (let at = 14, i = 0; at < len; at += 46, i++) {
       const on = (i + Math.floor(now * 2.5)) % 2 === 0;
-      for (const off of [-10, 10]) {
+      for (const off of [-8, 8]) {
         const [bx, by] = flat ? [x + at, y + off] : [x + off, y + at];
-        p.yards.dot(bx, by, 6, on ? GOLD : '#a0567e', 1);
-        if (on) p.addHalo(p.glow, GOLD, bx, by, 15, 0.7);
+        p.yards.dot(bx, by, 6, on ? GOLD : '#a0567e', 0.75);
+        if (on) p.addHalo(p.glow, GOLD, bx, by, 13, 0.3);
       }
       if (on) p.light(flat ? x + at : x, flat ? y : y + at, 24);
     }

@@ -403,7 +403,7 @@ const RUMMEL_BASE = {
 };
 const RUMMEL_KINDS = {
   disco: { r: 15, blast: 58, value: 1 },
-  goldk: { r: 13, blast: 58, value: 60, most: 2 },
+  goldk: { r: 13, blast: 58, value: 40, most: 2 },
 } satisfies Record<string, KindNumbers>;
 const RUMMEL_COMBOS = {
   konf: { bonus: 5 },
@@ -412,7 +412,7 @@ const RUMMEL_COMBOS = {
 export const RUMMEL_SKILLS = {
   disco: { cost: 600000000, set: { share_disco: [0.06] } },
   spiegel: { cost: 390000000, grow: 1.75, max: 4, add: { mirrorSpark: 0.1 } },
-  goldx: { cost: 420000000, grow: 1.6, max: 5, add: { goldExtra: 1 } },
+  goldx: { cost: 420000000, grow: 1.6, max: 5, add: { goldExtra: 0.6 } },
   goldk: { cost: 1500000000, set: { goldkChance: [0.15] } },
   mix6: { cost: 1500000000, add: { mix: 1 } },
   dirig: { cost: 2400000000, set: { comboMax: [2] } },
@@ -425,7 +425,7 @@ export const RUMMEL_SKILLS = {
   disco_w: { cost: 800000000, grow: 1.45, max: 5, add: { value_disco: 1 } },
   goldk_n: { cost: 1900000000, grow: 1.25, max: 4, add: { goldkChance: 0.05 } },
   jack_w: { cost: 1800000000, grow: 1.25, max: 4, add: { jackpotShare: 0.25 } },
-  wert3: { cost: 1700000000, grow: 1.25, max: 5, mul: { volt: 1.08 } },
+  wert3: { cost: 1700000000, grow: 1.25, max: 5, mul: { volt: 1.06 } },
   zurueck: { cost: 2200000000, grow: 1.6, max: 2, add: { freeRide: 1 } },
   idle4: { cost: 1700000000, grow: 1.4, max: 3, mul: { idle: 1.3 } },
   rush: { cost: 4000000000, set: { goldRush: [2] } },
