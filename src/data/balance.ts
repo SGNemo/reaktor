@@ -234,13 +234,13 @@ export const FABRIK_SKILLS = {
   akku_n: { cost: 34000000, grow: 2.0, max: 3, add: { chargeMax: 1, chargeStart: 1 } },
   ventil: { cost: 34000000, grow: 2.11, max: 3, add: { boilerNeed: -1 } },
   slot2: { cost: 110000000, add: { slots: 1 } },
-  spez: { cost: 100000000, set: { focus: [2] } },
+  spez: { cost: 100000000, set: { focus: [1.5] } },
   welle2: { cost: 45000000, grow: 1.65, max: 4, mul: { blast: 1.02 } },
   akku_w: { cost: 34000000, grow: 1.45, max: 5, add: { value_akku: 0.8 } },
   super: { cost: 42000000, grow: 1.68, max: 3, add: { novaBlast: 30 } },
   kurz: { cost: 42000000, grow: 1.68, max: 3, add: { shortCount: 2 } },
   feld4: { cost: 47000000, grow: 1.88, max: 3, add: { hand: 5, area: 84000 } },
-  b_x: { cost: 190000000, set: { debris: [2] } },
+  b_x: { cost: 190000000, set: { debris: [1] } },
   pfeil_w: { cost: 60000000, grow: 1.22, max: 5, add: { value_pfeil: 0.8 } },
   rausch: { cost: 68000000, grow: 1.22, max: 5, add: { rush: 0.04 } },
   beben: { cost: 210000000, set: { quake: [0.8] } },
@@ -252,7 +252,7 @@ const FABRIK_QUARTER = {
   idle: 31000,
   gifts: { 4: { mul: { volt: 1.1 } }, 8: { add: { gold: 0.005 } }, 12: { add: { boilerStart: 0.5 } } },
   homeShare: 0.06,
-  mul: { area: 1.6 },
+  mul: { area: 1.75 },
 } satisfies QuarterNumbers;
 
 // ==================== Zusammensetzen ====================

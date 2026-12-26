@@ -60,7 +60,7 @@ describe('Fabrik', () => {
   it('Schalter und Rausch wirken nur, wenn sie da sind', () => {
     const own = { b: 1, s: 1, m: 1, aal: 1, spez: 1, beben: 1 };
     const share = (plugged: string[]) => stats({ own, plugged, mix: ['s', 'm'] }).share_s;
-    expect(share(['spez'])).toBeCloseTo(share([]) * 2);
+    expect(share(['spez'])).toBeCloseTo(share([]) * 1.5);
     const row = () => works(0, ...Array.from({ length: 9 }, (_, i): [Kind, number, number] => ['n', 500 + i * 50, 500]));
     expect(fire(row(), base(), [], 500, 500, luckless).popped[7]!.reach).toBe(58);
     expect(fire(row(), base({ quake: 0.8 }), [], 500, 500, luckless).popped[7]!.reach).toBeCloseTo(58 * 1.8);

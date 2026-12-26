@@ -209,13 +209,13 @@ Drei Wege, die sich lohnen sollen:
 | akku_n | Mehr Zellen | arten | m | akku 1 | 3 | add `chargeMax` 1 und `chargeStart` 1 (kommt vorgeladen) |
 | ventil | Lockeres Ventil | feld | m | kessel 1 | 3 | add `boilerNeed` -1 |
 | slot2 | Zweiter Schalter | netz | m | kasten 1 | 1 | add `slots` 1 |
-| spez | ◆ Spezialist | arten | m | kasten 1 | 1 | die erste Art der Mischung kommt doppelt so oft |
+| spez | ◆ Spezialist | arten | m | kasten 1 | 1 | die erste Art der Mischung kommt 1,5-mal so oft |
 | welle2 | Dicke Luft | welle | m | druck 1 | 4 | mul `blast` 1,02 |
 | akku_w | Akku-Strom | strom | m | akku 1 | 5 | mul `value_akku` 1,4 |
 | super | Größere Supernova | kombis | m | Kombi super | 3 | add `novaBlast` 30 |
 | kurz | Fetter Kurzschluss | kombis | m | Kombi kurz | 3 | add `shortCount` 2 |
 | feld4 | Werksgelände | feld | m | feld3 2 | 3 | add `hand` 5, Fläche passend |
-| b_x | ★ Trümmer | arten | s | brock 1 | 1 | Brocken schießen zusätzlich 2 Geschosse |
+| b_x | ★ Trümmer | arten | s | brock 1 | 1 | Brocken schießen zusätzlich 1 Geschoss auf ein entferntes Teilchen |
 | pfeil_w | Pfeil-Strom | strom | s | pfeil 1 | 5 | mul `value_pfeil` 1,4 |
 | rausch | Kombi-Rausch | kombis | s | kombo1 3 | 5 | jede gezündete Kombi: alles danach in der Kette bringt 4 % mehr |
 | beben | ◆ Nachbeben | welle | s | slot2 1 | 1 | jede 8. Explosion ist 80 % größer |
