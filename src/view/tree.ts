@@ -42,6 +42,7 @@ export class TreeView {
   private shown: SkillId | null = null;
   private wantList: boolean | null = null;
   private list: TreeList;
+  private pointed: SkillId | null = null;
   private hold = 0;
   private glide = 0;
   private view = $('tree');
@@ -51,7 +52,7 @@ export class TreeView {
   constructor(private act: TreeActions) {
     this.list = new TreeList({
       buy: (id) => { act.buy(id); },
-      point: (id) => { for (const [n, b] of this.nodes) b.classList.toggle('look', n === id); },
+      point: (id) => { this.pointed = id; for (const [n, b] of this.nodes) b.classList.toggle('look', n === id); },
       icon: (id) => this.icon(id),
     });
     this.build();
@@ -124,7 +125,7 @@ export class TreeView {
       if (buyable) can++;
       b.className = ['nd', s.unlocks && 'new', s.switch && 'switch', g.plugged.includes(id) && 'plugged', dark ? 'dark' : [
         lv >= max ? 'max' : buyable ? 'can' : isOpen(g, id) ? 'open' : 'lock', lv > 0 && 'own',
-      ].filter(Boolean).join(' '), id === hit && 'hit'].filter(Boolean).join(' ');
+      ].filter(Boolean).join(' '), id === hit && 'hit', id === this.pointed && 'look'].filter(Boolean).join(' ');
       b.hidden = !isVisible(g, id);
       b.disabled = dark;
       if (buyable) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true');
@@ -303,6 +304,7 @@ export class TreeView {
   /** Beim Öffnen: Übersicht, solange man sie lesen kann. Sonst dort, wo man war, oder so, dass alles Kaufbare im Bild ist. */
   opened(): void {
     this.hideCard();
+    this.pointed = null;
     this.showList();
     if (this.moved) this.apply();
     else this.overview(true);
