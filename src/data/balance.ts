@@ -423,7 +423,7 @@ export const RUMMEL_SKILLS = {
   zug: { cost: 800000000, grow: 1.6, max: 3, add: { encoreSize: 0.1 } },
   m_x: { cost: 2200000000, set: { gather: [3] } },
   atem2: { cost: 900000000, grow: 1.45, max: 5, add: { breath2: 0.1 } },
-  disco_w: { cost: 800000000, grow: 1.45, max: 5, add: { value_disco: 1 } },
+  disco_w: { cost: 800000000, grow: 1.45, max: 5, set: { value_disco: TIMES_1_4 } },
   goldk_n: { cost: 1900000000, grow: 1.25, max: 4, add: { goldkChance: 0.05 } },
   jack_w: { cost: 1800000000, grow: 1.25, max: 4, add: { jackpotShare: 0.25 } },
   wert3: { cost: 1700000000, grow: 1.25, max: 5, mul: { volt: 1.06 } },
