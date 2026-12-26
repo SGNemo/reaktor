@@ -1,5 +1,6 @@
 import type { Particle } from '../core/field';
-import type { ComboId } from '../core/game';
+import type { ComboId } from '../content';
+import { COMBO_LOOKS } from '../content/looks';
 import type { Painter } from './painter';
 import { routeToHouse, type City } from './city';
 import { PIXEL } from './style';
@@ -112,7 +113,7 @@ export class Effects {
     }
     for (const p of this.pulses) p.t += dt;
     for (const s of this.streaks) s.t += s.rocket ? chainDt : slow ? 0 : Math.max(chainDt, dt * 0.4);
-    const hole = this.holes.find((h) => h.id === 'loch' && !h.armed);
+    const hole = this.holes.find((h) => !h.armed);
     const drag = Math.pow(0.955, fd * 60);
     for (const b of this.bits) {
       if (hole) {
@@ -247,14 +248,14 @@ export class Effects {
     const { p } = this;
     const x = this.X(h.x);
     const y = this.Y(h.y);
-    const dark = h.id === 'loch';
     if (h.armed) {
       const r = 13 + 4 * Math.sin(h.t * 18);
-      p.addHalo(p.fxGlow, dark ? '#b9a5ff' : p.style.gold, x, y, r * 4, 0.9);
-      p.addDisc(p.over, dark ? '#000000' : '#fff3c4', x, y, r * 0.7);
+      const { glow, core } = COMBO_LOOKS[h.id].spot;
+      p.addHalo(p.fxGlow, glow, x, y, r * 4, 0.9);
+      p.addDisc(p.over, core, x, y, r * 0.7);
       return;
     }
-    if (!dark || chainTime >= h.start + delay) return;
+    if (chainTime >= h.start + delay) return;
     const k = clamp((chainTime - h.start) / delay, 0, 1);
     const z = Math.max(0.6, this.view.s);
     const r = z * (10 + 46 * ease(k * 1.3)) * (k > 0.9 ? 1 - (k - 0.9) * 7 : 1);

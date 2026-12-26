@@ -13,7 +13,7 @@ const chains = Array.from({ length: 60 }, (_, seed) => {
     const rng = makeRng(seed + 1);
     const f = makeField(st, 1200, 640, rng);
     const at = f.ps[seed % f.ps.length]!;
-    return { f, options: { particles: f.ps, stats: st, known: [], x: at.x, y: at.y, rng } };
+    return { f, options: { field: f, stats: st, known: [], x: at.x, y: at.y, rng } };
   };
   const plain = new Chain(shot().options);
   plain.advance();

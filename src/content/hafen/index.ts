@@ -1,5 +1,7 @@
 import type { HAFEN_SKILLS } from '../../data/balance';
 import type { Particle } from '../../core/field';
+import type { Labels } from '../labels';
+import { count, plus } from '../format';
 import type { KindInfo, QuarterInfo, SkillInfo, Zone } from '../types';
 
 const inside = (z: Zone, p: { x: number; y: number }) => Math.hypot(z.x - p.x, z.y - p.y) <= z.r;
@@ -59,8 +61,15 @@ export const kinds = {
 export const skills: Record<keyof typeof HAFEN_SKILLS, SkillInfo> = {
   aal: { name: 'Zitteraal', text: 'Zitteraale schwimmen jetzt in jedem Viertel mit.', branch: 'arten', quarter: 'hafen', unlocks: 'aal' },
   aal_n: { name: 'Weite Sprünge', text: 'Der Strom springt vom Zitteraal öfter weiter.', branch: 'arten', quarter: 'hafen', need: { aal: 1 } },
-  salz: { name: 'Salzwasser', text: 'Jedes Becken leitet öfter pro Kette.', branch: 'feld', quarter: 'hafen' },
+  salz: { name: 'Salzwasser', icon: 'wasser', text: 'Jedes Becken leitet öfter pro Kette.', branch: 'feld', quarter: 'hafen' },
   feld2: { name: 'Hafenbecken', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', quarter: 'hafen', need: { feld: 1 } },
-  idle1: { name: 'Hafenkraftwerk', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', quarter: 'hafen' },
+  idle1: { name: 'Hafenkraftwerk', icon: 'haus', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', quarter: 'hafen' },
   b_w: { name: 'Brocken-Strom', text: 'Brocken bringen mehr Strom.', branch: 'strom', quarter: 'hafen' },
+};
+
+/** So heißen die Werte dieses Viertels im Baum. */
+export const labels: Labels = {
+  waterHits: ['Jedes Becken leitet', (v) => count(v) + '-mal'],
+  eelJumps: ['Sprünge vom Zitteraal', count],
+  value_aal: ['Wert der Zitteraale', plus],
 };

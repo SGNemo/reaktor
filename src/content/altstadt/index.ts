@@ -1,4 +1,6 @@
 import { KIND_NUMBERS, RULES, type ALTSTADT_SKILLS } from '../../data/balance';
+import type { Labels } from '../labels';
+import { count, percent, plus } from '../format';
 import type { ComboInfo, KindInfo, QuarterInfo, SkillInfo } from '../types';
 
 export const quarter: QuarterInfo = {
@@ -35,15 +37,29 @@ export const combos = {
 
 export const skills: Record<keyof typeof ALTSTADT_SKILLS, SkillInfo> = {
   kerze: { name: 'Zündkerze', text: 'Dein Funke trifft weiter.', branch: 'zuendung' },
-  funke: { name: 'Sechster Funke', text: 'Ein Funke mehr pro Run.', branch: 'zuendung', need: { kerze: 1 } },
-  gold: { name: 'Goldader', text: 'Gold kommt öfter.', branch: 'strom', need: { funke: 1 } },
-  voll: { name: 'Volles Haus', text: 'Ein leeres Feld bringt mehr extra.', branch: 'strom', need: { gold: 1 } },
+  funke: { name: 'Sechster Funke', icon: 'plus', text: 'Ein Funke mehr pro Run.', branch: 'zuendung', need: { kerze: 1 } },
+  gold: { name: 'Goldader', icon: 'muenze', text: 'Gold kommt öfter.', branch: 'strom', need: { funke: 1 } },
+  voll: { name: 'Volles Haus', icon: 'haus', text: 'Ein leeres Feld bringt mehr extra.', branch: 'strom', need: { gold: 1 } },
   druck: { name: 'Druckwelle', text: 'Alle Explosionen werden größer.', branch: 'welle' },
   brock: { name: 'Schwere Brocken', text: 'Brocken explodieren größer.', branch: 'welle', need: { feld: 1 } },
   feld: { name: 'Größeres Feld', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', need: { druck: 1 } },
   volt: { name: 'Hochspannung', text: 'Jedes Teilchen bringt mehr Strom.', branch: 'strom', need: { feld: 1 } },
   s: { name: 'Splitter', text: 'Neu im Feld: schießt auf entfernte Teilchen.', branch: 'arten', need: { druck: 1 }, unlocks: 's' },
   m: { name: 'Magnet', text: 'Neu im Feld: zieht Nachbarn heran.', branch: 'arten', need: { s: 1 }, unlocks: 'm' },
-  feuer: { name: 'Feuerwerk XL', text: 'Mehr Raketen.', branch: 'kombis', combo: 'feuer' },
-  loch: { name: 'Größeres Loch', text: 'Das Schwarze Loch saugt mehr Teilchen von weiter her an.', branch: 'kombis', combo: 'loch' },
+  feuer: { name: 'Feuerwerk XL', icon: 'rakete', text: 'Mehr Raketen.', branch: 'kombis', combo: 'feuer' },
+  loch: { name: 'Größeres Loch', icon: 'loch', text: 'Das Schwarze Loch saugt mehr Teilchen von weiter her an.', branch: 'kombis', combo: 'loch' },
+};
+
+/** So heißen die Werte dieses Viertels im Baum. */
+export const labels: Labels = {
+  brock: ['Explosion der Brocken', percent],
+  shards: ['Geschosse je Splitter', count],
+  magnetCount: ['Magnet zieht höchstens', count],
+  magnetRadius: ['Reichweite des Magneten', count],
+  rockets: ['Raketen', count],
+  holeCount: ['Loch saugt höchstens', count],
+  holeRadius: ['Reichweite des Lochs', count],
+  value_b: ['Wert der Brocken', plus],
+  value_s: ['Wert der Splitter', plus],
+  value_m: ['Wert der Magnete', plus],
 };

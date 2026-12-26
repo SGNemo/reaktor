@@ -1,6 +1,5 @@
-import { HOUSES } from '../data/balance';
 import { makeRng } from '../core/rng';
-import type { QuarterStyle } from './style';
+import type { CityPlan, Pair, QuarterStyle } from './style';
 
 export interface Lane { at: number; size: number }
 export interface Car { vertical: boolean; line: number; phase: number; speed: number }
@@ -30,11 +29,9 @@ export function makeCanvas(w: number, h: number): HTMLCanvasElement {
   return c;
 }
 
-const ROOFS = [['#1a1530', '#8a4a58'], ['#161229', '#6f3e5c'], ['#1d1733', '#9c5a55'], ['#141026', '#5c3866']] as const;
-
 /** Baut die Stadt zweimal: dunkel und beleuchtet. Licht deckt später die beleuchtete Fassung auf. */
-export function buildCity(w: number, h: number, style: QuarterStyle): City {
-  const r = makeRng(11);
+export function buildCity(w: number, h: number, style: QuarterStyle, plan: CityPlan): City {
+  const r = makeRng(plan.seed);
   const dark = makeCanvas(w, h);
   const lit = makeCanvas(w, h);
   const a = dark.getContext('2d')!;
@@ -45,6 +42,7 @@ export function buildCity(w: number, h: number, style: QuarterStyle): City {
     a.fillStyle = dc; a.fillRect(x, y, ww, hh);
     l.fillStyle = lc; l.fillRect(x, y, ww, hh);
   };
+  const draw = (x: number, y: number, ww: number, hh: number, c: Pair) => px(x, y, ww, hh, c[0], c[1]);
 
   // Straßenraster
   px(0, 0, w, h, style.night, style.street);
@@ -52,18 +50,19 @@ export function buildCity(w: number, h: number, style: QuarterStyle): City {
   const rows: Lane[] = [];
   for (let x = -10; x < w; ) { const s = (38 + r() * 30) | 0; cols.push({ at: x, size: s }); x += s + (r() < 0.25 ? 9 : 6); }
   for (let y = -6; y < h + 30; ) { const s = (34 + r() * 20) | 0; rows.push({ at: y, size: s }); y += s + (r() < 0.3 ? 9 : 6); }
-  for (const { at, size } of rows) for (let x = 0; x < w; x += 8) px(x, at + size + 3, 4, 1, '#1b1530', '#ffe0a0');
-  for (const { at, size } of cols) for (let y = 0; y < h; y += 8) px(at + size + 3, y, 1, 4, '#1b1530', '#ffe0a0');
+  for (const { at, size } of rows) for (let x = 0; x < w; x += 8) draw(x, at + size + 3, 4, 1, plan.lane);
+  for (const { at, size } of cols) for (let y = 0; y < h; y += 8) draw(at + size + 3, y, 1, 4, plan.lane);
 
   // Fluss mit Brücken
-  const river = (y: number) => w * 0.66 + Math.sin(y / 38) * 20 + Math.sin(y / 15) * 4;
+  const { water } = plan;
+  const river = (y: number) => w * water.at + Math.sin(y / 38) * water.sway[0] + Math.sin(y / 15) * water.sway[1];
   for (let y = 0; y < h; y++) {
     const x = river(y);
-    px(x - 2, y, 36, 1, '#1b1630', '#c96a3c');
-    px(x, y, 32, 1, '#050a1c', '#17345e');
-    if ((y * 7) % 5 < 2) px(x + 4 + ((y * 13) % 22), y, 5, 1, '#0a1330', '#ffb86a');
+    draw(x - 2, y, water.width + 4, 1, water.shore);
+    draw(x, y, water.width, 1, water.color);
+    if ((y * 7) % 5 < 2) draw(x + 4 + ((y * 13) % (water.width - 10)), y, 5, 1, water.glint);
   }
-  for (const { at, size } of rows) {
+  if (water.bridges) for (const { at, size } of rows) {
     const x0 = river(at + size) - 3;
     px(x0, at + size, 38, 1, '#251e3c', '#ffcf8a');
     px(x0, at + size + 1, 38, 4, '#120d22', style.street);
@@ -73,24 +72,24 @@ export function buildCity(w: number, h: number, style: QuarterStyle): City {
   for (const c of cols) for (const q of rows) {
     const x = c.at + c.size + 2;
     const y = q.at + q.size + 2;
-    if (Math.abs(x - river(y) - 16) < 24) continue;
-    px(x, y, 3, 3, '#2c2348', '#fff1d6');
-    px(x + 1, y + 1, 1, 1, '#0b0818', '#c96a3c');
+    if (Math.abs(x - river(y) - water.width / 2) < water.width / 2 + 8) continue;
+    draw(x, y, 3, 3, plan.node);
+    draw(x + 1, y + 1, 1, 1, plan.nodeCore);
   }
 
   const windowsOf: Light[] = [];
   const house = (x: number, y: number, bw: number, bd: number, bh: number, roof: number, sign?: string) => {
-    const [d, li] = ROOFS[roof % ROOFS.length]!;
+    const [d, li] = plan.roofs[roof % plan.roofs.length]!;
     const ry = y - bh;
-    px(x + 2, y + bd, bw, 2, '#06040f', '#a04a30');
-    px(x, ry + bd, bw, bh, '#0f0b1e', '#3a1f40');
+    draw(x + 2, y + bd, bw, 2, plan.shadow);
+    draw(x, ry + bd, bw, bh, plan.wall);
     px(x, ry, bw, bd, d, li);
-    px(x, ry, bw, 1, '#2a2344', '#ffc48a');
-    px(x, ry, 1, bd, '#2a2344', '#d98a70');
+    draw(x, ry, bw, 1, plan.rim);
+    draw(x, ry, 1, bd, plan.side);
     for (let yy = ry + bd + 2; yy < y + bd - 2; yy += 4) for (let xx = x + 2; xx < x + bw - 2; xx += 4) {
       const q = r();
       const on = q < 0.72;
-      const c = q < 0.1 ? '#9fefff' : q < 0.4 ? '#ffe3a0' : '#ffc05a';
+      const c = plan.windows[q < 0.1 ? 0 : q < 0.4 ? 1 : 2];
       px(xx, yy, 2, 2, '#080512', on ? c : '#241230');
       if (on || sign) windowsOf.push({ x: xx, y: yy, color: c });
     }
@@ -110,9 +109,9 @@ export function buildCity(w: number, h: number, style: QuarterStyle): City {
     for (let k = 0; k < n; k++) {
       const tx = x + 3 + r() * (bw - 9);
       const ty = y + 3 + r() * (bs - 8);
-      if (tx > river(ty) - 10 && tx < river(ty) + 38) continue;
-      px(tx, ty, 4, 3, '#142428', '#8a9040');
-      px(tx + 1, ty, 2, 1, '#1c3236', '#cfc060');
+      if (tx > river(ty) - 10 && tx < river(ty) + water.width + 6) continue;
+      draw(tx, ty, 4, 3, plan.tree);
+      draw(tx + 1, ty, 2, 1, plan.treeTop);
     }
   };
 
@@ -121,13 +120,13 @@ export function buildCity(w: number, h: number, style: QuarterStyle): City {
     const mx = c.at + c.size / 2;
     const my = q.at + q.size / 2;
     const rv = river(my);
-    return { x: c.at, y: q.at, w: c.size, h: q.size, mx, my, wet: mx > rv - c.size / 2 - 8 && mx < rv + 40 + c.size / 2 - 8, spot: -1 };
+    return { x: c.at, y: q.at, w: c.size, h: q.size, mx, my, wet: mx > rv - c.size / 2 - 8 && mx < rv + water.width + 8 + c.size / 2 - 8, spot: -1 };
   }));
   const wide = w > h;
   const gc = wide ? 4 : 3;
   const gr = wide ? 3 : 4;
   const top = 26;
-  const spots = HOUSES.map((_, i) => {
+  const spots = plan.signs.map((_, i) => {
     const row = Math.floor(i / gc);
     const c = row % 2 ? gc - 1 - (i % gc) : i % gc;
     const x = ((c + 0.5) * w) / gc;
@@ -143,27 +142,27 @@ export function buildCity(w: number, h: number, style: QuarterStyle): City {
   const own: Light[][] = spots.map(() => []);
   for (const b of blocks) {
     if (b.spot >= 0) {
-      px(b.x + 1, b.y + 1, b.w - 2, b.h - 2, '#15102a', '#7a3f3c');
+      draw(b.x + 1, b.y + 1, b.w - 2, b.h - 2, plan.plaza);
       const from = windowsOf.length;
-      house(b.x + 6, b.y + 12, b.w - 12, b.h - 18, 14, b.spot, style.roofs[b.spot]);
+      house(b.x + 6, b.y + 12, b.w - 12, b.h - 18, 14, b.spot, plan.signs[b.spot]);
       own[b.spot] = windowsOf.splice(from);
       continue;
     }
     if (b.wet) {
       for (let y = b.y + 1; y < b.y + b.h - 1; y++) {
         const q = river(y);
-        for (const [u, v] of [[b.x + 1, Math.min(b.x + b.w - 1, q - 4)], [Math.max(b.x + 1, q + 37), b.x + b.w - 1]] as const)
-          px(u, y, v - u, 1, '#0d1618', '#4d5c30');
+        for (const [u, v] of [[b.x + 1, Math.min(b.x + b.w - 1, q - 4)], [Math.max(b.x + 1, q + water.width + 5), b.x + b.w - 1]] as const)
+          draw(u, y, v - u, 1, plan.park);
       }
       trees(b.x, b.y, b.w, b.h, 16);
       continue;
     }
     if (r() < 0.08) {
-      px(b.x + 1, b.y + 1, b.w - 2, b.h - 2, '#0d1618', '#4d5c30');
+      draw(b.x + 1, b.y + 1, b.w - 2, b.h - 2, plan.park);
       trees(b.x, b.y, b.w, b.h, 14);
       continue;
     }
-    px(b.x + 1, b.y + 1, b.w - 2, b.h - 2, '#120e22', '#7a3f3c');
+    draw(b.x + 1, b.y + 1, b.w - 2, b.h - 2, plan.lot);
     const nx = b.w > 50 ? 3 : 2;
     const hh = ((b.h - 6) / 2) | 0;
     const ww = (((b.w - 4) / nx) | 0) - 2;
@@ -172,6 +171,8 @@ export function buildCity(w: number, h: number, style: QuarterStyle): City {
       house(b.x + 2 + i * (ww + 2), b.y + 2 + j * (hh + 1) + Math.min(5, (bh / 3) | 0) + 2, ww, hh - 6, bh, (r() * 4) | 0);
     }
   }
+
+  plan.decorate?.(draw, { w, h, streetsX: cols.map((c) => c.at + c.size + 3), streetsY: rows.map((c) => c.at + c.size + 3), waterAt: river }, r);
 
   // Erst gehen die Fenster im Haus selbst an, dann die der Nachbarn, von innen nach außen.
   const around: (Light & { d: number })[][] = spots.map(() => []);
