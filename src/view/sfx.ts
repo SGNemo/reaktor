@@ -137,6 +137,31 @@ export function win(): void {
   boom(0.5, 120, 1.2, 1.2);
   hiss(9000, 3000, 0.1, 2.2, 1.2, 0.6);
 }
+/** Großes Ende, erster Schritt: Die Kamera steigt auf, alles hält den Atem an. */
+export function sunrise(): void {
+  duck(0.12, 9);
+  hiss(200, 1600, 0.09, 1.3, 0, 0.7, 0.9);
+  [-5, 0].forEach((n) => tone('sawtooth', step(n), 0, 0.05, 1.6, 0, 0.8, 700));
+}
+/** Großes Ende: Ein Viertel geht ans Netz. Jedes klingt höher und voller als das davor. */
+export function cityOn(i: number, of: number): void {
+  boom(0.42 + (0.2 * i) / of, 130, 0.7);
+  hiss(700, 5200, 0.07, 0.5, 0, 0.8, 0.12);
+  [0, 2, 5, 7].forEach((n, k) => { bell(step(n + i), 0.09, 1.5, 0.04 + k * 0.07, 2, 0.8); tone('triangle', step(n + i - 5), 0, 0.06, 1, 0.04 + k * 0.07); });
+}
+/** Großes Ende: Die ganze Stadt leuchtet. */
+export function cityFull(): void {
+  duck(0.12, 7);
+  boom(0.8, 170, 1.6);
+  hiss(9000, 1500, 0.12, 2.4, 0, 0.6);
+  // Drei Akkorde nach Hause, darüber eine Leiter aus Glocken.
+  [[-5, 0, 2, 5], [-4, 1, 3, 6], [-5, 0, 5, 7, 10]].forEach((c, k) => {
+    const at = k * 0.75;
+    if (k) boom(0.5, 140, 0.9, at);
+    c.forEach((n) => tone('sawtooth', step(n), 0, 0.04, k === 2 ? 4.5 : 1.1, at, 0.05, 1800));
+  });
+  [0, 2, 4, 5, 7, 9, 10, 12, 14, 15].forEach((n, k) => bell(step(n), 0.1, 2.4, 1.5 + k * 0.09, 2, 0.8));
+}
 
 // ---------- Baum ----------
 export const openTree = () => { tone('sine', step(2), step(4), 0.07, 0.16); };

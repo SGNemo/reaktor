@@ -3,6 +3,7 @@ import { makeRng } from './core/rng';
 import { collectIdle } from './core/game';
 import { exportText, importText } from './core/save';
 import { Director } from './view/director';
+import { Ending } from './view/ending';
 import { Painter } from './view/painter';
 import { tick } from './view/music';
 import { sample } from './view/sfx';
@@ -29,9 +30,11 @@ async function boot(): Promise<void> {
   const seed = Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
   const d = new Director(painter, game, makeRng(seed), settings.calm);
   let quality = 1;
+  const ending = new Ending();
   const resize = () => {
     painter.resize(Math.max(320, innerWidth), Math.max(320, innerHeight), quality);
     d.fit();
+    if (ending.open) ending.layout();
   };
   resize();
   d.start();
@@ -63,9 +66,15 @@ async function boot(): Promise<void> {
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
 
   const menu = $('menu');
+  const showEnding = () => { menu.classList.remove('on'); ending.calm = settings.calm; ending.show(d.g, () => stage.focus({ preventScroll: true })); };
+  d.onEnding = () => { showEnding(); saveGame(d.g); };
   const inMenu = () => menu.classList.contains('on');
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (ending.open) {
+      if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); wake(); if (!e.repeat) ending.press(); }
+      return;
+    }
     if (e.key === 'Escape') { if (inMenu()) closeMenu(); else if (d.mode === 'shop') d.closeShop(); return; }
     if (inMenu()) return;
     if (d.mode === 'shop') {
@@ -108,9 +117,11 @@ async function boot(): Promise<void> {
     if (inMenu()) return closeMenu();
     text.value = exportText(d.g);
     say('');
+    $('bEnding').hidden = !d.g.seen.ende;
     menu.classList.add('on');
   });
   button('menuClose', closeMenu);
+  button('bEnding', showEnding);
   const calm = $<HTMLInputElement>('calm');
   calm.checked = settings.calm;
   calm.onchange = () => { settings.calm = d.calm = calm.checked; saveSettings(settings); };
@@ -142,7 +153,9 @@ async function boot(): Promise<void> {
     last = ts;
     // Schwacher Rechner: einmal mit weniger Bildpunkten zeichnen, statt zu ruckeln.
     if (raw > 0.024 && raw < 0.2) { if (++slow > 120 && quality === 1) { quality = 0.6; resize(); } } else if (slow > 0) slow--;
-    if (!held) {
+    if (ending.open) {
+      if (!held) { ending.update(Math.min(0.05, Math.max(0, raw))); ending.draw(); }
+    } else if (!held) {
       if (!inMenu()) d.update(Math.min(0.05, Math.max(0, raw)));
       // Hinter dem Baum ist die Stadt kaum zu sehen, da reicht jedes vierte Bild.
       if (d.mode !== 'shop' || ++idle4 % 4 === 0) d.draw();
@@ -153,7 +166,7 @@ async function boot(): Promise<void> {
   if (new URLSearchParams(location.search).has('test'))
     Object.assign(window, {
       reaktor: {
-        d, painter, sound: voices, exportText: () => exportText(d.g), load: (t: string) => d.replaceGame(importText(t)!),
+        d, painter, ending, sound: voices, exportText: () => exportText(d.g), load: (t: string) => d.replaceGame(importText(t)!),
         hold: (v: boolean) => { held = v; },
         step: (t: number) => { for (let i = 0; i < Math.round(t * 60); i++) d.update(1 / 60); d.draw(); },
       },

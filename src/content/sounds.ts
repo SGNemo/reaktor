@@ -102,6 +102,8 @@ export const RULE_SOUNDS: Record<string, () => void> = {
   einschlag: () => { boom(0.6, 180, 0.7); hiss(9000, 500, 0.28, 0.5); chord([220, 330, 440, 660], 0.08, 0, 0.7); },
   rummel: () => { bell(step(10), 0.06, 0.5, 0, 3.01, 0.6); bell(step(10), 0.045, 0.5, 0.12, 3.01, 0.6); },
   hochhaus: () => { tone('sine', 110, 50, 0.22, 0.16); hiss(1500, 500, 0.09, 0.14, 0, 0.8); },
+  // Der Kern holt Luft, dann knallt er mit dem Klang des Viertels.
+  kernladen: () => { tone('sawtooth', step(-10), step(3), 0.09, 0.75, 0, 0.35, 900); hiss(220, 3000, 0.1, 0.75, 0, 0.8, 0.4); [0, 2, 5, 7, 10].forEach((n, i) => tone('triangle', step(n), 0, 0.045, 0.14, 0.13 * i + 0.05)); },
   reaktor: () => { boom(0.6, 120, 1.1); tone('sawtooth', step(-10), step(-5), 0.12, 0.9, 0, 0.1, 700); chord([220, 330, 440], 0.08, 0, 1.2); },
 };
 RULE_SOUNDS.spiegel = RULE_SOUNDS.rummel!;
