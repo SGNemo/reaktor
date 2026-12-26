@@ -277,7 +277,7 @@ Beim Einbau geändert, weil gemessen: Türme sind eine eigene Art, stehen in kei
 | id | Name | Ast | Platz | braucht | Stufen | Wirkung |
 |---|---|---|---|---|---|---|
 | spalt | Spalter | arten | f | | 1 | neue Art spalt |
-| kern_n | Schneller Kern | feld | f | | 4 | add `coreNeed` -5 |
+| kern_n | Schneller Kern | feld | f | | 4 | add `coreNeed` -7 (Kern braucht 110) |
 | wert4 | Supraleiter | strom | f | wert3 5 | 8 | mul `volt` 1,08 |
 | spalt_n | Mehr Splitterkerne | arten | m | spalt 1 | 2 | add `fission` 1 |
 | spalt_w | Spalter-Strom | strom | m | spalt 1 | 5 | mul `value_spalt` 1,4 |

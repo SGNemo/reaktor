@@ -213,3 +213,32 @@ test('Ton läuft nach dem ersten Klick, Lautstärken bleiben gespeichert', async
   await expect(page.locator('#volEffects')).toHaveValue('0');
   expect(errors).toEqual([]);
 });
+
+test('Die ganze Stadt leuchtet: Ende, weiterspielen, noch einmal ansehen', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?seed=2&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  // Alle Viertel fertig, nur das Ende hat noch niemand gesehen.
+  await page.evaluate(() => {
+    const { d } = (window as any).reaktor;
+    for (const id of ['altstadt', 'hafen', 'bahnhof', 'fabrik', 'rummel', 'hochhaus', 'reaktor']) d.g.quarters[id] = { total: 8e15, wonAt: 3 };
+    Object.assign(d.g, { quarter: 'reaktor', run: 900 });
+    d.start();
+  });
+  await expect(page.locator('#ending')).toHaveClass(/on/);
+  await expect(page.locator('#endingMap span')).toHaveCount(7);
+  await page.keyboard.press('Space');
+  await expect(page.locator('#endingGo')).toBeVisible();
+  await expect(page.locator('#endingFacts')).toContainText('900');
+  await page.locator('#endingGo').click();
+  await expect(page.locator('#ending')).toBeHidden();
+  expect((await state(page)).mode).toBe('aim');
+  await page.reload();
+  await expect(page.locator('body.ready')).toBeVisible();
+  await expect(page.locator('#ending')).toBeHidden();
+  await page.locator('#bMenu').click();
+  await page.locator('#bEnding').click();
+  await expect(page.locator('#ending')).toBeVisible();
+  expect(errors).toEqual([]);
+});
