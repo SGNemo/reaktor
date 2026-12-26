@@ -65,9 +65,9 @@ const CORE_BASE = {
   gold: 0.025,
   /** Gold bringt den Strom des Teilchens noch so oft obendrauf (4 = insgesamt fünffach). */
   goldExtra: 4,
-  jackpotAt: 4,
-  /** Nur für die erste Kette eines Runs: so viel Gold steht schon auf der Jackpot-Uhr, so groß ist der Funke zusätzlich. */
-  firstGold: 0,
+  /** Ab so viel Gold bringt eine Kette den Jackpot, höchstens einmal pro Run. */
+  jackpotAt: 3,
+  /** Nur für die erste Kette eines Runs: so groß ist der Funke zusätzlich. */
   firstSpark: 1,
   clearBonus: 0.25,
   /** So oft zündet jede Kombi höchstens pro Kette. */
@@ -112,6 +112,8 @@ export interface QuarterNumbers {
   mul?: Partial<Record<Stat, number>>;
   /** Mindestanteil der Heimart. */
   homeShare?: number;
+  /** So oft kommt die Heimart neben ein Teilchen, mit dem sie eine Kombi bildet. */
+  partner?: number;
   /** Geschenke: Leuchtet Haus Nummer x (ab 1), wirkt das dauerhaft und überall. */
   gifts?: Record<number, Effects>;
   /** Wünsche der Bewohner, der Reihe nach: Ziel und Belohnung in kW, rund 3 Runs. Text und Zählweise stehen beim Viertel. */
@@ -119,7 +121,7 @@ export interface QuarterNumbers {
 }
 export interface WishNumbers { goal: number }
 /** Diese beiden Geschenke gibt es in jedem Viertel, Haus 12 schenkt etwas Eigenes. */
-const GIFTS = { 4: { mul: { volt: 1.1 } }, 8: { add: { gold: 0.005 } } } satisfies Record<number, Effects>;
+const GIFTS = { 4: { mul: { volt: 1.1 } }, 8: { add: { gold: 0.003 } } } satisfies Record<number, Effects>;
 
 // ==================== Altstadt ====================
 const ALTSTADT_BASE = {
@@ -176,7 +178,7 @@ export const ALTSTADT_SKILLS = {
 const ALTSTADT_QUARTER = {
   houses: [66, 390, 1500, 5000, 14000, 29000, 51000, 85000, 120000, 180000, 240000, 300000],
   idle: 10,
-  gifts: { ...GIFTS, 12: { add: { firstGold: 1 } } },
+  gifts: { ...GIFTS, 12: { add: { jackpotAt: -1 } } },
   wishes: [{ goal: 30 }, { goal: 3 }, { goal: 5 }, { goal: 10 }, { goal: 1 }],
 } satisfies QuarterNumbers;
 
@@ -279,7 +281,7 @@ export const BAHNHOF_SKILLS = {
   pfeil_x: { cost: 63000000, set: { arrowBounce: [1] }, mul: { arrowRange: 1.4 } },
   s_w: { cost: 7100000, grow: 1.5, max: 5, set: { value_s: TIMES_1_6 } },
   wert2: { cost: 13000000, grow: 1.4, max: 5, mul: { volt: 1.15 } },
-  gold2: { cost: 25000000, grow: 1.4, max: 3, mul: { gold: 1.45 } },
+  gold2: { cost: 25000000, grow: 1.4, max: 3, mul: { gold: 1.2 } },
   m_w: { cost: 14000000, grow: 1.3, max: 5, set: { value_m: TIMES_1_6 } },
   kombo1: { cost: 13000000, grow: 1.4, max: 5, add: { comboBonus: 1.5 } },
   wind: { cost: 14000000, grow: 1.6, max: 3, add: { windRange: 160, comboBonus: 1 } },
@@ -290,7 +292,7 @@ const BAHNHOF_QUARTER = {
   houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 16000000),
   idle: 34000,
   homeShare: 0.06,
-  mul: { hand: 1, area: 4.3, volt: 34 },
+  mul: { hand: 1, area: 4.3, volt: 37 },
   gifts: { ...GIFTS, 12: { add: { overfill: 1 } } },
   wishes: [{ goal: 50 }, { goal: 2 }, { goal: 3 }, { goal: 45 }, { goal: 5 }],
 } satisfies QuarterNumbers;
@@ -382,7 +384,7 @@ const FABRIK_QUARTER = {
   gifts: { ...GIFTS, 12: { add: { boilerStart: 0.5 } } },
   wishes: [{ goal: 2 }, { goal: 40 }, { goal: 1 }, { goal: 10 }, { goal: 4 }],
   homeShare: 0.06,
-  mul: { hand: 0.85, area: 4.1, volt: 215 },
+  mul: { hand: 0.85, area: 4.1, volt: 270 },
 } satisfies QuarterNumbers;
 
 // ==================== Rummel ====================
@@ -402,9 +404,8 @@ const RUMMEL_BASE = {
   jackpotShare: 1,
   /** Dirigent: So viel weiter dürfen die Teile einer Kombi auseinander liegen. */
   comboReach: 1,
-  /** So viele Jackpots gehen pro Kette, und jeder weitere braucht so viel mal mehr Gold. */
-  jackpotMax: 1,
-  jackpotNext: 3,
+  /** So viele Goldkugeln legt ein Jackpot ins Feld. */
+  jackpotBall: 0,
   goldRush: 1,
   /** Konfetti: neue Teilchen und Explosion. */
   confetti: 10,
@@ -430,27 +431,27 @@ const RUMMEL_COMBOS = {
 } satisfies Record<string, ComboNumbers>;
 export const RUMMEL_SKILLS = {
   disco: { cost: 13000000000, set: { share_disco: [0.06] } },
-  spiegel: { cost: 7500000000, grow: 1.75, max: 4, add: { mirrorSpark: 0.1 } },
-  goldx: { cost: 11000000000, grow: 1.6, max: 5, add: { goldExtra: 0.6 } },
+  spiegel: { cost: 2500000000, grow: 1.75, max: 4, add: { mirrorSpark: 0.1 } },
+  goldx: { cost: 4000000000, grow: 1.6, max: 5, add: { goldExtra: 0.15 } },
   goldk: { cost: 42000000000, set: { goldkChance: [0.15] } },
-  mix6: { cost: 30000000000, add: { mix: 1 } },
-  dirig: { cost: 97000000000, set: { comboMax: [2], comboReach: [1.1] }, mul: { volt: 0.95 } },
-  jack: { cost: 65000000000, set: { jackpotMax: [2] } },
+  mix6: { cost: 15000000000, add: { mix: 1 } },
+  dirig: { cost: 130000000000, set: { comboMax: [2], comboReach: [1.1] }, mul: { volt: 0.95 } },
+  jack: { cost: 65000000000, set: { jackpotBall: [1] } },
   feld5: { cost: 38000000000, grow: 1.7, max: 3, add: { hand: 5, area: 84000 } },
   konf: { cost: 32000000000, grow: 1.6, max: 3, add: { confetti: 3 } },
   zug: { cost: 32000000000, grow: 1.6, max: 3, add: { encoreSize: 0.2 } },
   m_x: { cost: 86000000000, set: { gather: [3] } },
   atem2: { cost: 32000000000, grow: 1.45, max: 5, add: { breath2: 0.1 } },
-  disco_w: { cost: 32000000000, grow: 1.45, max: 5, set: { value_disco: TIMES_1_6 } },
+  disco_w: { cost: 6000000000, grow: 1.45, max: 5, set: { value_disco: TIMES_1_6 } },
   goldk_n: { cost: 79000000000, grow: 1.25, max: 4, add: { goldkChance: 0.05 } },
-  jack_w: { cost: 71000000000, grow: 1.25, max: 4, add: { jackpotShare: 0.6 } },
+  jack_w: { cost: 71000000000, grow: 1.25, max: 4, add: { jackpotShare: 0.1 } },
   wert3: { cost: 70000000000, grow: 1.25, max: 5, mul: { volt: 1.06 } },
   zurueck: { cost: 86000000000, grow: 1.6, max: 2, add: { freeRide: 1 } },
   idle4: { cost: 1500000000, grow: 1.15, max: 3, mul: { idle: 1.1 } },
   rush: { cost: 160000000000, set: { goldRush: [2] } },
-  disco_x: { cost: 170000000000, add: { discoMoves: 1 } },
-  funke8: { cost: 160000000000, add: { sparks: 1 } },
-  kabinett: { cost: 160000000000, set: { mirrors: [2] } },
+  disco_x: { cost: 280000000000, add: { discoMoves: 1 } },
+  funke8: { cost: 220000000000, add: { sparks: 1 } },
+  kabinett: { cost: 300000000000, set: { mirrors: [2] } },
 } satisfies Record<string, SkillNumbers>;
 const RUMMEL_QUARTER = {
   houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 49000000000),
@@ -458,7 +459,8 @@ const RUMMEL_QUARTER = {
   gifts: { ...GIFTS, 12: { set: { goldkEvery: [10] } } },
   wishes: [{ goal: 5 }, { goal: 15 }, { goal: 3 }, { goal: 1 }, { goal: 55 }],
   homeShare: 0.1,
-  mul: { area: 7.6, hand: 0.85, volt: 4200 },
+  partner: 0.5,
+  mul: { area: 10, hand: 0.95, volt: 2800 },
 } satisfies QuarterNumbers;
 
 // ==================== Hochhäuser ====================
@@ -539,7 +541,7 @@ const HOCHHAUS_QUARTER = {
   gifts: { ...GIFTS, 12: { add: { comboNear: 15 } } },
   wishes: [{ goal: 25 }, { goal: 10 }, { goal: 3 }, { goal: 6 }, { goal: 65 }],
   homeShare: 0.06,
-  mul: { area: 2.2, volt: 4300 },
+  mul: { area: 2.2, volt: 7700 },
 } satisfies QuarterNumbers;
 
 // ==================== Reaktor ====================
@@ -623,7 +625,7 @@ const REAKTOR_QUARTER = {
   houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 7800000000000),
   idle: 5000000000,
   homeShare: 0.06,
-  mul: { area: 1.85, volt: 4300 },
+  mul: { area: 1.85, volt: 7000 },
   gifts: { ...GIFTS },
   wishes: [{ goal: 5 }, { goal: 20 }, { goal: 2 }, { goal: 6 }, { goal: 90 }],
 } satisfies QuarterNumbers;

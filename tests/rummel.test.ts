@@ -88,7 +88,7 @@ describe('Rummel', () => {
     const f = fair(st);
     expect([sparkBack(f, st, false), sparkBack(f, st, true), sparkBack(f, st, true), sparkBack(f, st, true)]).toEqual([false, true, true, false]);
   });
-  it('Gold: Jackpot früher und dicker, Goldrausch wirkt nur direkt nach einem Gold', () => {
+  it('Gold: dickerer Jackpot, Goldrausch wirkt nur direkt nach einem Gold', () => {
     const st = base({ gold: 1, jackpotAt: 3 });
     const row = (n: number): [Kind, number, number][] => Array.from({ length: n }, (_, i) => ['n', 500 + i * 50, 500]);
     const extra = (jackpotShare: number) => fire(fair(st, ...row(3)), { ...st, jackpotShare }, [], 500, 500, luckless).strom;

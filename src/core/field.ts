@@ -1,5 +1,5 @@
 import { RULES, type Stat } from '../data/balance';
-import { KIND_IDS, KINDS, QUARTERS, type Kind, type QuarterId, type Zone } from '../content';
+import { COMBO_IDS, COMBOS, KIND_IDS, KINDS, QUARTERS, type Kind, type QuarterId, type Zone } from '../content';
 import type { Stats } from './game';
 import type { Rng } from './rng';
 
@@ -32,6 +32,10 @@ export interface Field {
   back?: number;
   /** So viele Teilchen liegen gerade über voll. */
   over?: number;
+  /** Ab diesem Funken darf der Jackpot kommen. Sonst käme er spät im Spiel immer gleich beim ersten. */
+  lucky?: number;
+  /** Den Jackpot gab es in diesem Run schon, 'neu' = gerade eben. */
+  won?: 'neu' | 'alt';
 }
 
 /** Radius des nächsten Funkens. */
@@ -52,6 +56,7 @@ export function makeField(st: Stats, w: number, h: number, rng: Rng, quarter: Qu
   const f: Field = { w, h, clusters, ps: [], nextId: 0, quarter, turn: 0, zones: QUARTERS[quarter].field?.zones?.(st, w, h, rng) ?? [] };
   for (const k of RARE) for (let i = 0; i < st.goldkStart; i++) add(f, st, rng, k);
   fill(f, st, rng);
+  f.lucky = Math.floor(rng() * st.sparks);
   return f;
 }
 
@@ -66,6 +71,10 @@ export function refill(f: Field, st: Stats, rng: Rng): Particle[] {
     const chance = st[KINDS[k].chance!];
     return chance > 0 && rng() < chance && f.ps.filter((p) => p.kind === k).length < (KINDS[k].most ?? 1) ? add(f, st, rng, k) : [];
   });
+  if (f.won === 'neu') {
+    f.won = 'alt';
+    for (const k of RARE) for (let i = 0; i < st.jackpotBall; i++) rare.push(...add(f, st, rng, k));
+  }
   return [...rare, ...fill(f, st, rng)];
 }
 /** Freifahrt: Feld leer heißt, der Funke kommt zurück, höchstens st.freeRide-mal pro Run. Sagt, ob es so ist. */
@@ -115,16 +124,23 @@ function pickKind(f: Field, st: Stats, rng: Rng): Kind {
   return 'n';
 }
 
+/** Womit die Heimart eines Viertels eine Kombi bildet. */
+const matesOf = (kind: Kind): Kind[] => COMBO_IDS.flatMap((id): Kind[] => { const parts: readonly Kind[] = COMBOS[id].parts ?? []; return parts.includes(kind) ? parts.filter((k) => k !== kind) : []; });
 function place(f: Field, kind: Kind, st: Stats, rng: Rng): Particle {
   const m = RULES.margin;
   const r = KINDS[kind].r;
   let x = 0;
   let y = 0;
   let ok = false;
-  const hint = QUARTERS[f.quarter].field?.spot;
+  const { field, home, partner } = QUARTERS[f.quarter];
+  const hint = field?.spot;
+  const mates = kind === home && partner && rng() < partner ? f.ps.filter((q) => matesOf(kind).includes(q.kind)) : [];
+  const mate = mates[Math.floor(rng() * mates.length)];
   for (let tries = 0; !ok; tries++) {
     // Feldregel zuerst: Sie darf Plätze vorschlagen, zum Beispiel auf dem Gleis.
-    const spot = tries < 30 ? hint?.(f, rng, st) : undefined;
+    const a = rng() * Math.PI * 2;
+    const d = RULES.comboDistance * (0.55 + 0.4 * rng());
+    const spot = mate && tries < 12 ? { x: mate.x + Math.cos(a) * d, y: mate.y + Math.sin(a) * d } : tries < 30 ? hint?.(f, rng, st) : undefined;
     if (spot) ({ x, y } = spot);
     else if (tries < 60 && rng() < RULES.clusterShare) {
       const c = f.clusters[Math.floor(rng() * f.clusters.length)]!;
