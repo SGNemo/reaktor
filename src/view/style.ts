@@ -69,6 +69,8 @@ export type BlastLook = (fx: Effects, blast: Blast, i: number) => void;
 export interface QuarterLook {
   style: Omit<QuarterStyle, 'kinds'>;
   city: CityPlan;
+  /** Leben in der Stadt, jedes Bild, unter dem Feld: Schiffe, Züge, Leuchtfeuer. lit = so viele Häuser leuchten. Orte in Stadtpixeln mal PIXEL. */
+  life?(p: Painter, c: { lit: number; now: number }): void;
   /** Zeichnet eine Fläche der Feldregel, unter den Teilchen. Alles in Bildschirmpixeln. soon = dieselbe Fläche, wie sie nach der gezielten Kette aussieht. */
   zone?(p: Painter, z: { zone: Zone; soon?: Zone | undefined; x: number; y: number; r: number; scale: number; now: number }): void;
 }

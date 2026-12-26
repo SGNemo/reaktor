@@ -1,5 +1,5 @@
 import type { Painter } from '../../view/painter';
-import type { ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
+import { PIXEL, type ComboLooks, type KindLook, type QuarterLook, type SpecialLook } from '../../view/style';
 import { ECHO_STEP, FLOOD_LEAD, FLOOD_TIME } from '.';
 
 export const kinds = {
@@ -72,6 +72,30 @@ export const look: QuarterLook = {
       for (let y = 60; y < h - 20; y += 96) draw(waterAt(y) + 74, y, 20, 4, ['#1a3040', '#c9a86a']);
       void w;
     },
+  },
+  life(p, { lit, now }) {
+    const { city } = p;
+    // Schlepper fahren den Fluss entlang, sobald das erste Haus leuchtet.
+    const plan = look.city.water;
+    for (let k = 0; k < Math.min(3, Math.floor(lit)); k++) {
+      const down = k % 2 ? 1 : -1;
+      const y = mod(k * 170 + now * (5 + k * 1.5) * down, city.h + 60) - 30;
+      const x = city.w * plan.at + Math.sin(y / 38) * plan.sway[0] + Math.sin(y / 15) * plan.sway[1] + plan.width * (0.2 + 0.28 * k);
+      const box = (dx: number, dy: number, w: number, h: number, c: string) => p.cars.rect(Math.round(x + dx) * PIXEL, Math.round(y + dy * down) * PIXEL - (down < 0 ? h * PIXEL : 0), w * PIXEL, h * PIXEL, c);
+      box(2, -9, 1, 5, '#2f8fb0'); box(6, -9, 1, 5, '#2f8fb0');
+      box(1, -4, 7, 10, '#d8efe8'); box(2, 6, 5, 2, '#d8efe8'); box(3, 8, 3, 1, '#d8efe8');
+      box(2, -2, 5, 4, ['#ff7a4d', '#ffd45a', '#4ad0c0'][k]!); box(4, 4, 1, 1, '#ffffff');
+      p.light(x * PIXEL + 8, y * PIXEL, 34);
+    }
+    // Der Leuchtturm ist das Wahrzeichen: Sein Strahl streicht über den ganzen Hafen.
+    if (lit < 12) return;
+    const s = city.spots[11]!;
+    const [cx, cy] = [s.x * PIXEL, s.y * PIXEL];
+    for (const turn of [0, Math.PI]) {
+      const a = now * 0.5 + turn;
+      for (let d = 30; d < Math.hypot(p.w, p.h); d *= 1.17) p.light(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 12 + d * 0.11);
+    }
+    p.addHalo(p.glow, '#fff3c4', cx, cy, 60 + 8 * Math.sin(now * 3), 0.7);
   },
   zone(p, { zone, x, y, r, now }) {
     // Hafenbecken: tiefes Wasser mit Wellen, außen herum eine Kaimauer aus Steinblöcken.
