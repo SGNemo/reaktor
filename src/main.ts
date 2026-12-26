@@ -4,7 +4,9 @@ import { collectIdle } from './core/game';
 import { exportText, importText } from './core/save';
 import { Director } from './view/director';
 import { Painter } from './view/painter';
-import { setSound, wake } from './view/sound';
+import { tick } from './view/music';
+import { sample } from './view/sfx';
+import { isAwake, rest, setVolume, wake as wakeSound } from './view/sound';
 import { loadGame, loadSettings, saveGame, saveSettings } from './view/storage';
 import { FONT } from './view/style';
 import { $, fmt, tip } from './view/ui';
@@ -12,6 +14,9 @@ import { $, fmt, tip } from './view/ui';
 async function boot(): Promise<void> {
   const stage = $('stage');
   const settings = loadSettings();
+  setVolume(settings);
+  // Musik und Töne beginnen mit dem ersten Klick, vorher erlaubt es der Browser nicht.
+  const wake = () => { wakeSound(); tick(); };
   const game = loadGame();
   await document.fonts.load(`40px '${FONT}'`).catch(() => undefined);
   const idle = collectIdle(game, Date.now());
@@ -77,9 +82,19 @@ async function boot(): Promise<void> {
   button('go', () => { d.closeShop(); toStage(); });
   button('bTree', () => { if (d.mode === 'shop') d.closeShop(); else d.openShop(); });
   const showSound = () => { $('bSound').textContent = settings.sound ? 'Ton an' : 'Ton aus'; $('bSound').setAttribute('aria-pressed', String(settings.sound)); };
-  setSound(settings.sound);
   showSound();
-  button('bSound', () => { settings.sound = !settings.sound; setSound(settings.sound); showSound(); saveSettings(settings); });
+  const applySound = () => { setVolume(settings); showSound(); saveSettings(settings); wake(); };
+  $('bSound').onclick = () => { settings.sound = !settings.sound; applySound(); };
+  for (const [id, key] of [['volMusic', 'music'], ['volEffects', 'effects']] as const) {
+    const slider = $<HTMLInputElement>(id);
+    const show = () => { $(id + 'Value').textContent = slider.value === '0' ? 'aus' : slider.value + ' %'; };
+    slider.value = String(Math.round(settings[key] * 100));
+    show();
+    slider.oninput = () => { settings[key] = Number(slider.value) / 100; settings.sound = true; show(); applySound(); if (key === 'effects') sample(); };
+  }
+  // Fenster verdeckt: Musik hält an und geht beim Zurückkommen weiter.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { resting = isAwake(); rest(); } else if (resting) wake(); });
+  let resting = false;
 
   // ---------- Menü ----------
   const text = $<HTMLTextAreaElement>('saveText');

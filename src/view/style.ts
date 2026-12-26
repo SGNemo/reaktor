@@ -52,13 +52,13 @@ export interface QuarterLook {
   /** Zeichnet eine Fläche der Feldregel, unter den Teilchen. Alles in Bildschirmpixeln. */
   zone?(p: Painter, z: { zone: Zone; x: number; y: number; r: number; scale: number; now: number }): void;
 }
-/** Auftritt einer Kombi. Ändert nur Bild und Ton, nie das Ergebnis. */
+/** Auftritt einer Kombi. Ändert nur das Bild, nie das Ergebnis. Der Ton steht in content/sounds.ts. */
 export interface ComboLook {
   color: string;
   /** Ein Punkt markiert, wo sie gleich zündet. */
   spot: { glow: string; core: string };
-  /** Ton, wenn beide Teile geplatzt sind. */
-  arm(): void;
+  /** Zusatz, wenn beide Teile geplatzt sind. Der Ton steht in content/sounds.ts. */
+  arm?(): void;
   /** So dunkel wird die Stadt, und so lange steht die Zeit (beim ersten Mal, danach). */
   shade: number;
   stop: readonly [number, number];
