@@ -434,7 +434,7 @@ export const RUMMEL_SKILLS = {
   goldx: { cost: 11000000000, grow: 1.6, max: 5, add: { goldExtra: 0.6 } },
   goldk: { cost: 42000000000, set: { goldkChance: [0.15] } },
   mix6: { cost: 30000000000, add: { mix: 1 } },
-  dirig: { cost: 97000000000, set: { comboMax: [2], comboReach: [1.3] }, mul: { volt: 0.85 } },
+  dirig: { cost: 97000000000, set: { comboMax: [2], comboReach: [1.1] }, mul: { volt: 0.95 } },
   jack: { cost: 65000000000, set: { jackpotMax: [2] } },
   feld5: { cost: 38000000000, grow: 1.7, max: 3, add: { hand: 5, area: 84000 } },
   konf: { cost: 32000000000, grow: 1.6, max: 3, add: { confetti: 3 } },
