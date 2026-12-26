@@ -104,7 +104,7 @@ function place(f: Field, kind: Kind, rng: Rng): Particle {
     }
     x = Math.min(f.w - m, Math.max(m, x));
     y = Math.min(f.h - m, Math.max(m, y));
-    ok = tries > 400 || f.ps.every((q) => Math.hypot(q.x - x, q.y - y) >= r + KINDS[q.kind].r + RULES.gap);
+    ok = tries > 400 || f.zones.every((z) => !z.solid || Math.hypot(z.x - x, z.y - y) >= z.solid + r) && f.ps.every((q) => Math.hypot(q.x - x, q.y - y) >= r + KINDS[q.kind].r + RULES.gap);
   }
   return { id: f.nextId++, kind, x, y, alive: true, due: false };
 }

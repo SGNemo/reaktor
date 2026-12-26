@@ -1,6 +1,7 @@
 import type { Stat } from '../data/balance';
 import * as altstadt from './altstadt';
 import { count, de, hours, percent } from './format';
+import * as fabrik from './fabrik';
 import * as hafen from './hafen';
 import * as schalter from './schalter';
 
@@ -24,4 +25,4 @@ const core: Labels = {
   idleHours: ['Sammelt höchstens', hours],
   mix: ['Sonderarten im Feld', count],
 };
-export const LABELS: Labels = { ...core, ...altstadt.labels, ...hafen.labels, ...schalter.labels };
+export const LABELS: Labels = { ...core, ...altstadt.labels, ...hafen.labels, ...schalter.labels, ...fabrik.labels };

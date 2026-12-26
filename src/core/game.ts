@@ -51,6 +51,9 @@ export function stats(g: Build): Stats {
   const active = new Set(activeKinds(g, st));
   const q = QUARTERS[g.quarter ?? 'altstadt'];
   for (const k of SPECIAL) if (!active.has(k)) st[shareOf(k)] = 0;
+  // Spezialist: Die erste Art der Mischung kommt öfter.
+  const first = (g.mix ?? []).find((k) => active.has(k)) ?? [...active][0];
+  if (first) st[shareOf(first)] *= st.focus;
   if (q.home) st[shareOf(q.home)] = Math.max(st[shareOf(q.home)], q.homeShare ?? 0);
   return st;
 }

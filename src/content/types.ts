@@ -63,7 +63,7 @@ export interface Branch { name: string; color: string }
 export type BranchId = 'zuendung' | 'welle' | 'feld' | 'arten' | 'kombis' | 'strom' | 'netz';
 
 /** Fläche im Feld mit eigener Regel, zum Beispiel ein Wasserbecken. Mit x2, y2 eine Linie. data bleibt zwischen den Funken erhalten. */
-export interface Zone { id: number; x: number; y: number; r: number; x2?: number; y2?: number; data?: Record<string, number> }
+export interface Zone { id: number; x: number; y: number; r: number; x2?: number; y2?: number; /** So groß ist das Ding in der Mitte. Dort liegt kein Teilchen. */ solid?: number; data?: Record<string, number> }
 
 /**
  * Regel, die in jede Kette eingreift: Feldregel eines Viertels, Schalter, Meister-Skills, Langer Atem ...
