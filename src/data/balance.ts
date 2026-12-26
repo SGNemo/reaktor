@@ -181,10 +181,10 @@ export const HAFEN_SKILLS = {
   idle1: { cost: 19000, grow: 1.3, max: 4, mul: { idle: 1.25 } },
   b_w: { cost: 18000, grow: 1.3, max: 5, add: { value_b: 0.8 } },
   aal_n: { cost: 38000, grow: 1.7, max: 2, add: { eelJumps: 1 } },
-  feld2: { cost: 28000, grow: 1.35, max: 3, add: { hand: 5, area: 84000 } },
+  feld2: { cost: 28000, grow: 1.35, max: 3, add: { hand: 5, area: 66000 } },
 } satisfies Record<string, SkillNumbers>;
 const HAFEN_QUARTER = {
-  houses: [25000, 54000, 87000, 120000, 170000, 220000, 270000, 340000, 410000, 490000, 590000, 700000],
+  houses: [31000, 67000, 110000, 150000, 210000, 280000, 340000, 430000, 520000, 620000, 740000, 880000],
   idle: 15,
   gifts: { ...GIFTS },
   homeShare: 0.06,
