@@ -180,7 +180,7 @@ export const HAFEN_SKILLS = {
 } satisfies Record<string, SkillNumbers>;
 const HAFEN_QUARTER = {
   houses: [64000, 160000, 288000, 416000, 576000, 768000, 992000, 1280000, 1632000, 2080000, 2592000, 3200000],
-  idle: 15,
+  idle: 45,
   homeShare: 0.05,
   mul: { volt: 1.9, hand: 1.2, area: 2.05 },
 } satisfies QuarterNumbers;
