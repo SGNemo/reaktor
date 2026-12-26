@@ -42,7 +42,7 @@ export class BoxView {
 
   /** ready = Der Schaltkasten ist schon ein Thema, also der Hafen offen. */
   render(g: GameState, ready: boolean, midRun: boolean): void {
-    $('tabs').hidden = !ready;
+    $('bar').hidden = !ready;
     if (!ready && this.tab === 'box') this.show('tree');
     const st = stats(g);
     // Nur neu bauen, wenn sich etwas ändert. Der Idle-Strom ruft jede Sekunde an und würde sonst Klicks verschlucken.
