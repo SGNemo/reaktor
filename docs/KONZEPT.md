@@ -23,7 +23,7 @@ Ich setze einen Funken in ein Feld leuchtender Teilchen und schaue der Kettenrea
 - Magnet 15 / 62 / 1: zieht bis zu 5 Nachbarn aus Radius 190 heran
 
 ## Kombis
-Beide Arten platzen in derselben Kette höchstens 85 Einheiten auseinander. Sie zünden als Finale nach der normalen Kette, bekannte vor unbekannten, jede einmal pro Kette. Bonus: 5 x Kettenlänge x Verstärkungen.
+Beide Arten platzen in derselben Kette höchstens 85 Einheiten auseinander. Bekannte zünden, solange sie noch viel treffen, spätestens nach der normalen Kette, und holen weiter aus, wenn in der Nähe nichts mehr liegt. Unbekannte kommen danach. Jede einmal pro Kette. Bonus: 5 x Kettenlänge x Verstärkungen.
 - Feuerwerk = Brocken + Splitter: 4 Raketen.
 - Schwarzes Loch = Brocken + Magnet: zieht bis zu 7 Teilchen aus Radius 240, nach 1,25 s Explosion mit Radius 170.
 - Karussell = Splitter + Magnet: 6 Lichter kreisen einmal auf Radius 180 und treffen alles auf dem Ring.

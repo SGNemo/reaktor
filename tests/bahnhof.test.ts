@@ -62,9 +62,9 @@ describe('Pfeil', () => {
 
 describe('Kombis im Bahnhof', () => {
   it('die Walze rollt in Flugrichtung bis zum Rand', () => {
-    const f = () => station(['pfeil', 330, 200], ['b', 370, 215], ['n', 900, 240], ['n', 1900, 170], ['n', 100, 200], ['n', 900, 330]);
+    const f = () => station(['pfeil', 330, 200], ['b', 370, 215], ['n', 900, 240], ['n', 1900, 170], ['n', 1400, 210], ['n', 1600, 200], ['n', 100, 200], ['n', 900, 330]);
     const c = fire(f(), small(), 300, 200, ['walze']);
-    expect(ids(c)).toEqual([0, 1, 2, 3]);
+    expect(ids(c)).toEqual([0, 1, 2, 3, 4, 5]);
     expect(predict(f(), small(), [], 300, 200).hasUnknown).toBe(true);
   });
   it('die Windrose trifft in acht Richtungen, aber nichts dazwischen', () => {
