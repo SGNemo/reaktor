@@ -148,7 +148,7 @@ const HAFEN_BASE = {
   floodHeight: 120,
   /** Echo: so viele der größten Explosionen kommen noch einmal, und so viel größer. */
   echoCount: 5,
-  echoSize: 1.6,
+  echoSize: 1.8,
   /** Langer Atem: Ab diesem Kettenglied bringt jedes Teilchen so viel mehr. */
   breathFrom: 20,
   breath: 0,
@@ -166,23 +166,23 @@ const HAFEN_COMBOS = {
   echo: { bonus: 5 },
 } satisfies Record<string, ComboNumbers>;
 export const HAFEN_SKILLS = {
-  aal: { cost: 28000, set: { share_aal: [0.1] } },
+  aal: { cost: 28000, set: { share_aal: [0.08] } },
   salz: { cost: 24000, grow: 1.6, max: 4, add: { waterHits: 1 } },
   idle1: { cost: 26000, grow: 1.35, max: 4, mul: { idle: 1.25 } },
   b_w: { cost: 25000, grow: 1.5, max: 5, add: { value_b: 1.5 } },
   aal_n: { cost: 60000, grow: 1.8, max: 2, add: { eelJumps: 1 } },
-  feld2: { cost: 45000, grow: 1.6, max: 3, add: { hand: 5, area: 90000 } },
+  feld2: { cost: 45000, grow: 1.6, max: 3, add: { hand: 5, area: 64000 } },
   zwil: { cost: 90000, set: { share_zwil: [0.04] } },
   flut: { cost: 70000, grow: 1.5, max: 3, add: { floodHeight: 40 } },
-  echo: { cost: 80000, grow: 1.4, max: 3, add: { echoCount: 3 } },
+  echo: { cost: 60000, grow: 1.3, max: 3, add: { echoCount: 3 } },
   zwil_w: { cost: 100000, grow: 1.4, max: 4, add: { value_zwil: 4 } },
   atem1: { cost: 90000, grow: 1.35, max: 5, add: { breath: 0.12 } },
 } satisfies Record<string, SkillNumbers>;
 const HAFEN_QUARTER = {
   houses: [64000, 160000, 288000, 416000, 576000, 768000, 992000, 1280000, 1632000, 2080000, 2592000, 3200000],
   idle: 15,
-  homeShare: 0.06,
-  mul: { volt: 1.5, hand: 1.2, area: 2.05 },
+  homeShare: 0.05,
+  mul: { volt: 1.9, hand: 1.2, area: 2.05 },
 } satisfies QuarterNumbers;
 
 // ==================== Zusammensetzen ====================
