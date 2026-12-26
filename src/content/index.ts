@@ -1,4 +1,4 @@
-import { COMBO_NUMBERS, KIND_NUMBERS, QUARTER_NUMBERS, SKILL_NUMBERS, type QuarterNumbers } from '../data/balance';
+import { COMBO_NUMBERS, KIND_NUMBERS, QUARTER_NUMBERS, RULES, SKILL_NUMBERS, type QuarterNumbers } from '../data/balance';
 import * as altstadt from './altstadt';
 import * as bahnhof from './bahnhof';
 import * as hafen from './hafen';
@@ -28,7 +28,11 @@ export const QUARTERS = Object.fromEntries(
   (Object.keys(quarters) as QuarterId[]).map((id) => {
     const { houses: goals, wishes: numbers = [], ...rest } = QUARTER_NUMBERS[id] as QuarterNumbers;
     const { gifts: giftTexts = {}, wishes: infos = [], ...info } = quarters[id];
-    const wishes = infos.map((w, i) => ({ ...w, ...numbers[i]! }));
+    const wishes = infos.map((w, i) => {
+      const house = RULES.wishHouses[i]!;
+      const reward = Number(((goals[house]! - goals[house - 1]!) * RULES.wishShare).toPrecision(2));
+      return { ...w, ...numbers[i]!, house, reward };
+    });
     return [id, { ...rest, ...info, goals, giftTexts, wishes }];
   }),
 ) as unknown as Record<QuarterId, QuarterDef>;

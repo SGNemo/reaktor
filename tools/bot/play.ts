@@ -163,8 +163,9 @@ export function playGame(w: Welt, o: PlayOptions): GameLog {
     }
     if (log.bought.length) {
       log.seconds += HUMAN.shop + log.bought.length * HUMAN.buy;
-      st = w.stats();
     }
+    // Auch ein neues Haus ändert die Werte.
+    st = w.stats();
     w.idle(log.seconds);
     out.seconds += log.seconds;
     out.runs.push(log);

@@ -1,6 +1,6 @@
 import { RULES } from '../data/balance';
 import { QUARTERS, type QuarterId, type WishDef } from '../content';
-import { activeKinds, earn, type GameState } from './game';
+import { activeKinds, earn, quarterTotal, type GameState } from './game';
 import type { Chain } from './chain';
 
 export interface OpenWish { wish: WishDef; index: number; have: number }
@@ -12,7 +12,7 @@ export const wishesDone = (g: GameState, id: QuarterId = g.quarter): number => g
 export function openWish(g: GameState): OpenWish | null {
   const index = wishesDone(g);
   const wish = QUARTERS[g.quarter].wishes[index];
-  if (!wish || g.run < RULES.wishRun) return null;
+  if (!wish || g.run < RULES.wishRun || quarterTotal(g, g.quarter) < QUARTERS[g.quarter].goals[wish.house - 1]!) return null;
   // Was man für den Wunsch braucht, muss es im Feld schon geben. Sonst wartet er.
   if (wish.kind && !activeKinds(g).includes(wish.kind)) return null;
   const w = g.wishes[g.quarter];

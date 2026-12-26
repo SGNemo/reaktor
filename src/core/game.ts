@@ -1,4 +1,4 @@
-import { BASE, type Effects, type Stat } from '../data/balance';
+import { BASE, RULES, type Effects, type Stat } from '../data/balance';
 import { QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type Kind, type QuarterId, type SkillId } from '../content';
 import { shareOf, SPECIAL } from './field';
 
@@ -76,6 +76,12 @@ function allStats(g: Build): Stats {
   for (const [e, lv] of list) each(e.set, (k, v) => { st[k] = v[Math.min(lv, v.length) - 1]!; });
   for (const [e, lv] of list) each(e.add, (k, v) => { st[k] += v * lv; });
   for (const [e, lv] of list) each(e.mul, (k, v) => { st[k] *= v ** lv; });
+  // Mit jedem Haus wächst das Feld des Viertels, sonst räumt am Ende ein Funke alles ab.
+  const { goals } = QUARTERS[g.quarter ?? 'altstadt'];
+  const total = g.quarters?.[g.quarter ?? 'altstadt']?.total ?? 0;
+  const lit = goals.filter((x) => total >= x).length / goals.length;
+  st.area *= 1 + RULES.growArea * lit;
+  st.hand *= 1 + RULES.growHand * lit;
   // Halbe Funken gibt es nicht. Die Rundung fängt auch Rechenfehler wie 6,0000001 ab.
   st.sparks = Math.ceil(st.sparks - 1e-6);
   return st;
