@@ -3,7 +3,7 @@ import { PIXEL } from './style';
 
 export type Path = [number, number][];
 /** Eine Verbindung vom Auslöser zum Teilchen, in Bildschirmpixeln. group = gemeinsamer Auslöser. */
-export interface Link { x1: number; y1: number; x2: number; y2: number; group: number }
+export interface Link { x1: number; y1: number; x2: number; y2: number; group: number; /** Fester Weg dazwischen, zum Beispiel am Gleis entlang. */ way?: Path }
 interface Segment { x1: number; y1: number; x2: number; y2: number; group: number }
 
 const snap = (v: number) => Math.round(v / PIXEL) * PIXEL;
@@ -42,6 +42,11 @@ export function layWires(city: Pick<City, 'streetsX' | 'streetsY'>, links: Link[
   const laid: Segment[] = [];
   return links.map((l) => {
     const [x1, y1, x2, y2] = [snap(l.x1), snap(l.y1), snap(l.x2), snap(l.y2)];
+    if (l.way) {
+      const path = [[x1, y1], ...l.way.map(([x, y]) => [snap(x), snap(y)]), [x2, y2]].filter((p, i, all) => !i || p[0] !== all[i - 1]![0] || p[1] !== all[i - 1]![1]) as Path;
+      laid.push(...segments(path, l.group).filter((s) => s.x1 === s.x2 || s.y1 === s.y2));
+      return path;
+    }
     const between = (streets: number[], p: number, q: number) => {
       const lo = Math.min(p, q) + 6;
       const hi = Math.max(p, q) - 6;

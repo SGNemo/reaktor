@@ -85,6 +85,8 @@ export interface ChainRule {
 /** Eigene Feldregel eines Viertels. Gilt nur dort. */
 export interface FieldRule extends ChainRule {
   zones?(st: Stats, w: number, h: number, rng: Rng): Zone[];
+  /** Vorschlag, wo das nächste Teilchen liegen soll. Nichts = wie überall. */
+  spot?(f: Field, rng: Rng): { x: number; y: number } | undefined;
   /** Nach jedem Funken. */
   onTurn?(f: Field, st: Stats): void;
 }
