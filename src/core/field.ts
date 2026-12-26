@@ -100,6 +100,8 @@ export const SPECIAL = KIND_IDS.filter((k) => k !== 'n');
 export const shareOf = (k: Kind) => `share_${k}` as Stat;
 
 function pickKind(f: Field, st: Stats, rng: Rng): Kind {
+  const must = QUARTERS[f.quarter].field?.kind?.(f, st);
+  if (must) return must;
   const all = SPECIAL.map((k): [Kind, number] => [k, st[shareOf(k)]]).filter(([, share]) => share > 0);
   const squeeze = Math.min(1, RULES.maxSpecial / all.reduce((sum, [, share]) => sum + share, 1e-9));
   const shares = all.map(([k, share]): [Kind, number] => [k, share * squeeze]);

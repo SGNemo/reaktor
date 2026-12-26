@@ -252,24 +252,26 @@ Drei Wege, die sich lohnen sollen:
 | id | Name | Ast | Platz | braucht | Stufen | Wirkung |
 |---|---|---|---|---|---|---|
 | ant | Antenne | arten | f | | 1 | neue Art ant |
-| turm | Mehr Türme | feld | f | | 4 | add `towers` 1 |
+| turm | Mehr Türme | feld | f | | 4 | add `towers` 1, `hand` 1 |
 | sonder | Sonderzulage | strom | f | s_w 3 oder aal_w 3 | 6 | alle Sonderarten bringen 15 % mehr |
 | ant_n | Weiter Empfang | arten | m | ant 1 | 3 | add `antennaRange` 25 |
 | ant_w | Starkes Signal | strom | m | ant 1 | 5 | add `antennaFactor` 0,2 |
 | slot3 | Dritter Schalter | netz | m | slot2 1 | 1 | add `slots` 1 |
-| stock | Aufstocken | feld | m | turm 2 | 2 | add `floors` 1 |
+| stock | Aufstocken | feld | m | turm 2 | 2 | add `floors` 1, `floorWorth` 4 |
 | finale | ◆ Großes Finale | kombis | m | slot2 1 | 1 | Kombi-Bonus mal Zahl der verschiedenen Kombis dieser Kette |
 | satel | Mehr Satelliten | kombis | m | Kombi satel | 3 | add `satellites` 1 |
 | voll2 | Unter Volllast | kombis | m | Kombi voll2 | 3 | add `fullLoad` 0,15 |
 | welle3 | Fernwirkung | welle | m | welle2 2 | 4 | mul `blast` 1,02 |
 | feld6 | Hochbahn | feld | m | feld5 2 | 3 | add `hand` 5, Fläche passend |
 | zwil_x | ★ Drillinge | arten | m | zwil_w 2 | 1 | aus jedem Paar wird ein Dreier |
-| aal_x | ★ Gabelung | arten | s | aal_n 2 | 1 | der Aal springt vom letzten Ziel aus in zwei Richtungen weiter, je 2 Sprünge |
+| aal_x | ★ Gabelung | arten | s | aal_n 2 | 1 | der Aal springt vom letzten Ziel aus in zwei Richtungen weiter, je 1 Sprung |
 | eng | ◆ Dicht an dicht | feld | s | slot2 1 | 1 | gleiche Zahl Teilchen auf 20 % weniger Fläche, dafür 25 % weniger Kombi-Bonus |
-| kombo2 | Standing Ovations | kombis | s | kombo1 5 | 5 | add `comboBonus` 2 |
+| kombo2 | Standing Ovations | kombis | s | kombo1 5 | 5 | add `comboBonus` 5 |
 | einsturz | Einsturz | feld | s | stock 1 | 1 | das letzte Stockwerk explodiert wie ein Brocken |
 | urknall | Großer Urknall | kombis | s | Kombi urknall | 2 | add `bangRockets` 4 |
 | idle5 | Börsenstrom | netz | s | idle4 1 | 4 | mul `idle` 1,3 |
+
+Beim Einbau geändert, weil gemessen: Türme sind eine eigene Art, stehen in keiner Mischung und zählen nicht als Sonderart. Ein Stockwerk bringt doppelt so viel, mit Aufstocken noch mehr, sonst wäre ein Turm schlechter als ein normales Teilchen. Volllast stößt zusätzlich eine Explosion an (Radius 150) und Urknall ebenso (200), damit danach auch wirklich noch etwas platzt. Kürzere Gabelung, sonst +60 %.
 
 ### Reaktor
 | id | Name | Ast | Platz | braucht | Stufen | Wirkung |

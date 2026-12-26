@@ -2,6 +2,7 @@ import { COMBO_NUMBERS, KIND_NUMBERS, QUARTER_NUMBERS, SKILL_NUMBERS, type Quart
 import * as altstadt from './altstadt';
 import * as bahnhof from './bahnhof';
 import * as hafen from './hafen';
+import * as hochhaus from './hochhaus';
 import * as fabrik from './fabrik';
 import * as rummel from './rummel';
 import * as schalter from './schalter';
@@ -13,10 +14,10 @@ export type * from './types';
  * Setzt Zahlen (balance.ts) und Inhalt (ein Ordner pro Viertel) zusammen. Fehlt zu einer Zahl der Inhalt
  * oder umgekehrt, meldet es `npm run check`. Neues Viertel: Ordner anlegen und hier eintragen.
  */
-const kinds: Record<Kind, KindInfo> = { ...altstadt.kinds, ...hafen.kinds, ...bahnhof.kinds, ...fabrik.kinds, ...rummel.kinds };
-const combos: Record<ComboId, ComboInfo> = { ...altstadt.combos, ...hafen.combos, ...bahnhof.combos, ...fabrik.combos, ...rummel.combos };
-const quarters: Record<QuarterId, QuarterInfo> = { altstadt: altstadt.quarter, hafen: hafen.quarter, bahnhof: bahnhof.quarter, fabrik: fabrik.quarter, rummel: rummel.quarter };
-const skills: Record<keyof typeof SKILL_NUMBERS, SkillInfo> = { ...altstadt.skills, ...hafen.skills, ...bahnhof.skills, ...schalter.skills, ...fabrik.skills, ...rummel.skills };
+const kinds: Record<Kind, KindInfo> = { ...altstadt.kinds, ...hafen.kinds, ...bahnhof.kinds, ...fabrik.kinds, ...rummel.kinds, ...hochhaus.kinds };
+const combos: Record<ComboId, ComboInfo> = { ...altstadt.combos, ...hafen.combos, ...bahnhof.combos, ...fabrik.combos, ...rummel.combos, ...hochhaus.combos };
+const quarters: Record<QuarterId, QuarterInfo> = { altstadt: altstadt.quarter, hafen: hafen.quarter, bahnhof: bahnhof.quarter, fabrik: fabrik.quarter, rummel: rummel.quarter, hochhaus: hochhaus.quarter };
+const skills: Record<keyof typeof SKILL_NUMBERS, SkillInfo> = { ...altstadt.skills, ...hafen.skills, ...bahnhof.skills, ...schalter.skills, ...fabrik.skills, ...rummel.skills, ...hochhaus.skills };
 
 function join<K extends string, N extends object, I extends object>(numbers: Record<K, N>, info: Record<K, I>): Record<K, N & I> {
   return Object.fromEntries((Object.keys(numbers) as K[]).map((k) => [k, { ...numbers[k], ...info[k] }])) as Record<K, N & I>;
@@ -40,7 +41,7 @@ export const COMBO_IDS = Object.keys(COMBOS) as ComboId[];
 export const QUARTER_IDS = Object.keys(QUARTERS) as QuarterId[];
 
 /** Regeln, die in jeder Kette mitlaufen, in fester Reihenfolge. Jedes Viertel kann eigene mitbringen: export const rules. */
-export const RULE_LIST: readonly ChainRule[] = [...hafen.rules, ...schalter.rules, ...fabrik.rules, ...rummel.rules];
+export const RULE_LIST: readonly ChainRule[] = [...hafen.rules, ...schalter.rules, ...fabrik.rules, ...rummel.rules, ...hochhaus.rules];
 
 /** Äste des Baums, im Uhrzeigersinn. Der erste zeigt nach oben. */
 export const BRANCHES: Record<BranchId, Branch> = {
