@@ -1,3 +1,4 @@
+import { KARU } from '../../data/balance';
 import type { ComboLooks, KindLook, QuarterLook } from '../../view/style';
 
 /** Lampe, Block mit Blitz, Stern, Hufeisen. */
@@ -80,6 +81,55 @@ export const combos = {
       const gold = '#ffd23c';
       fx.burst(c.x, c.y, gold, 46, 1.4);
       for (const r of rockets) fx.streak(r.from, r.to, r.wait, r.time, gold, true);
+    },
+  },
+  karu: {
+    color: '#ff8fd8',
+    spot: { glow: '#ff6ac8', core: '#ffffff' },
+    shade: 0.68,
+    stop: [0.4, 0.12],
+    rate: () => 0.7,
+    play(fx, c) {
+      fx.burst(c.x, c.y, '#ff8fd8', 30, 0.9);
+    },
+    length: 4,
+    draw(p, { x, y, scale, t, now, said }) {
+      const paint = ['#ff6ac8', '#fff3c4', '#ff4f5e'];
+      const rings = (said[0]?.data ?? []) as { r: number; wait: number }[];
+      const end = Math.max(0, ...rings.map((g) => g.wait)) + KARU.round;
+      const out = Math.min(1, t / 0.2) * Math.min(1, Math.max(0, (end + 0.3 - t) / 0.3));
+      if (!out) return;
+      const turn = (t / KARU.round) * Math.PI * 2;
+      // Dach in der Mitte: gestreift, dreht sich mit.
+      p.addHalo(p.fxGlow, '#ff6ac8', x, y, 90 * scale, 0.7 * out);
+      for (let i = 0; i < 48; i++) for (let j = 1; j <= 4; j++) {
+        const a = (i / 48) * Math.PI * 2 + turn;
+        p.fx.dot(x + Math.cos(a) * j * 7 * scale, y + Math.sin(a) * j * 7 * scale, 5 * scale, paint[Math.floor(i / 8) % 2]!, out);
+      }
+      for (const { r, wait } of rings) {
+        const open = Math.min(1, Math.max(0, (t - wait + 0.22) / 0.22));
+        const k = Math.min(1, Math.max(0, (t - wait) / KARU.round));
+        const gone = Math.min(1, Math.max(0, (wait + KARU.round + 0.3 - t) / 0.3));
+        if (!open || !gone) continue;
+        const R = r * scale * open;
+        p.ring(p.fx, x, y, R, 4, '#ff6ac8', 0.35 * gone);
+        for (let j = 0; j < KARU.lights; j++) {
+          const at = (j / KARU.lights + k) * Math.PI * 2;
+          const color = paint[j % 3]!;
+          // Kette vom Dach zum Licht.
+          for (let d = 34 * scale; d < R - 10; d += 14) p.fx.dot(x + Math.cos(at) * d, y + Math.sin(at) * d, 3, '#ffd9f1', 0.4 * gone);
+          // Schweif bis dorthin, wo das Licht davor gestartet ist.
+          const tail = Math.min(k, 1 / KARU.lights) * Math.PI * 2;
+          for (let i = 0; i < 22; i++) {
+            const a = at - (tail * i) / 22;
+            p.fxGlow.dot(x + Math.cos(a) * R, y + Math.sin(a) * R, 13 - i * 0.45, i < 2 ? '#ffffff' : color, (1 - i / 22) * gone);
+          }
+          const lx = x + Math.cos(at) * R;
+          const ly = y + Math.sin(at) * R;
+          p.addHalo(p.fxGlow, color, lx, ly, 44 * (0.9 + 0.1 * Math.sin(now * 30 + j)), 0.95 * gone);
+          p.light(lx, ly, 60 * scale * gone);
+        }
+      }
     },
   },
 } satisfies ComboLooks;

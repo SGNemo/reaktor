@@ -7,7 +7,7 @@ Gerechnet für normales Spiel: zielt locker, kauft meistens das Billigste.
 
 | Viertel | Minuten | Ende bei | Runs | Strom pro Run | Ziel (letztes Haus) | Stufen | Preis Anfang / Mitte / Ende | Idle pro Minute |
 |---|---|---|---|---|---|---|---|---|
-| Altstadt | 25 | 0,4 h | 36 | 110 bis 12 Tsd. | 91 Tsd. | 28 | 133 / 1,4 Tsd. / 15 Tsd. | 343 |
+| Altstadt | 25 | 0,4 h | 25 | 140 bis 28 Tsd. | 270 Tsd. | 28 | 200 / 3,9 Tsd. / 32 Tsd. | 660 |
 | Hafen | 65 | 1,5 h | 78 | 24 Tsd. bis 240 Tsd. | 7,3 Mio. | 38 | 47 Tsd. / 148 Tsd. / 468 Tsd. | 5,8 Tsd. |
 | Bahnhof | 90 | 3,0 h | 96 | 480 Tsd. bis 4,8 Mio. | 181 Mio. | 50 | 879 Tsd. / 2,8 Mio. / 8,8 Mio. | 103 Tsd. |
 | Fabrik | 110 | 4,8 h | 110 | 9,6 Mio. bis 96 Mio. | 4,1 Mrd. | 53 | 19 Mio. / 60 Mio. / 189 Mio. | 1,9 Mio. |

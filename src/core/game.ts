@@ -214,8 +214,8 @@ export function newHouses(id: QuarterId, before: number, after: number): number[
 }
 
 /** Fortschritt eines Viertels: 3,5 = drei Häuser am Netz, das vierte halb. */
-export function cityProgress(total: number, id: QuarterId = 'altstadt'): number {
-  const { goals } = QUARTERS[id];
+export function cityProgress(total: number, id: QuarterId = 'altstadt'): number { return litBy(total, QUARTERS[id].goals); }
+export function litBy(total: number, goals: readonly number[]): number {
   let from = 0;
   for (let i = 0; i < goals.length; i++) {
     const to = goals[i]!;
@@ -223,6 +223,13 @@ export function cityProgress(total: number, id: QuarterId = 'altstadt'): number 
     from = to;
   }
   return goals.length;
+}
+
+/** Umkehrung von cityProgress: So viel Strom gehört zu diesem Fortschritt. */
+export function totalAt(lit: number, goals: readonly number[]): number {
+  const i = Math.min(goals.length, Math.floor(lit));
+  const from = goals[i - 1] ?? 0;
+  return Math.round(from + (lit - i) * ((goals[i] ?? from) - from));
 }
 
 // ---------- Idle ----------
