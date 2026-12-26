@@ -53,11 +53,8 @@ Es zählt der insgesamt verdiente Strom, Ausgeben macht nichts dunkel. Bäckerei
 ## Bot-Richtwerte
 Runs, bis die Altstadt hell ist (Median): gut 11, locker 13, blind 25.
 
-## Bauschritte
-1. Altstadt spielbar (dieser Stand)
-2. Kombos und Ton
-3. Hafen: eigene Feldregel, zwei neue Dinge im Feld, Idle-Strom, 13 Knoten
-4. Feinschliff
+## Ausbau
+Wie es weitergeht (7 Viertel, großer Skilltree, neue Teilchen und Kombis), steht in `docs/DESIGN.md`.
 
 ## Parkliste
 Nachschub als Schatten vorab zeigen, Endlos-Modus, Handy-Version, richtige Musik, Steam-Version.
