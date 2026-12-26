@@ -10,6 +10,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "bot": "tsx tools/bot/run.ts",
+    "ziel": "tsx tools/bot/ziel.ts",
     "single": "vite build --mode single && tsx tools/single.ts"
   },
   "license": "UNLICENSED",

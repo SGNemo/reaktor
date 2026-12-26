@@ -1,0 +1,73 @@
+# Balancing
+
+Für alle, die Preise, Ziele oder Wirkungen festlegen. Inhalt und Skills stehen in `docs/DESIGN.md`, die gültigen Zahlen in `src/data/balance.ts`. Die Kurve hier kommt aus `tools/bot/ziel.ts` und lässt sich mit `npm run ziel` neu ausgeben.
+
+## Zielkurve
+Gerechnet für normales Spiel: zielt locker, kauft meistens das Billigste.
+
+| Viertel | Minuten | Ende bei | Runs | Strom pro Run | Ziel (letztes Haus) | Stufen | Preis Anfang / Mitte / Ende | Idle pro Minute |
+|---|---|---|---|---|---|---|---|---|
+| Altstadt | 25 | 0,4 h | 36 | 110 bis 12 Tsd. | 91 Tsd. | 28 | 133 / 1,4 Tsd. / 15 Tsd. | 343 |
+| Hafen | 65 | 1,5 h | 78 | 24 Tsd. bis 240 Tsd. | 7,3 Mio. | 39 | 46 Tsd. / 144 Tsd. / 456 Tsd. | 5,8 Tsd. |
+| Bahnhof | 90 | 3,0 h | 96 | 480 Tsd. bis 4,8 Mio. | 181 Mio. | 50 | 879 Tsd. / 2,8 Mio. / 8,8 Mio. | 103 Tsd. |
+| Fabrik | 110 | 4,8 h | 110 | 9,6 Mio. bis 96 Mio. | 4,1 Mrd. | 53 | 19 Mio. / 60 Mio. / 189 Mio. | 1,9 Mio. |
+| Rummel | 130 | 7,0 h | 120 | 192 Mio. bis 1,9 Mrd. | 90 Mrd. | 56 | 391 Mio. / 1,2 Mrd. / 3,9 Mrd. | 35 Mio. |
+| Hochhäuser | 145 | 9,4 h | 124 | 3,8 Mrd. bis 38 Mrd. | 1,9 Bio. | 51 | 8,9 Mrd. / 28 Mrd. / 89 Mrd. | 658 Mio. |
+| Reaktor | 155 | 12,0 h | 129 | 77 Mrd. bis 768 Mrd. | 39 Bio. | 52 | 181 Mrd. / 573 Mrd. / 1,8 Bio. | 13 Mrd. |
+
+Zusammen 12.0 h, 329 Stufen, 694 Runs.
+
+- Strom pro Run wächst in jedem Viertel um das 20-fache: doppelt so viel sofort beim Betreten, der Rest über die Skills.
+- 330 Stufen auf 12 Stunden heißt: am Anfang ein Kauf pro Run, am Ende alle 2 bis 3 Runs.
+- Die größte Zahl (39 Bio.) liegt weit unter der Grenze, bis zu der der Browser genau rechnet (9 Brd.).
+
+Eine Strecke gilt als Fehler, wenn mehr als 6 Runs lang nichts kaufbar ist, das Viertel mehr als 30 % von seiner Zeit abweicht oder Zielen weniger als 50 % mehr bringt als blindes Klicken.
+
+## Formeln
+**Preis einer Stufe.** `Preis = 0,95 x Strom pro Run an dieser Stelle x Runs im Viertel / Stufen im Viertel`, gerundet auf zwei zählende Stellen. Die Stelle ist der Platz im Viertel: früh 0 bis 0,3, mittel 0,3 bis 0,65, spät 0,65 bis 1.
+- In Runs sind das 1,2 (Altstadt) bis 2,4 (Reaktor) pro Stufe. Etwas sichtbar Neues (Art, Schalter, Meister-Skill) darf das Doppelte bis Dreifache kosten, dafür werden reine Zahlen-Stufen billiger. Nichts kostet mehr als 8 Runs.
+- `grow = Wachstum im Viertel ^ (Anteil des Viertels, über den die Stufen verteilt sind / (Stufen - 1))`. Fünf Stufen über ein ganzes Viertel: 1,8. Drei Stufen über ein halbes: 1,8. Zehn Stufen über ein ganzes: 1,3.
+
+**Ziel eines Viertels** (letztes Haus). `Runs x (Strom am Ende - Strom am Anfang) / ln(Ende / Anfang)`. Alle Stufen des Viertels zusammen kosten rund 95 % davon.
+
+**Häuser.** Zwölf Häuser in gleichen Zeitabständen, in Prozent vom Ziel: 2 / 5 / 9 / 13 / 18 / 24 / 31 / 40 / 51 / 65 / 81 / 100. In der Altstadt kommen die ersten schneller, damit schon der erste Run eins anschaltet.
+
+**Grundwert eines Viertels.** Ein fester Faktor auf jeden Strom. Er fängt auf, dass größere Felder und neue Arten die Ketten verändern, und wird als Letztes eingestellt, mit `npm run bot -- eichen`.
+
+**Idle.** Ein fertiges Viertel liefert pro Minute 2 % von dem, was aktives Spielen an seinem Ende pro Minute bringt. Voll nach 2 Stunden, mit allen Skills nach 8. Eine Nacht ist damit höchstens 10 Minuten Spielen wert, mit den Skills auf den Idle-Strom höchstens 25. Idle füllt nur die Kasse und macht keine Häuser hell.
+
+## Was Wirkungen wert sind
+Mehr Strom pro Run, gemessen mit der echten Kette bei 50 bis 150 Teilchen:
+
+| Änderung | bringt |
+|---|---|
+| Explosionen 10 % größer | 25 bis 40 % |
+| ein Splitter-Geschoss mehr | 20 bis 30 % |
+| Anteil einer Sonderart +2 Punkte | 12 bis 33 % |
+| ein Funke mehr | 10 bis 15 % |
+| Raketen +2 | 5 bis 15 % |
+| Feld 10 % größer, gleiche Dichte | 6 bis 10 %, bei 150 Teilchen nichts |
+| Schwarzes Loch +3 | 5 bis 9 % |
+| Funke 20 % größer | 1 bis 8 % |
+| Goldchance +1 Punkt | 2 bis 5 % |
+
+Daraus folgt:
+- Reichweite, Dichte und Geschosse sind die stärksten Hebel und zugleich die, die das Feld leer räumen. Wenige kleine Stufen, Deckel bei x1,31.
+- Damit ein Viertel seine Kurve schafft, muss eine Stufe im Schnitt rund 5 % mehr Strom bringen.
+- Feste Zuschläge (`add`) verblassen, je mehr man hat. +0,1 auf 1 sind 10 %, auf 3 nur noch 3 %. Für Strom-Skills in späteren Vierteln deshalb `mul` nehmen oder den Zuschlag mitwachsen lassen.
+- Funkengröße und Gold brauchen kräftige Stufen, sonst sind sie Ladenhüter.
+
+## Was der Probelauf gezeigt hat
+Der Bot hat mit der echten Kette 7 erfundene Viertel gespielt, deren Preise nur aus diesen Formeln kommen.
+- Ohne Eichen läuft es davon: Bringen Skills etwas mehr als geplant, schrumpfen die letzten Viertel von 150 auf unter 10 Minuten. Grundwert und Ziel müssen deshalb nach jedem neuen Viertel geeicht werden, der Reihe nach.
+- Wer nur das Ziel anhebt, ohne die Preise, erzeugt 40 bis 50 Minuten ohne Kauf am Ende des Viertels. Preise wandern immer im selben Verhältnis mit dem Ziel.
+- Geeicht kommen 11,6 Stunden heraus. Kauft man klug oder zufällig, sind es ebenso viele, zielt man sehr gut 10,6. Wer immer aufs Teuerste spart, braucht 14,7, wer blind klickt 16,3. Niemand bleibt stecken. Die längste Zeit ohne Kauf liegt bei 5 Runs.
+
+Die Spielzeit pro Run ist geschätzt: 3,5 s Zielen pro Funke, Kette in der Geschwindigkeit des Regisseurs, dazu das Baum-Fenster.
+
+## Reihenfolge, wenn ein Viertel dazukommt
+1. Preise aus der Formel setzen.
+2. `npm run bot -- eichen`, dann Grundwert, Ziel und Preise übernehmen.
+3. `npm run bot` für Zeiten und Pausen, `npm run bot -- skills` für Ladenhüter und Pflichtkäufe.
+4. Wirkungen von auffälligen Skills ändern, zurück zu 2.
+5. Vorher und nachher nennen.
