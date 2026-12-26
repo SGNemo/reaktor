@@ -206,9 +206,9 @@ const BAHNHOF_BASE = {
   arrowWidth: 28,
   /** So oft prallt ein Pfeil am Rand ab. */
   arrowBounce: 0,
-  windRange: 420,
-  windWidth: 26,
-  rollWidth: 130,
+  windRange: 760,
+  windWidth: 36,
+  rollWidth: 180,
   /** So weit fliegen Geschosse der Splitter hinter ihrem Ziel weiter. */
   pierce: 0,
   /** Nach jedem Funken so viele Teilchen über voll, zusammen höchstens overMax. */
@@ -231,7 +231,7 @@ export const BAHNHOF_SKILLS = {
   knall: { cost: 1800000, mul: { sparks: 0.5, spark: 2, volt: 1.6 } },
   funke7: { cost: 2200000, add: { sparks: 1 } },
   bahn: { cost: 330000, grow: 1.5, max: 4, add: { tramRange: 80 } },
-  feld3: { cost: 600000, grow: 1.5, max: 3, add: { hand: 5, area: 120000 } },
+  feld3: { cost: 600000, grow: 1.5, max: 3, add: { hand: 6, area: 100000 } },
   takt: { cost: 1800000, set: { trams: [2] } },
   pfeil: { cost: 400000, set: { share_pfeil: [0.1] } },
   pfeil_n: { cost: 520000, grow: 1.6, max: 3, add: { arrowRange: 80 } },
@@ -239,21 +239,21 @@ export const BAHNHOF_SKILLS = {
   s_x: { cost: 1300000, set: { pierce: [200] } },
   pfeil_x: { cost: 2600000, set: { arrowBounce: [1] }, mul: { arrowRange: 1.4 } },
   s_w: { cost: 310000, grow: 1.5, max: 5, set: { value_s: TIMES_1_4 } },
-  wert2: { cost: 500000, grow: 1.4, max: 5, mul: { volt: 1.07 } },
-  gold2: { cost: 1000000, grow: 1.4, max: 3, mul: { gold: 1.3 } },
-  m_w: { cost: 900000, grow: 1.3, max: 5, set: { value_m: TIMES_1_4 } },
-  kombo1: { cost: 500000, grow: 1.4, max: 5, add: { comboBonus: 0.6 } },
-  wind: { cost: 600000, grow: 1.6, max: 3, add: { windRange: 90 } },
-  walze: { cost: 650000, grow: 1.6, max: 3, add: { rollWidth: 40 } },
+  wert2: { cost: 500000, grow: 1.4, max: 5, mul: { volt: 1.15 } },
+  gold2: { cost: 1000000, grow: 1.4, max: 3, mul: { gold: 1.45 } },
+  m_w: { cost: 550000, grow: 1.3, max: 5, set: { value_m: TIMES_1_4 } },
+  kombo1: { cost: 500000, grow: 1.4, max: 5, add: { comboBonus: 0.8 } },
+  wind: { cost: 600000, grow: 1.6, max: 3, add: { windRange: 160, comboBonus: 0.4 } },
+  walze: { cost: 650000, grow: 1.6, max: 3, add: { rollWidth: 60, comboBonus: 0.4 } },
   idle2: { cost: 1000000, grow: 1.4, max: 3, add: { idleHours: 2 } },
 } satisfies Record<string, SkillNumbers>;
 const BAHNHOF_QUARTER = {
   houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 500000),
   idle: 200,
   homeShare: 0.06,
-  mul: { hand: 1, area: 3.2, volt: 3 },
+  mul: { hand: 1, area: 3.4, volt: 3 },
   gifts: { ...GIFTS, 12: { add: { overfill: 1 } } },
-  wishes: [{ goal: 50, reward: 1500000 }, { goal: 2, reward: 3000000 }, { goal: 3, reward: 5000000 }, { goal: 45, reward: 8000000 }, { goal: 5, reward: 12000000 }],
+  wishes: [{ goal: 50, reward: 700000 }, { goal: 2, reward: 1100000 }, { goal: 3, reward: 1600000 }, { goal: 45, reward: 2100000 }, { goal: 5, reward: 2700000 }],
 } satisfies QuarterNumbers;
 
 // ==================== Schaltkasten ====================
