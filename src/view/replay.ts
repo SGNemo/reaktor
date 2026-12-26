@@ -143,6 +143,6 @@ export function linksOf(popped: Popped[], X: (x: number) => number, Y: (y: numbe
   return popped.filter(({ from }) => from.source !== 'rocket' && !(from.source === 'hole' && from.pulled)).map((q) => {
     const key = q.from.x + '|' + q.from.y;
     if (!groups.has(key)) groups.set(key, groups.size);
-    return { q, link: { x1: X(q.from.x), y1: Y(q.from.y), x2: X(q.homeX), y2: Y(q.homeY), group: groups.get(key)! } };
+    return { q, link: { x1: X(q.from.x), y1: Y(q.from.y), x2: X(q.homeX), y2: Y(q.homeY), group: groups.get(key)!, ...(q.from.way ? { way: q.from.way.map((p): [number, number] => [X(p.x), Y(p.y)]) } : {}) } };
   });
 }

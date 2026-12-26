@@ -272,12 +272,13 @@ export class Effects {
 }
 
 export function along(path: [number, number][], k: number): [number, number] {
+  const size = (i: number) => Math.hypot(path[i]![0] - path[i - 1]![0], path[i]![1] - path[i - 1]![1]);
   let total = 0;
-  for (let i = 1; i < path.length; i++) total += Math.abs(path[i]![0] - path[i - 1]![0]) + Math.abs(path[i]![1] - path[i - 1]![1]);
+  for (let i = 1; i < path.length; i++) total += size(i);
   let left = total * k;
   for (let i = 1; i < path.length; i++) {
     const [a, b] = [path[i - 1]!, path[i]!];
-    const len = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
+    const len = size(i);
     if (left <= len && len) return [a[0] + ((b[0] - a[0]) * left) / len, a[1] + ((b[1] - a[1]) * left) / len];
     left -= len;
   }
