@@ -1,12 +1,14 @@
-import { RULES } from '../data/balance';
 import { COMBOS, QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type QuarterId, type Zone } from '../content';
 import { BLAST_LOOKS, COMBO_LOOKS, KIND_LOOKS, SPECIAL_LOOKS } from '../content/looks';
 import { predict, type Chain, type Combo } from '../core/chain';
-import { fieldSize, makeField, refill, type Field, type Kind, type Particle } from '../core/field';
+import { fieldSize, makeField, refill, sparkRadius, type Field, type Kind, type Particle } from '../core/field';
+import { RULES } from '../data/balance';
 import {
-  activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, earn, finishRun, isOpen, isQuarterDone, isQuarterOpen, maxLevel, newGame, nextQuarter, plug, quarterTotal, setMix, stats, toggleKind, travel, type GameState, type Stats,
+  activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, finishRun, isOpen, isQuarterDone, maxLevel, newGame, newHouses, nextQuarter, quarterTotal, stats, travel, isQuarterOpen, plug, setMix, toggleKind, type GameState, type Stats,
 } from '../core/game';
 import type { Rng } from '../core/rng';
+import { bank, wishesDone } from '../core/wishes';
+import { giftOf } from '../content/labels';
 import { along, clamp, ease, Effects } from './effects';
 import type { Painter } from './painter';
 import { linksOf, record, type Moment, type Node, type Replay } from './replay';
@@ -79,6 +81,8 @@ export class Director {
   private cityTo = 0;
   private reach: number[] = [];
   private winT = -1;
+  /** Sekunden, seit der letzte Wunsch erfüllt wurde. */
+  private wishT = 9;
   private shown = 0;
   private wasRecord = 0;
   private tree: TreeView;
@@ -86,6 +90,8 @@ export class Director {
   private idleTick = 0;
   /** Gerade frei gewordenes Viertel: Nach dem Run öffnet sich dafür der Baum. */
   private opened: QuarterId | undefined;
+  /** Geschenke und erfüllte Wünsche dieses Runs, stehen nach dem Run über dem Baum. */
+  private news: string[] = [];
 
   constructor(private p: Painter, public g: GameState, private rng: Rng, calm: boolean) {
     this.fx = new Effects(p);
@@ -127,7 +133,9 @@ export class Director {
     this.counter = 0;
     this.shown = this.sum;
     this.fresh = null;
+    this.news = [];
     this.newField();
+    this.field.turn = Math.max(0, this.st.sparks - this.left);
     this.toAim();
     sfx.runStart();
     if (this.g.run === 1 && this.g.total === 0) ui.tip('Die Stadt ist dunkel', 'Zielen und klicken. Die Vorschau zeigt, was dein Funke mindestens bringt.', 6500);
@@ -260,7 +268,7 @@ export class Director {
     this.layCircuit();
     ui.hideTip();
     sfx.ignite();
-    this.fx.ring(a.x, a.y, RULES.sparkRadius * this.st.spark, 0.4, this.p.style.ink, 6);
+    this.fx.ring(a.x, a.y, sparkRadius(this.field, this.st), 0.4, this.p.style.ink, 6);
     this.fx.lamp(a.x, a.y, 90, 0.5);
     this.fx.shadeTo = DARK;
   }
@@ -442,7 +450,17 @@ export class Director {
     const big = clamp(n / 30, 0.15, 1);
     this.sum += got;
     const before = isQuarterDone(this.g, this.g.quarter);
-    earn(this.g, got);
+    const { quarter } = this.g;
+    const total = quarterTotal(this.g, quarter);
+    const wish = bank(this.g, c);
+    for (const h of newHouses(quarter, total, quarterTotal(this.g, quarter))) {
+      const gift = giftOf(quarter, h);
+      if (gift) this.news.push(`${QUARTERS[quarter].houses[h - 1]} schenkt dir: ${gift}.`);
+    }
+    if (wish) {
+      this.news.push(`Wunsch erfüllt: ${wish.text}, +${ui.fmt(wish.reward)} kW.`);
+      this.playWish(wish.text, wish.reward);
+    }
     fx.banner = null;
     fx.payout = { text: `+${ui.fmt(got)} kW`, n, t: 0, big, low: this.pointer.on && this.pointer.y < this.p.h * 0.55 };
     sfx.payout(n);
@@ -477,6 +495,18 @@ export class Director {
     }
     saveGame(this.g);
   }
+  /** Wunsch erfüllt: Münzen, Melodie, und auf einer Kreuzung steht ein kleines Andenken. */
+  private playWish(text: string, reward: number): void {
+    const { fx, p } = this;
+    const at = p.city.keepsakes[wishesDone(this.g) - 1];
+    ui.tip('Wunsch erfüllt', `${text}. Dafür gibt es ${ui.fmt(reward)} kW.`, 6000);
+    sfx.wish();
+    if (!at) return;
+    const [x, y] = [at.x * PIXEL, at.y * PIXEL];
+    fx.shocks.push({ x, y, t: 0, d: 0.7, r: 120, w: 8, screen: true });
+    fx.float('Danke!', x, y - 30, 30, p.style.gold, 2.2, true);
+    this.wishT = 0;
+  }
   private toFlow(): void {
     this.mode = 'flow';
     this.settle = 0;
@@ -486,8 +516,10 @@ export class Director {
   private afterRun(): void {
     if (this.opened || Object.keys(SKILLS).some((id) => canBuy(this.g, id))) return this.openShop();
     const last = this.g.hist[this.g.hist.length - 1] ?? 0;
+    const news = this.news.join(' ');
     const next = Object.keys(SKILLS).filter((id) => isOpen(this.g, id)).sort((a, b) => costOf(this.g, a) - costOf(this.g, b))[0];
     this.start();
+    if (news) return ui.tip('Gute Nachrichten', news, 7000);
     ui.tip(`Run ${this.g.run}`, `Eben ${ui.fmt(last)} kW${last > this.wasRecord ? ', neuer Rekord' : ''}.` + (next ? ` Für „${SKILLS[next]!.name}“ fehlen noch ${ui.fmt(costOf(this.g, next) - this.g.strom)} kW.` : ''), 4500);
   }
 
@@ -511,7 +543,8 @@ export class Director {
     const { g, midRun } = this;
     const last = g.hist[g.hist.length - 1] ?? 0;
     const previous = g.hist[g.hist.length - 2] ?? 0;
-    const sub = this.opened ? `${QUARTERS[this.opened].name} ist jetzt offen. Oben kannst du hin.`
+    const news = midRun ? '' : this.news.join(' ');
+    const sub = news ? news + (this.opened ? ` ${QUARTERS[this.opened].name} ist jetzt offen.` : '') : this.opened ? `${QUARTERS[this.opened].name} ist jetzt offen. Oben kannst du hin.`
       : midRun ? 'Neues gilt ab dem nächsten Run.'
         : !previous ? 'Dein erster Strom. Kauf was dafür.'
           : last > this.wasRecord ? (last >= 1.5 * previous ? `Neuer Rekord, ${(last / previous).toLocaleString('de-DE', { maximumFractionDigits: 1 })}-mal so viel wie eben` : 'Neuer Rekord')
@@ -592,6 +625,8 @@ export class Director {
     this.shown = target < this.shown ? target : target - this.shown < 1 ? target : this.shown + (target - this.shown) * Math.min(1, dt * 22);
     ui.hud(this.shown, this.left, this.st.sparks);
     ui.nextHouse(this.city, this.g);
+    this.wishT += dt;
+    if (this.mode !== 'chain') ui.wish(this.g);
     if ((this.idleTick += dt) >= 1) {
       this.idleTick = 0;
       if (collectIdle(this.g, Date.now()) && this.mode === 'shop') this.showTree();
@@ -614,6 +649,8 @@ export class Director {
         fx.float(this.houses[i]! + ' am Netz', clamp(x, 100, p.w - 100), y - 34, 27, p.style.accent, 2, true);
         fx.shocks.push({ x, y, t: 0, d: 0.5, r: 90, w: 6, screen: true });
         if (this.mode !== 'chain') fx.kick(5);
+        const gift = giftOf(this.g.quarter, i + 1);
+        if (gift && this.mode !== 'shop') ui.tip('Geschenk: ' + this.houses[i]!, gift + '. Ab dem nächsten Run.', 6000);
         if (all) this.winMoment();
       }
     }
@@ -649,6 +686,7 @@ export class Director {
     // Beim großen Moment leuchtet die Stadt kurz voll auf und bleibt dann gedimmt.
     p.keepAlpha = this.winT < 0 ? LIT : LIT + (1 - LIT) * clamp(this.winT * 1.5, 0, 1) * clamp((WIN_TIME - this.winT) / 1.2, 0, 1);
     this.drawCars();
+    this.drawKeepsakes();
     if (this.city < this.houses.length) this.drawTarget();
 
     const a = this.takeAim();
@@ -660,7 +698,7 @@ export class Director {
       const k = Math.hypot(x - this.aimX, y - this.aimY) > 90 ? 1 : 0.45;
       this.aimX += (x - this.aimX) * k;
       this.aimY += (y - this.aimY) * k;
-      p.light(this.aimX, this.aimY, RULES.sparkRadius * this.st.spark * view.s * 1.1);
+      p.light(this.aimX, this.aimY, sparkRadius(this.field, this.st) * view.s * 1.1);
       // Erst fließt der Strom der letzten Kette ab, dann kommen die blassen Leitungen der Vorschau.
       if (!fx.payout || fx.payout.t > 0.6) for (const path of a.paths) p.wire(path, 1, [[6, style.outline, 0.4], [2, style.ink, 0.65]]);
       for (const m of a.chain.said) SPECIAL_LOOKS[m.name]?.hint?.(p, fx, m.data);
@@ -689,6 +727,16 @@ export class Director {
     p.end({
       x: sh ? (Math.random() - 0.5) * sh : 0, y: sh ? (Math.random() - 0.5) * sh : 0,
       zoom: 1 + fx.zoom + sh * 0.0012, shade: fx.shade, flash: Math.min(0.62, fx.flash), flashColor: fx.flashColor,
+    });
+  }
+  private drawKeepsakes(): void {
+    const n = wishesDone(this.g);
+    this.p.city.keepsakes.slice(0, n).forEach((at, i) => {
+      const tex = this.p.keepsakes[i];
+      if (!tex) return;
+      const grow = i === n - 1 ? clamp(this.wishT * 3, 0, 1) * (1 + 0.6 * Math.max(0, 1 - this.wishT * 1.4)) : 1;
+      const [w, h] = [tex.width * PIXEL * grow, tex.height * PIXEL * grow];
+      this.p.cars.put(tex, Math.round(at.x * PIXEL - w / 2), Math.round(at.y * PIXEL - h / 2), w, h);
     });
   }
   private drawCars(): void {
@@ -823,7 +871,7 @@ export class Director {
     const { style } = p;
     const { aimX: x0, aimY: y0 } = this;
     const c = a.chain;
-    const r = RULES.sparkRadius * this.st.spark * fx.view.s;
+    const r = sparkRadius(this.field, this.st) * fx.view.s;
     for (let i = 0; i < 16; i++) { const t = (i / 16) * Math.PI * 2 + (fx.calm ? 0 : now * 0.9); p.over.dot(x0 + Math.cos(t) * r, y0 + Math.sin(t) * r, 5, '#ffffff', 0.95); }
     p.addHalo(p.fxGlow, style.accent, x0, y0, 18, 1);
     p.over.dot(x0, y0, 7, '#ffffff');

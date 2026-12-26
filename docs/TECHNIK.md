@@ -16,6 +16,14 @@ Eingetragen wird ein Viertel einmal unten in `balance.ts` und in `src/content/in
 - Der Platz im Fenster ergibt sich von selbst: Ast = Richtung, Viertel = Ring.
 - Eine id bleibt für immer, sie steht im Spielstand. „Jetzt“ und „danach“ zeigt das Fenster selbst, darum keine Zahlen in Texte schreiben.
 
+## Geschenke und Wünsche
+- **Geschenk:** in `_QUARTER` unter `gifts`, Hausnummer ab 1, Wirkung wie bei einem Skill. `...GIFTS` bringt die beiden Geschenke mit, die jedes Viertel hat (Haus 4 und 8), Haus 12 ist das eigene. Den Text macht das Spiel aus `labels`, ein eigener steht im Viertel unter `gifts`.
+- **Wunsch:** in `_QUARTER` unter `wishes` nur `{ goal, reward }` (rund 3 Runs Strom), im Viertel an derselben Stelle `{ text, per, count, kind? }`. `count(chain)` liest die fertige Kette: `popped`, `from.source`, `from.shot`, `fired`, `golds`, `jackpots`, `cleared` oder eigenes aus `chain.memo`. `per`: `chain` = in einer Kette, `run` = in einem Run, `ever` = über alle Runs. Mit `kind` wartet er, bis die Art im Feld ist.
+- Es ist immer ein Wunsch offen, ab Run 2. Die Belohnung geht in die Kasse und macht keine Häuser hell. Ein Wunsch darf nie eine Kombi verraten.
+- **Andenken:** in `look.ts` unter `keepsakes` ein Pixelbild je Wunsch, etwa 9 x 9. Es steht danach auf einer Kreuzung.
+- Nur für die erste Kette im Run: `firstSpark` (Faktor auf den Funken) und `firstGold` (Vorsprung auf der Jackpot-Uhr). `field.turn` zählt die Funken im Run.
+- Verbucht wird eine Kette mit `bank(g, chain)` aus `src/core/wishes.ts`, im Spiel und im Bot.
+
 ## Schalter und Mischung
 - Ein Schalter ist ein Skill mit `switch: true`, der einen Wert setzt, und eine Regel, die nur diesen Wert abfragt. Schaltkasten, Baum und Zufallstest kennen ihn dann von selbst.
 - Mehr Plätze: `add: { slots: 1 }` für Schalter, `add: { mix: 1 }` für Sonderarten.

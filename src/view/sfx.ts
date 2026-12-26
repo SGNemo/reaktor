@@ -125,6 +125,8 @@ export function house(i: number, of: number): void {
   boom(0.3, 120, 0.4, 0.03);
   [0, 2, 5].forEach((n, k) => { bell(step(n + up), 0.11, 1.1, 0.05 + k * 0.08, 2, 0.7); tone('triangle', step(n + up - 5), 0, 0.07, 0.7, 0.05 + k * 0.08); });
 }
+/** Ein Wunsch ist erfüllt: vier freundliche Glocken, etwas nach dem Kettenknall. */
+export const wish = () => [5, 7, 8, 11].forEach((n, k) => { bell(step(n), 0.11, 0.9, 0.12 + k * 0.09, 2, 0.7); tone('triangle', step(n - 5), 0, 0.06, 0.45, 0.12 + k * 0.09); });
 /** Das ganze Viertel leuchtet. */
 export function win(): void {
   duck(0.15, 5);

@@ -38,6 +38,7 @@ const finale = (id: string, t: number, len: number): Events => [
 export const scenes: Record<string, () => Events> = {
   'Kette 5': () => chain(5), 'Kette 20': () => chain(20), 'Kette 50': () => chain(50), 'Kette 100': () => chain(100),
   'Haus geht an': () => [[0.2, () => sfx.house(3, 12)]],
+  Wunsch: () => [[0.2, sfx.wish]],
   'Viertel fertig': () => [[0.2, sfx.win]],
   'Kauf klein': () => [[0.2, () => sfx.buy(1, 5, false)]],
   'Kauf groß': () => [[0.2, () => sfx.buy(5, 5, true)]],
