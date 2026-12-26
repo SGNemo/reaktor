@@ -227,9 +227,10 @@ export class Chain {
       this.o.listener?.blast?.(b);
       for (const p of this.o.field.ps) {
         if (!p.alive || p.due || p.id === b.skip) continue;
-        const d = Math.hypot(p.x - b.x, p.y - b.y);
-        if (d <= b.r + KINDS[p.kind].r * RULES.hitShare)
-          this.hit(p, t + RULES.popDelay + d / RULES.waveSpeed, { x: b.x, y: b.y, source: b.source, pulled: false });
+        const far = b.r + KINDS[p.kind].r * RULES.hitShare;
+        // Die Wurzel nur für Treffer: Hier kommt jedes Teilchen bei jeder Explosion vorbei.
+        if ((p.x - b.x) ** 2 + (p.y - b.y) ** 2 > far * far) continue;
+        this.hit(p, t + RULES.popDelay + Math.hypot(p.x - b.x, p.y - b.y) / RULES.waveSpeed, { x: b.x, y: b.y, source: b.source, pulled: false });
       }
     });
   }

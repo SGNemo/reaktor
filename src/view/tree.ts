@@ -1,8 +1,9 @@
 import './tree.css';
+import { percent } from '../content/format';
 import { BRANCHES, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type BranchId, type QuarterId, type SkillId } from '../content';
 import { LABELS, type Label } from '../content/labels';
 import { KIND_LOOKS } from '../content/looks';
-import { canBuy, cityProgress, costOf, idleRate, isOpen, isQuarterDone, isQuarterOpen, isReady, isVisible, level, maxLevel, nextGoal, quarterTotal, stats, type GameState, type Stats } from '../core/game';
+import { canBuy, cityProgress, costOf, idleRate, isOpen, isQuarterDone, isQuarterOpen, isReady, isVisible, level, maxLevel, nextGoal, quarterTotal, shownStats, type GameState, type Stats } from '../core/game';
 import { fmt } from '../core/format';
 import type { Stat } from '../data/balance';
 import { $, el } from './dom';
@@ -154,7 +155,7 @@ export class TreeView {
     }
     $('go').classList.toggle('call', !can || !!info.move);
     const find = $<HTMLButtonElement>('treeFind');
-    find.textContent = can ? `${can} kaufbar` : 'nichts kaufbar';
+    find.textContent = can ? `${can} kaufbar` : Object.keys(SKILLS).some((id) => isOpen(g, id)) ? 'nichts kaufbar' : 'alles gekauft';
     find.classList.toggle('none', !can);
     this.showList();
     this.places(info.midRun);
@@ -203,8 +204,9 @@ export class TreeView {
     const rows = el('dl');
     for (const [name, now, then] of changes(g, id)) {
       const dd = el('dd');
-      dd.append(el('span', '', now));
-      if (then !== now) dd.append(el('i', '', '→'), el('strong', '', then));
+      if (now) dd.append(el('span', '', now));
+      if (now && then !== now) dd.append(el('i', '', '→'));
+      if (then !== now) dd.append(el('strong', '', then));
       rows.append(el('dt', '', name), dd);
     }
     const cost = costOf(g, id);
@@ -448,17 +450,23 @@ export function iconImg(key: string, rows: readonly string[], colors: string | R
   return img;
 }
 
-/** Was sich mit der nächsten Stufe ändert: Name, jetzt, danach. Ist alles gekauft, nur der Stand. */
+/** Ab dem Zehnfachen zählt nur noch der Zuwachs. */
+const HUGE = 10;
+/**
+ * Was sich mit der nächsten Stufe ändert: Name, jetzt, danach. Ist alles gekauft, nur der Stand.
+ * Werte, die ins Riesige wachsen, sagen als Prozentzahl nichts mehr. Dort steht statt jetzt und danach nur der Zuwachs, „jetzt“ bleibt leer.
+ */
 export function changes(g: GameState, id: SkillId): [string, string, string][] {
   const s = SKILLS[id]!;
   const lv = level(g, id);
   const top = lv >= maxLevel(id);
   const plugged = s.switch ? [...new Set([...g.plugged, id])] : g.plugged;
-  const at = (n: number): Stats => stats({ ...g, plugged, own: { ...g.own, [id]: n } });
+  const at = (n: number): Stats => shownStats({ ...g, plugged, own: { ...g.own, [id]: n } });
   const now = at(lv);
   const then = at(top ? lv : lv + 1);
   return [...new Set(Object.keys({ ...s.set, ...s.add, ...s.mul }) as Stat[])].flatMap((k) => {
     const label: Label | undefined = LABELS[k];
+    if (label?.[1] === percent && now[k] >= HUGE) return then[k] === now[k] ? [] : [[label[0], '', (then[k] > now[k] ? '+' : '') + percent(then[k] / now[k] - 1)] as [string, string, string]];
     return label ? [[label[0], label[1](now[k]), label[1](then[k])] as [string, string, string]] : [];
   });
 }
