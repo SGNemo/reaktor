@@ -1,7 +1,11 @@
-import { COMBOS, GOAL, HOUSES, KINDS, NODES, RULES } from '../data/balance';
+import { RULES } from '../data/balance';
+import { COMBOS, KINDS, QUARTERS, SKILLS, type ComboId, type QuarterId } from '../content';
+import { COMBO_LOOKS } from '../content/looks';
 import { predict, type Chain, type Combo } from '../core/chain';
 import { fieldSize, makeField, refill, type Field, type Kind, type Particle } from '../core/field';
-import { buy, canBuy, cityProgress, earn, finishRun, isOpen, newGame, stats, type ComboId, type GameState, type Stats } from '../core/game';
+import {
+  activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, earn, finishRun, isOpen, isQuarterDone, newGame, nextQuarter, quarterTotal, stats, travel, type GameState, type Stats,
+} from '../core/game';
 import type { Rng } from '../core/rng';
 import { along, clamp, ease, Effects } from './effects';
 import type { Painter } from './painter';
@@ -10,6 +14,7 @@ import { layWires, type Path } from './wiring';
 import { LIT, PIXEL } from './style';
 import { boom, chord, hiss, note, popNote, tone } from './sound';
 import { saveGame } from './storage';
+import { TreeView } from './tree';
 import * as ui from './ui';
 
 type Mode = 'aim' | 'chain' | 'win' | 'flow' | 'shop';
@@ -69,13 +74,25 @@ export class Director {
   private winT = -1;
   private shown = 0;
   private wasRecord = 0;
+  private tree: TreeView;
+  private idleTick = 0;
+  /** Gerade frei gewordenes Viertel: Nach dem Run öffnet sich dafür der Baum. */
+  private opened: QuarterId | undefined;
 
   constructor(private p: Painter, public g: GameState, private rng: Rng, calm: boolean) {
     this.fx = new Effects(p);
     this.fx.calm = calm;
     this.st = stats(g);
-    this.city = this.cityTo = cityProgress(g.total);
-    this.reach = HOUSES.map((_, i) => (this.city >= i + 1 ? 1 : 0));
+    this.tree = new TreeView({ buy: (id) => this.buySkill(id), travel: (id) => this.goTo(id) });
+    this.showCity();
+  }
+  private get houses(): readonly string[] { return QUARTERS[this.g.quarter].houses; }
+  private progress(): number { return cityProgress(quarterTotal(this.g, this.g.quarter), this.g.quarter); }
+  /** Zeigt die Stadt des aktuellen Viertels ohne Übergang. */
+  private showCity(): void {
+    this.city = this.cityTo = this.progress();
+    this.reach = this.houses.map((_, i) => (this.city >= i + 1 ? 1 : 0));
+    this.winT = -1;
   }
   set calm(v: boolean) { this.fx.calm = v; }
   get cityShown(): number { return this.city; }
@@ -83,6 +100,7 @@ export class Director {
   // ---------- Run ----------
   start(): void {
     this.st = stats(this.g);
+    if (this.p.visit(this.g.quarter)) this.showCity();
     this.fx.clear();
     this.sum = this.g.current?.sum ?? 0;
     this.left = Math.min(this.g.current?.left ?? this.st.sparks, this.st.sparks);
@@ -96,9 +114,14 @@ export class Director {
     this.toAim();
     tone('sine', 90, 220, 0.12, 0.25);
     if (this.g.run === 1 && this.g.total === 0) ui.tip('Die Stadt ist dunkel', 'Zielen und klicken. Die Vorschau zeigt, was dein Funke mindestens bringt.', 6500);
-    for (const id of Object.keys(this.g.own)) {
-      const k = NODES[id]?.unlocks;
-      if (k && !this.g.seen[k]) { this.g.seen[k] = 1; this.fresh = k; ui.introduce(k); }
+    for (const k of activeKinds(this.g)) {
+      // Brocken gibt es von Anfang an, sie brauchen keine Vorstellung.
+      if (k !== 'b' && !this.g.seen[k]) { this.g.seen[k] = 1; this.fresh = k; ui.introduce(k); }
+    }
+    const { rule, name } = QUARTERS[this.g.quarter];
+    if (rule && !this.g.seen['viertel:' + this.g.quarter]) {
+      this.g.seen['viertel:' + this.g.quarter] = 1;
+      ui.tip(name, rule, 9000);
     }
   }
   private toAim(): void {
@@ -113,7 +136,7 @@ export class Director {
   private newField(): void {
     const b = this.box();
     const { w, h } = fieldSize(clamp(b.w / b.h, 0.6, 2.6), this.st.area);
-    this.field = makeField(this.st, w, h, this.rng);
+    this.field = makeField(this.st, w, h, this.rng, this.g.quarter);
     this.looks.clear();
     this.appear(this.field.ps, 0.007);
     this.fit();
@@ -206,7 +229,7 @@ export class Director {
     this.fx.wires = [];
     this.aim = null;
     this.stage = this.field.ps.map((q) => ({ ...q }));
-    this.replay = record({ particles: this.field.ps, stats: this.st, known: [...this.g.found], x: a.x, y: a.y, rng: this.rng });
+    this.replay = record({ field: this.field, stats: this.st, known: [...this.g.found], x: a.x, y: a.y, rng: this.rng });
     this.nextMoment = 0;
     this.gone.clear();
     this.act = 0;
@@ -237,7 +260,7 @@ export class Director {
       if (m.cause) {
         const c = m.cause;
         const { kind } = c.q.p;
-        const r = KINDS[kind].blast * this.st.blast * (kind === 'b' ? this.st.brock : 1);
+        const r = KINDS[kind].blast * this.st.blast * (KINDS[kind].blastStat ? this.st[KINDS[kind].blastStat] : 1);
         fx.ring(c.q.x, c.q.y, r, 0.32, style.kinds[kind], kind === 'b' ? 6 : 3.5);
       }
       tone('sine', 90 + Math.min(12, m.wave) * 12, 46, 0.2 + Math.min(0.16, m.wave * 0.014), m.length * 0.7);
@@ -310,7 +333,7 @@ export class Director {
     }
     for (const a of arm) {
       fx.holes.push({ ...a, armed: true, t: 0, start: 0 });
-      tone('sine', a.id === 'loch' ? 82 : 660, a.id === 'loch' ? 55 : 990, 0.14, 0.5);
+      COMBO_LOOKS[a.id].arm();
     }
     if (jackpot) {
       fx.stop(0.5);
@@ -325,7 +348,6 @@ export class Director {
   }
   private playFinale(m: Extract<Moment, { kind: 'finale' }>): void {
     const { fx } = this;
-    const { gold, ink } = this.p.style;
     const c = m.combo;
     const isNew = !this.g.found.includes(c.id);
     const again = (this.seen[c.id] = (this.seen[c.id] ?? 0) + 1) > 1;
@@ -334,28 +356,13 @@ export class Director {
     this.earned += m.gain;
     fx.holes = fx.holes.filter((h) => h.id !== c.id);
     if (isNew) this.g.found.push(c.id);
-    if (c.id === 'loch') {
-      fx.holes.push({ ...c, armed: false, t: 0, start: m.t });
-      fx.stop(again ? 0.12 : 0.32);
-      fx.shadeTo = 0.78;
-      tone('sawtooth', 150, 28, 0.2, 2.7, 0.3, 0.2);
-      tone('sine', 70, 30, 0.4, 2.8, 0.2, 0.4);
-      hiss(180, 2800, 0.22, 2.4, 0.3, 1.4, 1.9);
-    } else {
-      fx.stop(again ? 0.15 : 0.45);
-      fx.shadeTo = 0.62;
-      hiss(900, 7000, 0.13, 0.42, 0, 3, 0.3);
-      boom(0.45, 120, 0.5, 0.45);
-      chord([392, 523, 659, 784], 0.1, 0.05, 0.8);
-      fx.burst(c.x, c.y, gold, 46, 1.4);
-      for (const r of m.rockets) {
-        fx.streak(r.from, r.to, r.wait, r.time, gold, true);
-        tone('sine', 500 + Math.random() * 200, 1900 + Math.random() * 500, 0.045, 0.5, r.wait / 0.5, 0.05);
-      }
-    }
+    const look = COMBO_LOOKS[c.id];
+    fx.stop(look.stop[again ? 1 : 0]);
+    fx.shadeTo = look.shade;
+    look.play(fx, c, m.t, m.rockets);
     fx.kick(7);
-    fx.banner = { text: COMBOS[c.id].name, sub: isNew ? 'Neue Kombi entdeckt!' : '', t: 0, d: isNew ? 2.6 : 1.7, color: c.id === 'loch' ? ink : gold };
-    if (isNew) ui.tip('Geheime Kombi', COMBOS[c.id].text + ' Im Baum ist ein Knoten aufgetaucht.', 7000);
+    fx.banner = { text: COMBOS[c.id].name, sub: isNew ? 'Neue Kombi entdeckt!' : '', t: 0, d: isNew ? 2.6 : 1.7, color: look.color };
+    if (isNew) ui.tip('Geheime Kombi', COMBOS[c.id].text + ' Im Baum ist ein Skill aufgetaucht.', 7000);
   }
   /** Alles geplatzt: Der ganze Stromkreis leuchtet einmal vom Funken aus auf, die Stadt darunter geht an. */
   private closeCircuit(): void {
@@ -369,9 +376,7 @@ export class Director {
   private rate(): number {
     if (this.fast) return 3.2;
     const again = this.finale && (this.seen[this.finale] ?? 0) > 1 ? 1.7 : 1;
-    if (this.finale === 'loch') return 0.5 * again;
-    if (this.finale === 'feuer') return (this.fx.streaks.some((s) => s.rocket && s.t < s.d) ? 0.5 : 0.9) * again;
-    return 1;
+    return this.finale ? COMBO_LOOKS[this.finale].rate(this.fx) * again : 1;
   }
 
   /** Kette fertig: Der Strom fließt sofort in die Stadt. */
@@ -382,6 +387,7 @@ export class Director {
     const n = c.length;
     const big = clamp(n / 30, 0.15, 1);
     this.sum += got;
+    const before = isQuarterDone(this.g, this.g.quarter);
     earn(this.g, got);
     fx.banner = null;
     fx.payout = { text: `+${ui.fmt(got)} kW`, n, t: 0, big, low: this.pointer.on && this.pointer.y < this.p.h * 0.55 };
@@ -394,12 +400,12 @@ export class Director {
     this.wireFade = 1;
     fx.shadeTo = 0;
     fx.holes = [];
-    const spot = this.p.city.spots[Math.min(HOUSES.length - 1, Math.floor(this.city + 1e-6))]!;
+    const spot = this.p.city.spots[Math.min(this.houses.length - 1, Math.floor(this.city + 1e-6))]!;
     fx.flow(this.p.city, c.popped.map((q) => ({ x: fx.X(q.x), y: fx.Y(q.y) })), { x: spot.x * PIXEL, y: spot.y * PIXEL }, Math.min(fx.calm ? 6 : 26, 4 + n), this.p.style.accent);
-    this.cityTo = cityProgress(this.g.total);
+    this.cityTo = this.progress();
     for (const l of fx.lamps) if (l.hold) { l.hold = false; l.t = 0; l.d = 0.9 + Math.random() * 0.5; }
-    if (this.g.total >= GOAL && !this.g.wonAt) {
-      this.g.wonAt = this.g.run;
+    if (!before && isQuarterDone(this.g, this.g.quarter)) {
+      this.opened = nextQuarter(this.g.quarter);
       this.mode = 'win';
       this.settle = 0;
       document.body.classList.add('wait');
@@ -425,35 +431,54 @@ export class Director {
   }
   /** Nach dem Run: Baum zeigen. Gibt es nichts zu kaufen, geht es direkt weiter. */
   private afterRun(): void {
-    if (Object.keys(NODES).some((id) => canBuy(this.g, id))) return this.openShop();
+    if (this.opened || Object.keys(SKILLS).some((id) => canBuy(this.g, id))) return this.openShop();
     const last = this.g.hist[this.g.hist.length - 1] ?? 0;
-    const next = Object.entries(NODES).filter(([id]) => isOpen(this.g, id)).sort((a, b) => a[1].cost - b[1].cost)[0];
+    const next = Object.keys(SKILLS).filter((id) => isOpen(this.g, id)).sort((a, b) => costOf(this.g, a) - costOf(this.g, b))[0];
     this.start();
-    ui.tip(`Run ${this.g.run}`, `Eben ${ui.fmt(last)} kW${last > this.wasRecord ? ', neuer Rekord' : ''}.` + (next ? ` Für „${next[1].name}“ fehlen noch ${ui.fmt(next[1].cost - this.g.strom)} kW.` : ''), 4500);
+    ui.tip(`Run ${this.g.run}`, `Eben ${ui.fmt(last)} kW${last > this.wasRecord ? ', neuer Rekord' : ''}.` + (next ? ` Für „${SKILLS[next]!.name}“ fehlen noch ${ui.fmt(costOf(this.g, next) - this.g.strom)} kW.` : ''), 4500);
   }
 
   // ---------- Baum ----------
   get midRun(): boolean { return this.left > 0 && this.left < this.st.sparks; }
-  openShop(hit = ''): void {
+  openShop(): void {
     if (this.mode === 'chain' || this.mode === 'win') return;
     if (this.mode !== 'shop') tone('sine', 330, 495, 0.07, 0.16);
     this.mode = 'shop';
     this.aim = null;
     document.body.classList.add('wait');
     ui.hideTip();
-    const h = this.g.hist;
-    ui.shop(this.g, { last: h[h.length - 1] ?? 0, previous: h[h.length - 2] ?? 0, record: this.wasRecord, midRun: this.midRun }, (id) => {
-      if (!buy(this.g, id)) { tone('square', 120, 70, 0.05, 0.09); return; }
-      saveGame(this.g);
-      boom(0.4, 150, 0.35);
-      chord([392, 523, 784, 1047], 0.09, 0.045, 0.6);
-      this.fx.kick(6);
-      this.fx.blink(0.18, this.p.style.accent);
-      this.openShop(id);
-      ui.$('n-' + id).focus({ preventScroll: true });
-    }, hit);
-    if (!hit) ui.$('shop').scrollTop = 0;
     ui.$('shop').classList.add('on');
+    this.showTree();
+    this.tree.opened();
+    this.opened = undefined;
+  }
+  private showTree(hit: string | null = null): void {
+    const { g, midRun } = this;
+    const last = g.hist[g.hist.length - 1] ?? 0;
+    const previous = g.hist[g.hist.length - 2] ?? 0;
+    const sub = this.opened ? `${QUARTERS[this.opened].name} ist jetzt offen. Oben kannst du hin.`
+      : midRun ? 'Neues gilt ab dem nächsten Run.'
+        : !previous ? 'Dein erster Strom. Kauf was dafür.'
+          : last > this.wasRecord ? (last >= 1.5 * previous ? `Neuer Rekord, ${(last / previous).toLocaleString('de-DE', { maximumFractionDigits: 1 })}-mal so viel wie eben` : 'Neuer Rekord')
+            : `Rekord: ${ui.fmt(g.best)} kW`;
+    this.tree.render(g, { title: midRun || !g.hist.length ? 'Baum' : ui.fmt(last) + ' kW', sub, midRun }, hit);
+  }
+  private buySkill(id: string): boolean {
+    if (this.mode !== 'shop') return false;
+    if (!buy(this.g, id)) { tone('square', 120, 70, 0.05, 0.09); return false; }
+    saveGame(this.g);
+    boom(0.4, 150, 0.35);
+    chord([392, 523, 784, 1047], 0.09, 0.045, 0.6);
+    this.fx.blink(0.18, this.p.style.accent);
+    this.showTree(id);
+    return true;
+  }
+  /** Wechselt das Viertel und startet dort. */
+  private goTo(id: QuarterId): void {
+    if (this.midRun || !travel(this.g, id)) return;
+    saveGame(this.g);
+    chord([196, 294, 392, 587], 0.09, 0.07, 0.9);
+    this.start();
   }
   closeShop(): void {
     if (this.mode !== 'shop') return;
@@ -462,12 +487,12 @@ export class Director {
   }
   replaceGame(g: GameState): void {
     this.g = g;
-    this.city = this.cityTo = cityProgress(g.total);
-    this.reach = HOUSES.map((_, i) => (this.city >= i + 1 ? 1 : 0));
-    this.winT = -1;
+    collectIdle(g, Date.now());
+    this.opened = undefined;
     this.wasRecord = g.best;
     saveGame(g);
     this.start();
+    this.showCity();
   }
   reset(): void { this.replaceGame(newGame()); }
 
@@ -502,7 +527,11 @@ export class Director {
     const target = this.sum + (this.closing >= 0 && this.replay ? this.replay.chain.strom : this.replay ? this.earned : 0);
     this.shown = target < this.shown ? target : target - this.shown < 1 ? target : this.shown + (target - this.shown) * Math.min(1, dt * 22);
     ui.hud(this.shown, this.left, this.st.sparks);
-    ui.nextHouse(this.city, this.g.total);
+    ui.nextHouse(this.city, this.g);
+    if ((this.idleTick += dt) >= 1) {
+      this.idleTick = 0;
+      if (collectIdle(this.g, Date.now()) && this.mode === 'shop') this.showTree();
+    }
   }
   private lightCity(dt: number): void {
     const { fx, p } = this;
@@ -515,10 +544,10 @@ export class Director {
         const s = p.city.spots[i]!;
         const x = s.x * PIXEL;
         const y = s.y * PIXEL;
-        const all = this.city >= HOUSES.length;
+        const all = this.city >= this.houses.length;
         chord(all ? [523, 659, 784, 1047, 1319, 1568] : [523, 784, 1047], 0.1, 0.06, 0.9);
         boom(0.3, 120, 0.4);
-        fx.float(HOUSES[i]!.name + ' am Netz', clamp(x, 100, p.w - 100), y - 34, 27, p.style.accent, 2, true);
+        fx.float(this.houses[i]! + ' am Netz', clamp(x, 100, p.w - 100), y - 34, 27, p.style.accent, 2, true);
         fx.shocks.push({ x, y, t: 0, d: 0.5, r: 90, w: 6, screen: true });
         if (this.mode !== 'chain') fx.kick(5);
         if (all) this.winMoment();
@@ -529,13 +558,14 @@ export class Director {
   }
   private winMoment(): void {
     const { fx, p } = this;
+    const next = nextQuarter(this.g.quarter);
     this.winT = 0;
     this.settle = 0;
     fx.payout = null;
     fx.floats = [];
     fx.blink(0.5, p.style.accent);
     fx.kick(18);
-    fx.banner = { text: 'Die Altstadt leuchtet', sub: 'Als Nächstes kommt der Hafen', t: 0, d: WIN_TIME - 0.6, color: p.style.gold };
+    fx.banner = { text: `${QUARTERS[this.g.quarter].name} leuchtet`, sub: next ? `${QUARTERS[next].name} ist jetzt offen` : 'Die ganze Stadt ist am Netz', t: 0, d: WIN_TIME - 0.6, color: p.style.gold };
     boom(0.7, 160, 1.2);
     chord([262, 392, 523, 659, 784, 1047, 1319, 1568], 0.12, 0.11, 2);
     for (let i = 0; i < 9; i++)
@@ -556,7 +586,9 @@ export class Director {
     // Beim großen Moment leuchtet die Stadt kurz voll auf und bleibt dann gedimmt.
     p.keepAlpha = this.winT < 0 ? LIT : LIT + (1 - LIT) * clamp(this.winT * 1.5, 0, 1) * clamp((WIN_TIME - this.winT) / 1.2, 0, 1);
     this.drawCars();
-    if (this.city < HOUSES.length) this.drawTarget();
+    if (this.city < this.houses.length) this.drawTarget();
+
+    for (const zone of f.zones) p.look.zone?.(p, { zone, x: X(zone.x), y: Y(zone.y), r: zone.r * view.s, scale: view.s, now: fx.calm ? 0 : now });
 
     const a = this.takeAim();
     fx.drawLights();

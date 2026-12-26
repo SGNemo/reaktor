@@ -5,7 +5,9 @@ import {
 } from 'pixi.js';
 import type { Kind } from '../core/field';
 import { buildCity, makeCanvas, type City } from './city';
-import { FONT, LIT, PIXEL, SPRITES, type QuarterStyle } from './style';
+import { KIND_LOOKS, QUARTER_LOOKS, styleOf } from '../content/looks';
+import type { QuarterId } from '../content';
+import { FONT, LIT, PIXEL, type QuarterLook, type QuarterStyle } from './style';
 
 /** Sammelt pro Bild einfache Sprites und verwendet sie im nächsten Bild wieder. */
 export class Batch {
@@ -139,6 +141,8 @@ export class Painter {
   city!: City;
   /** Bewegt sich beim Wackeln, wird vom Schwarzen Loch verbogen. */
   readonly scene = new Container();
+  /** Flächen der Feldregel, zum Beispiel Wasserbecken. */
+  readonly ground = new Batch();
   readonly cars = new Batch();
   readonly big = new Labels();
   readonly wires = new Batch();
@@ -169,7 +173,22 @@ export class Painter {
     uCenter: { value: new Float32Array([0, 0]), type: 'vec2<f32>' }, uRadius: { value: 1, type: 'f32' }, uPower: { value: 0, type: 'f32' },
   });
 
-  constructor(readonly style: QuarterStyle) {}
+  style: QuarterStyle;
+  look: QuarterLook;
+
+  constructor(private quarter: QuarterId) {
+    this.style = styleOf(quarter);
+    this.look = QUARTER_LOOKS[quarter];
+  }
+  /** Zeigt ein anderes Viertel. false = es war schon da. */
+  visit(quarter: QuarterId): boolean {
+    if (quarter === this.quarter) return false;
+    this.quarter = quarter;
+    this.style = styleOf(quarter);
+    this.look = QUARTER_LOOKS[quarter];
+    this.newCity(this.city.w, this.city.h);
+    return true;
+  }
 
   async init(host: HTMLElement): Promise<void> {
     await this.app.init({
@@ -194,7 +213,7 @@ export class Painter {
       g.fillStyle = '#fff'; g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fill();
       return texOf(c, false);
     })();
-    this.sprites = Object.fromEntries(Object.entries(SPRITES).map(([k, { rows, colors }]) => {
+    this.sprites = Object.fromEntries(Object.entries(KIND_LOOKS).map(([k, { rows, colors }]) => {
       const c = makeCanvas(rows[0]!.length, rows.length);
       const g = c.getContext('2d')!;
       rows.forEach((row, y) => [...row].forEach((ch, x) => { if (colors[ch]) { g.fillStyle = colors[ch]; g.fillRect(x, y, 1, 1); } }));
@@ -204,7 +223,7 @@ export class Painter {
     this.lightRoot.addChild(this.lightsKeep.node, this.lightsNow.node);
     this.shade.tint = '#030108';
     this.scene.addChild(
-      this.cityLayer, this.cars.node, this.shade, this.big.node, this.wires.node, this.yards.node, this.glow.node, this.bodies.node,
+      this.cityLayer, this.cars.node, this.ground.node, this.shade, this.big.node, this.wires.node, this.yards.node, this.glow.node, this.bodies.node,
       this.fx.node, this.fxGlow.node, this.over.node, this.text.node,
     );
     this.flash.alpha = 0;
@@ -220,7 +239,10 @@ export class Painter {
     const cw = Math.ceil(w / PIXEL);
     const ch = Math.ceil(h / PIXEL);
     if (this.city?.w === cw && this.city.h === ch) return;
-    this.city = buildCity(cw, ch, this.style);
+    this.newCity(cw, ch);
+  }
+  private newCity(cw: number, ch: number): void {
+    this.city = buildCity(cw, ch, this.style, this.look.city);
     this.lightMap.resize(cw, ch);
     for (const c of this.cityLayer.removeChildren()) c.destroy({ children: true });
     const res = this.uniforms.uniforms;
@@ -245,7 +267,7 @@ export class Painter {
     for (const b of this.batches()) b.begin();
   }
   private batches() {
-    return [this.cars, this.big, this.wires, this.yards, this.glow, this.bodies, this.fx, this.fxGlow, this.over, this.text, this.lightsNow, this.lightsKeep];
+    return [this.cars, this.ground, this.big, this.wires, this.yards, this.glow, this.bodies, this.fx, this.fxGlow, this.over, this.text, this.lightsNow, this.lightsKeep];
   }
   /** Kurzes Licht, in Bildschirmpixeln. */
   light(x: number, y: number, r: number): void {

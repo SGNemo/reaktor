@@ -105,8 +105,10 @@ export function record(options: Omit<ChainOptions, 'listener'>): Replay {
         done = Math.max(done, n.hit + 0.12);
         popMoment(n);
       }
-      const b = log.find((e, i) => e.k === 'boom' && i > log.indexOf(f));
-      if (f.c.id === 'loch' && b?.k === 'boom') { done = t + (b.at - f.at); moments.push({ t: done, kind: 'boom', blast: b.b }); done += 0.3; }
+      const own = log.slice(log.indexOf(f) + 1);
+      const until = own.findIndex((e) => e.k === 'finale');
+      const b = own.slice(0, until < 0 ? undefined : until).find((e) => e.k === 'boom');
+      if (b?.k === 'boom') { done = t + (b.at - f.at); moments.push({ t: done, kind: 'boom', blast: b.b }); done += 0.3; }
       moments.push({ t: done, kind: 'calm' });
       t = done;
       wave = 2;

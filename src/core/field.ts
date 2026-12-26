@@ -1,8 +1,9 @@
-import { KINDS, RULES } from '../data/balance';
+import { RULES, type Stat } from '../data/balance';
+import { KIND_IDS, KINDS, QUARTERS, type Kind, type QuarterId, type Zone } from '../content';
 import type { Stats } from './game';
 import type { Rng } from './rng';
 
-export type Kind = keyof typeof KINDS;
+export type { Kind };
 
 export interface Particle {
   id: number;
@@ -12,6 +13,8 @@ export interface Particle {
   alive: boolean;
   /** Getroffen, platzt gleich. */
   due: boolean;
+  /** Eigener Zustand mancher Arten, zum Beispiel Ladung oder Stockwerke. Bleibt zwischen den Funken. */
+  data?: Record<string, number>;
 }
 
 export interface Field {
@@ -20,6 +23,9 @@ export interface Field {
   clusters: { x: number; y: number }[];
   ps: Particle[];
   nextId: number;
+  quarter: QuarterId;
+  /** Flächen der Feldregel, zum Beispiel Wasserbecken. */
+  zones: Zone[];
 }
 
 export function fieldSize(aspect: number, area: number): { w: number; h: number } {
@@ -27,34 +33,46 @@ export function fieldSize(aspect: number, area: number): { w: number; h: number 
   return { w, h: area / w };
 }
 
-export function makeField(st: Stats, w: number, h: number, rng: Rng): Field {
+export function makeField(st: Stats, w: number, h: number, rng: Rng, quarter: QuarterId = 'altstadt'): Field {
   const m = RULES.margin;
   const n = Math.round((w * h) / RULES.areaPerCluster) + Math.floor(rng() * 2);
   const clusters = Array.from({ length: n }, () => ({
     x: m + 50 + rng() * (w - 2 * m - 100),
     y: m + 50 + rng() * (h - 2 * m - 100),
   }));
-  const f: Field = { w, h, clusters, ps: [], nextId: 0 };
-  refill(f, st, rng);
+  const f: Field = { w, h, clusters, ps: [], nextId: 0, quarter, zones: QUARTERS[quarter].field?.zones?.(st, w, h, rng) ?? [] };
+  fill(f, st, rng);
   return f;
 }
 
-/** Räumt Geplatztes weg und füllt auf. Gibt die neuen Teilchen zurück. */
+/** Nach jedem Funken: räumt Geplatztes weg, lädt auf, was sich auflädt, und füllt auf. Gibt die neuen Teilchen zurück. */
 export function refill(f: Field, st: Stats, rng: Rng): Particle[] {
   f.ps = f.ps.filter((p) => p.alive);
+  for (const p of f.ps) KINDS[p.kind].onTurn?.(p, f, st);
+  QUARTERS[f.quarter].field?.onTurn?.(f, st);
+  return fill(f, st, rng);
+}
+function fill(f: Field, st: Stats, rng: Rng): Particle[] {
   const fresh: Particle[] = [];
-  while (f.ps.length < st.hand) {
+  while (f.ps.length < Math.round(st.hand)) {
     const p = place(f, pickKind(f, st, rng), rng);
     f.ps.push(p);
+    KINDS[p.kind].onPlace?.(p, f, st, rng);
     fresh.push(p);
   }
   return fresh;
 }
 
+/** Alle Arten außer dem normalen Teilchen, und der Wert mit ihrem Anteil am Nachschub. */
+export const SPECIAL = KIND_IDS.filter((k) => k !== 'n');
+export const shareOf = (k: Kind) => `share_${k}` as Stat;
+
 function pickKind(f: Field, st: Stats, rng: Rng): Kind {
-  const shares: [Kind, number][] = [['b', st.shareB], ['s', st.shareS], ['m', st.shareM]];
+  const all = SPECIAL.map((k): [Kind, number] => [k, st[shareOf(k)]]).filter(([, share]) => share > 0);
+  const squeeze = Math.min(1, RULES.maxSpecial / all.reduce((sum, [, share]) => sum + share, 1e-9));
+  const shares = all.map(([k, share]): [Kind, number] => [k, share * squeeze]);
   // Von jeder freigeschalteten Sonderart liegt immer mindestens eins im Feld.
-  for (const [k, share] of shares) if (share > 0 && !f.ps.some((p) => p.kind === k)) return k;
+  for (const [k] of shares) if (!f.ps.some((p) => p.kind === k)) return k;
   let x = rng();
   for (const [k, share] of shares) {
     if (x < share) return k;

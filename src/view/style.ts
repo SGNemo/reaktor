@@ -1,8 +1,10 @@
-import type { Kind } from '../core/field';
+import type { Combo } from '../core/chain';
+import type { ComboId, Kind, Zone } from '../content';
+import type { City } from './city';
+import type { Effects } from './effects';
+import type { Painter } from './painter';
 
-/**
- * Farben, Formen und Schrift an einer Stelle. Spätere Viertel bekommen eine eigene QuarterStyle.
- */
+/** Farben eines Viertels. */
 export interface QuarterStyle {
   night: string;
   street: string;
@@ -12,44 +14,63 @@ export interface QuarterStyle {
   gold: string;
   unknown: string;
   kinds: Record<Kind, string>;
-  /** Eine Dachfarbe pro Haus. */
-  roofs: string[];
 }
+/** Farbe im Dunkeln und im Licht. */
+export type Pair = readonly [dark: string, lit: string];
+/** Bauplan der Stadt eines Viertels. Alles wird daraus gezeichnet, zweimal: dunkel und beleuchtet. */
+export interface CityPlan {
+  seed: number;
+  /** Eine Dachfarbe für jedes der zwölf Häuser. */
+  signs: readonly string[];
+  roofs: readonly Pair[];
+  lane: Pair;
+  lot: Pair;
+  /** Block mit einem der zwölf Häuser. */
+  plaza: Pair;
+  wall: Pair;
+  rim: Pair;
+  side: Pair;
+  shadow: Pair;
+  park: Pair;
+  tree: Pair;
+  treeTop: Pair;
+  node: Pair;
+  nodeCore: Pair;
+  windows: readonly [string, string, string];
+  /** Wasser von oben nach unten. at = linker Rand als Anteil der Breite. */
+  water: { at: number; width: number; sway: readonly [number, number]; bridges: boolean; color: Pair; shore: Pair; glint: Pair };
+  /** Zum Schluss: Kräne, Schiffe, Gleise ... draw malt ein Rechteck in beide Fassungen. */
+  decorate?(draw: Draw, city: Pick<City, 'w' | 'h' | 'streetsX' | 'streetsY'> & { waterAt(y: number): number }, rng: () => number): void;
+}
+export type Draw = (x: number, y: number, w: number, h: number, color: Pair) => void;
+export interface KindLook { color: string; rows: readonly string[]; colors: Record<string, string> }
 
-export const ALTSTADT: QuarterStyle = {
-  night: '#0b0818',
-  street: '#f08a3e',
-  accent: '#ffb255',
-  ink: '#fff1d6',
-  outline: '#080512',
-  gold: '#ffd23c',
-  unknown: '#ff7ae0',
-  kinds: { n: '#5fe3ff', b: '#ff8a3c', s: '#ff6ac8', m: '#ff4f5e' },
-  roofs: ['#ff9440', '#ffd27a', '#59e08a', '#ff5fc4', '#ffe9b0', '#ff4d4d', '#ffffff', '#a06bff', '#5fe3ff', '#fff3c4', '#ff6a5a', '#ffc857'],
-};
+/** Aussehen eines Viertels, liegt in src/content/<viertel>/look.ts. */
+export interface QuarterLook {
+  style: Omit<QuarterStyle, 'kinds'>;
+  city: CityPlan;
+  /** Zeichnet eine Fläche der Feldregel, unter den Teilchen. Alles in Bildschirmpixeln. */
+  zone?(p: Painter, z: { zone: Zone; x: number; y: number; r: number; scale: number; now: number }): void;
+}
+/** Auftritt einer Kombi. Ändert nur Bild und Ton, nie das Ergebnis. */
+export interface ComboLook {
+  color: string;
+  /** Ein Punkt markiert, wo sie gleich zündet. */
+  spot: { glow: string; core: string };
+  /** Ton, wenn beide Teile geplatzt sind. */
+  arm(): void;
+  /** So dunkel wird die Stadt, und so lange steht die Zeit (beim ersten Mal, danach). */
+  shade: number;
+  stop: readonly [number, number];
+  /** Tempo, 1 = normal. */
+  rate(fx: Effects): number;
+  /** Großer Moment. t = Zeit in der Kette. */
+  play(fx: Effects, combo: Combo, t: number, rockets: readonly { from: { x: number; y: number }; to: { x: number; y: number }; wait: number; time: number }[]): void;
+}
+export type ComboLooks = Partial<Record<ComboId, ComboLook>>;
 
 /** Ein Bildpixel der Stadt ist so viele Bildschirmpixel groß. */
 export const PIXEL = 2;
 /** Deckkraft vom Dauerlicht fertiger Häuser. Mehr macht Teilchen unlesbar. */
 export const LIT = 0.46;
 export const FONT = 'Jersey 15';
-
-/** Teilchen als Pixelbilder: Lampe, Block mit Blitz, Stern, Hufeisen. */
-export const SPRITES: Record<Kind, { rows: string[]; colors: Record<string, string> }> = {
-  n: {
-    rows: ['...aaa...', '..abbba..', '.abbbbba.', 'abbwwbbba', 'abbwwbbba', 'abbbbbbca', '.abbbbca.', '..abcca..', '...aaa...'],
-    colors: { a: '#0f5f86', b: '#5fe3ff', w: '#ffffff', c: '#2aa9d0' },
-  },
-  b: {
-    rows: ['..aaaaaaaaa..', '.abbbbbbbbba.', 'abbwwbbbkkbba', 'abwwbbbkkbbba', 'abbbbbkkbbbba', 'abbbbkkkkkbba', 'abbbbbbkkbbba', 'abbbbbkkbbbca', 'abbbbkkbbbcca', 'abbbbkbbbbcca', 'abbbbbbbbccca', '.abbbbbcccca.', '..aaaaaaaaa..'],
-    colors: { a: '#7a2f0c', b: '#ff8a3c', w: '#ffe3c2', c: '#d2601c', k: '#fff3c4' },
-  },
-  s: {
-    rows: ['.....a.....', '.....a.....', '..a.aba.a..', '...abbba...', '..abwwbba..', 'aabbwwbbbaa', '..abbbbca..', '...abbca...', '..a.aca.a..', '.....a.....', '.....a.....'],
-    colors: { a: '#ffa8e2', b: '#ff6ac8', w: '#ffffff', c: '#c42f8c' },
-  },
-  m: {
-    rows: ['..aaaaaaa..', '.abbbbbbba.', 'abbwbbbbbca', 'abwbaaabbca', 'abba...abca', 'abba...abca', 'abba...abca', 'awwa...awwa', 'awwa...awwa', 'aaaa...aaaa'],
-    colors: { a: '#7e1220', b: '#ff4f5e', w: '#ffffff', c: '#cc2f3a' },
-  },
-};

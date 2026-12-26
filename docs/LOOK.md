@@ -19,7 +19,10 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Farben: Nacht #0b0818, Straßenlicht #f08a3e, Akzent #ffb255, Schrift #fff1d6, Teilchen #5fe3ff (Lampe), Brocken #ff8a3c (Block mit Blitz), Splitter #ff6ac8 (Stern), Magnet #ff4f5e (Hufeisen), Gold #ffd23c.
 - Schrift: Jersey 15, kleine Texte in Barlow. Beide liegen im Repo, Lizenz SIL Open Font License 1.1 (`src/assets/fonts`).
 
-Farben und Formen stehen in `src/view/style.ts`, damit spätere Viertel eigene bekommen können.
+Jedes Viertel hat eigene Farben, einen eigenen Stadtplan und eigene Pixelbilder in `src/content/<viertel>/look.ts`. Hafen: türkis, breites Hafenbecken mit Kränen, Schiffen und Containern.
+
+## Skilltree
+Eine Leiterplatte: Skills sind Chips mit Pixelbild und Beinchen, Leitungen knicken in 45 Grad. Orange = kaufbar, blau = gekauft, gestrichelt = Voraussetzung fehlt, leere dunkle Chips = Ring noch verschlossen. Weit weg verschwinden die Namen, Kaufbares leuchtet dann stärker.
 
 ## Spielgefühl
 - Ketten starten langsam und ziehen an. Töne liegen auf festem Takt und steigen.

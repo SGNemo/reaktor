@@ -1,0 +1,29 @@
+# Neuen Inhalt bauen
+
+Ein Viertel ist ein Ordner: `src/content/<viertel>/`. Darin liegt alles, was dazugehört, damit mehrere gleichzeitig bauen können. Muster: `src/content/hafen/`.
+
+| Datei | Inhalt |
+|---|---|
+| `src/data/balance.ts`, eigener Abschnitt | alle Zahlen: `_BASE` (neue Werte), `_KINDS`, `_COMBOS`, `_SKILLS`, `_QUARTER` |
+| `index.ts` | Namen, Texte, Verhalten: `quarter`, `kinds`, `combos`, `skills`, `labels` (Namen der Werte im Baum), `rules` |
+| `look.ts` | Aussehen: Pixelbilder der Arten, Farben, Stadtplan, Zeichnung der Feldregel, Auftritt der Kombis |
+
+Eingetragen wird ein Viertel einmal unten in `balance.ts` und in `src/content/index.ts`, `labels.ts` und `looks.ts`. Fehlt etwas, meldet es `npm run check`.
+
+## Skills
+- Zahlen: `cost`, `grow` (Preis je Stufe), `max`, Wirkung `set` (Liste je Stufe), `add`, `mul` (je Stufe). Gerechnet wird erst `set`, dann `add`, dann `mul`, über alle Skills hinweg.
+- Inhalt: `branch`, `quarter`, `need` (alle nötig), `needAny` (einer reicht), `combo` (unsichtbar bis zur Entdeckung), `unlocks` (neue Art), `switch` (wirkt nur eingesteckt), `icon`.
+- Der Platz im Fenster ergibt sich von selbst: Ast = Richtung, Viertel = Ring.
+- Eine id bleibt für immer, sie steht im Spielstand. „Jetzt“ und „danach“ zeigt das Fenster selbst, darum keine Zahlen in Texte schreiben.
+
+## Kette
+Reihenfolge: normale Kette, bekannte Kombis, unbekannte Kombis, zuletzt alles mit Zufall. Die Vorschau rechnet die ersten beiden Schritte und ist darum nie zu hoch.
+- Eine Art hat `onPop`, `onHit` (`stay` = Stockwerke, `absorb` = Ladung), `onPlace`, `onTurn` (nach jedem Funken). Eigener Zustand steht in `p.data`, bei Flächen in `zone.data`. Nur Zahlen, die Vorschau kopiert ihn.
+- Schalter, Meister-Skills und Ähnliches sind Regeln (`ChainRule`): `onSpark`, `onPop`, `worth` (Faktor auf den Strom), `reach` (Faktor auf den Radius), `onCalm` (normale Kette durch). Sie laufen immer und fragen `chain.st`, ob sie gelten. Einhängen über `RULE_LIST`.
+- Bausteine: `hit`, `explode`, `shoot`, `pull`, `nearest`, `alive`, `at`, `amplify`, `bonus`, `spawn`, `memo`, `say`.
+- Zufall gibt es nur in `chain.luck(...)`. Was dort passiert, zeigt die Vorschau nicht.
+- Beim Auslösen muss `from` genau der Ort des geplatzten Auslösers sein, sonst fehlt die Leitung.
+- Doppelkombi: `combos` statt `parts`.
+
+## Prüfen
+Der Zufallstest „verspricht nie zu viel“ nimmt jedes Viertel, jede Art und jeden Skill von selbst mit. Er muss grün sein, bevor etwas nach `main` geht.

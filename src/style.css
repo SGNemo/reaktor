@@ -47,23 +47,6 @@ textarea { width: 100%; background: #0b0818; color: var(--ink); border: 1px soli
 .go:active { translate: 0 2px }
 .go.call { animation: call 1.1s infinite }
 @keyframes call { 50% { box-shadow: 0 0 26px var(--hot) } }
-#tree { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(86px, auto)); gap: 20px 22px }
-#traces { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none }
-#traces path { fill: none; stroke: var(--line); stroke-width: 4 }
-#traces path.on { stroke: var(--hot) }
-#traces path.own { stroke: var(--on) }
-.nd { position: relative; text-align: left; background: #100c20; border: 2px solid var(--line); padding: 6px 12px 8px; display: flex; flex-direction: column; gap: 1px; color: var(--dim); font-size: 15px; line-height: 1.2 }
-.nd b { font: 400 25px/1.05 var(--f); color: var(--ink) }
-.nd em { font-style: normal; font-weight: 600; margin-top: auto; padding-top: 3px; font-variant-numeric: tabular-nums }
-.nd.can { border-color: var(--hot); color: var(--ink); box-shadow: 0 0 18px #ffb25559 }
-.nd.can em { color: var(--hot) }
-.nd.can:hover { background: #3f2a26 }
-.nd.own { border-color: var(--on); background: #14283a; color: var(--ink) }
-.nd.own em { color: var(--on) }
-.nd.lock { border-style: dashed; cursor: default }
-.nd.lock b { color: var(--dim) }
-.nd.hit { animation: hit .35s }
-@keyframes hit { 0% { scale: .94; filter: brightness(3) } 40% { scale: 1.05 } 100% { scale: 1 } }
 @media (max-width: 700px) {
   header { padding: 6px 10px }
   #sum { font-size: 30px }
@@ -71,9 +54,5 @@ textarea { width: 100%; background: #0b0818; color: var(--ink); border: 1px soli
   .flat { padding: 0 9px; font-size: 14px }
   section { padding: 4px 8px 12px }
   .in { padding: 10px 12px; margin-top: 0 }
-  #shop .head { flex-wrap: wrap } #shop .go { width: 100%; order: 3 }
-  #tree { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; gap: 10px }
-  .nd { grid-area: auto !important; font-size: 14px }
-  #traces { display: none }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }

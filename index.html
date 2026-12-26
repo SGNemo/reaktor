@@ -19,10 +19,14 @@
   </div>
 </header>
 <div id="tip" aria-live="polite"></div>
-<section id="shop" aria-label="Baum mit Verstärkungen"><div class="in">
-  <div class="head"><div><h2 id="shopTitle"></h2><p id="shopSub"></p></div><div class="purse">zum Ausgeben<b id="purse">0</b></div><button class="go" id="go">Nächster Run</button></div>
-  <div id="tree"><svg id="traces" aria-hidden="true"></svg></div>
-</div></section>
+<section id="shop" aria-label="Skilltree">
+  <div class="head"><div><h2 id="shopTitle"></h2><p id="shopSub"></p></div><nav id="places" aria-label="Viertel" hidden></nav><div class="purse"><b id="purse">0</b><span id="idle"></span></div><button class="go" id="go">Nächster Run</button></div>
+  <div id="tree">
+    <div id="board"></div>
+    <div id="card" role="status"></div>
+    <div id="treeTools"><button class="flat" id="treeFind"></button><button class="flat" id="treeOut" aria-label="Verkleinern">−</button><button class="flat" id="treeIn" aria-label="Vergrößern">+</button><button class="flat" id="treeAll">Alles</button></div>
+  </div>
+</section>
 <section id="menu" aria-label="Menü"><div class="in">
   <div class="head"><h2>Menü</h2><button class="go" id="menuClose">Weiter</button></div>
   <label class="check"><input type="checkbox" id="calm"> Weniger Wackeln und Blitzen</label>

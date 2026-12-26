@@ -1,12 +1,15 @@
-import { COMBOS, KINDS, RULES } from '../data/balance';
-import type { Field, Kind, Particle } from './field';
-import type { ComboId, Stats } from './game';
+import { BASE, RULES, type Stat } from '../data/balance';
+import { COMBO_IDS, COMBOS, KINDS, QUARTERS, RULE_LIST, type ChainRule, type ComboId, type Kind, type Zone } from '../content';
+import type { Field, Particle } from './field';
+import type { Stats } from './game';
 import type { Rng } from './rng';
 
 export interface Combo { id: ComboId; x: number; y: number }
-export interface Blast { x: number; y: number; r: number; source: 'spark' | 'hole' | Kind }
+/** Wer zündet: eine Teilchenart, der Funke, das Schwarze Loch oder etwas aus einem Viertel ('zone', 'beam', ...). */
+export type Source = Kind | 'spark' | 'hole' | 'rocket' | (string & {});
+export interface Blast { x: number; y: number; r: number; source: Source; /** Dieses Teilchen trifft sie nicht. */ skip?: number }
 /** Wer hat gezündet, und wo lag das Teilchen vorher? Nur zum Zeichnen der Leitungen. */
-export interface Origin { x: number; y: number; source: Blast['source'] | 'rocket'; pulled: boolean }
+export interface Origin { x: number; y: number; source: Source; pulled: boolean }
 export interface Popped { p: Particle; x: number; y: number; homeX: number; homeY: number; from: Origin; order: number; strom: number; gold: boolean }
 
 /** Meldungen an Grafik und Ton. Sie dürfen am Ergebnis nichts ändern. */
@@ -21,15 +24,14 @@ export interface ChainListener {
   finale?(c: Combo): void;
   jackpot?(strom: number, at: Popped): void;
   clear?(): void;
-}
-
-/** Eigene Feldregel eines Viertels, zum Beispiel Wasser im Hafen. Die Altstadt hat keine. */
-export interface QuarterRule {
-  onPop?(chain: Chain, p: Popped): void;
+  /** Ein Verstärker hat gezündet: Ab jetzt zählt alles mult-mal so viel. */
+  amplify?(mult: number, at: Popped | null): void;
+  /** Meldung aus einem Viertel, zum Beispiel 'zone' beim Hafenbecken. Was drinsteht, wissen nur Inhalt und Auftritt. */
+  special?(name: string, data: unknown): void;
 }
 
 export interface ChainOptions {
-  particles: Particle[];
+  field: Field;
   stats: Stats;
   /** Entdeckte Kombis. */
   known: readonly ComboId[];
@@ -38,45 +40,60 @@ export interface ChainOptions {
   /** Fehlt der Zufall, ist es die Vorschau: kein Glück, unbekannte Kombis werden nur gemeldet. */
   rng?: Rng;
   listener?: ChainListener;
-  rule?: QuarterRule;
 }
 
+/** Name des Wertes mit dem Zuschlag je Art, falls es ihn gibt. */
+const VALUE = Object.fromEntries(Object.keys(KINDS).map((k) => [k, `value_${k}` in BASE ? `value_${k}` : undefined])) as Record<Kind, Stat | undefined>;
 type Event = { t: number; run: () => void };
+type Near = { q: Particle; d: number };
 
 /**
- * Die eine Kettenreaktion für Spiel, Vorschau und Bot.
- * Kombis zünden erst, wenn die normale Kette durch ist, bekannte vor unbekannten.
- * Dadurch ist die Vorschau ein Anfangsstück der echten Kette und nie zu hoch.
+ * Die eine Kettenreaktion für Spiel, Vorschau und Bot. Reihenfolge:
+ * 1. normale Kette samt Feldregel, 2. bekannte Kombis, 3. unbekannte Kombis, 4. was mit Zufall Teilchen zündet oder nachlegt.
+ * Dadurch ist die Vorschau (1 und 2) ein Anfangsstück der echten Kette und nie zu hoch.
+ *
+ * Inhalte (src/content) benutzen: hit, explode, shoot, pull, nearest, alive, at, amplify, bonus, spawn, luck, memo, say, st, zones, t.
  */
 export class Chain {
   readonly st: Stats;
   t = 0;
   length = 0;
   popped: Popped[] = [];
+  /** Kombis dieser Kette in der Reihenfolge, in der sie zustande kamen. */
   fired: ComboId[] = [];
   hasUnknown = false;
   cleared = false;
   done = false;
+  /** Faktor durch Verstärker in dieser Kette. */
+  mult = 1;
   private raw = 0;
-  private luck = 0;
+  private extra = 0;
+  private lucky = 0;
   private golds = 0;
   private events: Event[] = [];
   private waiting: Combo[] = [];
+  private last: ((rng: Rng) => void)[] = [];
   private origins = new Map<number, Origin>();
+  private used = new Set<string>();
+  private notes = new Map<string, unknown>();
+  private now: Popped | null = null;
+  private calm = false;
+  private ran: ComboId[] = [];
+  private rules: readonly ChainRule[];
 
   constructor(private o: ChainOptions) {
     this.st = o.stats;
     this.explode(0, { x: o.x, y: o.y, r: RULES.sparkRadius * this.st.spark, source: 'spark' });
+    const own = QUARTERS[o.field.quarter].field;
+    this.rules = own ? [own, ...RULE_LIST] : RULE_LIST;
+    for (const r of this.rules) r.onSpark?.(this, { x: o.x, y: o.y });
   }
 
   /** Garantierter Strom, ohne Glück. */
-  get sure(): number {
-    return this.raw + (this.cleared ? Math.round(this.raw * this.st.clearBonus) : 0);
-  }
+  get sure(): number { return this.raw + this.extra; }
   /** Alles zusammen. */
-  get strom(): number {
-    return this.sure + this.luck;
-  }
+  get strom(): number { return this.sure + this.lucky; }
+  get zones(): readonly Zone[] { return this.o.field.zones; }
 
   /** Rechnet alles aus, was bis zum Zeitpunkt now passiert. */
   advance(now = Infinity): this {
@@ -87,140 +104,219 @@ export class Chain {
         e.run();
       }
       if (this.events.length) break;
+      if (!this.calm) {
+        this.calm = true;
+        for (const r of this.rules) r.onCalm?.(this);
+        if (this.events.length) continue;
+      }
+      // Feld leer: sofort buchen. Was danach noch nachgelegt wird, nimmt den Bonus nicht wieder weg.
+      if (this.o.field.ps.every((p) => !p.alive)) {
+        this.cleared = true;
+        this.extra = Math.max(this.extra, Math.round(this.raw * this.st.clearBonus));
+      }
       if (this.waiting.length) {
         const i = Math.max(0, this.waiting.findIndex((c) => this.o.known.includes(c.id)));
         const c = this.waiting.splice(i, 1)[0]!;
         this.at(this.t + RULES.comboDelay, () => this.finale(c));
         continue;
       }
-      this.done = true;
-      if (this.o.particles.every((p) => !p.alive)) {
-        this.cleared = true;
-        this.o.listener?.clear?.();
+      const { rng } = this.o;
+      if (rng && this.last.length) {
+        const run = this.last.shift()!;
+        this.at(this.t + RULES.comboDelay, () => run(rng));
+        continue;
       }
+      this.done = true;
+      if (this.cleared) this.o.listener?.clear?.();
     }
     return this;
   }
 
-  /** Markiert ein Teilchen als getroffen und lässt es später platzen. */
+  // ---------- Bausteine, auch für Inhalte ----------
+  /** Markiert ein Teilchen als getroffen und lässt es zum Zeitpunkt t platzen. */
   hit(p: Particle, t: number, from: Origin, to?: { x: number; y: number }): void {
     p.due = true;
     this.origins.set(p.id, from);
     this.o.listener?.hit?.(p, from, t - this.t);
-    this.at(t, () => this.pop(p, to));
+    this.at(t, () => this.arrive(p, to));
   }
-
   explode(t: number, b: Blast): void {
     this.at(t, () => {
       this.o.listener?.blast?.(b);
-      for (const p of this.o.particles) {
-        if (!p.alive || p.due) continue;
+      for (const p of this.o.field.ps) {
+        if (!p.alive || p.due || p.id === b.skip) continue;
         const d = Math.hypot(p.x - b.x, p.y - b.y);
         if (d <= b.r + KINDS[p.kind].r * RULES.hitShare)
           this.hit(p, t + RULES.popDelay + d / RULES.waveSpeed, { x: b.x, y: b.y, source: b.source, pulled: false });
       }
     });
   }
-
-  private at(t: number, run: () => void): void {
-    let i = this.events.length;
-    while (i > 0 && this.events[i - 1]!.t > t) i--;
-    this.events.splice(i, 0, { t, run });
-  }
-
-  private pop(p: Particle, to?: { x: number; y: number }): void {
-    const kind = KINDS[p.kind];
-    const homeX = p.x;
-    const homeY = p.y;
-    if (to) ({ x: p.x, y: p.y } = to);
-    p.alive = false;
-    this.length++;
-    const base = Math.max(1, Math.round(kind.value * this.length * this.st.volt));
-    this.raw += base;
-    const gold = !!this.o.rng && this.o.rng() < this.st.gold;
-    if (gold) {
-      this.golds++;
-      this.luck += base * RULES.goldExtra;
-    }
-    const me: Popped = {
-      p, x: p.x, y: p.y, homeX, homeY, from: this.origins.get(p.id)!,
-      order: this.length, strom: gold ? base * (1 + RULES.goldExtra) : base, gold,
-    };
-    this.o.listener?.pop?.(me);
-    if (gold && this.golds === this.st.jackpotAt) {
-      const extra = this.raw;
-      this.luck += extra;
-      this.o.listener?.jackpot?.(extra, me);
-    }
-    this.findCombos(me);
-    this.popped.push(me);
-    this.o.rule?.onPop?.(this, me);
-    if (p.kind === 's') this.shoot(p, this.st.shards, KINDS.s.blast * this.st.blast + 8, false);
-    if (p.kind === 'm') this.pull(p, this.st.magnetRadius, this.st.magnetCount, false);
-    this.explode(this.t + 0.02, {
-      x: p.x, y: p.y, r: kind.blast * this.st.blast * (p.kind === 'b' ? this.st.brock : 1), source: p.kind,
-    });
-  }
-
-  private findCombos(me: Popped): void {
-    for (const id of Object.keys(COMBOS) as ComboId[]) {
-      const pair: readonly Kind[] = COMBOS[id].pair;
-      if (this.fired.includes(id) || !pair.includes(me.p.kind)) continue;
-      const other = pair[0] === me.p.kind ? pair[1] : pair[0];
-      const q = this.popped.find((o) => o.p.kind === other && Math.hypot(o.x - me.x, o.y - me.y) <= RULES.comboDistance);
-      if (!q) continue;
-      this.fired.push(id);
-      if (!this.o.rng && !this.o.known.includes(id)) {
-        this.hasUnknown = true;
-        continue;
-      }
-      const c = { id, x: (me.x + q.x) / 2, y: (me.y + q.y) / 2 };
-      this.waiting.push(c);
-      this.o.listener?.arm?.(c);
-    }
-  }
-
-  private near(x: number, y: number) {
-    return this.o.particles
-      .filter((q) => q.alive && !q.due)
-      .map((q) => ({ q, d: Math.hypot(q.x - x, q.y - y) }))
-      .sort((a, b) => a.d - b.d);
-  }
-
-  private shoot(from: { x: number; y: number }, n: number, min: number, rocket: boolean): void {
-    const all = this.near(from.x, from.y);
-    const far = all.filter((o) => o.d > min);
-    (far.length >= n ? far : all).slice(0, n).forEach(({ q, d }, i) => {
+  /** Trifft die n nächsten Teilchen, die weiter weg sind als min. Reicht das nicht, die n nächsten überhaupt. */
+  shoot(from: { x: number; y: number }, n: number, min: number, rocket: boolean): void {
+    const far = this.nearest(from.x, from.y, n, min);
+    (far.length >= n ? far : this.nearest(from.x, from.y, n)).forEach(({ q, d }, i) => {
       const wait = rocket ? i * 0.07 : 0;
       const time = (rocket ? 0.32 : 0.14) + d / 950;
       this.o.listener?.shard?.({ x: from.x, y: from.y }, q, wait, time, rocket);
       this.hit(q, this.t + wait + time, { x: from.x, y: from.y, source: rocket ? 'rocket' : 's', pulled: false });
     });
   }
-
-  private pull(c: { x: number; y: number }, radius: number, n: number, hole: boolean): void {
-    this.near(c.x, c.y).filter((o) => o.d <= radius).slice(0, n).forEach(({ q }, i) => {
+  /** Zieht die n nächsten Teilchen im Umkreis heran und zündet sie dort. */
+  pull(c: { x: number; y: number }, radius: number, n: number, source: Source): void {
+    this.nearest(c.x, c.y, n, -1, radius).forEach(({ q }, i) => {
       const a = Math.atan2(q.y - c.y, q.x - c.x);
       const to = { x: c.x + Math.cos(a) * 26, y: c.y + Math.sin(a) * 26 };
       const time = 0.38 + i * 0.05;
-      this.o.listener?.pull?.(q, to, time, hole);
-      this.hit(q, this.t + time, { x: c.x, y: c.y, source: hole ? 'hole' : 'm', pulled: true }, to);
+      this.o.listener?.pull?.(q, to, time, source === 'hole');
+      this.hit(q, this.t + time, { x: c.x, y: c.y, source, pulled: true }, to);
     });
   }
+  /** Teilchen, die noch liegen und nicht schon getroffen sind. */
+  alive(): Particle[] { return this.o.field.ps.filter((q) => q.alive && !q.due); }
+  /** Die n nächsten davon mit min < Abstand <= max, von nah nach fern. */
+  nearest(x: number, y: number, n: number, min = -1, max = Infinity, ok?: (p: Particle) => boolean): Near[] {
+    const out: Near[] = [];
+    if (n < 1) return out;
+    for (const q of this.o.field.ps) {
+      if (!q.alive || q.due) continue;
+      const d = Math.hypot(q.x - x, q.y - y);
+      if (d <= min || d > max || (out.length >= n && d >= out[out.length - 1]!.d) || (ok && !ok(q))) continue;
+      let i = out.length;
+      while (i > 0 && out[i - 1]!.d > d) i--;
+      out.splice(i, 0, { q, d });
+      if (out.length > n) out.pop();
+    }
+    return out;
+  }
+  /** Ab jetzt bringt alles in dieser Kette factor-mal so viel. */
+  amplify(factor: number): void {
+    this.mult *= factor;
+    this.o.listener?.amplify?.(this.mult, this.now);
+  }
+  /** Sicherer Strom obendrauf. Zählt in die Vorschau, darf also nicht vom Zufall abhängen. */
+  bonus(strom: number): void { this.raw += Math.max(0, Math.round(strom)); }
+  /** Legt mitten in der Kette ein normales Teilchen an einen berechneten Platz. Immer normale, damit jede Kette endet. */
+  spawn(x: number, y: number): Particle {
+    const f = this.o.field;
+    const p: Particle = { id: f.nextId++, kind: 'n', x: Math.min(f.w, Math.max(0, x)), y: Math.min(f.h, Math.max(0, y)), alive: true, due: false };
+    f.ps.push(p);
+    this.say('spawn', p);
+    return p;
+  }
+  /** Alles mit Zufall, das Teilchen zündet oder nachlegt, kommt ganz zum Schluss. Die Vorschau lässt es weg. */
+  luck(run: (rng: Rng) => void): void { this.last.push(run); }
+  /** Merkzettel eines Inhalts für genau diese Kette. */
+  memo<T>(key: string, init: () => T): T {
+    if (!this.notes.has(key)) this.notes.set(key, init());
+    return this.notes.get(key) as T;
+  }
+  say(name: string, data: unknown): void { this.o.listener?.special?.(name, data); }
+  /** Läuft zum Zeitpunkt t. */
+  at(t: number, run: () => void): void {
+    let i = this.events.length;
+    while (i > 0 && this.events[i - 1]!.t > t) i--;
+    this.events.splice(i, 0, { t, run });
+  }
 
+  // ---------- Ablauf ----------
+  private arrive(p: Particle, to?: { x: number; y: number }): void {
+    const what = KINDS[p.kind].onHit?.(this, p) ?? 'pop';
+    if (what === 'absorb') {
+      p.due = false;
+      this.say('absorb', p);
+      return;
+    }
+    this.pop(p, what === 'stay', to);
+  }
+  private pop(p: Particle, stays: boolean, to?: { x: number; y: number }): void {
+    const kind = KINDS[p.kind];
+    const homeX = p.x;
+    const homeY = p.y;
+    if (to) ({ x: p.x, y: p.y } = to);
+    if (stays) p.due = false;
+    else p.alive = false;
+    this.length++;
+    let worth = (kind.value + (VALUE[p.kind] ? this.st[VALUE[p.kind]!] : 0)) * this.length * this.st.volt * this.mult;
+    for (const r of this.rules) if (r.worth) worth *= r.worth(this, p);
+    const base = Math.max(1, Math.round(worth));
+    this.raw += base;
+    const gold = !!this.o.rng && this.o.rng() < this.st.gold;
+    if (gold) {
+      this.golds++;
+      this.lucky += Math.round(base * this.st.goldExtra);
+    }
+    const me: Popped = {
+      p, x: p.x, y: p.y, homeX, homeY, from: this.origins.get(p.id)!,
+      order: this.length, strom: gold ? base + Math.round(base * this.st.goldExtra) : base, gold,
+    };
+    this.now = me;
+    this.o.listener?.pop?.(me);
+    if (gold && this.golds === Math.max(1, this.st.jackpotAt)) {
+      const extra = this.raw;
+      this.lucky += extra;
+      this.o.listener?.jackpot?.(extra, me);
+    }
+    this.findCombos(me);
+    this.popped.push(me);
+    for (const r of this.rules) r.onPop?.(this, me);
+    kind.onPop?.(this, me);
+    let reach = kind.blast * this.st.blast * (kind.blastStat ? this.st[kind.blastStat] : 1);
+    for (const r of this.rules) if (r.reach) reach *= r.reach(this, p);
+    this.explode(this.t + 0.02, {
+      x: p.x, y: p.y, r: reach, source: p.kind, ...(stays ? { skip: p.id } : {}),
+    });
+    this.now = null;
+  }
+
+  private findCombos(me: Popped): void {
+    for (const id of COMBO_IDS) {
+      const { parts } = COMBOS[id];
+      if (!parts?.includes(me.p.kind) || this.count(id) >= this.st.comboMax) continue;
+      // Jedes Teilchen zählt pro Kombi nur einmal, damit weitere Zündungen neue Paare brauchen.
+      const free = (o: Popped) => !this.used.has(id + o.order);
+      const group = [me];
+      for (const kind of parts) {
+        if (kind === me.p.kind) continue;
+        const q = this.popped.find((o) => o.p.kind === kind && free(o) && Math.hypot(o.x - me.x, o.y - me.y) <= RULES.comboDistance);
+        if (q) group.push(q);
+      }
+      if (group.length < parts.length) continue;
+      for (const o of group) this.used.add(id + o.order);
+      this.arm({ id, x: group.reduce((s, o) => s + o.x, 0) / group.length, y: group.reduce((s, o) => s + o.y, 0) / group.length });
+    }
+  }
+  private count(id: ComboId): number { return this.fired.reduce((n, f) => n + (f === id ? 1 : 0), 0); }
+  private arm(c: Combo): void {
+    this.fired.push(c.id);
+    if (!this.o.rng && !this.o.known.includes(c.id)) this.hasUnknown = true;
+    else {
+      this.waiting.push(c);
+      this.o.listener?.arm?.(c);
+    }
+  }
   private finale(c: Combo): void {
     this.o.listener?.finale?.(c);
-    this.raw += Math.round(RULES.comboBonus * this.length * this.st.volt);
-    if (c.id === 'feuer') this.shoot(c, this.st.rockets, 0, true);
-    else {
-      this.pull(c, this.st.holeRadius, this.st.holeCount, true);
-      this.explode(this.t + RULES.holeDelay, { x: c.x, y: c.y, r: RULES.holeBlast * this.st.blast, source: 'hole' });
+    this.bonus(COMBOS[c.id].bonus * this.length * this.st.volt * this.mult * this.st.comboBonus);
+    COMBOS[c.id].finale(this, c);
+    // Doppelkombis: Alle Teile sind in dieser Kette gelaufen.
+    this.ran.push(c.id);
+    for (const id of COMBO_IDS) {
+      const need = COMBOS[id].combos;
+      if (need?.includes(c.id) && !this.fired.includes(id) && need.every((q) => this.ran.includes(q))) this.arm({ id, x: c.x, y: c.y });
     }
   }
 }
 
 /** Vorschau: dieselbe Kette auf einer Kopie des Feldes, ohne Glück. */
-export function predict(f: Field, st: Stats, known: readonly ComboId[], x: number, y: number, rule?: QuarterRule): Chain {
-  const particles = f.ps.filter((p) => p.alive).map((p) => ({ ...p, due: false }));
-  return new Chain({ particles, stats: st, known, x, y, ...(rule ? { rule } : {}) }).advance();
+export function predict(f: Field, st: Stats, known: readonly ComboId[], x: number, y: number): Chain {
+  const field: Field = {
+    ...f,
+    ps: f.ps.filter((p) => p.alive).map((p) => ({ ...p, due: false, ...(p.data ? { data: { ...p.data } } : {}) })),
+    zones: f.zones.map((z) => ({ ...z, ...(z.data ? { data: { ...z.data } } : {}) })),
+  };
+  return new Chain({ field, stats: st, known, x, y }).advance();
+}
+/** Echte Kette in einem Rutsch, für Bot und Tests. */
+export function fire(f: Field, st: Stats, known: readonly ComboId[], x: number, y: number, rng: Rng): Chain {
+  return new Chain({ field: f, stats: st, known: [...known], x, y, rng }).advance();
 }
