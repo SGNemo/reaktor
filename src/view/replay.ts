@@ -29,7 +29,7 @@ export type Moment = { t: number } & (
 export interface Replay { chain: Chain; nodes: Node[]; moments: Moment[]; end: number; waves: number }
 
 /** Takt der Wellen: erst gemächlich, dann schneller. */
-const beat = (n: number) => Math.max(0.32, 0.5 - n * 0.02);
+const beat = (n: number) => Math.max(0.3, 0.43 - n * 0.015);
 /** Auslöser derselben Welle starten kurz nacheinander, damit das Auge jeden einzeln sieht. */
 const STEP = 0.11;
 const STEPS = 0.45;

@@ -116,7 +116,7 @@ export class TreeView {
       b.disabled = dark;
       if (buyable) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true');
       b.querySelectorAll('.pips i').forEach((p, i) => p.classList.toggle('on', i < lv));
-      const price = lv >= max ? 'fertig' : isReady(g, id) ? fmt(costOf(g, id)) : '';
+      const price = lv < max && isReady(g, id) ? fmt(costOf(g, id)) : '';
       b.querySelector('em')!.textContent = dark ? '' : price;
       b.setAttribute('aria-label', dark ? 'Noch verborgen' : `${s.name}, Stufe ${lv} von ${max}${price ? ', ' + price : ''}`);
     }
@@ -131,7 +131,9 @@ export class TreeView {
     for (const { quarter, line, name } of this.rings) {
       const open = isQuarterOpen(g, quarter);
       line.setAttribute('class', open ? 'on' : '');
-      name.textContent = open ? QUARTERS[quarter].name : next ? `${QUARTERS[quarter].name}, öffnet mit der Stadt davor` : '';
+      const { name: title, after } = QUARTERS[quarter];
+      // Der innerste Ring ist die Mitte selbst und braucht keinen Namen.
+      name.textContent = !after ? '' : open ? title : next ? `${title} öffnet, wenn „${QUARTERS[after].name}“ ganz leuchtet` : '';
       name.classList.toggle('dark', !open);
       if (!open) next = false;
     }
@@ -264,12 +266,13 @@ export class TreeView {
     };
     if (quick) step(t0 + time + 1); else this.glide = requestAnimationFrame(step);
   }
-  /** Alle offenen Ringe auf einen Blick. */
+  /** Alles, was offen ist, auf einen Blick. */
   overview(quick = false): void {
-    const n = LAYOUT.rings.filter((r) => isQuarterOpen(this.g, r.quarter)).length;
-    const r = LAYOUT.rings[n - 1]!;
-    const k = Math.min(this.view.clientWidth / 2 / (r.outerX + 20), this.view.clientHeight / 2 / (r.outerY + 20));
-    this.flyTo(0, 0, clamp(k, MIN, 1.1), quick);
+    const open = [...LAYOUT.spots].filter(([id]) => !this.nodes.get(id)!.disabled && !this.nodes.get(id)!.hidden).map(([, at]) => at);
+    const [x0, x1] = [Math.min(-60, ...open.map((p) => p.x)) - 90, Math.max(60, ...open.map((p) => p.x)) + 90];
+    const [y0, y1] = [Math.min(-60, ...open.map((p) => p.y)) - 60, Math.max(60, ...open.map((p) => p.y)) + 85];
+    const k = Math.min(this.view.clientWidth / (x1 - x0), this.view.clientHeight / (y1 - y0));
+    this.flyTo((x0 + x1) / 2, (y0 + y1) / 2, clamp(k, MIN, 1.15), quick);
   }
   /** Beim Öffnen: Übersicht, solange man sie lesen kann. Sonst dort, wo man war, oder beim nächsten kaufbaren Skill. */
   opened(): void {

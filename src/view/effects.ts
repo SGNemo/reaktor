@@ -1,4 +1,3 @@
-import type { Particle } from '../core/field';
 import type { ComboId } from '../content';
 import { COMBO_LOOKS } from '../content/looks';
 import type { Painter } from './painter';
@@ -84,7 +83,7 @@ export class Effects {
     for (let i = 0; i < (this.calm ? 16 : 80); i++)
       this.bits.push({ x: w * rnd(), y: -h * (0.05 + rnd() * 0.7), vx: 0, vy: h * (1 + rnd() * 0.5), t: 0, d: 1.7, color: colors[i % 3 ? 0 : 1]!, coin: true });
   }
-  streak(a: Point, b: Particle, wait: number, d: number, color: string, rocket: boolean): void {
+  streak(a: Point, b: Point, wait: number, d: number, color: string, rocket: boolean): void {
     this.streaks.push({ a, b: { x: b.x, y: b.y }, t: -wait, d, color, rocket });
   }
   bloom(x: number, y: number, color: string, core: string): void {

@@ -1,19 +1,21 @@
 import './style.css';
 import { makeRng } from './core/rng';
+import { collectIdle } from './core/game';
 import { exportText, importText } from './core/save';
 import { Director } from './view/director';
 import { Painter } from './view/painter';
 import { setSound, wake } from './view/sound';
-import { loadGame, loadSettings, saveSettings } from './view/storage';
-import { ALTSTADT, FONT } from './view/style';
-import { $, tip, traces } from './view/ui';
+import { loadGame, loadSettings, saveGame, saveSettings } from './view/storage';
+import { FONT } from './view/style';
+import { $, fmt, tip } from './view/ui';
 
 async function boot(): Promise<void> {
   const stage = $('stage');
   const settings = loadSettings();
   const game = loadGame();
   await document.fonts.load(`40px '${FONT}'`).catch(() => undefined);
-  const painter = new Painter(ALTSTADT);
+  const idle = collectIdle(game, Date.now());
+  const painter = new Painter(game.quarter);
   await painter.init(stage);
 
   // ?seed=1 macht einen Durchlauf wiederholbar (für Tests).
@@ -23,11 +25,13 @@ async function boot(): Promise<void> {
   const resize = () => {
     painter.resize(Math.max(320, innerWidth), Math.max(320, innerHeight), quality);
     d.fit();
-    traces(d.g);
   };
   resize();
   d.start();
-  if (game.run > 1 || game.current) tip('Weiter geht’s', `Run ${game.run}`, 2500);
+  if (idle >= 100) tip('Willkommen zurück', `Deine fertigen Viertel haben ${fmt(idle)} kW geliefert.`, 7000);
+  else if (game.run > 1 || game.current) tip('Weiter geht’s', `Run ${game.run}`, 2500);
+  // Idle-Strom mitsichern, wenn das Fenster zugeht.
+  addEventListener('pagehide', () => { if (d.mode !== 'chain') saveGame(d.g); });
   addEventListener('resize', resize);
 
   // ---------- Eingaben ----------
@@ -115,6 +119,7 @@ async function boot(): Promise<void> {
   // ---------- Bildtakt ----------
   let last = performance.now();
   let slow = 0;
+  let idle4 = 0;
   const frame = (ts: number) => {
     const raw = (ts - last) / 1000;
     last = ts;
@@ -122,7 +127,8 @@ async function boot(): Promise<void> {
     if (raw > 0.024 && raw < 0.2) { if (++slow > 120 && quality === 1) { quality = 0.6; resize(); } } else if (slow > 0) slow--;
     if (!held) {
       if (!inMenu()) d.update(Math.min(0.05, Math.max(0, raw)));
-      d.draw();
+      // Hinter dem Baum ist die Stadt kaum zu sehen, da reicht jedes vierte Bild.
+      if (d.mode !== 'shop' || ++idle4 % 4 === 0) d.draw();
     }
     requestAnimationFrame(frame);
   };

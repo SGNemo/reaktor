@@ -1,7 +1,7 @@
 # Reaktor
 
 Kleines Incremental für den PC-Browser: Funke setzen, Kettenreaktion ansehen, mit dem Strom eine dunkle Pixel-Stadt anschalten.
-Regeln und Zahlen: `docs/KONZEPT.md`. Look: `docs/LOOK.md`.
+Regeln: `docs/KONZEPT.md`. Ausbau: `docs/DESIGN.md`. Look: `docs/LOOK.md`. Neuen Inhalt bauen: `docs/TECHNIK.md`.
 
 ## Arbeitsweise
 - Mit dem Besitzer auf Deutsch, locker, direkt und kurz. Er codet nicht: Technisches selbst entscheiden, nur Fragen zum Spiel stellen.
@@ -9,9 +9,10 @@ Regeln und Zahlen: `docs/KONZEPT.md`. Look: `docs/LOOK.md`.
 - Was man nur spielend beurteilen kann, spielbar zeigen statt fragen.
 
 ## Aufbau
-- `src/data/balance.ts`: alle Zahlen des Spiels, nirgends sonst.
+- `src/data/balance.ts`: alle Zahlen des Spiels, nirgends sonst. Ein Abschnitt pro Viertel.
+- `src/content/`: ein Ordner pro Viertel mit Arten, Kombis, Skills, Feldregel (`index.ts`) und Aussehen (`look.ts`). Der Kern lädt nie ein `look.ts`.
 - `src/core/`: Regeln ohne Grafik, Ton und Browser. `chain.ts` ist die eine Kettenreaktion für Spiel, Vorschau und Bot.
-- `src/view/`: Grafik (PixiJS), Ton (WebAudio), Oberfläche. Farben und Formen in `style.ts`. `director.ts` steuert Tempo und Bild, nie das Ergebnis.
+- `src/view/`: Grafik (PixiJS), Ton (WebAudio), Oberfläche. Skilltree in `tree.ts`, seine Anordnung in `treeLayout.ts`. `director.ts` steuert Tempo und Bild, nie das Ergebnis.
 - `tools/bot/`: Bot ohne Grafik. `tests/`: Regeln. `e2e/`: Klick-Test im Browser.
 
 ## Befehle

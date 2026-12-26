@@ -180,13 +180,14 @@ export class Painter {
     this.style = styleOf(quarter);
     this.look = QUARTER_LOOKS[quarter];
   }
-  /** Zeigt ein anderes Viertel. */
-  visit(quarter: QuarterId): void {
-    if (quarter === this.quarter) return;
+  /** Zeigt ein anderes Viertel. false = es war schon da. */
+  visit(quarter: QuarterId): boolean {
+    if (quarter === this.quarter) return false;
     this.quarter = quarter;
     this.style = styleOf(quarter);
     this.look = QUARTER_LOOKS[quarter];
     this.newCity(this.city.w, this.city.h);
+    return true;
   }
 
   async init(host: HTMLElement): Promise<void> {
