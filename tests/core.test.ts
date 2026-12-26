@@ -4,7 +4,7 @@ import { Chain, fire as shot, predict } from '../src/core/chain';
 import { makeField, refill, type Field, type Particle } from '../src/core/field';
 import { fmt } from '../src/core/format';
 import {
-  activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, earn, goalOf, idleRate, isQuarterOpen, isVisible, level, maxLevel, newGame, plug, stats, travel, type GameState, type Stats, toggleKind, setMix,
+  activeKinds, buy, canBuy, cityProgress, totalAt, collectIdle, costOf, earn, goalOf, idleRate, isQuarterOpen, isVisible, level, maxLevel, newGame, plug, stats, travel, type GameState, type Stats, toggleKind, setMix,
 } from '../src/core/game';
 import { makeRng } from '../src/core/rng';
 import { deserialize, exportText, importText, serialize } from '../src/core/save';
@@ -12,7 +12,7 @@ import { BASE } from '../src/data/balance';
 
 const luckless = () => 0.999;
 const field = (...ps: [Kind, number, number][]): Field => ({
-  w: 2000, h: 2000, clusters: [], nextId: ps.length, quarter: 'altstadt', zones: [],
+  w: 2000, h: 2000, clusters: [], nextId: ps.length, quarter: 'altstadt', zones: [], turn: 1,
   ps: ps.map(([kind, x, y], id): Particle => ({ id, kind, x, y, alive: true, due: false })),
 });
 const fire = (f: Field, st: Stats, known: ComboId[], x: number, y: number, rng = luckless) =>
@@ -132,7 +132,7 @@ describe('Baum', () => {
     expect(buy(g, 'druck')).toBe(true);
     expect(buy(g, 's')).toBe(true);
     expect(buy(g, 's')).toBe(false);
-    expect(g.strom).toBe(1000 - 80 - 190);
+    expect(g.strom).toBe(1000 - SKILLS.druck!.cost - SKILLS.s!.cost);
     expect(g.total).toBe(1000);
     expect(canBuy(g, 'volt')).toBe(false);
   });
@@ -154,8 +154,10 @@ describe('Baum', () => {
 describe('Stadt', () => {
   it('geht der Reihe nach an', () => {
     expect(cityProgress(0)).toBe(0);
-    expect(cityProgress(60)).toBe(1);
-    expect(cityProgress(130)).toBe(1.5);
+    const [a, b] = QUARTERS.altstadt.goals as [number, number];
+    expect(cityProgress(a)).toBe(1);
+    expect(cityProgress((a + b) / 2)).toBe(1.5);
+    for (const lit of [0, 0.5, 3.5, 11.9, 12]) expect(cityProgress(totalAt(lit, QUARTERS.altstadt.goals))).toBeCloseTo(lit, 1);
     expect(cityProgress(goalOf('altstadt'))).toBe(QUARTERS.altstadt.houses.length);
   });
 });
@@ -173,17 +175,19 @@ describe('Spielstand', () => {
   it('lädt einen festen Stand der Version 1 für immer', () => {
     const old = '{"v":1,"game":{"run":4,"strom":10,"total":700,"own":{"druck":1,"gibtsnicht":1},"found":["feuer"],"hist":[100,600],"best":600}}';
     const l = deserialize(old)!;
-    expect(l).toMatchObject({ run: 4, strom: 10, total: 700, own: { druck: 1 }, found: ['feuer'], best: 600, current: null, quarter: 'altstadt', quarters: { altstadt: { total: 700, wonAt: 0 } } });
-    expect(cityProgress(l.quarters.altstadt!.total)).toBe(3.5);
+    expect(l).toMatchObject({ run: 4, strom: 10, total: 700, own: { druck: 1 }, found: ['feuer'], best: 600, current: null, quarter: 'altstadt', quarters: { altstadt: { wonAt: 0 } } });
+    // Damals waren das 3,5 Häuser. Die leuchten weiter, auch mit neuen Zielen.
+    expect(cityProgress(l.quarters.altstadt!.total)).toBeCloseTo(3.5, 2);
   });
   it('lädt eine fertige Altstadt der Version 1 und öffnet den Hafen', () => {
     const own = '"kerze":1,"druck":1,"s":1,"feld":1,"funke":1,"feuer":1,"m":1,"brock":1,"gold":1,"loch":1,"volt":1,"voll":1';
     const l = deserialize(`{"v":1,"game":{"run":15,"strom":900,"total":41000,"own":{${own}},"found":["feuer","loch"],"hist":[9000],"best":12000,"seen":{"s":1,"m":1},"current":null,"wonAt":14}}`)!;
     expect(Object.keys(l.own)).toHaveLength(12);
-    expect(l.quarters.altstadt).toEqual({ total: 41000, wonAt: 14 });
+    expect(l.quarters.altstadt).toEqual({ total: Math.max(41000, goalOf('altstadt')), wonAt: 14 });
     expect(isQuarterOpen(l, 'hafen')).toBe(true);
+    // Haus 4 schenkt inzwischen 10 % Strom dazu.
     const st = stats(l);
-    expect([st.sparks, st.hand, st.shards, st.rockets, st.volt, st.share_s]).toEqual([6, 50, 3, 8, 1.5, 0.07]);
+    expect([st.sparks, st.hand, st.shards, st.rockets, st.volt / 1.1, st.share_s]).toEqual([6, 50, 3, 8, expect.closeTo(1.5), 0.07]);
   });
   it('lädt einen festen Stand der Version 2 für immer', () => {
     const l = deserialize('{"v":2,"game":{"run":30,"strom":5,"total":90000,"own":{"druck":1,"salz":99},"found":[],"hist":[],"best":1,"seen":{},"current":null,"quarter":"hafen","quarters":{"altstadt":{"total":40000,"wonAt":14},"hafen":{"total":50000,"wonAt":0}},"plugged":["druck","weg"],"mix":["s","weg"],"idleAt":1000}}')!;
@@ -494,5 +498,21 @@ describe('Zahlen', () => {
     expect([0, 1234.4, 999999, 1e6, 12345678, 999999999, 4.2e9, 1.5e13, 7e15].map(fmt)).toEqual(
       ['0', '1.234', '999.999', '1,00\u00a0Mio.', '12,3\u00a0Mio.', '999\u00a0Mio.', '4,20\u00a0Mrd.', '15,0\u00a0Bio.', '7,00\u00a0Brd.'],
     );
+  });
+});
+
+describe('Karussell', () => {
+  it('trifft, was auf dem Ring liegt, der Reihe nach, und sonst nichts', () => {
+    const at = (kind: Kind, x: number, y: number, id: number) => ({ id, kind, x, y, alive: true, due: false });
+    const st = stats({ own: { s: 1, m: 1 } });
+    const r = st.karuRadius;
+    const far = 1000;
+    // Splitter und Magnet nebeneinander, dazu drei Lampen auf dem Ring und eine weit draußen.
+    const ps = [at('s', far, far, 1), at('m', far + 30, far, 2), at('n', far + 15 + r, far, 3), at('n', far + 15 - r, far, 4), at('n', far + 15, far + r, 5), at('n', far + 15 + r * 2.2, far, 6)];
+    const f = { w: 3000, h: 3000, clusters: [], nextId: 99, turn: 1, quarter: 'altstadt' as const, zones: [], ps };
+    const c = predict(f, { ...st, shards: 0, magnetCount: 0 }, ['karu'], far, far);
+    expect(c.fired).toEqual(['karu']);
+    expect(c.popped.map((q) => q.p.id).sort()).toEqual([1, 2, 3, 4, 5]);
+    expect(c.popped.filter((q) => q.from.source === 'karu').every((q) => q.from.loose)).toBe(true);
   });
 });

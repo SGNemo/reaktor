@@ -23,7 +23,8 @@ export interface Welt {
   /** Zieht weiter, wenn das Viertel hell ist. false = es gibt kein nächstes. */
   next(): boolean;
   cash(): number;
-  earn(n: number): void;
+  /** Verbucht eine Kette samt Wunsch. */
+  bank(c: Chain): void;
   idle(seconds: number): void;
   discover(ids: readonly string[]): void;
   /** Skills, von denen man gerade eine Stufe kaufen dürfte, egal ob das Geld reicht. */
@@ -34,6 +35,10 @@ export interface Welt {
   stats(): Stats;
   /** Werte, als hätte der Skill delta Stufen mehr oder weniger. */
   statsWith(id: string, delta: number): Stats;
+  /** Alle Schalter der offenen Viertel, auch noch nicht gekaufte. */
+  switches(): string[];
+  /** Werte, wenn nur dieser Schalter steckt. null = keiner. */
+  statsPlugged(id: string | null): Stats;
   endRun(sum: number): void;
   field(st: Stats, rng: Rng): Field;
   refill(f: Field, st: Stats, rng: Rng): void;

@@ -19,7 +19,17 @@ export const kinds = {
   },
 } satisfies Record<string, KindLook>;
 
+/** Angel, Boje, Anker, Fischkutter, Rettungsring. */
+const keepsakes: QuarterLook['keepsakes'] = [
+  { rows: ['......hhh..', '.....h...s.', '....h....s.', '...h.....s.', '..h......s.', '.hh.....fff', '.hh....ffwf', 'kkkk....fff', 'kkkk.....f.'], colors: { h: '#d9a45a', s: '#e8fff6', f: '#ff8a5c', w: '#ffffff', k: '#5c7f8a' } },
+  { rows: ['.....y.....', '....yyy....', '.....k.....', '....rrr....', '...rrrrr...', '...wwwww...', '..rrrrrrr..', '.bbbbbbbbb.', 'bb.bbb.bbb.'], colors: { y: '#ffe14a', k: '#8aa0a8', r: '#ff4f5e', w: '#ffffff', b: '#5cd3ee' } },
+  { rows: ['....aaa....', '....a.a....', '....aaa....', '..aaaaaaa..', '.....a.....', 'a....a....a', 'aa...a...aa', '.aaa.a.aaa.', '...aaaaa...'], colors: { a: '#d6ecf0' } },
+  { rows: ['.....m.....', '.....mrr...', '.....mrrr..', '..cccm.....', '..cwcm.....', 'ggggggggggg', '.ggggggggg.', '..ggggggg..', 'bbbbbbbbbbb'], colors: { m: '#e8d2a0', r: '#ff5fc4', c: '#ffffff', w: '#2f8fd0', g: '#59e08a', b: '#5cd3ee' } },
+  { rows: ['...rrwrr...', '..rrwwwrr..', '.wwr...rww.', '.ww.....ww.', '.rr.....rr.', '.ww.....ww.', '.wwr...rww.', '..rrwwwrr..', '...rrwrr...'], colors: { r: '#b98cff', w: '#ffffff' } },
+];
+
 export const look: QuarterLook = {
+  keepsakes,
   style: {
     night: '#06101a', street: '#2f9c96', accent: '#6ff0dc', ink: '#e8fff6', outline: '#040a10', gold: '#ffd23c', unknown: '#ff7ae0',
   },

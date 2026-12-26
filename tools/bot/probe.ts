@@ -69,7 +69,7 @@ export class Probe implements Welt {
     return true;
   }
   cash(): number { return this.money; }
-  earn(n: number): void { this.money += n; this.here += n; }
+  bank(c: Chain): void { this.money += c.strom; this.here += c.strom; }
   idle(seconds: number): void { this.money += this.idleRate * seconds; }
   discover(ids: readonly string[]): void { for (const id of ids as ComboId[]) if (!this.found.includes(id)) this.found.push(id); }
   open(): string[] { return this.skills.filter((s) => s.quarter <= this.q && this.level(s.id) < s.max).map((s) => s.id); }
@@ -102,6 +102,8 @@ export class Probe implements Welt {
     st.area = st.hand * 16800;
     return st;
   }
+  switches(): string[] { return []; }
+  statsPlugged(): Stats { return this.stats(); }
   endRun(): void {}
   field(st: Stats, rng: Rng): Field { const { w, h } = fieldSize(1.7, st.area); return makeField(st, w, h, rng); }
   refill(f: Field, st: Stats, rng: Rng): void { refill(f, st, rng); }

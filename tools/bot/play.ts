@@ -18,7 +18,7 @@ export const watched = (s: number): number => Math.min(s, HUMAN.patience) + Math
 
 export const quantile = (a: readonly number[], p = 0.5) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))] ?? 0;
 
-export interface Shot { strom: number; length: number; hand: number; seconds: number; cleared: boolean; lied: boolean; fired: readonly string[] }
+export interface Shot { chain: Chain; strom: number; length: number; hand: number; seconds: number; cleared: boolean; lied: boolean; fired: readonly string[] }
 
 export function shoot(w: Welt, f: ReturnType<Welt['field']>, st: Stats, aims: number, rng: Rng): Shot {
   let best: { v: number; x: number; y: number; p: Chain } | undefined;
@@ -34,21 +34,30 @@ export function shoot(w: Welt, f: ReturnType<Welt['field']>, st: Stats, aims: nu
   const { x, y, p } = best!;
   const hand = f.ps.length;
   const { chain: c, seconds } = w.fire(f, st, x, y, rng);
-  return { strom: c.strom, length: c.length, hand, seconds: watched(seconds), cleared: c.cleared, lied: c.sure < p.sure || c.length < p.length, fired: c.fired };
+  return { chain: c, strom: c.strom, length: c.length, hand, seconds: watched(seconds), cleared: c.cleared, lied: c.sure < p.sure || c.length < p.length, fired: c.fired };
 }
 
 /** Mittlerer Strom pro Run bei festen Werten, immer auf denselben Feldern (dadurch gut vergleichbar). */
 export function income(w: Welt, st: Stats, aims: number, runs: number, seed = 1): number {
+  return trial(w, st, aims, runs, seed).sum;
+}
+/** Wie income, dazu Strom pro Minute und Anteil der Funken, die das Feld leeren. */
+export function trial(w: Welt, st: Stats, aims: number, runs: number, seed = 1): { sum: number; perMinute: number; cleared: number } {
   let sum = 0;
+  let seconds = 0;
+  let cleared = 0;
   for (let i = 0; i < runs; i++) {
     const rng = makeRng(seed * 1000 + i);
     const f = w.field(st, rng);
     for (let k = 0; k < st.sparks; k++) {
-      sum += shoot(w, f, st, aims, rng).strom;
+      const s = shoot(w, f, st, aims, rng);
+      sum += s.strom;
+      seconds += s.seconds + HUMAN.aim;
+      cleared += s.cleared ? 1 : 0;
       w.refill(f, st, rng);
     }
   }
-  return sum / runs;
+  return { sum: sum / runs, perMinute: (sum / (seconds + runs * HUMAN.run)) * 60, cleared: cleared / (runs * st.sparks) };
 }
 
 export interface RunLog { quarter: number; start: number; seconds: number; sum: number; shots: number; length: number; hand: number; cleared: number; bought: string[] }
@@ -133,7 +142,7 @@ export function playGame(w: Welt, o: PlayOptions): GameLog {
       out.shots++;
       if (s.lied) out.tooHigh++;
       w.discover(s.fired);
-      w.earn(s.strom);
+      w.bank(s.chain);
       w.refill(f, st, rng);
     }
     w.endRun(log.sum);

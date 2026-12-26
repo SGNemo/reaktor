@@ -44,7 +44,10 @@ export interface CityPlan {
   decorate?(draw: Draw, city: Pick<City, 'w' | 'h' | 'streetsX' | 'streetsY'> & { waterAt(y: number): number }, rng: () => number): void;
 }
 export type Draw = (x: number, y: number, w: number, h: number, color: Pair) => void;
-export interface KindLook { color: string; rows: readonly string[]; colors: Record<string, string>;
+/** Pixelbild: Jedes Zeichen ist ein Pixel, Punkt bleibt leer. */
+export interface PixelArt { rows: readonly string[]; colors: Record<string, string> }
+export interface KindLook extends PixelArt {
+  color: string;
   /** Zeichnet Zustand (data) oder Zubehör. Die Ebene wählt man selbst: p.fx liegt über, p.wires unter den Teilchen, zum Beispiel Ladung oder Stockwerke. Bildschirmpixel, size = Breite des Bildes. */
   mark?(p: Painter, m: { q: Particle; x: number; y: number; size: number; px: number; alpha: number; now: number; fx: Effects; /** Alles, was gerade noch zu sehen ist. */ ps: readonly Particle[] }): void;
 }
@@ -71,6 +74,8 @@ export interface QuarterLook {
   city: CityPlan;
   /** Leben in der Stadt, jedes Bild, unter dem Feld: Schiffe, Züge, Leuchtfeuer. lit = so viele Häuser leuchten. Orte in Stadtpixeln mal PIXEL. */
   life?(p: Painter, c: { lit: number; now: number }): void;
+  /** Kleines Andenken für jeden erfüllten Wunsch, der Reihe nach. Steht auf einer Kreuzung, etwa 9 x 9 Stadtpixel. */
+  keepsakes?: readonly PixelArt[];
   /** Zeichnet eine Fläche der Feldregel, unter den Teilchen. Alles in Bildschirmpixeln. soon = dieselbe Fläche, wie sie nach der gezielten Kette aussieht. */
   zone?(p: Painter, z: { zone: Zone; soon?: Zone | undefined; x: number; y: number; r: number; scale: number; now: number }): void;
 }

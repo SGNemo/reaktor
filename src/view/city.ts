@@ -15,6 +15,8 @@ export interface City {
   streetsY: number[];
   /** Mittelpunkte der zwölf Häuser. */
   spots: { x: number; y: number }[];
+  /** Kreuzungen, auf denen die Andenken der erfüllten Wünsche stehen. */
+  keepsakes: { x: number; y: number }[];
   /** Fenster je Haus samt Nachbarschaft, in der Reihenfolge, in der sie angehen. */
   windows: Light[][];
   /** Lichtradius eines fertigen Hauses. */
@@ -137,6 +139,14 @@ export function buildCity(w: number, h: number, style: QuarterStyle, plan: CityP
     b.spot = i;
     return { x: b.mx, y: b.my };
   });
+  // Andenken stehen verteilt über die Stadt, je auf der nächsten freien Kreuzung eines Hauses.
+  const crossings = cols.flatMap((c) => rows.map((q) => ({ x: c.at + c.size + 3, y: q.at + q.size + 3 })))
+    .filter((c) => c.x > 12 && c.x < w - 12 && c.y > top + 8 && c.y < h - 34 && Math.abs(c.x - river(c.y) - water.width / 2) > water.width / 2 + 12);
+  const keepsakes = [1, 5, 8, 3, 10].flatMap((i) => {
+    const s = spots[i]!;
+    crossings.sort((p, q) => Math.hypot(p.x - s.x, p.y - s.y) - Math.hypot(q.x - s.x, q.y - s.y));
+    return crossings.splice(0, 1);
+  });
   const reach = Math.hypot(w / gc, h / gr) * 0.66;
 
   const own: Light[][] = spots.map(() => []);
@@ -192,7 +202,7 @@ export function buildCity(w: number, h: number, style: QuarterStyle, plan: CityP
     return { vertical, line: k.at + k.size + (i % 2 ? 1 : 4), phase: r() * 1000, speed: (i % 2 ? 1 : -1) * (9 + r() * 14) };
   });
   return {
-    w, h, dark, lit, spots, windows, reach, cars,
+    w, h, dark, lit, spots, keepsakes, windows, reach, cars,
     streetsX: cols.map((c) => c.at + c.size + 3),
     streetsY: rows.map((c) => c.at + c.size + 3),
   };

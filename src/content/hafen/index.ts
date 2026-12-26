@@ -1,10 +1,13 @@
 import { KIND_NUMBERS, RULES, type HAFEN_SKILLS } from '../../data/balance';
+import type { Chain } from '../../core/chain';
 import type { Particle } from '../../core/field';
 import type { Labels } from '../labels';
 import { count, percent, plus } from '../format';
 import type { ChainRule, ComboInfo, KindInfo, QuarterInfo, SkillInfo, Zone } from '../types';
 
 const inside = (z: Zone, p: { x: number; y: number }) => Math.hypot(z.x - p.x, z.y - p.y) <= z.r;
+/** Becken, in denen diese Kette etwas platzen ließ. */
+const hitPools = (c: Chain) => (c.popped.length ? c.zones : []).filter((z) => c.popped.some((q) => inside(z, { x: q.homeX, y: q.homeY })));
 
 export const quarter: QuarterInfo = {
   name: 'Hafen',
@@ -12,6 +15,13 @@ export const quarter: QuarterInfo = {
   rule: 'Wasser leitet: Platzt etwas im Becken, springt der Strom zum nächsten Teilchen im selben Becken, egal wie weit.',
   houses: ['Fischbude', 'Bootshaus', 'Netzlager', 'Hafenkneipe', 'Zollhaus', 'Werft', 'Kühlhaus', 'Fischmarkt', 'Reederei', 'Trockendock', 'Containerkran', 'Leuchtturm'],
   home: 'aal',
+  wishes: [
+    { text: '20 Teilchen über Wasser treffen', per: 'ever', count: (c) => c.popped.filter((q) => q.from.source === 'water').length },
+    { text: 'Beide Becken in einer Kette treffen', per: 'chain', count: (c) => hitPools(c).length },
+    { text: 'Eine Kette mit 25 Gliedern', per: 'chain', count: (c) => c.length },
+    { text: 'Ein Becken ganz leeren', per: 'ever', count: (c) => (hitPools(c).some((z) => !c.alive().some((p) => inside(z, p))) ? 1 : 0) },
+    { text: '6 Zwillingspaare platzen lassen', per: 'ever', kind: 'zwil', count: (c) => c.popped.filter((q) => q.p.kind === 'zwil').length / 2 },
+  ],
   field: {
     zones(st, w, h, rng) {
       const pools: Zone[] = [];
