@@ -1,4 +1,6 @@
-import type { KindLook, QuarterLook } from '../../view/style';
+import type { Painter } from '../../view/painter';
+import type { ComboLooks, KindLook, QuarterLook } from '../../view/style';
+import { FLOOD_LEAD, FLOOD_TIME } from '.';
 
 export const kinds = {
   aal: {
@@ -68,21 +70,137 @@ export const look: QuarterLook = {
     },
   },
   zone(p, { zone, x, y, r, now }) {
-    // Wasserbecken: gepixelter Kreis mit Wellen, Rand wie eine Kaimauer.
+    // Hafenbecken: tiefes Wasser mit Wellen, außen herum eine Kaimauer aus Steinblöcken.
     const edge = (step: number, size: number, color: string, a: number, rr: number) => {
-      const n = Math.ceil((Math.PI * 2 * rr) / step);
-      for (let i = 0; i < n; i++) { const t = (i / n) * Math.PI * 2; p.ground.dot(x + Math.cos(t) * rr, y + Math.sin(t) * rr, size, color, a); }
+      const n = Math.ceil((TAU * rr) / step);
+      for (let i = 0; i < n; i++) { const t = (i / n) * TAU; p.ground.dot(x + Math.cos(t) * rr, y + Math.sin(t) * rr, size, color, a); }
     };
-    p.addDisc(p.ground, '#0a3a5c', x, y, r, 0.78);
-    p.addDisc(p.ground, '#0e4f74', x, y, r * 0.8, 0.4);
-    for (let i = -4; i <= 4; i++) {
-      const yy = y + (i * r) / 4.7;
-      const half = Math.sqrt(Math.max(0, r * r - (yy - y) ** 2)) - 14;
-      const slide = ((now * (i % 2 ? 9 : -7) + zone.id * 40 + i * 37) % 60 + 60) % 60;
-      for (let xx = -half + slide; xx < half - 14; xx += 60) p.ground.rect(Math.round((x + xx) / 2) * 2, Math.round(yy / 2) * 2, 16, 2, '#58c7e8', 0.4);
+    p.addDisc(p.ground, '#05243c', x, y, r, 0.74);
+    p.addDisc(p.ground, '#0b4a72', x, y, r - 8, 0.5);
+    p.addDisc(p.ground, '#1468a0', x, y, r * 0.62, 0.22);
+    const rows = Math.max(5, Math.round(r / 17));
+    for (let i = 0; i < rows; i++) {
+      const yy = y - r + ((i + 0.7) * 2 * r) / rows;
+      const half = Math.sqrt(Math.max(0, (r - 16) ** 2 - (yy - y) ** 2));
+      const len = 10 + ((i * 7) % 4) * 6;
+      const gap = 74 + ((i * 13) % 5) * 8;
+      const slide = mod(now * (i % 2 ? 11 : -8) + zone.id * 40 + i * 37, gap);
+      for (let xx = -half + slide; xx < half - len; xx += gap) {
+        const [rx, ry] = [Math.round((x + xx) / 2) * 2, Math.round(yy / 2) * 2];
+        p.ground.rect(rx, ry, len, 2, '#5cd3ee', 0.55);
+        p.ground.rect(rx + 4, ry + 2, len - 6, 2, '#1c7fa8', 0.6);
+      }
     }
-    edge(9, 6, '#04121f', 0.9, r + 3);
-    edge(12, 4, '#6ff0dc', 0.75, r);
+    edge(9, 12, '#0a1c28', 0.95, r + 6);
+    edge(16, 8, '#4d7a8a', 1, r + 6);
+    edge(9, 4, '#8ff5e2', 0.85, r - 2);
   },
 };
-export const combos = {} as any;
+
+const TAU = Math.PI * 2;
+const mod = (v: number, n: number) => ((v % n) + n) % n;
+const TWIN = '#b98cff';
+
+/** Kabel zwischen zwei Zwillingen: hängt durch, damit man es nie mit einer Leitung verwechselt. Ein Funke pendelt darin. */
+function cable(p: Painter, x1: number, y1: number, x2: number, y2: number, now: number, a: number): void {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  const sag = Math.min(70, 14 + len * 0.12);
+  const n = Math.max(6, Math.round(len / 9));
+  const at = (k: number) => [x1 + (x2 - x1) * k, y1 + (y2 - y1) * k + 4 * sag * k * (1 - k)] as const;
+  for (let i = 1; i < n; i++) p.wires.dot(...at(i / n), 6, '#0b0618', 0.7 * a);
+  for (let i = 1; i < n; i++) p.wires.dot(...at(i / n), 4, i % 2 ? TWIN : '#e4d4ff', 0.85 * a);
+  const [sx, sy] = at(0.5 + 0.5 * Math.sin(now * 2.2));
+  p.addHalo(p.glow, TWIN, sx, sy, 16, 0.8 * a);
+  p.wires.dot(sx, sy, 6, '#ffffff', a);
+}
+
+const FOAM = ['#f2fffb', '#aef3ff', '#5fd6f0'] as const;
+export const combos = {
+  flut: {
+    color: '#6fe8ff',
+    spot: { glow: '#38c8ff', core: '#e8fbff' },
+    arm: () => {},
+    shade: 0.6,
+    stop: [0.4, 0.14],
+    rate: () => 0.8,
+    play(fx, c) {
+      fx.kick(9);
+      fx.burst(c.x, c.y, '#6fe8ff', 40, 1.3);
+    },
+    pop(fx, q) {
+      fx.burst(q.x, q.y, FOAM[1], 12, 1.5);
+      fx.lamp(q.x, q.y, 150, 0.9);
+      fx.kick(5);
+    },
+    draw(p, fx, c, t, now) {
+      const s = fx.view.s;
+      const half = (c.size ?? 60) * s;
+      const y = fx.Y(c.y);
+      const x0 = fx.X(0) - 30;
+      const x1 = fx.X(fx.width) + 30;
+      if (t < FLOOD_LEAD) {
+        // Der Streifen, den sie gleich nimmt, blitzt kurz auf.
+        const k = t / FLOOD_LEAD;
+        for (let x = x0; x < x0 + (x1 - x0) * k; x += 22) for (const d of [-1, 1]) p.fx.rect(x, y + d * half - 2, 12, 4, FOAM[1], 0.8);
+      }
+      const speed = (fx.width * s) / FLOOD_TIME;
+      const front = fx.X(0) + (t - FLOOD_LEAD) * speed;
+      if (front < x0) return;
+      const step = 8;
+      const tail = speed * 0.75;
+      for (let x = Math.floor(Math.max(x0, front - tail) / step) * step; x < Math.min(front, x1); x += step) {
+        const d = front - x;
+        const a = Math.min(1, (1 - d / tail) * 1.6);
+        const crest = 1 + 0.32 * Math.exp(-d / 46);
+        const wob = Math.round((Math.sin(x * 0.045 + now * 9) * 4 + Math.sin(x * 0.11 - now * 6) * 3) / 2) * 2;
+        const top = y - half * crest + wob;
+        const h = 2 * half * crest;
+        p.fx.rect(x, top, step, h, d < 60 ? '#1683bd' : '#0d5f96', 0.82 * a);
+        p.fx.rect(x, top, step, 6, FOAM[0], a);
+        p.fx.rect(x, top + 6, step, 6, FOAM[2], 0.8 * a);
+        p.fx.rect(x, top + h - 6, step, 6, FOAM[1], a);
+        for (let j = 1; j < 5; j++) if (mod(Math.floor(x / step) * 7 + j * 5 - Math.floor(now * 12), 11) < 3) p.fx.rect(x, top + (h * j) / 5, step, 4, FOAM[2], 0.75 * a);
+        if (mod(x, 40) < step) p.light(x, y, half * 2.1 * a);
+      }
+      if (front > x1 + 20) return;
+      // Die Wellenfront: überschlagender Schaum, Gischt fliegt voraus.
+      const big = half * 1.32;
+      for (let k = 0; k < 4; k++) for (let v = -big; v <= big; v += 8) {
+        const bow = 30 * (1 - (v / big) ** 2) + 5 * Math.sin(v * 0.2 + now * 20 + k);
+        p.fxGlow.dot(front + bow - k * 11, y + v, k ? 8 : 10, FOAM[Math.min(2, k)]!, 1 - k * 0.18);
+      }
+      for (let i = 0; i < (fx.calm ? 8 : 34); i++) {
+        const q = mod(Math.sin(i * 91.7) * 43758 + now * (2 + (i % 5) * 0.5), 1);
+        p.fxGlow.dot(front + 20 + q * 90, y + Math.sin(i * 12.9) * big * (1 + q * 0.3) - 24 * Math.sin(q * Math.PI), 6 - q * 3, FOAM[i % 3]!, 1 - q);
+      }
+      p.addHalo(p.fxGlow, '#38c8ff', front, y, half * 2.4, 0.7);
+      p.light(front, y, half * 3.4);
+    },
+    lasts: FLOOD_LEAD + FLOOD_TIME + 0.75,
+  },
+  echo: {
+    color: '#c9a6ff',
+    spot: { glow: TWIN, core: '#f4ecff' },
+    arm: () => {},
+    shade: 0.68,
+    stop: [0.42, 0.14],
+    rate: () => 0.75,
+    play(fx, c) {
+      for (let i = 0; i < 4; i++) fx.shocks.push({ x: c.x, y: c.y, t: -i * 0.09, d: 0.5, r: 150 + i * 60, w: 8, screen: false });
+    },
+    boom(fx, b, i) {
+      // Jede alte Explosion hallt dreifach nach, von Mal zu Mal lauter.
+      const color = i % 2 ? '#6fe8ff' : TWIN;
+      fx.ring(b.x, b.y, b.r, 0.38, '#ffffff', 9);
+      fx.ring(b.x, b.y, b.r, 0.62, color, 9);
+      fx.ring(b.x, b.y, b.r * 1.12, 0.95, color, 6);
+      fx.lamp(b.x, b.y, b.r * 1.7, 1);
+      fx.shocks.push({ x: b.x, y: b.y, t: 0, d: 0.45, r: b.r * 1.5, w: 12, screen: false });
+      fx.burst(b.x, b.y, color, 26, 1.5);
+      fx.burst(b.x, b.y, '#ffffff', 10, 1);
+      fx.kick(8 + i * 1.5);
+      fx.blink(0.14 + i * 0.03, '#d9c2ff');
+      fx.zoom = Math.max(fx.zoom, 0.025 + i * 0.006);
+    },
+  },
+} satisfies ComboLooks;

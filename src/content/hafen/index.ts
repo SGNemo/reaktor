@@ -72,7 +72,8 @@ export const kinds = {
   },
 } satisfies Record<string, KindInfo>;
 
-/** Sekunden, bis die Flutwelle einmal durchs Feld ist, und Abstand zwischen zwei Echos. */
+/** Sekunden bis zum Start der Flutwelle, für einmal durchs Feld, und zwischen zwei Echos. */
+export const FLOOD_LEAD = 0.25;
 export const FLOOD_TIME = 1.1;
 const ECHO_STEP = 0.17;
 
@@ -80,10 +81,10 @@ export const combos = {
   flut: {
     name: 'Flutwelle', parts: ['aal', 'b'], text: 'Brocken neben Zitteraal: Am Ende der Kette rollt eine Welle quer durchs ganze Feld.',
     finale(chain, at) {
-      const half = chain.st.floodHeight / 2;
+      const half = (at.size = chain.st.floodHeight / 2);
       for (const q of chain.alive()) {
         if (Math.abs(q.y - at.y) > half + KIND_NUMBERS[q.kind].r * RULES.hitShare) continue;
-        chain.hit(q, chain.t + 0.25 + (q.x / chain.width) * FLOOD_TIME, { x: at.x, y: at.y, source: 'flut', pulled: false, loose: true });
+        chain.hit(q, chain.t + FLOOD_LEAD + (q.x / chain.width) * FLOOD_TIME, { x: at.x, y: at.y, source: 'flut', pulled: false, loose: true });
       }
     },
   },
@@ -91,7 +92,7 @@ export const combos = {
     name: 'Echo', parts: ['zwil', 'b'], text: 'Brocken neben Zwilling: Am Ende der Kette kommen die letzten Explosionen noch einmal, nur größer.',
     finale(chain) {
       chain.popped.slice(-chain.st.echoCount).forEach((q, i) => {
-        chain.explode(chain.t + 0.25 + i * ECHO_STEP, { x: q.x, y: q.y, r: q.reach * chain.st.echoSize, source: 'echo' });
+        chain.explode(chain.t + FLOOD_LEAD + i * ECHO_STEP, { x: q.x, y: q.y, r: q.reach * chain.st.echoSize, source: 'echo' });
       });
     },
   },
@@ -110,7 +111,7 @@ export const skills: Record<keyof typeof HAFEN_SKILLS, SkillInfo> = {
   idle1: { name: 'Hafenkraftwerk', icon: 'haus', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', quarter: 'hafen' },
   b_w: { name: 'Brocken-Strom', text: 'Brocken bringen mehr Strom.', branch: 'strom', quarter: 'hafen' },
   zwil: { name: 'Zwilling', text: 'Neu im Feld: Paare am Kabel, die immer zusammen platzen.', branch: 'arten', quarter: 'hafen', need: { aal: 1 }, unlocks: 'zwil' },
-  flut: { name: 'Springflut', icon: 'welle_w', text: 'Die Flutwelle wird breiter.', branch: 'kombis', quarter: 'hafen', combo: 'flut' },
+  flut: { name: 'Springflut', icon: 'flut', text: 'Die Flutwelle wird breiter.', branch: 'kombis', quarter: 'hafen', combo: 'flut' },
   echo: { name: 'Langes Echo', icon: 'echo', text: 'Mehr Explosionen kommen noch einmal.', branch: 'kombis', quarter: 'hafen', combo: 'echo' },
   zwil_w: { name: 'Doppelt verdient', text: 'Zwillinge bringen mehr Strom.', branch: 'strom', quarter: 'hafen', need: { zwil: 1 } },
   atem1: { name: 'Langer Atem', icon: 'atem', text: 'Je länger die Kette, desto besser: Späte Kettenglieder bringen mehr Strom.', branch: 'strom', quarter: 'hafen', need: { feld2: 1 } },

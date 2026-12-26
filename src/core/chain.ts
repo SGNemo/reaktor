@@ -4,7 +4,7 @@ import type { Field, Particle } from './field';
 import type { Stats } from './game';
 import type { Rng } from './rng';
 
-export interface Combo { id: ComboId; x: number; y: number }
+export interface Combo { id: ComboId; x: number; y: number; /** Halbe Breite oder Radius des Finales, nur zum Zeichnen. */ size?: number }
 /** Wer zündet: eine Teilchenart, der Funke, das Schwarze Loch oder etwas aus einem Viertel ('zone', 'beam', ...). */
 export type Source = Kind | 'spark' | 'hole' | 'rocket' | (string & {});
 export interface Blast { x: number; y: number; r: number; source: Source; /** Dieses Teilchen trifft sie nicht. */ skip?: number }
