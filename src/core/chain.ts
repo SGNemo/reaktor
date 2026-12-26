@@ -20,10 +20,10 @@ export interface Origin {
   pulled: boolean;
   /** Von einem Geschoss getroffen, nicht von der Explosion. */
   shot?: boolean;
-  /** Feste Punkte, durch die die Leitung läuft, zum Beispiel am Gleis entlang. */
-  way?: readonly Spot[];
   /** Keine Leitung zeichnen, der Auftritt zeigt selbst, was trifft. */
   loose?: boolean;
+  /** Feste Punkte, durch die die Leitung läuft, zum Beispiel am Gleis entlang. */
+  way?: readonly Spot[];
 }
 export interface Spot { x: number; y: number }
 /** Etwas, das eine Strecke entlangfährt oder fliegt und dabei alles trifft. */

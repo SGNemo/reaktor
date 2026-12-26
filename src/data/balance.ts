@@ -136,28 +136,28 @@ const ALTSTADT_COMBOS = {
   karu: { bonus: 5 },
 } satisfies Record<string, ComboNumbers>;
 export const ALTSTADT_SKILLS = {
-  kerze: { cost: 60, grow: 4, max: 3, set: { spark: [1.4, 1.7, 2] } },
+  kerze: { cost: 70, grow: 4, max: 3, set: { spark: [1.4, 1.55, 1.7] } },
   druck: { cost: 110, mul: { blast: 1.12 } },
-  wert1: { cost: 160, grow: 2.6, max: 5, add: { volt: 0.1 } },
-  s: { cost: 380, set: { share_s: [0.07] } },
-  feld: { cost: 900, set: { hand: [50] }, mul: { area: 2.05 } },
-  funke: { cost: 1600, add: { sparks: 1 } },
-  s_n: { cost: 2400, grow: 3, max: 2, add: { shards: 1 } },
-  feuer: { cost: 2700, grow: 2.4, max: 3, set: { rockets: [8, 10, 12] } },
-  m: { cost: 3400, set: { share_m: [0.06] } },
-  m_n: { cost: 6500, grow: 1.7, max: 3, add: { magnetCount: 1, magnetRadius: 15 } },
-  brock: { cost: 6900, mul: { brock: 1.2 } },
-  gold: { cost: 8700, mul: { gold: 2.5 } },
-  karu: { cost: 7000, grow: 2, max: 2, add: { karuRings: 1 } },
-  loch: { cost: 12500, set: { holeCount: [14], holeRadius: [420] } },
-  volt: { cost: 17000, mul: { volt: 1.5 } },
-  voll: { cost: 22000, set: { clearBonus: [0.5] } },
+  wert1: { cost: 200, grow: 2.6, max: 5, add: { volt: 0.1 } },
+  s: { cost: 480, set: { share_s: [0.07] } },
+  feld: { cost: 1200, set: { hand: [50] }, mul: { area: 2.3 } },
+  funke: { cost: 2200, add: { sparks: 1 } },
+  s_n: { cost: 3400, grow: 3, max: 2, add: { shards: 1 } },
+  feuer: { cost: 3900, grow: 2.4, max: 3, set: { rockets: [8, 9, 10] } },
+  m: { cost: 4900, set: { share_m: [0.05] } },
+  m_n: { cost: 9400, grow: 1.7, max: 3, add: { magnetCount: 1, magnetRadius: 15 } },
+  brock: { cost: 10000, mul: { brock: 1.2 } },
+  gold: { cost: 12500, mul: { gold: 2.5 } },
+  karu: { cost: 10000, grow: 2, max: 2, add: { karuRings: 1 } },
+  loch: { cost: 18000, set: { holeCount: [14], holeRadius: [420] } },
+  volt: { cost: 25000, mul: { volt: 1.5 } },
+  voll: { cost: 32000, set: { clearBonus: [0.5] } },
 } satisfies Record<string, SkillNumbers>;
 const ALTSTADT_QUARTER = {
-  houses: [60, 300, 1100, 3500, 9000, 18000, 33000, 55000, 84000, 118000, 157000, 200000],
-  idle: 9.5,
+  houses: [60, 350, 1400, 4500, 12000, 25000, 46000, 76000, 115000, 162000, 215000, 270000],
+  idle: 11,
   gifts: { ...GIFTS, 12: { add: { firstGold: 1 } } },
-  wishes: [{ goal: 30, reward: 150 }, { goal: 3, reward: 1200 }, { goal: 5, reward: 5000 }, { goal: 10, reward: 15000 }, { goal: 1, reward: 35000 }],
+  wishes: [{ goal: 30, reward: 150 }, { goal: 3, reward: 1500 }, { goal: 5, reward: 7000 }, { goal: 10, reward: 22000 }, { goal: 1, reward: 50000 }],
 } satisfies QuarterNumbers;
 
 // ==================== Hafen ====================
@@ -191,10 +191,25 @@ const HAFEN_QUARTER = {
   mul: { hand: 1.4, area: 1.9 },
 } satisfies QuarterNumbers;
 
+// ==================== Schaltkasten ====================
+const KASTEN_BASE = {
+  /** Nachzünder: Größe des zweiten Funkens im Vergleich zum ersten, 0 = aus. */
+  relight: 0,
+  /** Domino: So viel wachsen Explosionen pro Glied, 0 = aus. Dazu Anfang und Deckel. */
+  domino: 0,
+  dominoLow: 0.85,
+  dominoHigh: 1.45,
+};
+export const KASTEN_SKILLS = {
+  kasten: { cost: 40000, add: { slots: 1 } },
+  nach: { cost: 60000, set: { relight: [2.2] } },
+  domino: { cost: 90000, set: { domino: [0.01] } },
+} satisfies Record<string, SkillNumbers>;
+
 // ==================== Zusammensetzen ====================
-export const BASE = { ...CORE_BASE, ...ALTSTADT_BASE, ...HAFEN_BASE };
-export type Stat = keyof (typeof CORE_BASE & typeof ALTSTADT_BASE & typeof HAFEN_BASE);
+export const BASE = { ...CORE_BASE, ...ALTSTADT_BASE, ...HAFEN_BASE, ...KASTEN_BASE };
+export type Stat = keyof (typeof CORE_BASE & typeof ALTSTADT_BASE & typeof HAFEN_BASE & typeof KASTEN_BASE);
 export const KIND_NUMBERS = { ...ALTSTADT_KINDS, ...HAFEN_KINDS };
 export const COMBO_NUMBERS = { ...ALTSTADT_COMBOS };
-export const SKILL_NUMBERS = { ...ALTSTADT_SKILLS, ...HAFEN_SKILLS };
+export const SKILL_NUMBERS = { ...ALTSTADT_SKILLS, ...HAFEN_SKILLS, ...KASTEN_SKILLS };
 export const QUARTER_NUMBERS = { altstadt: ALTSTADT_QUARTER, hafen: HAFEN_QUARTER };

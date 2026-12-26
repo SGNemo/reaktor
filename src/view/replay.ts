@@ -1,5 +1,5 @@
 import { COMBOS } from '../content';
-import { Chain, type Blast, type ChainOptions, type Combo, type Popped } from '../core/chain';
+import { Chain, type Blast, type ChainOptions, type Combo, type Popped, type Source } from '../core/chain';
 import type { Particle } from '../core/field';
 import type { Link } from './wiring';
 
@@ -22,7 +22,7 @@ export interface Node {
 export interface Relay { blast: Blast; parent: Node; act: number; wave: number; start: number; hit: number }
 export interface Rocket { from: { x: number; y: number }; to: Particle; wait: number; time: number }
 export type Moment = { t: number } & (
-  | { kind: 'wave'; cause: Node | Relay | null; wave: number; length: number }
+  | { kind: 'wave'; cause: Node | Relay | null; /** Womit gezündet wurde. */ source: Source; wave: number; length: number }
   | { kind: 'pop'; node: Node; arm: Combo[]; jackpot: number }
   | { kind: 'finale'; combo: Combo; rockets: Rocket[]; pulled: Node[]; gain: number; said: { name: string; data: unknown; at: number }[] }
   | { kind: 'boom'; blast: Blast; i: number }
@@ -42,6 +42,7 @@ const STEPS = 0.45;
 /** Anteil eines Takts, in dem der Strom läuft. Danach platzt die Welle. */
 const RUN = 0.6;
 const SPREAD = 0.28;
+const sourceOf = (n: Node | Relay): Source => ('blast' in n ? n.blast.source : n.q.from.source);
 
 /**
  * Rechnet die Kette sofort fertig aus und macht daraus einen Ablauf in Wellen: Erst läuft der Strom
@@ -165,7 +166,7 @@ export function record(options: Omit<ChainOptions, 'listener'>, timeOf: (special
       causes.forEach((cause, k) => {
         const own = group.filter((n) => n.parent === cause);
         const from = t + k * step;
-        moments.push({ t: from, kind: 'wave', cause, wave, length });
+        moments.push({ t: from, kind: 'wave', cause, source: sourceOf(own[0]!), wave, length });
         own.forEach((n, i) => {
           n.start = from;
           n.hit = from + length * (RUN + (SPREAD * i) / own.length);

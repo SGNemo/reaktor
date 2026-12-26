@@ -8,14 +8,14 @@ Gerechnet für normales Spiel: zielt locker, kauft meistens das Billigste.
 | Viertel | Minuten | Ende bei | Runs | Strom pro Run | Ziel (letztes Haus) | Stufen | Preis Anfang / Mitte / Ende | Idle pro Minute |
 |---|---|---|---|---|---|---|---|---|
 | Altstadt | 25 | 0,4 h | 36 | 110 bis 12 Tsd. | 91 Tsd. | 28 | 133 / 1,4 Tsd. / 15 Tsd. | 343 |
-| Hafen | 65 | 1,5 h | 78 | 24 Tsd. bis 240 Tsd. | 7,3 Mio. | 39 | 46 Tsd. / 144 Tsd. / 456 Tsd. | 5,8 Tsd. |
+| Hafen | 65 | 1,5 h | 78 | 24 Tsd. bis 240 Tsd. | 7,3 Mio. | 38 | 47 Tsd. / 148 Tsd. / 468 Tsd. | 5,8 Tsd. |
 | Bahnhof | 90 | 3,0 h | 96 | 480 Tsd. bis 4,8 Mio. | 181 Mio. | 50 | 879 Tsd. / 2,8 Mio. / 8,8 Mio. | 103 Tsd. |
 | Fabrik | 110 | 4,8 h | 110 | 9,6 Mio. bis 96 Mio. | 4,1 Mrd. | 53 | 19 Mio. / 60 Mio. / 189 Mio. | 1,9 Mio. |
 | Rummel | 130 | 7,0 h | 120 | 192 Mio. bis 1,9 Mrd. | 90 Mrd. | 56 | 391 Mio. / 1,2 Mrd. / 3,9 Mrd. | 35 Mio. |
 | Hochhäuser | 145 | 9,4 h | 124 | 3,8 Mrd. bis 38 Mrd. | 1,9 Bio. | 51 | 8,9 Mrd. / 28 Mrd. / 89 Mrd. | 658 Mio. |
 | Reaktor | 155 | 12,0 h | 129 | 77 Mrd. bis 768 Mrd. | 39 Bio. | 52 | 181 Mrd. / 573 Mrd. / 1,8 Bio. | 13 Mrd. |
 
-Zusammen 12.0 h, 329 Stufen, 694 Runs.
+Zusammen 12.0 h, 328 Stufen, 694 Runs.
 
 - Strom pro Run wächst in jedem Viertel um das 20-fache: doppelt so viel sofort beim Betreten, der Rest über die Skills.
 - 330 Stufen auf 12 Stunden heißt: am Anfang ein Kauf pro Run, am Ende alle 2 bis 3 Runs.
@@ -32,7 +32,7 @@ Eine Strecke gilt als Fehler, wenn mehr als 6 Runs lang nichts kaufbar ist, das 
 
 **Häuser.** Zwölf Häuser in gleichen Zeitabständen, in Prozent vom Ziel: 2 / 5 / 9 / 13 / 18 / 24 / 31 / 40 / 51 / 65 / 81 / 100. In der Altstadt kommen die ersten schneller, damit schon der erste Run eins anschaltet.
 
-**Grundwert eines Viertels.** Ein fester Faktor auf jeden Strom. Er fängt auf, dass größere Felder und neue Arten die Ketten verändern, und wird als Letztes eingestellt, mit `npm run bot -- eichen`.
+**Grundwert eines Viertels.** Ein fester Faktor auf jeden Strom. Er fängt auf, dass größere Felder und neue Arten die Ketten verändern, und wird als Letztes eingestellt, mit `npm run bot -- eichen`. Er sinkt nie von einem Viertel zum nächsten, sonst wäre ein Teilchen plötzlich weniger wert.
 
 **Idle.** Ein fertiges Viertel liefert pro Minute 2 % von dem, was aktives Spielen an seinem Ende pro Minute bringt. Voll nach 2 Stunden, mit allen Skills nach 8. Eine Nacht ist damit höchstens 10 Minuten Spielen wert, mit den Skills auf den Idle-Strom höchstens 25. Idle füllt nur die Kasse und macht keine Häuser hell.
 
@@ -58,16 +58,17 @@ Daraus folgt:
 - Funkengröße und Gold brauchen kräftige Stufen, sonst sind sie Ladenhüter.
 
 ## Was der Probelauf gezeigt hat
-Der Bot hat mit der echten Kette 7 erfundene Viertel gespielt, deren Preise nur aus diesen Formeln kommen.
+Der Bot hat mit der echten Kette (`npm run bot -- probe`) 7 erfundene Viertel gespielt, deren Preise nur aus diesen Formeln kommen.
 - Ohne Eichen läuft es davon: Bringen Skills etwas mehr als geplant, schrumpfen die letzten Viertel von 150 auf unter 10 Minuten. Grundwert und Ziel müssen deshalb nach jedem neuen Viertel geeicht werden, der Reihe nach.
 - Wer nur das Ziel anhebt, ohne die Preise, erzeugt 40 bis 50 Minuten ohne Kauf am Ende des Viertels. Preise wandern immer im selben Verhältnis mit dem Ziel.
-- Geeicht kommen 11,6 Stunden heraus. Kauft man klug oder zufällig, sind es ebenso viele, zielt man sehr gut 10,6. Wer immer aufs Teuerste spart, braucht 14,7, wer blind klickt 16,3. Niemand bleibt stecken. Die längste Zeit ohne Kauf liegt bei 5 Runs.
+- Geeicht kommen 12,1 Stunden heraus, jedes Viertel trifft seine Zielzeit auf 10 % genau. Kauft man klug, sind es 11,7, zufällig 12,2, und wer sehr gut zielt, braucht 10,9. Wer immer aufs Teuerste spart, braucht 15,5, wer blind klickt 16,5. Niemand bleibt stecken. Die längste Zeit ohne Kauf liegt bei 4 Runs.
+- Im letzten Viertel wird das Feld noch zu oft leer (14 % der Funken). Dort muss die Reichweite knapp bleiben.
 
-Die Spielzeit pro Run ist geschätzt: 3,5 s Zielen pro Funke, Kette in der Geschwindigkeit des Regisseurs, dazu das Baum-Fenster.
+Spielzeit pro Run: 3,5 s Zielen pro Funke (geschätzt), Ketten so lang wie in der Wiedergabe (`src/view/replay.ts`), nach 7 s spult der gedachte Spieler vor, dazu das Baum-Fenster. Am Ende dauert ein Run rund 80 s, deshalb höchstens 8 Funken.
 
 ## Reihenfolge, wenn ein Viertel dazukommt
 1. Preise aus der Formel setzen.
-2. `npm run bot -- eichen`, dann Grundwert, Ziel und Preise übernehmen.
+2. `npm run bot -- eichen`, dann Grundwert, Ziel (alle Häuser im selben Verhältnis), Preise und Idle übernehmen. Ist erst ein Teil der geplanten Stufen gebaut, eicht der Bot auf die entsprechend kürzere Zeit.
 3. `npm run bot` für Zeiten und Pausen, `npm run bot -- skills` für Ladenhüter und Pflichtkäufe.
-4. Wirkungen von auffälligen Skills ändern, zurück zu 2.
+4. Wirkungen von auffälligen Skills ändern, zurück zu 2. Eine Heimart liegt in ihrem Viertel ohnehin im Feld: Ihr Skill muss einen klar höheren Anteil setzen, sonst bringt er dort nichts.
 5. Vorher und nachher nennen.
