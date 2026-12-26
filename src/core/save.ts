@@ -1,5 +1,5 @@
 import { COMBO_IDS, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type Kind } from '../content';
-import { isQuarterOpen, maxLevel, newGame, stats, type GameState } from './game';
+import { goalOf, isQuarterOpen, maxLevel, newGame, stats, type GameState } from './game';
 
 /**
  * Version des Spielstands. Ändert sich der Aufbau: hochzählen und in MIGRATIONS
@@ -42,12 +42,17 @@ export function deserialize(text: string): GameState | null {
   for (const [id, lv] of Object.entries((r.own as object) ?? {})) if (Object.hasOwn(SKILLS, id) && num(lv) >= 1) g.own[id] = Math.min(maxLevel(id), Math.floor(num(lv)));
   for (const id of QUARTER_IDS) {
     const q = (r.quarters as Record<string, { total?: unknown; wonAt?: unknown } | null> | undefined)?.[id];
-    if (q) g.quarters[id] = { total: Math.round(num(q.total)), wonAt: num(q.wonAt) };
+    // Was einmal ganz hell war, bleibt es, auch wenn das Balancing die Ziele später anhebt.
+    if (q) g.quarters[id] = { total: Math.max(Math.round(num(q.total)), num(q.wonAt) ? goalOf(id) : 0), wonAt: num(q.wonAt) };
   }
   if (typeof r.quarter === 'string' && Object.hasOwn(QUARTERS, r.quarter)) g.quarter = r.quarter as GameState['quarter'];
   if (!isQuarterOpen(g, g.quarter)) g.quarter = 'altstadt';
   if (Array.isArray(r.plugged)) g.plugged = [...new Set(r.plugged.filter((id): id is string => typeof id === 'string' && !!g.own[id] && !!SKILLS[id]?.switch))].slice(0, stats(g).slots);
   if (Array.isArray(r.mix)) g.mix = [...new Set(r.mix.filter((k): k is Kind => typeof k === 'string' && Object.hasOwn(KINDS, k)))];
+  for (const id of QUARTER_IDS) {
+    const w = (r.wishes as Record<string, { done?: unknown; have?: unknown; run?: unknown } | null> | undefined)?.[id];
+    if (w) g.wishes[id] = { done: Math.floor(num(w.done)), have: num(w.have), run: num(w.run) };
+  }
   for (const id of Object.keys((r.seen as object) ?? {})) g.seen[id] = 1;
   if (Array.isArray(r.found)) g.found = COMBO_IDS.filter((id) => (r.found as unknown[]).includes(id));
   if (Array.isArray(r.hist)) g.hist = r.hist.map((x) => num(x)).slice(-100);
