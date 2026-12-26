@@ -98,7 +98,7 @@ Radius / Explosion / Wert. Anteil je aktive Art rund 6 %, Brocken 9 %, Heimart i
 | ant | Antenne | 6, Heimart | 15 / 45 / 1 | was danach im Umkreis 200 platzt, bringt doppelten Strom |
 | spalt | Spalter | 7, Heimart | 17 / 50 / 2 | zerfällt in 3 neue normale Teilchen, die 0,3 s später treffbar sind |
 
-**Mischung:** Die Automatik nimmt Splitter und die neuesten Arten. Sobald man selbst wählt, bleibt die eigene Wahl. Ein Knopf stellt die Automatik wieder an.
+**Mischung:** Die Automatik nimmt Splitter, Brocken und die neuesten Arten. Sobald man selbst wählt, bleibt die eigene Wahl. Ein Knopf stellt die Automatik wieder an.
 
 ## 7. Geheime Kombis
 Regeln wie bisher (Abstand 85, Finale nach der Kette, Bonus 5 x Kettenlänge). Zu jeder gibt es im Baum einen Skill, der erst nach der Entdeckung auftaucht. Das Spiel zeigt höchstens, wie viele noch fehlen, nie welche und nie den Weg dahin.
@@ -182,7 +182,7 @@ Drei Wege, die sich lohnen sollen:
 |---|---|---|---|---|---|---|
 | pfeil | Pfeil | arten | f | | 1 | neue Art pfeil |
 | bahn | Längere Strecke | feld | f | | 4 | add `tramRange` 60 |
-| s_w | Splitter-Strom | strom | f | b_w 1 | 5 | mul `value_s` 1,4 |
+| s_w | Splitter-Strom | strom | f | b_w 1 | 5 | mul `value_s` 1,6 |
 | pfeil_n | Weiter Flug | arten | m | pfeil 1 | 3 | add `arrowRange` 60 |
 | feld3 | Gleisvorfeld | feld | m | feld2 2 | 3 | add `hand` 5, Fläche passend |
 | mix5 | Fünfte Kiste | arten | m | pfeil 1 | 1 | add `mix` 1 |
@@ -194,7 +194,7 @@ Drei Wege, die sich lohnen sollen:
 | kombo1 | Applaus | kombis | m | s_n 1 | 5 | add `comboBonus` 1 |
 | gold2 | Goldregen | strom | s | gold 1 | 3 | mul `gold` 1,3 |
 | idle2 | Nachtspeicher | netz | s | idle1 2 | 3 | add `idleHours` 2 |
-| m_w | Magnet-Strom | strom | s | s_w 1 | 5 | mul `value_m` 1,4 |
+| m_w | Magnet-Strom | strom | s | s_w 1 | 5 | mul `value_m` 1,6 |
 | takt | Dichter Takt | feld | s | bahn 3 | 1 | jedes Gleis fährt zweimal pro Kette |
 | pfeil_x | ★ Querschläger | arten | s | pfeil_n 3 | 1 | Pfeil prallt einmal am Rand ab |
 | knall | ◆ Großer Knall | zuendung | s | kasten 1 | 1 | halb so viele Funken (aufgerundet), doppelter Radius, 2,2-facher Strom |

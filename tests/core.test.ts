@@ -354,11 +354,13 @@ describe('Viertel und Idle', () => {
 });
 
 describe('Mischung und Schalter', () => {
-  it('die Automatik nimmt Splitter und die neuesten, die eigene Wahl gilt genau so', () => {
+  it('die Automatik nimmt Splitter, Brocken und die neuesten, die eigene Wahl gilt genau so', () => {
     const own = { druck: 1, s: 1, m: 1 };
     expect(activeKinds({ own })).toEqual(['b', 's', 'm']);
     const st = { ...stats({ own }), mix: 2 };
-    expect(activeKinds({ own }, st)).toEqual(['s', 'm']);
+    expect(activeKinds({ own }, st)).toEqual(['b', 's']);
+    const more = { ...own, zwil: 1 };
+    expect(activeKinds({ own: more }, { ...stats({ own: more }), mix: 3 })).toEqual(['b', 's', 'zwil']);
     expect(activeKinds({ own, mix: ['s'] }, st)).toEqual(['s']);
     expect(activeKinds({ own, mix: ['s', 'm'] }, st)).toEqual(['s', 'm']);
   });

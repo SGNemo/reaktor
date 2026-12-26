@@ -1,5 +1,6 @@
 // Das echte Spiel aus Sicht des Bots. Kennt keine einzelnen Skills, neuer Inhalt läuft ohne Änderung mit.
 import { QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type SkillId } from '../../src/content';
+import { SPECIAL_LOOKS } from '../../src/content/looks';
 import { predict, type Chain } from '../../src/core/chain';
 import { fieldSize, makeField, refill, type Field } from '../../src/core/field';
 import { buy, costOf, finishRun, goalOf, idleRate, isOpen, level, maxLevel, newGame, nextQuarter, quarterTotal, stats, travel, type GameState, type Stats } from '../../src/core/game';
@@ -60,6 +61,6 @@ export class Spiel implements Welt {
 
 /** Echte Kette samt ihrer Dauer auf dem Bildschirm: Wiedergabe, Zeitlupe der Kombis, Schlusslicht. */
 export function show(f: Field, st: Stats, known: readonly ComboId[], x: number, y: number, rng: Rng): Shown {
-  const r = record({ field: f, stats: st, known: [...known], x, y, rng });
+  const r = record({ field: f, stats: st, known: [...known], x, y, rng }, (name) => SPECIAL_LOOKS[name]?.time ?? 0);
   return { chain: r.chain, seconds: r.end + r.chain.fired.length * 0.8 + 0.2 + Math.min(0.6, 0.3 + r.chain.length * 0.012) };
 }

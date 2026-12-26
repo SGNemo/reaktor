@@ -20,6 +20,7 @@ Zusammen 12,0 h, 328 Stufen, 686 Runs.
 - Strom pro Run wächst in jedem Viertel um das 20-fache: doppelt so viel sofort beim Betreten, der Rest über die Skills.
 - 330 Stufen auf 12 Stunden heißt: am Anfang ein Kauf pro Run, am Ende alle 2 bis 3 Runs.
 - Die größte Zahl (90 Bio.) liegt weit unter der Grenze, bis zu der der Browser genau rechnet (9 Brd.).
+- Das gilt nur bei rund x20 Strom pro Viertel. Gebaut wächst der Bahnhof schon x30. Mit x50 in jedem Viertel lägen die letzten Häuser über der Grenze. Neue Viertel müssen deshalb nahe x20 bleiben.
 
 Eine Strecke gilt als Fehler, wenn mehr als 6 Runs lang nichts kaufbar ist, das Viertel mehr als 30 % von seiner Zeit abweicht oder Zielen weniger als 50 % mehr bringt als blindes Klicken.
 
