@@ -20,6 +20,7 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Schrift: Jersey 15, kleine Texte in Barlow. Beide liegen im Repo, Lizenz SIL Open Font License 1.1 (`src/assets/fonts`).
 
 Jedes Viertel hat eigene Farben, einen eigenen Stadtplan und eigene Pixelbilder in `src/content/<viertel>/look.ts`. Hafen: türkis, breites Hafenbecken mit Kränen, Schiffen und Containern. Wasserbecken haben eine Kaimauer, Schlepper fahren auf dem Fluss, Zwillinge hängen an einem durchhängenden Kabel. Leuchtet alles, dreht sich der Strahl vom Leuchtturm über der Stadt.
+Jedes Viertel hat eigene Farben, einen eigenen Stadtplan und eigene Pixelbilder in `src/content/<viertel>/look.ts`. Hafen: türkis, breites Hafenbecken mit Kränen, Schiffen und Containern. Bahnhof: bernstein, Gleisvorfeld mit Zügen. Die zwei spielbaren Gleise sind immer die hellsten Linien, das Vorfeld bleibt matt.
 
 ## Skilltree
 Eine Leiterplatte: Skills sind Chips mit Pixelbild und Beinchen, Leitungen knicken in 45 Grad. Orange = kaufbar, blau = gekauft, gestrichelt = Voraussetzung fehlt, leere dunkle Chips = Ring noch verschlossen. Weit weg verschwinden die Namen, Kaufbares leuchtet dann stärker.

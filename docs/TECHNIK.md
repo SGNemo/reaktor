@@ -37,6 +37,7 @@ Reihenfolge: normale Kette, bekannte Kombis, unbekannte Kombis, zuletzt alles mi
 - Zufall gibt es nur in `chain.luck(...)`. Was dort passiert, zeigt die Vorschau nicht.
 - Beim Auslösen muss `from` genau der Ort des geplatzten Auslösers sein, sonst fehlt die Leitung.
 - `way` an `from` legt den Weg der Leitung fest, zum Beispiel am Gleis entlang. `beam` setzt ihn selbst.
+- `beam` mit `loose` meldet die Treffer ohne eigene Leitung (die Bahn selbst ist der Weg), `share` ist die Stelle auf der Strecke, danach richtet die Wiedergabe, wann ein Teilchen dran ist. `shoot` nimmt am Ende die Strecke, die ein Geschoss hinter dem Ziel weiterfliegt (`pierce`).
 - `spot` in der Feldregel schlägt Plätze für den Nachschub vor.
 - Doppelkombi: `combos` statt `parts`.
 
