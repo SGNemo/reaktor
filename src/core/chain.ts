@@ -4,16 +4,22 @@ import type { Field, Particle } from './field';
 import type { Stats } from './game';
 import type { Rng } from './rng';
 
-export interface Combo { id: ComboId; x: number; y: number }
+export interface Combo { id: ComboId; x: number; y: number; /** Die beteiligten Teilchen. Fehlt bei Doppelkombis. */ group?: readonly Popped[] }
 /** Wer zündet: eine Teilchenart, der Funke, das Schwarze Loch oder etwas aus einem Viertel ('zone', 'beam', ...). */
 export type Source = Kind | 'spark' | 'hole' | 'rocket' | (string & {});
-export interface Blast { x: number; y: number; r: number; source: Source; /** Dieses Teilchen trifft sie nicht. */ skip?: number }
+export interface Blast { x: number; y: number; r: number; source: Source; /** Dieses Teilchen trifft sie nicht. */ skip?: number;
+  /** Eine Fläche oder ein Gerät explodiert, weil dieses Teilchen es ausgelöst hat. So steht die Explosion am Bildschirm in der richtigen Welle. */
+  via?: Popped;
+  /** Strom, den sie nebenbei gebracht hat (bonus). Nur zum Anzeigen. */
+  gain?: number }
 /** Wer hat gezündet, und wo lag das Teilchen vorher? Nur zum Zeichnen der Leitungen. */
 export interface Origin {
   x: number;
   y: number;
   source: Source;
   pulled: boolean;
+  /** Keine Leitung zeichnen, der Auftritt zeigt selbst, was trifft. */
+  loose?: boolean;
   /** Feste Punkte, durch die die Leitung läuft, zum Beispiel am Gleis entlang. */
   way?: readonly Spot[];
 }
@@ -32,7 +38,7 @@ export interface Beam {
   /** Sekunden bis zur Abfahrt. */
   wait?: number;
 }
-export interface Popped { p: Particle; x: number; y: number; homeX: number; homeY: number; from: Origin; order: number; strom: number; gold: boolean; /** Radius seiner Explosion. */ reach: number }
+export interface Popped { p: Particle; x: number; y: number; homeX: number; homeY: number; from: Origin; order: number; strom: number; gold: boolean; /** So weit reicht seine Explosion wirklich. */ reach: number }
 
 /** Meldungen an Grafik und Ton. Sie dürfen am Ergebnis nichts ändern. */
 export interface ChainListener {
@@ -50,6 +56,8 @@ export interface ChainListener {
   amplify?(mult: number, at: Popped | null): void;
   /** Meldung aus einem Viertel, zum Beispiel 'zone' beim Hafenbecken. Was drinsteht, wissen nur Inhalt und Auftritt. */
   special?(name: string, data: unknown): void;
+  /** Der Zustand einer Fläche oder eines Teilchens hat sich geändert, zum Beispiel Druck oder Stockwerke. */
+  state?(of: 'zone' | 'particle', id: number, data: Record<string, number>): void;
 }
 
 export interface ChainOptions {
@@ -83,6 +91,8 @@ export class Chain {
   popped: Popped[] = [];
   /** Kombis dieser Kette in der Reihenfolge, in der sie zustande kamen. */
   fired: ComboId[] = [];
+  /** Alle Meldungen dieser Kette. Die Vorschau zeichnet daraus, was sie andeuten darf. */
+  said: { name: string; data: unknown }[] = [];
   hasUnknown = false;
   cleared = false;
   done = false;
@@ -255,7 +265,9 @@ export class Chain {
     if (!this.notes.has(key)) this.notes.set(key, init());
     return this.notes.get(key) as T;
   }
-  say(name: string, data: unknown): void { this.o.listener?.special?.(name, data); }
+  say(name: string, data: unknown): void { this.said.push({ name, data }); this.o.listener?.special?.(name, data); }
+  /** Meldet geänderten Zustand (data), damit ihn der Bildschirm im richtigen Moment zeigt. */
+  show(of: 'zone' | 'particle', it: { id: number; data?: Record<string, number> }): void { this.o.listener?.state?.(of, it.id, { ...it.data }); }
   /** Läuft zum Zeitpunkt t. */
   at(t: number, run: () => void): void {
     let i = this.events.length;
@@ -290,9 +302,11 @@ export class Chain {
       this.golds++;
       this.lucky += Math.round(base * this.st.goldExtra);
     }
+    let reach = kind.blast * this.st.blast * (kind.blastStat ? this.st[kind.blastStat] : 1);
+    for (const r of this.rules) if (r.reach) reach *= r.reach(this, p);
     const me: Popped = {
       p, x: p.x, y: p.y, homeX, homeY, from: this.origins.get(p.id)!,
-      order: this.length, strom: gold ? base + Math.round(base * this.st.goldExtra) : base, gold, reach: 0,
+      order: this.length, strom: gold ? base + Math.round(base * this.st.goldExtra) : base, gold, reach,
     };
     this.now = me;
     this.o.listener?.pop?.(me);
@@ -305,11 +319,8 @@ export class Chain {
     this.popped.push(me);
     for (const r of this.rules) r.onPop?.(this, me);
     kind.onPop?.(this, me);
-    let reach = kind.blast * this.st.blast * (kind.blastStat ? this.st[kind.blastStat] : 1);
-    for (const r of this.rules) if (r.reach) reach *= r.reach(this, p);
-    me.reach = reach;
     this.explode(this.t + 0.02, {
-      x: p.x, y: p.y, r: reach, source: p.kind, ...(stays ? { skip: p.id } : {}),
+      x: p.x, y: p.y, r: me.reach, source: p.kind, ...(stays ? { skip: p.id } : {}),
     });
     this.now = null;
   }
@@ -328,7 +339,7 @@ export class Chain {
       }
       if (group.length < parts.length) continue;
       for (const o of group) this.used.add(id + o.order);
-      this.arm({ id, x: group.reduce((s, o) => s + o.x, 0) / group.length, y: group.reduce((s, o) => s + o.y, 0) / group.length });
+      this.arm({ id, x: group.reduce((s, o) => s + o.x, 0) / group.length, y: group.reduce((s, o) => s + o.y, 0) / group.length, group });
     }
   }
   private count(id: ComboId): number { return this.fired.reduce((n, f) => n + (f === id ? 1 : 0), 0); }
@@ -343,6 +354,7 @@ export class Chain {
   private finale(c: Combo): void {
     this.o.listener?.finale?.(c);
     this.bonus(COMBOS[c.id].bonus * this.length * this.st.volt * this.mult * this.st.comboBonus);
+    for (const r of this.rules) r.onFinale?.(this, c);
     COMBOS[c.id].finale(this, c);
     // Doppelkombis: Alle Teile sind in dieser Kette gelaufen.
     this.ran.push(c.id);
