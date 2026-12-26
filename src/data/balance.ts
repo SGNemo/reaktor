@@ -613,7 +613,7 @@ const REAKTOR_QUARTER = {
   houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 390e9),
   idle: 220e6,
   homeShare: 0.06,
-  mul: { area: 1.05, volt: 100 },
+  mul: { area: 1.05, volt: 720 },
   gifts: { ...GIFTS },
   wishes: [{ goal: 5, reward: 150e9 }, { goal: 20, reward: 300e9 }, { goal: 2, reward: 600e9 }, { goal: 6, reward: 1000e9 }, { goal: 90, reward: 1500e9 }],
 } satisfies QuarterNumbers;
