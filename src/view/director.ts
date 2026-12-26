@@ -692,6 +692,7 @@ export class Director {
     // Beim großen Moment leuchtet die Stadt kurz voll auf und bleibt dann gedimmt.
     p.keepAlpha = this.winT < 0 ? LIT : LIT + (1 - LIT) * clamp(this.winT * 1.5, 0, 1) * clamp((WIN_TIME - this.winT) / 1.2, 0, 1);
     this.drawCars();
+    p.look.life?.(p, { lit: this.city, now: fx.calm ? 0 : now });
     this.drawKeepsakes();
     if (this.city < this.houses.length) this.drawTarget();
 
