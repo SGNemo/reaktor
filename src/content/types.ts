@@ -1,5 +1,5 @@
 import type { COMBO_NUMBERS, ComboNumbers, KIND_NUMBERS, KindNumbers, QUARTER_NUMBERS, QuarterNumbers, SkillNumbers, Stat, WishNumbers } from '../data/balance';
-import type { Chain, Combo, Popped } from '../core/chain';
+import type { Chain, Combo, Origin, Popped } from '../core/chain';
 import type { Stats } from '../core/game';
 import type { Field, Particle } from '../core/field';
 import type { Rng } from '../core/rng';
@@ -15,6 +15,10 @@ export interface KindInfo {
   hint: string;
   /** Dieser Wert macht nur die Explosionen dieser Art größer. */
   blastStat?: Stat;
+  /** Seltene Art: Mit dieser Chance liegt nach jedem Funken eine im Nachschub. Sie steht nicht in der Mischung und braucht `most`. */
+  chance?: Stat;
+  /** Gehört fest zur Feldregel ihres Viertels: Discokugeln machen sie nicht nach. */
+  bound?: true;
   /** Beim Legen, zum Beispiel für eigenen Zustand in p.data. add legt sofort ein weiteres dazu, zum Beispiel einen Partner. */
   onPlace?(p: Particle, f: Field, st: Stats, rng: Rng, add: (kind: Kind) => Particle): void;
   /** Nach jedem Funken, solange es noch liegt. So lädt sich etwas über mehrere Funken auf. */
@@ -35,6 +39,10 @@ export interface ComboInfo {
   parts?: readonly Kind[];
   /** Doppelkombi: Diese Kombis müssen in derselben Kette zünden. */
   combos?: readonly ComboId[];
+  /** Wartet, bis die anderen Kombis der Kette gelaufen sind. */
+  late?: true;
+  /** Diese Werte wachsen mit, wenn das Finale mit anderer Stärke wiederholt wird (chain.encore). Radien wachsen von selbst. */
+  grows?: readonly Stat[];
   /** Das Finale nach der normalen Kette. */
   finale(chain: Chain, at: Combo): void;
 }
@@ -72,11 +80,11 @@ export interface Zone { id: number; x: number; y: number; r: number; x2?: number
  */
 export interface ChainRule {
   /** Der Funke fällt. Weitere Zündstellen mit chain.explode. */
-  onSpark?(chain: Chain, at: { x: number; y: number }): void;
+  onSpark?(chain: Chain, at: { x: number; y: number; r: number }): void;
   /** Ein Teilchen ist geplatzt, vor dem Verhalten seiner Art. */
   onPop?(chain: Chain, me: Popped): void;
   /** Faktor auf den Strom des nächsten Teilchens. Nie unter 1 wegen langer Kette. */
-  worth?(chain: Chain, p: Particle): number;
+  worth?(chain: Chain, p: Particle, from: Origin): number;
   /** Faktor auf den Radius einer Explosion. */
   reach?(chain: Chain, p: Particle): number;
   /** Die normale Kette ist durch, die Kombis kommen erst noch. Einmal pro Kette. */
@@ -115,7 +123,7 @@ export interface WishInfo {
   per: 'chain' | 'run' | 'ever';
   /** Was die fertige Kette dafür gebracht hat. Eigenes merkt sich das Viertel vorher in chain.memo. */
   count(chain: Chain): number;
-  /** Diese Art muss im Feld sein, sonst wartet der Wunsch. */
+  /** Diese Art muss im Feld vorkommen, sonst wartet der Wunsch. */
   kind?: Kind;
 }
 

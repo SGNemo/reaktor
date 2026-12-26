@@ -2,7 +2,7 @@
 import { QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type SkillId } from '../../src/content';
 import { SPECIAL_LOOKS } from '../../src/content/looks';
 import { predict, type Chain } from '../../src/core/chain';
-import { fieldSize, makeField, refill, type Field } from '../../src/core/field';
+import { fieldSize, makeField, refill, sparkBack, type Field } from '../../src/core/field';
 import { buy, costOf, finishRun, goalOf, idleRate, isOpen, level, maxLevel, newGame, nextQuarter, quarterTotal, stats, travel, type GameState, type Stats } from '../../src/core/game';
 import { bank } from '../../src/core/wishes';
 import type { Rng } from '../../src/core/rng';
@@ -55,6 +55,7 @@ export class Spiel implements Welt {
   endRun(sum: number): void { finishRun(this.g, sum); }
   field(st: Stats, rng: Rng): Field { const { w, h } = fieldSize(1.7, st.area); return makeField(st, w, h, rng, this.g.quarter); }
   refill(f: Field, st: Stats, rng: Rng): void { refill(f, st, rng); }
+  back(f: Field, st: Stats, cleared: boolean): boolean { return sparkBack(f, st, cleared); }
   aim(f: Field, st: Stats, x: number, y: number): Chain { return predict(f, st, this.g.found, x, y); }
   fire(f: Field, st: Stats, x: number, y: number, rng: Rng): Shown { return show(f, st, this.g.found, x, y, rng); }
 }

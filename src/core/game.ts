@@ -82,6 +82,7 @@ function allStats(g: Build): Stats {
   const lit = goals.filter((x) => total >= x).length / goals.length;
   st.area *= 1 + RULES.growArea * lit;
   st.hand *= 1 + RULES.growHand * lit;
+  if (st.goldkEvery && (g.run ?? 1) % st.goldkEvery === 0) st.goldkStart++;
   // Halbe Funken gibt es nicht. Die Rundung fängt auch Rechenfehler wie 6,0000001 ab.
   st.sparks = Math.ceil(st.sparks - 1e-6);
   return st;
