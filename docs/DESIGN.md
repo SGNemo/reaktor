@@ -186,7 +186,7 @@ Drei Wege, die sich lohnen sollen:
 | pfeil_n | Weiter Flug | arten | m | pfeil 1 | 3 | add `arrowRange` 60 |
 | feld3 | Gleisvorfeld | feld | m | feld2 2 | 3 | add `hand` 5, Fläche passend |
 | mix5 | Fünfte Kiste | arten | m | pfeil 1 | 1 | add `mix` 1 |
-| regen | ◆ Funkenregen | zuendung | m | kasten 1 | 1 | 4 Funken mehr, jeder bringt 65 % Strom |
+| regen | ◆ Funkenregen | zuendung | m | kasten 1 | 1 | 4 Funken mehr, Strom x1,25 |
 | s_x | ★ Durchschuss | arten | m | s_n 2 | 1 | Geschosse treffen auch alles auf ihrem Weg |
 | wert2 | Silberdraht | strom | m | wert1 5 | 5 | mul `volt` 1,07 |
 | wind | Große Windrose | kombis | m | Kombi wind | 3 | add `windRange` 50 |
@@ -197,7 +197,7 @@ Drei Wege, die sich lohnen sollen:
 | m_w | Magnet-Strom | strom | s | s_w 1 | 5 | mul `value_m` 1,6 |
 | takt | Dichter Takt | feld | s | bahn 3 | 1 | jedes Gleis fährt zweimal pro Kette |
 | pfeil_x | ★ Querschläger | arten | s | pfeil_n 3 | 1 | Pfeil prallt einmal am Rand ab |
-| knall | ◆ Großer Knall | zuendung | s | kasten 1 | 1 | halb so viele Funken (aufgerundet), doppelter Radius, 2-facher Strom |
+| knall | ◆ Großer Knall | zuendung | s | kasten 1 | 1 | halb so viele Funken (aufgerundet), doppelter Radius |
 | funke7 | Siebter Funke | zuendung | s | funke 1 | 1 | add `sparks` 1 |
 
 ### Fabrik

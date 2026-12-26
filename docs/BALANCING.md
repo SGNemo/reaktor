@@ -35,7 +35,11 @@ Eine Strecke gilt als Fehler, wenn mehr als 6 Runs lang nichts kaufbar ist, das 
 
 **Grundwert eines Viertels.** Ein fester Faktor auf jeden Strom. Er fängt auf, dass größere Felder und neue Arten die Ketten verändern, und wird als Letztes eingestellt, mit `npm run bot -- eichen`. Er sinkt nie von einem Viertel zum nächsten, sonst wäre ein Teilchen plötzlich weniger wert.
 
-**Idle.** Ein fertiges Viertel liefert pro Minute 2 % von dem, was aktives Spielen an seinem Ende pro Minute bringt. Voll nach 2 Stunden, mit allen Skills nach 8. Eine Nacht ist damit höchstens 10 Minuten Spielen wert, mit den Skills auf den Idle-Strom höchstens 25. Idle füllt nur die Kasse und macht keine Häuser hell.
+**Idle.** Ein fertiges Viertel liefert pro Minute 2 % von dem, was aktives Spielen an seinem Ende pro Minute bringt. Voll nach 2 Stunden, mit allen Skills nach 8. Eine Nacht mit allen Skills bringt höchstens rund 85 Minuten Spielen auf dem Stand vom Ende des Viertels davor, also rund 5 Minuten am Ende des jetzigen. Ein Idle-Skill kostet so viel, wie er beim Betreten des Viertels in 60 Minuten zusätzlich bringt, sonst lohnt er sich nie. Idle füllt nur die Kasse und macht keine Häuser hell.
+
+**Wünsche.** Kein Viertel legt Belohnungen fest. `RULES.wishHouses` sagt, mit welchem Haus ein Wunsch kommt, `RULES.wishShare`, wie viel er vom Weg zum nächsten Haus bringt. Ein Haus braucht rund 2 bis 8 Runs, ein Wunsch ist also höchstens etwa 4 Runs wert.
+
+**Feldgröße.** In jedem Viertel wächst das Feld mit jedem Haus (`RULES.growArea`, `RULES.growHand`). Ziel: In den letzten 10 Runs eines Viertels leeren höchstens 15 % der Funken das Feld. Reicht das nicht, `mul.area` im Viertel anheben.
 
 ## Was Wirkungen wert sind
 Mehr Strom pro Run, gemessen mit der echten Kette bei 50 bis 150 Teilchen:
