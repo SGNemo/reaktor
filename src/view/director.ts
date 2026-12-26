@@ -1,6 +1,6 @@
 import { COMBOS, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type QuarterId, type Zone } from '../content';
 import { BLAST_LOOKS, COMBO_LOOKS, KIND_LOOKS, SPECIAL_LOOKS } from '../content/looks';
-import { predict, type Chain, type Combo } from '../core/chain';
+import { predict, type Chain, type Combo, type Popped } from '../core/chain';
 import { fieldSize, makeField, refill, sparkBack, sparkRadius, type Field, type Kind, type Particle } from '../core/field';
 import { RULES } from '../data/balance';
 import {
@@ -83,6 +83,10 @@ export class Director {
   private cityTo = 0;
   private reach: number[] = [];
   private winT = -1;
+  /** Gold dieser Kette. Ab dem dritten steht es zusammen unter dem Zähler, statt das Feld zu verdecken. t = Sekunden seit dem letzten. */
+  private gold = { n: 0, sum: 0, t: 9 };
+  /** Haus, das gerade ans Netz gegangen ist, und die Sekunden seitdem. */
+  private fest = { i: -1, t: 9 };
   /** Sekunden, seit der letzte Wunsch erfüllt wurde. */
   private wishT = 9;
   private shown = 0;
@@ -211,11 +215,22 @@ export class Director {
     const { X, Y } = this.fx;
     this.aim = {
       ...at, chain, hits: new Set(chain.popped.map((q) => q.p.id)),
-      paths: this.lay(linksOf(chain.popped, X, Y).map((l) => l.link), f.ps),
+      paths: this.lay(linksOf(this.early(chain), X, Y).map((l) => l.link), f.ps),
     };
     this.bestAim = Math.max(this.bestAim, chain.length);
     if (chain.length !== old && chain.length) sfx.aim(chain.length, chain.length > old);
     return this.aim;
+  }
+  /** Nur die ersten zwei Wellen bekommen beim Zielen Leitungen. Was danach kommt, leuchtet bloß, sonst sieht man das Feld nicht mehr. */
+  private early(chain: Chain): Popped[] {
+    const depth = new Map<string, number>();
+    const late = new Set(chain.zones.map((z) => z.x + '|' + z.y));
+    return chain.popped.filter((q) => {
+      const from = q.from.x + '|' + q.from.y;
+      const d = q.act ? 9 : (depth.get(from) ?? (late.has(from) ? 9 : 0)) + 1;
+      depth.set(q.x + '|' + q.y, d);
+      return d <= 2;
+    });
   }
   private lay(links: Parameters<typeof layWires>[1], ps: Particle[]): Path[] {
     return layWires(this.p.city, links, ps.map((q) => ({ x: this.fx.X(q.x), y: this.fx.Y(q.y) })));
@@ -260,6 +275,7 @@ export class Director {
     this.zones = this.field.zones.map((z) => ({ ...z, ...(z.data ? { data: { ...z.data } } : {}) }));
     this.solos = [];
     this.shows = [];
+    this.gold = { n: 0, sum: 0, t: 9 };
     this.replay = record({ field: this.field, stats: this.st, known: [...this.g.found], x: a.x, y: a.y, rng: this.rng }, (name) => SPECIAL_LOOKS[name]?.time ?? 0);
     this.nextMoment = 0;
     this.gone.clear();
@@ -394,7 +410,10 @@ export class Director {
       fx.kick(3);
     }
     if (q.gold) {
-      fx.float('Gold +' + ui.fmt(q.strom), q.x, q.y - 10, 28, style.gold, 1.2);
+      this.gold.n++;
+      this.gold.sum += q.strom;
+      if (this.gold.n < 3) fx.float('Gold +' + ui.fmt(q.strom), q.x, q.y - 10, 28, style.gold, 1.2);
+      this.gold.t = 0;
     }
     sfx.pop({ i, kind: q.p.kind, source: q.from.source, pulled: q.from.pulled, gold: q.gold, pan: (q.x / this.field.w) * 2 - 1 });
     if (i % 10 === 0) {
@@ -676,6 +695,8 @@ export class Director {
     ui.hud(this.shown, this.left, this.st.sparks);
     ui.nextHouse(this.city, this.g);
     this.wishT += dt;
+    this.gold.t += dt;
+    this.fest.t += dt;
     if (this.mode !== 'chain') ui.wish(this.g);
     if ((this.idleTick += dt) >= 1) {
       this.idleTick = 0;
@@ -696,8 +717,9 @@ export class Director {
         const all = this.city >= this.houses.length;
         sfx.house(i, this.houses.length);
         sfx.cityLevel(this.city / this.houses.length);
-        fx.float(this.houses[i]! + ' am Netz', clamp(x, 100, p.w - 100), y - 34, 27, p.style.accent, 2, true);
-        fx.shocks.push({ x, y, t: 0, d: 0.5, r: 90, w: 6, screen: true });
+        // Ein Lichtstoß über den ganzen Block, der Name steht groß daneben.
+        this.fest = { i, t: 0 };
+        fx.shocks.push({ x, y, t: 0, d: 0.45, r: 90, w: 8, screen: true }, { x, y, t: -0.12, d: 0.6, r: p.city.reach * PIXEL * 1.3, w: 14, screen: true });
         if (this.mode !== 'chain') fx.kick(5);
         const gift = giftOf(this.g.quarter, i + 1);
         if (gift && this.mode !== 'shop') ui.tip('Geschenk: ' + this.houses[i]!, gift + '. Ab dem nächsten Run.', 6000);
@@ -758,6 +780,7 @@ export class Director {
     }
     this.drawCircuit();
     fx.drawWires();
+    this.drawFest(u);
     if (this.replay) { const ps = this.stage.filter((q) => !this.gone.has(q.id)); for (const q of ps) this.drawParticle(q, null, ps); }
     else if (this.mode !== 'win') for (const q of f.ps) this.drawParticle(q, a, f.ps);
     if (this.replay) for (const { c, start, said } of this.solos) {
@@ -771,6 +794,7 @@ export class Director {
     fx.draw(now, u, this.chainTime, RULES.holeDelay);
     // Der Zähler sitzt oben am Rand und verdeckt keine Leitung.
     if (this.replay && this.counter > 1) p.text.put(String(this.counter), p.w / 2, 40, (62 + Math.min(34, this.counter)) * u * (1 + fx.punch * 0.12), style.accent);
+    if (this.replay && this.gold.n > 2) p.text.put(`Gold x${this.gold.n}  +${ui.fmt(this.gold.sum)}`, p.w / 2, 40 + 62 * u, 30 * u * (1 + 0.35 * clamp(1 - this.gold.t * 6, 0, 1)), style.gold, 1);
     this.drawPayout(u);
     this.drawBanner(u);
     if (a) this.drawAim(a, u);
@@ -780,6 +804,28 @@ export class Director {
       x: sh ? (Math.random() - 0.5) * sh : 0, y: sh ? (Math.random() - 0.5) * sh : 0,
       zoom: 1 + fx.zoom + sh * 0.0012, shade: fx.shade, flash: Math.min(0.62, fx.flash), flashColor: fx.flashColor,
     });
+  }
+  /** Neues Haus: Licht läuft Reihe für Reihe das Haus hinauf, der Block ist kurz taghell, daneben steht der Name. */
+  private drawFest(u: number): void {
+    const { p } = this;
+    const { i, t } = this.fest;
+    if (i < 0 || t > 2) return;
+    const s = p.city.spots[i]!;
+    const [x, y] = [s.x * PIXEL, s.y * PIXEL];
+    if (t < 0.9) p.light(x, y, p.city.reach * PIXEL * 1.2 * ease(t / 0.18) * Math.sqrt(1 - t / 0.9));
+    const lights = p.city.windows[i]!.filter((w) => Math.hypot(w.x - s.x, w.y - s.y) < 26);
+    const top = Math.min(...lights.map((w) => w.y));
+    const high = Math.max(1, Math.max(...lights.map((w) => w.y)) - top);
+    for (const w of lights) {
+      const k = t / 0.45 - (1 - (w.y - top) / high);
+      if (k > 0 && k < 0.7) p.fx.rect(w.x * PIXEL - 1, w.y * PIXEL - 1, 6, 6, '#ffffff', 1 - k / 0.7);
+    }
+    // Der Name steht auf der Seite, auf der mehr Platz ist.
+    const size = 54 * u * (t < 0.12 ? 1.6 - t * 5 : 1);
+    const label = p.text.put(this.houses[i]!, x, y, size, p.style.accent, (2 - t) / 0.4);
+    label.x = x + (x < p.w / 2 ? 1 : -1) * (label.width / 2 + 56);
+    p.inside(label);
+    p.inside(p.text.put('am Netz', label.x, y + size * 0.62, 26 * u, p.style.ink, (2 - t) / 0.4));
   }
   private drawKeepsakes(): void {
     const n = wishesDone(this.g);
@@ -828,8 +874,10 @@ export class Director {
     const old = open.filter((w) => t - w.node.hit > 0.3 && sweep < 0);
     const lit = open.filter((w) => !old.includes(w));
     const pad = (x: number, y: number, size: number, color: string, a: number) => { p.wires.dot(x, y, size + 6, outline, a); p.wires.dot(x, y, size, color, a); };
-    for (const w of old) p.wire(w.path, 1, [[8, outline, 0.8], [4, TRACE, 1]]);
-    for (const { path, node } of old) { if (node.q.from.pulled) continue; const e = path[path.length - 1]!; pad(e[0], e[1], 8, TRACE, 1); }
+    // Die letzten zwei Wellen bleiben stehen, ältere treten zurück. Zum Schluss kommen alle wieder.
+    const faint = (node: Node) => clamp(1 - (t - node.hit - 0.8) / 0.4, 0.25, 1);
+    for (const w of old) p.wire(w.path, 1, [[8, outline, 0.8 * faint(w.node)], [4, TRACE, faint(w.node)]]);
+    for (const { path, node } of old) { if (node.q.from.pulled) continue; const e = path[path.length - 1]!; pad(e[0], e[1], 8, TRACE, faint(node)); }
     for (const { path, node } of lit) {
       const on = sweep < 0 ? 1 : clamp((sweep * 1.3 - node.hit / last) * 5, 0, 1);
       const k = sweep < 0 ? clamp((t - node.start) / ((node.hit - node.start) * (node.q.from.pulled ? 0.5 : 1)), 0, 1) : 1;
@@ -939,16 +987,35 @@ export class Director {
     const top = c.length >= this.bestAim && this.bestAim > 2;
     const lines: [string, string][] = [[`Kette ${c.length}`, '#ffffff']];
     if (c.hasUnknown) lines.push(['+ ???', style.unknown]);
-    const known = c.fired.filter((id) => this.g.found.includes(id));
-    if (known.length) lines.push([known.map((id) => COMBOS[id].name).join(' + '), style.gold]);
+    const known = [...new Set(c.fired.filter((id) => this.g.found.includes(id)))];
     if (c.cleared) lines.push(['räumt alles ab', style.gold]);
     const size = (34 + 28 * Math.min(1, c.length / 24)) * u * (top ? 1.12 : 1);
     const step = 23 * u;
-    const need = size * 0.5 + size * 0.68 + lines.length * step;
+    const need = size * 0.5 + size * 0.68 + (lines.length + (known.length ? 1.3 : 0)) * step;
     const up = y0 - r - need > TOP;
-    const x = clamp(x0, 90, p.w - 90);
+    // Alles rückt gemeinsam vom Rand weg, damit nichts abgeschnitten wird.
+    const chip = 44 * u;
+    const half = Math.max(90, (known.length * chip) / 2 + 10);
+    const near = clamp(x0, half, p.w - half);
     const y = up ? y0 - r - size * 0.75 : y0 + r + size * 0.8;
-    p.text.put(ui.fmt(c.sure) + ' kW', x, y, size, top ? style.accent : '#ffffff');
-    lines.forEach(([text, color], i) => p.text.put(text, x, y + (up ? -1 : 1) * (size * 0.68 + i * step), (i ? 27 : 24) * u, color));
+    const sum = p.text.put(ui.fmt(c.sure) + ' kW', near, y, size, top ? style.accent : '#ffffff');
+    p.inside(sum);
+    const { x } = sum;
+    lines.forEach(([text, color], i) => p.inside(p.text.put(text, x, y + (up ? -1 : 1) * (size * 0.68 + i * step), (i ? 27 : 24) * u, color)));
+    // Bekannte Kombis als kleine Schilder: die Arten, aus denen sie bestehen.
+    const row = y + (up ? -1 : 1) * (size * 0.68 + (lines.length + 0.15) * step);
+    known.forEach((id, i) => {
+      const at = x + (i - (known.length - 1) / 2) * chip;
+      const { color } = COMBO_LOOKS[id];
+      p.over.rect(at - chip * 0.46, row - 13 * u, chip * 0.92, 26 * u, color, 0.95);
+      p.over.rect(at - chip * 0.46 + 2, row - 13 * u + 2, chip * 0.92 - 4, 26 * u - 4, '#0b0716', 0.95);
+      const parts = COMBOS[id].parts ?? [];
+      if (!parts.length) p.over.dot(at, row, 12 * u, color);
+      parts.forEach((kind, k) => {
+        const tex = p.sprites[kind];
+        const z = (17 * u) / Math.max(tex.width, tex.height);
+        p.over.put(tex, at + (k - (parts.length - 1) / 2) * 18 * u - (tex.width * z) / 2, row - (tex.height * z) / 2, tex.width * z, tex.height * z);
+      });
+    });
   }
 }

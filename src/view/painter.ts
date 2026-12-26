@@ -285,6 +285,8 @@ export class Painter {
   }
   set keepAlpha(v: number) { this.uniforms.uniforms.uKeep = v; }
 
+  /** Schiebt eine Schrift so, dass sie ganz im Bild steht. */
+  inside(t: BitmapText): void { const half = t.width / 2 + 10; t.x = half * 2 > this.w ? this.w / 2 : Math.min(this.w - half, Math.max(half, t.x)); }
   /** Zündet Fenster einzeln an. counts = Fenster pro Haus. */
   windows(counts: number[]): void {
     if (counts.every((n, i) => n === (this.windowsShown[i] ?? 0))) return;
