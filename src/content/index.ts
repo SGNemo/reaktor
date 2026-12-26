@@ -1,5 +1,6 @@
 import { COMBO_NUMBERS, KIND_NUMBERS, QUARTER_NUMBERS, SKILL_NUMBERS, type QuarterNumbers } from '../data/balance';
 import * as altstadt from './altstadt';
+import * as bahnhof from './bahnhof';
 import * as hafen from './hafen';
 import * as schalter from './schalter';
 import type { Branch, BranchId, ChainRule, ComboDef, ComboId, ComboInfo, Kind, KindDef, KindInfo, QuarterDef, QuarterId, QuarterInfo, SkillDef, SkillId, SkillInfo } from './types';
@@ -10,10 +11,10 @@ export type * from './types';
  * Setzt Zahlen (balance.ts) und Inhalt (ein Ordner pro Viertel) zusammen. Fehlt zu einer Zahl der Inhalt
  * oder umgekehrt, meldet es `npm run check`. Neues Viertel: Ordner anlegen und hier eintragen.
  */
-const kinds: Record<Kind, KindInfo> = { ...altstadt.kinds, ...hafen.kinds };
-const combos: Record<ComboId, ComboInfo> = { ...altstadt.combos, ...hafen.combos };
-const quarters: Record<QuarterId, QuarterInfo> = { altstadt: altstadt.quarter, hafen: hafen.quarter };
-const skills: Record<keyof typeof SKILL_NUMBERS, SkillInfo> = { ...altstadt.skills, ...hafen.skills, ...schalter.skills };
+const kinds: Record<Kind, KindInfo> = { ...altstadt.kinds, ...hafen.kinds, ...bahnhof.kinds };
+const combos: Record<ComboId, ComboInfo> = { ...altstadt.combos, ...hafen.combos, ...bahnhof.combos };
+const quarters: Record<QuarterId, QuarterInfo> = { altstadt: altstadt.quarter, hafen: hafen.quarter, bahnhof: bahnhof.quarter };
+const skills: Record<keyof typeof SKILL_NUMBERS, SkillInfo> = { ...altstadt.skills, ...hafen.skills, ...bahnhof.skills, ...schalter.skills };
 
 function join<K extends string, N extends object, I extends object>(numbers: Record<K, N>, info: Record<K, I>): Record<K, N & I> {
   return Object.fromEntries((Object.keys(numbers) as K[]).map((k) => [k, { ...numbers[k], ...info[k] }])) as Record<K, N & I>;

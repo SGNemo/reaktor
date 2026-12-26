@@ -354,11 +354,11 @@ describe('Viertel und Idle', () => {
 });
 
 describe('Mischung und Schalter', () => {
-  it('die Automatik nimmt Brocken und die neuesten, die eigene Wahl gilt genau so', () => {
+  it('die Automatik nimmt Splitter und die neuesten, die eigene Wahl gilt genau so', () => {
     const own = { druck: 1, s: 1, m: 1 };
     expect(activeKinds({ own })).toEqual(['b', 's', 'm']);
     const st = { ...stats({ own }), mix: 2 };
-    expect(activeKinds({ own }, st)).toEqual(['b', 'm']);
+    expect(activeKinds({ own }, st)).toEqual(['s', 'm']);
     expect(activeKinds({ own, mix: ['s'] }, st)).toEqual(['s']);
     expect(activeKinds({ own, mix: ['s', 'm'] }, st)).toEqual(['s', 'm']);
   });
@@ -386,7 +386,7 @@ describe('Mischung und Schalter', () => {
     Object.assign(g, { own: { druck: 1, s: 1, m: 1, aal: 1 }, mix: ['b', 'aal'] });
     expect(activeKinds(g)).toEqual(['b', 'aal']);
     travel(g, 'hafen');
-    expect(activeKinds(g)).toEqual(['b', 'm', 'aal']);
+    expect(activeKinds(g)).toEqual(['b', 's', 'aal']);
   });
   it('ist der Kasten voll, macht der älteste Schalter Platz', () => {
     const g = lit();

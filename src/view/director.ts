@@ -864,7 +864,9 @@ export class Director {
     const { p, fx, now } = this;
     const b = fx.banner;
     if (!b) return;
-    const y = this.box().y + this.box().h * 0.22;
+    // Der Name weicht aus, wenn die Kombi oben zündet, sonst verdeckt er ihren Auftritt.
+    const low = this.solo && fx.Y(this.solo.c.y) < p.h * 0.5;
+    const y = this.box().y + this.box().h * (low ? 0.74 : 0.22);
     const alpha = clamp((b.d - b.t) * 3.5, 0, 1);
     const width = (s: string) => [...s].reduce((w, c) => w + (c === ' ' ? 0.3 : 'il.!'.includes(c) ? 0.24 : 'mwMW'.includes(c) ? 0.62 : 0.44), 0);
     const size = Math.min(p.w * 0.17, 116 * u, (p.w - 40) / width(b.text));

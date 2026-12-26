@@ -22,7 +22,7 @@ export const kinds = {
   b: { name: 'Brocken', hint: 'doppelt so große Explosion, zählt doppelt', blastStat: 'brock' },
   s: {
     name: 'Splitter', hint: 'schießt Splitter auf Teilchen außerhalb der Explosion',
-    onPop: (c, me) => c.shoot(me, c.st.shards, KIND_NUMBERS.s.blast * c.st.blast + 8, false),
+    onPop: (c, me) => c.shoot(me, c.st.shards, KIND_NUMBERS.s.blast * c.st.blast + 8, false, c.st.pierce),
   },
   m: {
     name: 'Magnet', hint: 'zieht Nachbarn von weit her zu sich',

@@ -1,5 +1,6 @@
 import type { Effects, Stat } from '../data/balance';
 import * as altstadt from './altstadt';
+import * as bahnhof from './bahnhof';
 import { count, de, hours, percent } from './format';
 import { QUARTERS, type QuarterId } from './index';
 import * as hafen from './hafen';
@@ -26,7 +27,7 @@ const core: Labels = {
   idleHours: ['Sammelt höchstens', hours],
   mix: ['Sonderarten im Feld', count],
 };
-export const LABELS: Labels = { ...core, ...altstadt.labels, ...hafen.labels, ...schalter.labels };
+export const LABELS: Labels = { ...core, ...altstadt.labels, ...hafen.labels, ...bahnhof.labels, ...schalter.labels };
 
 /** Wirkung in Worten, zum Beispiel „Strom pro Teilchen +10 %“. */
 export function describe(e: Effects): string {
