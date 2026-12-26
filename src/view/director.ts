@@ -1,7 +1,7 @@
-import { COMBOS, QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type QuarterId, type Zone } from '../content';
+import { COMBOS, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type QuarterId, type Zone } from '../content';
 import { BLAST_LOOKS, COMBO_LOOKS, KIND_LOOKS, SPECIAL_LOOKS } from '../content/looks';
 import { predict, type Chain, type Combo } from '../core/chain';
-import { fieldSize, makeField, refill, sparkRadius, type Field, type Kind, type Particle } from '../core/field';
+import { fieldSize, makeField, refill, sparkBack, sparkRadius, type Field, type Kind, type Particle } from '../core/field';
 import { RULES } from '../data/balance';
 import {
   activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, finishRun, isOpen, isQuarterDone, maxLevel, newGame, newHouses, nextGoal, nextQuarter, quarterTotal, stats, travel, isQuarterOpen, plug, setMix, toggleKind, type GameState, type Stats,
@@ -53,6 +53,10 @@ export class Director {
   private shows: Extract<Moment, { kind: 'special' }>[] = [];
   /** Die Kombi, die gerade ihren Auftritt hat. */
   private solo: { c: Combo; start: number; said: Extract<Moment, { kind: 'finale' }>['said'] } | null = null;
+  /** Finale, die gerade noch einmal laufen (Zugabe). */
+  private encores: { c: Combo; start: number; said: Extract<Moment, { kind: 'finale' }>['said'] }[] = [];
+  /** Das Finale, das zuletzt begonnen hat. */
+  private lastAct: Extract<Moment, { kind: 'finale' }> | null = null;
   private gone = new Set<number>();
   private byId = new Map<number, Node>();
   private act = 0;
@@ -167,6 +171,8 @@ export class Director {
     this.fit();
   }
   private appear(ps: Particle[], step: number): void {
+    // Seltene Arten stehen nicht in der Mischung und stellen sich vor, wenn die erste auftaucht.
+    for (const { kind } of ps) if (KINDS[kind].chance && !this.g.seen[kind]) { this.g.seen[kind] = 1; this.fresh = kind; ui.introduce(kind); }
     ps.forEach((p, i) => this.looks.set(p.id, { born: this.now + i * step, phase: Math.random() * 7 }));
   }
   fit(): void {
@@ -257,6 +263,8 @@ export class Director {
     this.zones = this.field.zones.map((z) => ({ ...z, ...(z.data ? { data: { ...z.data } } : {}) }));
     this.solo = null;
     this.shows = [];
+    this.encores = [];
+    this.lastAct = null;
     this.replay = record({ field: this.field, stats: this.st, known: [...this.g.found], x: a.x, y: a.y, rng: this.rng }, (name) => SPECIAL_LOOKS[name]?.time ?? 0);
     this.nextMoment = 0;
     this.gone.clear();
@@ -304,6 +312,7 @@ export class Director {
     if (m.kind === 'finale') return this.playFinale(m);
     if (m.kind === 'calm') { this.finale = null; fx.shadeTo = DARK; return; }
     if (m.kind === 'special') {
+      if (m.name === 'encore') return this.playEncore((m.data as { combo: Combo }).combo, m.t);
       sfx.rule(m.name);
       if (SPECIAL_LOOKS[m.name]?.draw && m.time) this.shows.push(m);
       return SPECIAL_LOOKS[m.name]?.play?.(fx, m.data);
@@ -407,6 +416,7 @@ export class Director {
   }
   private playFinale(m: Extract<Moment, { kind: 'finale' }>): void {
     const { fx } = this;
+    this.lastAct = m;
     const c = m.combo;
     const isNew = !this.g.found.includes(c.id);
     const again = (this.seen[c.id] = (this.seen[c.id] ?? 0) + 1) > 1;
@@ -424,6 +434,18 @@ export class Director {
     fx.kick(7);
     fx.banner = { text: COMBOS[c.id].name, sub: isNew ? 'Neue Kombi entdeckt!' : '', t: 0, d: isNew ? 2.6 : 1.7, color: look.color };
     if (isNew) ui.tip('Geheime Kombi', COMBOS[c.id].text + ' Im Baum ist ein Skill aufgetaucht.', 7000);
+  }
+  /** Zugabe: Der Auftritt einer Kombi läuft noch einmal, an einem neuen Ort. */
+  private playEncore(c: Combo, t: number): void {
+    const { fx, lastAct } = this;
+    const look = COMBO_LOOKS[c.id];
+    const rockets = lastAct?.rockets ?? [];
+    const late = t - (lastAct?.t ?? t);
+    look.play(fx, c, t, rockets);
+    fx.kick(9);
+    fx.banner = { text: COMBOS[c.id].name, sub: 'Noch einmal!', t: 0, d: 1.7, color: look.color };
+    if (look.draw) this.encores.push({ c, start: t, said: (lastAct?.said ?? []).filter((s) => s.at >= late - 1e-6).map((s) => ({ ...s, at: s.at - late })) });
+    sfx.combo(c.id, false, this.counter, Math.max(0, fx.freeze), this.rate(), rockets, lastAct ? this.boomsOf(lastAct).map((b) => b - late) : []);
   }
   /** Wann die Explosionen dieses Finales kommen, in Sekunden der Kette nach dem Zünden. */
   private boomsOf(m: Moment): number[] {
@@ -485,6 +507,11 @@ export class Director {
       this.settle = 0;
       document.body.classList.add('wait');
     }
+    if (sparkBack(this.field, this.st, c.cleared)) {
+      this.left++;
+      fx.float('Freifahrt! Der Funke ist zurück', this.field.w / 2, this.field.h * 0.6, 38, this.p.style.gold, 2.2);
+      sfx.back();
+    }
     if (this.left) {
       const fresh = refill(this.field, this.st, this.rng);
       const keep = new Set(this.field.ps.map((p) => p.id));
@@ -533,7 +560,7 @@ export class Director {
   }
 
   // ---------- Baum ----------
-  get midRun(): boolean { return this.left > 0 && this.left < this.st.sparks; }
+  get midRun(): boolean { return this.left > 0 && !!this.g.current; }
   openShop(): void {
     if (this.mode === 'chain' || this.mode === 'win') return;
     if (this.mode !== 'shop') sfx.openTree();
@@ -723,6 +750,10 @@ export class Director {
     else if (this.mode !== 'win') for (const q of f.ps) this.drawParticle(q, a, f.ps);
     if (this.solo && this.replay) {
       const { c, start, said } = this.solo;
+      const look = COMBO_LOOKS[c.id];
+      if (this.chainTime - start < (look.length ?? 2)) look.draw!(p, { combo: c, x: X(c.x), y: Y(c.y), scale: view.s, t: this.chainTime - start, now, fx, said });
+    }
+    if (this.replay) for (const { c, start, said } of this.encores) {
       const look = COMBO_LOOKS[c.id];
       if (this.chainTime - start < (look.length ?? 2)) look.draw!(p, { combo: c, x: X(c.x), y: Y(c.y), scale: view.s, t: this.chainTime - start, now, fx, said });
     }

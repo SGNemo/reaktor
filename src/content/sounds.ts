@@ -105,6 +105,7 @@ export const RULE_SOUNDS: Record<string, () => void> = {
   hochhaus: () => { tone('sine', 110, 50, 0.22, 0.16); hiss(1500, 500, 0.09, 0.14, 0, 0.8); },
   reaktor: () => { boom(0.6, 120, 1.1); tone('sawtooth', step(-10), step(-5), 0.12, 0.9, 0, 0.1, 700); chord([220, 330, 440], 0.08, 0, 1.2); },
 };
+RULE_SOUNDS.spiegel = RULE_SOUNDS.rummel!;
 RULE_SOUNDS.hochhaeuser = RULE_SOUNDS.hochhaus!;
 RULE_SOUNDS.bahn = RULE_SOUNDS.bahnhof!;
 

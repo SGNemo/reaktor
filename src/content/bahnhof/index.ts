@@ -128,7 +128,7 @@ export const kinds = {
 
 export const combos = {
   wind: {
-    name: 'Windrose', parts: ['pfeil', 's'], text: 'Pfeil neben Splitter: Am Ende der Kette schießen acht Strahlen in alle Richtungen.',
+    name: 'Windrose', parts: ['pfeil', 's'], text: 'Pfeil neben Splitter: Am Ende der Kette schießen acht Strahlen in alle Richtungen.', grows: ['windRange'],
     finale(chain, at) {
       const range = chain.st.windRange;
       chain.say('wind', { x: at.x, y: at.y, range } satisfies Rose);
@@ -140,7 +140,7 @@ export const combos = {
     },
   },
   walze: {
-    name: 'Dampfwalze', parts: ['pfeil', 'b'], text: 'Pfeil neben Brocken: Am Ende der Kette rollt eine Walze in Flugrichtung bis zum Rand.',
+    name: 'Dampfwalze', parts: ['pfeil', 'b'], text: 'Pfeil neben Brocken: Am Ende der Kette rollt eine Walze in Flugrichtung bis zum Rand.', grows: ['rollWidth'],
     finale(chain, at) {
       const arrow = flown(chain).reduce<{ d: number; dir: Spot }>((best, p) => {
         const d = Math.hypot(p.x - at.x, p.y - at.y);
