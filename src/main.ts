@@ -8,7 +8,9 @@ import { tick } from './view/music';
 import { sample } from './view/sfx';
 import { isAwake, rest, setVolume, voices, wake as wakeSound } from './view/sound';
 import { loadGame, loadSettings, saveGame, saveSettings } from './view/storage';
+import { ICONS } from './view/icons';
 import { FONT } from './view/style';
+import { iconImg } from './view/tree';
 import { $, fmt, tip } from './view/ui';
 
 async function boot(): Promise<void> {
@@ -81,7 +83,7 @@ async function boot(): Promise<void> {
   const toStage = () => stage.focus({ preventScroll: true });
   button('go', () => { d.closeShop(); toStage(); });
   button('bTree', () => { if (d.mode === 'shop') d.closeShop(); else d.openShop(); });
-  const showSound = () => { $('bSound').textContent = settings.sound ? 'Ton an' : 'Ton aus'; $('bSound').setAttribute('aria-pressed', String(settings.sound)); };
+  const showSound = () => { $('bSound').replaceChildren(iconImg('ton' + settings.sound, ICONS[settings.sound ? 'ton' : 'stumm']!, settings.sound ? '#fff1d6' : '#8d7f9a')); $('bSound').setAttribute('aria-pressed', String(settings.sound)); };
   showSound();
   const applySound = () => { setVolume(settings); showSound(); saveSettings(settings); wake(); };
   $('bSound').onclick = () => { settings.sound = !settings.sound; applySound(); };

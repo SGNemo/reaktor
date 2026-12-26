@@ -4,7 +4,7 @@ import { predict, type Chain, type Combo } from '../core/chain';
 import { fieldSize, makeField, refill, sparkRadius, type Field, type Kind, type Particle } from '../core/field';
 import { RULES } from '../data/balance';
 import {
-  activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, finishRun, isOpen, isQuarterDone, maxLevel, newGame, newHouses, nextQuarter, quarterTotal, stats, travel, isQuarterOpen, plug, setMix, toggleKind, type GameState, type Stats,
+  activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, finishRun, isOpen, isQuarterDone, maxLevel, newGame, newHouses, nextGoal, nextQuarter, quarterTotal, stats, travel, isQuarterOpen, plug, setMix, toggleKind, type GameState, type Stats,
 } from '../core/game';
 import type { Rng } from '../core/rng';
 import { bank, wishesDone } from '../core/wishes';
@@ -88,8 +88,6 @@ export class Director {
   private tree: TreeView;
   private kasten: BoxView;
   private idleTick = 0;
-  /** Gerade frei gewordenes Viertel: Nach dem Run öffnet sich dafür der Baum. */
-  private opened: QuarterId | undefined;
   /** Geschenke und erfüllte Wünsche dieses Runs, stehen nach dem Run über dem Baum. */
   private news: string[] = [];
 
@@ -138,7 +136,7 @@ export class Director {
     this.field.turn = Math.max(0, this.st.sparks - this.left);
     this.toAim();
     sfx.runStart();
-    if (this.g.run === 1 && this.g.total === 0) ui.tip('Die Stadt ist dunkel', 'Zielen und klicken. Die Vorschau zeigt, was dein Funke mindestens bringt.', 6500);
+    if (this.g.run === 1 && this.g.total === 0) ui.tip('Die Stadt ist dunkel', 'Zielen und klicken, die Zahl zeigt, was dein Funke mindestens bringt. Du hast 5 Funken pro Run, und ihr Strom macht Haus für Haus wieder hell.', 9000);
     for (const k of activeKinds(this.g)) {
       // Brocken gibt es von Anfang an, sie brauchen keine Vorstellung.
       if (k !== 'b' && !this.g.seen[k]) { this.g.seen[k] = 1; this.fresh = k; ui.introduce(k); }
@@ -156,6 +154,7 @@ export class Director {
     this.aimKey = '';
     this.bestAim = 0;
     document.body.classList.remove('wait');
+    document.body.classList.remove('between');
     ui.$('shop').classList.remove('on');
   }
   private box() { return { x: 10, y: TOP, w: this.p.w - 20, h: Math.max(120, this.p.h - TOP - BOTTOM) }; }
@@ -482,7 +481,6 @@ export class Director {
     this.cityTo = this.progress();
     for (const l of fx.lamps) if (l.hold) { l.hold = false; l.t = 0; l.d = 0.9 + Math.random() * 0.5; }
     if (!before && isQuarterDone(this.g, this.g.quarter)) {
-      this.opened = nextQuarter(this.g.quarter);
       this.mode = 'win';
       this.settle = 0;
       document.body.classList.add('wait');
@@ -518,9 +516,14 @@ export class Director {
     this.settle = 0;
     document.body.classList.add('wait');
   }
+  /** Das eigene Viertel leuchtet, und im nächsten war man noch nie: Dorthin geht es weiter. */
+  private heading(): QuarterId | undefined {
+    const id = nextGoal(this.g);
+    return this.midRun || !id || this.g.seen['viertel:' + id] ? undefined : id;
+  }
   /** Nach dem Run: Baum zeigen. Gibt es nichts zu kaufen, geht es direkt weiter. */
   private afterRun(): void {
-    if (this.opened || Object.keys(SKILLS).some((id) => canBuy(this.g, id))) return this.openShop();
+    if (this.heading() || Object.keys(SKILLS).some((id) => canBuy(this.g, id))) return this.openShop();
     const last = this.g.hist[this.g.hist.length - 1] ?? 0;
     const news = this.news.join(' ');
     const next = Object.keys(SKILLS).filter((id) => isOpen(this.g, id)).sort((a, b) => costOf(this.g, a) - costOf(this.g, b))[0];
@@ -543,19 +546,20 @@ export class Director {
     this.kasten.show('tree');
     this.showTree();
     this.tree.opened();
-    this.opened = undefined;
+    document.body.classList.toggle('between', !this.midRun);
   }
   private showTree(hit: string | null = null): void {
     const { g, midRun } = this;
     const last = g.hist[g.hist.length - 1] ?? 0;
     const previous = g.hist[g.hist.length - 2] ?? 0;
+    const move = this.heading();
     const news = midRun ? '' : this.news.join(' ');
-    const sub = news ? news + (this.opened ? ` ${QUARTERS[this.opened].name} ist jetzt offen.` : '') : this.opened ? `${QUARTERS[this.opened].name} ist jetzt offen. Oben kannst du hin.`
+    const sub = news ? news + (move ? ` ${QUARTERS[move].name} ist jetzt offen.` : '') : move ? `${QUARTERS[this.g.quarter].name} leuchtet. ${QUARTERS[move].name} ist jetzt offen.`
       : midRun ? 'Neues gilt ab dem nächsten Run.'
         : !previous ? 'Dein erster Strom. Kauf was dafür.'
           : last > this.wasRecord ? (last >= 1.5 * previous ? `Neuer Rekord, ${(last / previous).toLocaleString('de-DE', { maximumFractionDigits: 1 })}-mal so viel wie eben` : 'Neuer Rekord')
             : `Rekord: ${ui.fmt(g.best)} kW`;
-    this.tree.render(g, { title: midRun || !g.hist.length ? 'Baum' : ui.fmt(last) + ' kW', sub, midRun }, hit);
+    this.tree.render(g, { title: midRun || !g.hist.length ? 'Baum' : ui.fmt(last) + ' kW', sub, midRun, ...(move ? { move } : {}) }, hit);
     this.kasten.render(g, QUARTER_IDS.some((id) => QUARTERS[id].after && isQuarterOpen(g, id)), midRun);
   }
   private buySkill(id: string): boolean {
@@ -585,13 +589,14 @@ export class Director {
   }
   closeShop(): void {
     if (this.mode !== 'shop') return;
-    if (this.midRun) this.toAim();
+    if (this.midRun) return this.toAim();
+    const move = this.heading();
+    if (move) this.goTo(move);
     else this.start();
   }
   replaceGame(g: GameState): void {
     this.g = g;
     collectIdle(g, Date.now());
-    this.opened = undefined;
     this.wasRecord = g.best;
     saveGame(g);
     this.start();
@@ -694,7 +699,7 @@ export class Director {
     this.drawCars();
     p.look.life?.(p, { lit: this.city, now: fx.calm ? 0 : now });
     this.drawKeepsakes();
-    if (this.city < this.houses.length) this.drawTarget();
+    if (this.city < this.houses.length - 1e-6) this.drawTarget();
 
     const a = this.takeAim();
     (this.replay ? this.zones : f.zones).forEach((zone, i) => p.look.zone?.(p, { zone, soon: a?.chain.zones[i], x: X(zone.x), y: Y(zone.y), r: zone.r * view.s, scale: view.s, now: fx.calm ? 0 : now }));
