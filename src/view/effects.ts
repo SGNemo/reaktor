@@ -1,8 +1,7 @@
-import type { Origin } from '../core/chain';
 import type { Particle } from '../core/field';
 import type { ComboId } from '../core/game';
 import type { Painter } from './painter';
-import { route, routeToHouse, type City } from './city';
+import { routeToHouse, type City } from './city';
 import { PIXEL } from './style';
 
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -24,10 +23,8 @@ interface Lamp extends Timed, Point { r: number; a: number; hold: boolean }
 interface Bloom extends Timed, Point { kind: number; color: string; core: string; r: number; turn: number }
 interface Shock extends Timed, Point { r: number; w: number; screen: boolean }
 interface Pulse extends Timed { path: [number, number][] }
-/** d = so lange läuft der Strom, bis er ankommt. hold = so lange bleibt die Leitung danach, null = bis zum Ende der Kette. */
-export interface Wire extends Timed { path: [number, number][]; color: string; hold: number | null; fade: number | null }
-/** Versatz der Leitung auf der Straße. Vorschau und Kette nehmen denselben. */
-export const laneOf = (id: number) => ((id % 3) - 1) * 6;
+/** d = so lange läuft der Strom, bis er ankommt. hold = so lange bleibt die Leitung danach. */
+export interface Wire extends Timed { path: [number, number][]; color: string; hold: number; fade: number | null }
 export interface Hole extends Point { id: ComboId; armed: boolean; t: number; start: number }
 
 /** Alle laufenden Effekte. Zeitangaben in Sekunden, Orte in Feldeinheiten, außer screen = true. */
@@ -92,13 +89,6 @@ export class Effects {
   bloom(x: number, y: number, color: string, core: string): void {
     this.blooms.push({ x, y, t: 0, d: 1.5, kind: this.blooms.length % 3, color, core, r: 185 + 60 * rnd(), turn: rnd() * 9 });
   }
-  /** Leitung vom Auslöser zum Teilchen. Der Strom kommt genau an, wenn es platzt. */
-  wire(city: City, q: Particle, from: Origin, time: number, color: string): void {
-    this.wires.push({
-      path: route(city, PIXEL, this.X(from.x), this.Y(from.y), this.X(q.x), this.Y(q.y), laneOf(q.id)),
-      color, t: 0, d: from.pulled ? Math.min(0.15, time) : time, hold: null, fade: null,
-    });
-  }
   /** Strom fließt über die Straßen zum Haus: ein paar Zuleitungen, eine gemeinsame Leitung, viele Funken. Ziel in Bildschirmpixeln. */
   flow(city: City, from: { x: number; y: number }[], to: Point, n: number, color: string): void {
     const paths = Array.from({ length: Math.min(6, from.length) }, (_, i) => {
@@ -116,8 +106,8 @@ export class Effects {
     for (const list of [this.rings, this.bits, this.floats, this.blooms, this.lamps, this.shocks] as Timed[][]) for (const o of list) o.t += fd;
     for (const h of this.holes) h.t += fd;
     for (const w of this.wires) {
-      w.t += w.t < w.d ? chainDt : fd;
-      if (w.hold !== null && w.t > w.d + w.hold) w.fade ??= 1;
+      w.t += fd;
+      if (w.t > w.d + w.hold) w.fade ??= 1;
       if (w.fade !== null) w.fade -= dt * 2.2;
     }
     for (const p of this.pulses) p.t += dt;
@@ -281,7 +271,7 @@ export class Effects {
   }
 }
 
-function along(path: [number, number][], k: number): [number, number] {
+export function along(path: [number, number][], k: number): [number, number] {
   let total = 0;
   for (let i = 1; i < path.length; i++) total += Math.abs(path[i]![0] - path[i - 1]![0]) + Math.abs(path[i]![1] - path[i - 1]![1]);
   let left = total * k;
