@@ -30,6 +30,8 @@ export interface Field {
   turn: number;
   /** So oft gab es in diesem Run schon einen Funken zurück. */
   back?: number;
+  /** So viele Teilchen liegen gerade über voll. */
+  over?: number;
 }
 
 /** Radius des nächsten Funkens. */
@@ -59,6 +61,7 @@ export function refill(f: Field, st: Stats, rng: Rng): Particle[] {
   f.ps = f.ps.filter((p) => p.alive);
   for (const p of f.ps) KINDS[p.kind].onTurn?.(p, f, st);
   QUARTERS[f.quarter].field?.onTurn?.(f, st);
+  if (st.overfill) f.over = Math.min(st.overMax, (f.over ?? 0) + st.overfill);
   const rare = RARE.flatMap((k) => {
     const chance = st[KINDS[k].chance!];
     return chance > 0 && rng() < chance && f.ps.filter((p) => p.kind === k).length < (KINDS[k].most ?? 1) ? add(f, st, rng, k) : [];
@@ -77,7 +80,7 @@ const RARE = KIND_IDS.filter((k) => KINDS[k].chance);
 function add(f: Field, st: Stats, rng: Rng, kind: Kind): Particle[] {
   const fresh: Particle[] = [];
   const lay = (k: Kind): Particle => {
-    const p = place(f, k, rng);
+    const p = place(f, k, st, rng);
     f.ps.push(p);
     fresh.push(p);
     return p;
@@ -88,7 +91,7 @@ function add(f: Field, st: Stats, rng: Rng, kind: Kind): Particle[] {
 }
 function fill(f: Field, st: Stats, rng: Rng): Particle[] {
   const fresh: Particle[] = [];
-  while (f.ps.length < Math.round(st.hand)) fresh.push(...add(f, st, rng, pickKind(f, st, rng)));
+  while (f.ps.length < Math.round(st.hand) + (f.over ?? 0)) fresh.push(...add(f, st, rng, pickKind(f, st, rng)));
   return fresh;
 }
 
@@ -110,7 +113,7 @@ function pickKind(f: Field, st: Stats, rng: Rng): Kind {
   return 'n';
 }
 
-function place(f: Field, kind: Kind, rng: Rng): Particle {
+function place(f: Field, kind: Kind, st: Stats, rng: Rng): Particle {
   const m = RULES.margin;
   const r = KINDS[kind].r;
   let x = 0;
@@ -119,7 +122,7 @@ function place(f: Field, kind: Kind, rng: Rng): Particle {
   const hint = QUARTERS[f.quarter].field?.spot;
   for (let tries = 0; !ok; tries++) {
     // Feldregel zuerst: Sie darf Plätze vorschlagen, zum Beispiel auf dem Gleis.
-    const spot = tries < 30 ? hint?.(f, rng) : undefined;
+    const spot = tries < 30 ? hint?.(f, rng, st) : undefined;
     if (spot) ({ x, y } = spot);
     else if (tries < 60 && rng() < RULES.clusterShare) {
       const c = f.clusters[Math.floor(rng() * f.clusters.length)]!;

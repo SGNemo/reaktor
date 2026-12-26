@@ -61,6 +61,8 @@ Skills können mehrere Stufen haben, jede kostet mehr. Der Baum hat sieben Äste
 Es zählt der Strom, der im Viertel selbst erspielt wurde, Ausgeben macht nichts dunkel. Leuchten alle 12 Häuser, öffnet das nächste. Zurück geht immer, aber nur zwischen zwei Runs.
 - **Altstadt:** keine Feldregel. Häuser bei 60, 350, 1.400, 4.500, 12.000, 25.000, 46.000, 76.000, 115.000, 162.000, 215.000, 270.000.
 - **Hafen:** Wasser leitet. Platzt etwas in einem der 2 Becken, springt der Strom zum nächsten Teilchen im selben Becken, 2-mal pro Becken und Kette. Heimart Zitteraal (14 / 45 / 1): 2 Sprünge zum jeweils nächsten Teilchen. Zwillinge kommen immer zu zweit und sind verkabelt: Platzt einer, platzt der andere.
+- **Hafen:** Wasser leitet. Platzt etwas in einem der 2 Becken, springt der Strom zum nächsten Teilchen im selben Becken, 2-mal pro Becken und Kette. Heimart Zitteraal (14 / 45 / 1): 2 Sprünge zum jeweils nächsten Teilchen.
+- **Bahnhof:** Zwei Gleise, eins quer, eins senkrecht. Platzt etwas auf einem Gleis, fährt von dort in beide Richtungen eine Bahn und nimmt alles auf ihrer Strecke mit, einmal pro Gleis und Kette. Ein Viertel vom Nachschub landet auf den Gleisen. Heimart Pfeil: zeigt seine Richtung im Feld und schießt dorthin durch, trifft also eine ganze Linie. Schalter: Funkenregen und Großer Knall.
 
 ## Idle-Strom
 Fertige Viertel liefern dauernd etwas Strom in die Kasse (Altstadt 11 kW pro Sekunde), auch bei geschlossenem Spiel, dann höchstens für 8 Stunden. Er macht keine Häuser hell.

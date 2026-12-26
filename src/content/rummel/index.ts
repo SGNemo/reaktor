@@ -66,7 +66,10 @@ export const kinds = {
       }
     },
   },
-  goldk: { name: 'Goldkugel', hint: 'selten und sehr viel wert, am besten spät in der Kette', chance: 'goldkChance' },
+  goldk: {
+    name: 'Goldkugel', hint: 'selten und sehr viel wert, am besten spät in der Kette', chance: 'goldkChance',
+    onPop: (chain, me) => chain.say('goldkugel', { x: me.x, y: me.y, strom: me.strom }),
+  },
 } satisfies Record<string, KindInfo>;
 
 /** Konfetti: So lange regnet es, dann knallt es. Zugabe: So lange klatschen alle. */
@@ -84,7 +87,7 @@ export const combos = {
         // Sonnenblumen-Muster: gleichmäßig verteilt und immer gleich, darum kennt es auch die Vorschau.
         const a = i * 2.39996 + 0.6;
         const d = reach * (0.18 + 0.82 * Math.sqrt((i + 0.5) / n));
-        chain.at(chain.t + 0.15 + (i / n) * CONFETTI_RAIN, () => { chain.spawn(at.x + Math.cos(a) * d, at.y + Math.sin(a) * d); });
+        chain.at(chain.t + 0.15 + (i / n) * CONFETTI_RAIN, () => { chain.spawn(at.x + Math.cos(a) * d, at.y + Math.sin(a) * d, { x: at.x, y: at.y }); });
       }
       chain.explode(chain.t + CONFETTI_BOOM, { x: at.x, y: at.y, r: reach, source: 'konf' });
     },

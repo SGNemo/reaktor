@@ -22,7 +22,7 @@ export const kinds = {
   b: { name: 'Brocken', hint: 'doppelt so große Explosion, zählt doppelt', blastStat: 'brock' },
   s: {
     name: 'Splitter', hint: 'schießt Splitter auf Teilchen außerhalb der Explosion',
-    onPop: (c, me) => c.shoot(me, c.st.shards, KIND_NUMBERS.s.blast * c.st.blast + 8, false),
+    onPop: (c, me) => c.shoot(me, c.st.shards, KIND_NUMBERS.s.blast * c.st.blast + 8, false, c.st.pierce),
   },
   m: {
     name: 'Magnet', hint: 'zieht Nachbarn von weit her zu sich',
@@ -43,7 +43,7 @@ export const combos = {
     },
   },
   karu: {
-    name: 'Karussell', parts: ['s', 'm'], text: 'Splitter neben Magnet: Am Ende der Kette kreisen Lichter und treffen alles auf ihrem Ring.',
+    name: 'Karussell', parts: ['s', 'm'], grows: ['karuWidth'], text: 'Splitter neben Magnet: Am Ende der Kette kreisen Lichter und treffen alles auf ihrem Ring.',
     // Ein Ring nach dem anderen. Jedes Licht fährt eine ganze Runde, das erste, das vorbeikommt, trifft.
     finale: (c, at) => {
       const rings = Array.from({ length: c.st.karuRings }, (_, k) => ({ r: c.st.karuRadius + k * c.st.karuGap, wait: KARU.wait + k * KARU.next }));

@@ -15,7 +15,7 @@ const knalle = (chain: Chain) => chain.memo('kessel', none).n;
 
 export const quarter: QuarterInfo = {
   name: 'Fabrik',
-  after: 'hafen',
+  after: 'bahnhof',
   rule: 'Kessel unter Druck: Jedes Teilchen, das im Umkreis platzt, füllt den Kessel. Ist er voll, knallt er. Der Druck bleibt bis zum Ende des Runs.',
   houses: ['Pförtnerhaus', 'Schlosserei', 'Kantine', 'Lagerhalle', 'Gießerei', 'Weberei', 'Kohlebunker', 'Autowerk', 'Glashütte', 'Brauerei', 'Gasometer', 'Hochofen'],
   home: 'akku',

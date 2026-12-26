@@ -24,6 +24,8 @@ export interface Origin {
   shot?: boolean;
   /** Keine Leitung zeichnen, der Auftritt zeigt selbst, was trifft. */
   loose?: boolean;
+  /** So weit ist die Fahrt dann schon, 0 bis 1. Danach richtet sich, wann der Treffer zu sehen ist. */
+  share?: number;
   /** Feste Punkte, durch die die Leitung läuft, zum Beispiel am Gleis entlang. */
   way?: readonly Spot[];
 }
@@ -43,6 +45,8 @@ export interface Beam {
   speed: number;
   /** Sekunden bis zur Abfahrt. */
   wait?: number;
+  /** Ohne Leitung. */
+  loose?: boolean;
 }
 export interface Popped { p: Particle; x: number; y: number; homeX: number; homeY: number; from: Origin; order: number; strom: number; gold: boolean; /** So weit reicht seine Explosion wirklich. */ reach: number }
 
@@ -140,6 +144,8 @@ export class Chain {
   get sure(): number { return this.raw + this.extra; }
   /** Alles zusammen. */
   get strom(): number { return this.sure + this.lucky; }
+  /** Größe des Feldes. */
+  get size(): { w: number; h: number } { return this.o.field; }
   get zones(): readonly Zone[] { return this.o.field.zones; }
   get width(): number { return this.o.field.w; }
 
@@ -202,18 +208,30 @@ export class Chain {
       }
     });
   }
-  /** Trifft die n nächsten Teilchen, die weiter weg sind als min. Reicht das nicht, die n nächsten überhaupt. */
-  shoot(from: { x: number; y: number }, n: number, min: number, rocket: boolean): void {
+  /**
+   * Trifft die n nächsten Teilchen, die weiter weg sind als min. Reicht das nicht, die n nächsten überhaupt.
+   * Mit pierce fliegt jedes Geschoss so weit durch sein Ziel hindurch und trifft auch, was dahinter liegt.
+   */
+  shoot(from: { x: number; y: number }, n: number, min: number, rocket: boolean, pierce = 0): void {
     const far = this.nearest(from.x, from.y, n, min);
-    (far.length >= n ? far : this.nearest(from.x, from.y, n)).forEach(({ q, d }, i) => {
+    const targets = far.length >= n ? far : this.nearest(from.x, from.y, n);
+    targets.forEach(({ q, d }, i) => {
       const wait = rocket ? i * 0.07 : 0;
       const time = (rocket ? 0.32 : 0.14) + d / 950;
       this.o.listener?.shard?.({ x: from.x, y: from.y }, q, wait, time, rocket);
       this.hit(q, this.t + wait + time, { x: from.x, y: from.y, source: rocket ? 'rocket' : 's', pulled: false, shot: true });
     });
+    if (pierce) for (const { q, d } of targets) {
+      const start = { x: from.x, y: from.y };
+      const k = (d + pierce) / Math.max(1, d);
+      const path = [start, { x: from.x + (q.x - from.x) * k, y: from.y + (q.y - from.y) * k }];
+      this.beam({ from: start, path, width: RULES.pierceWidth, source: 's', speed: 950, wait: 0.14 });
+      this.say('schuss', { from: start, path });
+    }
   }
   /** Trifft alles auf einer Strecke, eins nach dem anderen. Gibt die Zahl der Treffer zurück. */
-  beam({ from, path, width, source, speed, wait = 0 }: Beam): number {
+  beam({ from, path, width, source, speed, wait = 0, loose }: Beam): number {
+    const total = path.reduce((sum, b, i) => (i ? sum + Math.hypot(b.x - path[i - 1]!.x, b.y - path[i - 1]!.y) : 0), 0);
     let run = 0;
     let count = 0;
     for (let i = 1; i < path.length; i++) {
@@ -228,7 +246,7 @@ export class Chain {
       }).sort((p, q) => p.d - q.d);
       for (const { q, d } of met) {
         const way = [...path.slice(0, i), { x: a.x + ux * d, y: a.y + uy * d }];
-        this.hit(q, this.t + wait + (run + d) / speed, { x: from.x, y: from.y, source, pulled: false, way });
+        this.hit(q, this.t + wait + (run + d) / speed, { x: from.x, y: from.y, source, pulled: false, way, share: (run + d) / total, ...(loose ? { loose } : {}) });
       }
       count += met.length;
       run += len;
