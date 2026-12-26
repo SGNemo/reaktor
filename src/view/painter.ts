@@ -307,19 +307,25 @@ export class Painter {
   /** Leitung entlang der Punkte. part = 0..1, wie weit der Strom schon ist. */
   wire(path: [number, number][], part: number, layers: [size: number, color: string, alpha: number][]): void {
     let total = 0;
-    for (let i = 1; i < path.length; i++) total += Math.abs(path[i]![0] - path[i - 1]![0]) + Math.abs(path[i]![1] - path[i - 1]![1]);
+    for (let i = 1; i < path.length; i++) total += Math.hypot(path[i]![0] - path[i - 1]![0], path[i]![1] - path[i - 1]![1]);
     for (const [size, color, alpha] of layers) {
       let left = total * part;
       for (let i = 1; i < path.length && left > 0; i++) {
         const [x1, y1] = path[i - 1]!;
         const [x2, y2] = path[i]!;
-        const len = Math.abs(x2 - x1) + Math.abs(y2 - y1);
+        const len = Math.hypot(x2 - x1, y2 - y1);
         if (!len) continue;
         const k = Math.min(1, left / len);
         const ex = x1 + (x2 - x1) * k;
         const ey = y1 + (y2 - y1) * k;
-        this.wires.rect(Math.min(x1, ex) - size / 2, Math.min(y1, ey) - size / 2, Math.abs(ex - x1) + size, Math.abs(ey - y1) + size, color, alpha);
         left -= len;
+        if (Math.abs(ex - x1) > 1 && Math.abs(ey - y1) > 1) {
+          // Schräg, zum Beispiel ein fliegender Pfeil: Pixel an Pixel.
+          const n = Math.ceil((len * k) / Math.max(2, size * 0.6));
+          for (let j = 0; j <= n; j++) this.wires.dot(x1 + ((ex - x1) * j) / n, y1 + ((ey - y1) * j) / n, size, color, alpha);
+          continue;
+        }
+        this.wires.rect(Math.min(x1, ex) - size / 2, Math.min(y1, ey) - size / 2, Math.abs(ex - x1) + size, Math.abs(ey - y1) + size, color, alpha);
       }
     }
   }

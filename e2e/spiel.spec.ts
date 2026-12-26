@@ -109,9 +109,47 @@ test('Baum ziehen und zoomen, in den Hafen wechseln, alter Stand lädt', async (
   await page.mouse.down();
   await page.mouse.up();
   await expect.poll(async () => (await state(page)).left, { timeout: 20_000 }).toBe(5);
+  // Spielzeit von Hand weiterdrehen: Ohne Grafikkarte dauert die Kette sonst je nach Rechner beliebig lang.
+  await page.evaluate(() => (window as any).reaktor.step(15));
   await expect.poll(async () => (await page.evaluate(() => (window as any).reaktor.d.g.quarters.hafen?.total ?? 0)), { timeout: 20_000 }).toBeGreaterThan(0);
   await page.reload();
   await expect(page.locator('body.ready')).toBeVisible();
   expect(await page.evaluate(() => (window as any).reaktor.d.g.quarter)).toBe('hafen');
+  expect(errors).toEqual([]);
+});
+
+test('Schaltkasten: umstecken und Arten mischen', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('reaktor-spielstand'))
+      localStorage.setItem('reaktor-spielstand', '{"v":1,"game":{"run":15,"strom":60000,"total":41000,"own":{"druck":1,"s":1,"m":1,"salz":1,"kasten":1,"nach":1,"domino":1},"found":[],"hist":[9000],"best":12000,"seen":{"s":1,"m":1},"current":null,"wonAt":14}}');
+  });
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  await page.locator('#bTree').click();
+  await page.locator('#tabBox').click();
+  await expect(page.locator('#tree')).toBeHidden();
+  const game = () => page.evaluate(() => { const { g } = (window as any).reaktor.d; return { plugged: g.plugged, mix: g.mix }; });
+
+  await page.locator('#plug-nach').click();
+  await page.locator('#plug-domino').click();
+  expect((await game()).plugged).toEqual(['domino']);
+  await page.locator('#socket-0').click();
+  expect((await game()).plugged).toEqual([]);
+  await page.locator('#plug-nach').click();
+
+  await page.locator('#mix-m').click();
+  expect((await game()).mix).toEqual(['b', 's']);
+  await page.locator('#go').click();
+  await expect.poll(async () => page.evaluate(() => { const { d } = (window as any).reaktor; return d.mode === 'aim' && d.st.relight > 0 && !d.field.ps.some((p: any) => p.kind === 'm'); })).toBe(true);
+
+  await page.locator('#bTree').click();
+  await page.locator('#tabBox').click();
+  await page.locator('#mixAuto').click();
+  expect((await game()).mix).toEqual([]);
+  await page.reload();
+  await expect(page.locator('body.ready')).toBeVisible();
+  expect((await game()).plugged).toEqual(['nach']);
   expect(errors).toEqual([]);
 });
