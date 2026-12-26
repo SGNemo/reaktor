@@ -533,10 +533,95 @@ const HOCHHAUS_QUARTER = {
   mul: { area: 2.2, volt: 720 },
 } satisfies QuarterNumbers;
 
+// ==================== Reaktor ====================
+/** Feste Größen und Zeiten: Kern (Körper, bis zur Explosion), Zerfall des Spalters, Kombis. */
+export const REAKTOR = {
+  coreBody: 72,
+  coreDelay: 0.25,
+  /** Sekunden, bis neue Teilchen da sind, und so weit weg landen sie. */
+  decay: 0.3,
+  decayReach: [48, 66, 84],
+  splitTime: 0.5,
+  sunDelay: 0.7,
+  /** Nachschub der Sonne: Sekunden bis zum zweiten Schein und wie groß er ist. */
+  sunAgain: 0.6,
+  sunShare: 0.6,
+  stormLead: 0.3,
+  stormTime: 1.1,
+  /** Dauerfeuer: Sekunden bis zum ersten Finale und höchstens dazwischen. */
+  volleyLead: 0.3,
+  volley: 0.4,
+};
+const REAKTOR_BASE = {
+  /** Kern: So viele geplatzte Teilchen braucht er, so weit reicht er, so oft zündet er je Kette, Strom x Kettenlänge. */
+  coreNeed: 110,
+  coreBlast: 320,
+  coreTimes: 1,
+  coreGain: 0,
+  /** Spalter: In so viele Teilchen zerfällt er, und in so viele zerfallen die wieder. */
+  fission: 3,
+  grand: 0,
+  share_spalt: 0,
+  value_spalt: 0,
+  splitCount: 12,
+  splitBlast: 200,
+  sunBlast: 420,
+  stormWidth: 200,
+  /** Dauerfeuer: So stark kommen die Finale zurück. */
+  volley: 0.5,
+  /** Endloser Atem: Ab diesem Glied bringt jedes Teilchen so viel mehr. */
+  breathFar: 60,
+  breathLast: 0,
+  /** Schalter Reinform: Faktor auf normale Teilchen, höchstens so viele Sonderarten. */
+  pure: 1,
+  mixCap: 99,
+  /** Schalter Kritische Masse. */
+  criticalFrom: 80,
+  critical: 1,
+};
+const REAKTOR_KINDS = {
+  spalt: { r: 17, blast: 50, value: 2 },
+} satisfies Record<string, KindNumbers>;
+const REAKTOR_COMBOS = {
+  kspalt: { bonus: 5 },
+  sonne: { bonus: 5 },
+  sturm: { bonus: 10 },
+  dauer: { bonus: 10 },
+} satisfies Record<string, ComboNumbers>;
+export const REAKTOR_SKILLS = {
+  spalt: { cost: 200e9, set: { share_spalt: [0.1] } },
+  kern_n: { cost: 180e9, grow: 1.5, max: 4, add: { coreNeed: -7 } },
+  wert4: { cost: 190e9, grow: 1.33, max: 8, mul: { volt: 1.08 } },
+  spalt_n: { cost: 420e9, grow: 1.6, max: 2, add: { fission: 1 } },
+  spalt_w: { cost: 320e9, grow: 1.3, max: 5, add: { value_spalt: 0.8 } },
+  kern_r: { cost: 350e9, grow: 1.35, max: 4, add: { coreBlast: 25 } },
+  kern_w: { cost: 330e9, grow: 1.3, max: 5, add: { coreGain: 8 } },
+  kspalt: { cost: 420e9, grow: 1.4, max: 3, add: { splitCount: 4 } },
+  sonne: { cost: 450e9, grow: 1.4, max: 3, add: { sunBlast: 40 } },
+  feld7: { cost: 600e9, add: { hand: 5, area: 84000 } },
+  akku_x: { cost: 700e9, add: { chargeStart: 2 } },
+  rein: { cost: 600e9, set: { pure: [9], mixCap: [2] } },
+  masse: { cost: 800e9, set: { critical: [1.4] } },
+  spalt_x: { cost: 1500e9, set: { grand: [2] } },
+  atem3: { cost: 750e9, grow: 1.18, max: 6, add: { breathLast: 0.2 } },
+  sturm: { cost: 1000e9, grow: 1.4, max: 2, add: { stormWidth: 40 } },
+  dauer: { cost: 1000e9, grow: 1.4, max: 2, add: { volley: 0.15 } },
+  ant_x: { cost: 900e9, set: { antennaStack: [3] } },
+  kern_x: { cost: 1700e9, set: { coreTimes: [2] } },
+} satisfies Record<string, SkillNumbers>;
+const REAKTOR_QUARTER = {
+  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 390e9),
+  idle: 220e6,
+  homeShare: 0.06,
+  mul: { area: 1.05, volt: 100 },
+  gifts: { ...GIFTS },
+  wishes: [{ goal: 5, reward: 150e9 }, { goal: 20, reward: 300e9 }, { goal: 2, reward: 600e9 }, { goal: 6, reward: 1000e9 }, { goal: 90, reward: 1500e9 }],
+} satisfies QuarterNumbers;
+
 // ==================== Zusammensetzen ====================
-export const BASE = { ...CORE_BASE, ...ALTSTADT_BASE, ...HAFEN_BASE, ...BAHNHOF_BASE, ...KASTEN_BASE, ...FABRIK_BASE, ...RUMMEL_BASE, ...HOCHHAUS_BASE };
-export type Stat = keyof (typeof CORE_BASE & typeof ALTSTADT_BASE & typeof HAFEN_BASE & typeof BAHNHOF_BASE & typeof KASTEN_BASE & typeof FABRIK_BASE & typeof RUMMEL_BASE & typeof HOCHHAUS_BASE);
-export const KIND_NUMBERS = { ...ALTSTADT_KINDS, ...HAFEN_KINDS, ...BAHNHOF_KINDS, ...FABRIK_KINDS, ...RUMMEL_KINDS, ...HOCHHAUS_KINDS };
-export const COMBO_NUMBERS = { ...ALTSTADT_COMBOS, ...HAFEN_COMBOS, ...BAHNHOF_COMBOS, ...FABRIK_COMBOS, ...RUMMEL_COMBOS, ...HOCHHAUS_COMBOS };
-export const SKILL_NUMBERS = { ...ALTSTADT_SKILLS, ...HAFEN_SKILLS, ...BAHNHOF_SKILLS, ...KASTEN_SKILLS, ...FABRIK_SKILLS, ...RUMMEL_SKILLS, ...HOCHHAUS_SKILLS };
-export const QUARTER_NUMBERS = { altstadt: ALTSTADT_QUARTER, hafen: HAFEN_QUARTER, bahnhof: BAHNHOF_QUARTER, fabrik: FABRIK_QUARTER, rummel: RUMMEL_QUARTER, hochhaus: HOCHHAUS_QUARTER };
+export const BASE = { ...CORE_BASE, ...ALTSTADT_BASE, ...HAFEN_BASE, ...BAHNHOF_BASE, ...KASTEN_BASE, ...FABRIK_BASE, ...RUMMEL_BASE, ...HOCHHAUS_BASE, ...REAKTOR_BASE };
+export type Stat = keyof (typeof CORE_BASE & typeof ALTSTADT_BASE & typeof HAFEN_BASE & typeof BAHNHOF_BASE & typeof KASTEN_BASE & typeof FABRIK_BASE & typeof RUMMEL_BASE & typeof HOCHHAUS_BASE & typeof REAKTOR_BASE);
+export const KIND_NUMBERS = { ...ALTSTADT_KINDS, ...HAFEN_KINDS, ...BAHNHOF_KINDS, ...FABRIK_KINDS, ...RUMMEL_KINDS, ...HOCHHAUS_KINDS, ...REAKTOR_KINDS };
+export const COMBO_NUMBERS = { ...ALTSTADT_COMBOS, ...HAFEN_COMBOS, ...BAHNHOF_COMBOS, ...FABRIK_COMBOS, ...RUMMEL_COMBOS, ...HOCHHAUS_COMBOS, ...REAKTOR_COMBOS };
+export const SKILL_NUMBERS = { ...ALTSTADT_SKILLS, ...HAFEN_SKILLS, ...BAHNHOF_SKILLS, ...KASTEN_SKILLS, ...FABRIK_SKILLS, ...RUMMEL_SKILLS, ...HOCHHAUS_SKILLS, ...REAKTOR_SKILLS };
+export const QUARTER_NUMBERS = { altstadt: ALTSTADT_QUARTER, hafen: HAFEN_QUARTER, bahnhof: BAHNHOF_QUARTER, fabrik: FABRIK_QUARTER, rummel: RUMMEL_QUARTER, hochhaus: HOCHHAUS_QUARTER, reaktor: REAKTOR_QUARTER };

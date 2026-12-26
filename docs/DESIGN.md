@@ -319,7 +319,7 @@ Jedes Viertel hat 12 Häuser. Haus 4 schenkt dauerhaft 10 % mehr Strom, Haus 8 s
 | Fabrik | 2 Kessel in einer Kette, ein voll geladener Akku, 10 Kessel, 4 Sonderarten in einer Kette, eine Kette mit 45 Gliedern |
 | Rummel | beide Spiegelseiten je 15 Teilchen, eine Goldkugel, 3 Jackpots, 5 Discokugeln, eine Kette mit 55 Gliedern |
 | Hochhäuser | 3 Türme in einer Kette ganz abräumen, 25 Stockwerke, 10 Teilchen unter einer Antenne, 6 Sonderarten in einer Kette, eine Kette mit 65 Gliedern |
-| Reaktor | 5 Kernzündungen, 2 in einem Run, 20 Teilchen aus Spaltern, 8 Sonderarten in einer Kette, eine Kette mit 90 Gliedern |
+| Reaktor | 5 Kernzündungen, 2 in einem Run, 20 Teilchen aus Spaltern, 6 Sonderarten in einer Kette, eine Kette mit 90 Gliedern |
 
 ## 10. Oberfläche, so wenig wie möglich
 - Zwischen Runs ein Fenster mit drei Reitern: Baum, Schaltkasten (mit Mischung, ab Hafen), Stadtkarte (ab Hafen). Weiterspielen bleibt ein Klick.

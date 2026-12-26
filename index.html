@@ -41,8 +41,13 @@
   <p>Er speichert sich von selbst in diesem Browser. Als Text kannst du ihn sichern oder woanders weiterspielen.</p>
   <textarea id="saveText" rows="3" spellcheck="false" aria-label="Spielstand als Text"></textarea>
   <div class="row"><button class="flat" id="bExport">Kopieren</button><button class="flat" id="bImport">Text laden</button><button class="flat" id="bReset">Ganz von vorn</button></div>
+  <div class="row"><button class="flat" id="bEnding" hidden>Die ganze Stadt ansehen</button></div>
   <p id="menuNote" aria-live="polite"></p>
 </div></section>
+<section id="ending" aria-label="Die ganze Stadt leuchtet">
+  <div id="endingMap" aria-hidden="true"></div>
+  <div id="endingText"><h2>Die ganze Stadt leuchtet</h2><div id="endingFacts"></div><button class="go" id="endingGo">Weiterspielen</button></div>
+</section>
 <div id="next"></div>
 <div id="wish" hidden></div>
 <script type="module" src="/src/main.ts"></script>

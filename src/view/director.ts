@@ -88,6 +88,7 @@ export class Director {
   private gold = { n: 0, sum: 0, t: 9 };
   /** Haus, das gerade ans Netz gegangen ist, und die Sekunden seitdem. */
   private fest = { i: -1, t: 9 };
+  onEnding = () => {};
   /** Sekunden, seit der letzte Wunsch erfüllt wurde. */
   private wishT = 9;
   private shown = 0;
@@ -730,6 +731,15 @@ export class Director {
     }
     this.reach.forEach((r, i) => { const to = this.city >= i + 1 - 1e-6 ? 1 : 0; this.reach[i] = to > r ? Math.min(1, r + dt * 1.6) : to; });
     if (this.winT >= 0) this.winT += dt;
+    this.checkEnding();
+  }
+  /** Alles leuchtet: einmal das große Ende zeigen, nach dem Jubel oder beim nächsten Start. */
+  private checkEnding(): void {
+    const { g, winT } = this;
+    if (g.seen.ende || nextQuarter(g.quarter) || this.city < this.houses.length || this.mode === 'chain') return;
+    if (winT < 0 ? this.mode !== 'aim' : winT < 3.4) return;
+    g.seen.ende = 1;
+    this.onEnding();
   }
   private winMoment(): void {
     const { fx, p } = this;

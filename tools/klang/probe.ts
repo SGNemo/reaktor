@@ -40,6 +40,8 @@ export const scenes: Record<string, () => Events> = {
   'Haus geht an': () => [[0.2, () => sfx.house(3, 12)]],
   Wunsch: () => [[0.2, sfx.wish]],
   'Viertel fertig': () => [[0.2, sfx.win]],
+  'Ende, ein Viertel': () => [[0.2, () => sfx.cityOn(5, 7)]],
+  'Ende, ganze Stadt': () => [[0.2, sfx.cityFull]],
   'Kauf klein': () => [[0.2, () => sfx.buy(1, 5, false)]],
   'Kauf groß': () => [[0.2, () => sfx.buy(5, 5, true)]],
   'Kaufen gehalten': () => Array.from({ length: 20 }, (_, i) => [0.2 + i * 0.13, () => sfx.buy(i + 1, 20, i === 19)]),

@@ -77,6 +77,7 @@ function allStats(g: Build): Stats {
   for (const [e, lv] of list) each(e.add, (k, v) => { st[k] += v * lv; });
   for (const [e, lv] of list) each(e.mul, (k, v) => { st[k] *= v ** lv; });
   if (st.goldkEvery && (g.run ?? 1) % st.goldkEvery === 0) st.goldkStart++;
+  st.mix = Math.min(st.mix, st.mixCap);
   // Halbe Funken gibt es nicht. Die Rundung fängt auch Rechenfehler wie 6,0000001 ab.
   st.sparks = Math.ceil(st.sparks - 1e-6);
   return st;
