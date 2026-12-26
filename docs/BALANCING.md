@@ -7,25 +7,25 @@ Gerechnet für normales Spiel: zielt locker, kauft meistens das Billigste.
 
 | Viertel | Minuten | Ende bei | Runs | Strom pro Run | Ziel (letztes Haus) | Stufen | Preis Anfang / Mitte / Ende | Idle pro Minute |
 |---|---|---|---|---|---|---|---|---|
-| Altstadt | 25 | 0,4 h | 25 | 140 bis 28 Tsd. | 270 Tsd. | 28 | 200 / 3,9 Tsd. / 32 Tsd. | 660 |
-| Hafen | 65 | 1,5 h | 78 | 24 Tsd. bis 240 Tsd. | 7,3 Mio. | 38 | 47 Tsd. / 148 Tsd. / 468 Tsd. | 5,8 Tsd. |
-| Bahnhof | 90 | 3,0 h | 96 | 480 Tsd. bis 4,8 Mio. | 181 Mio. | 50 | 879 Tsd. / 2,8 Mio. / 8,8 Mio. | 103 Tsd. |
-| Fabrik | 110 | 4,8 h | 110 | 9,6 Mio. bis 96 Mio. | 4,1 Mrd. | 53 | 19 Mio. / 60 Mio. / 189 Mio. | 1,9 Mio. |
-| Rummel | 130 | 7,0 h | 120 | 192 Mio. bis 1,9 Mrd. | 90 Mrd. | 56 | 391 Mio. / 1,2 Mrd. / 3,9 Mrd. | 35 Mio. |
-| Hochhäuser | 145 | 9,4 h | 124 | 3,8 Mrd. bis 38 Mrd. | 1,9 Bio. | 51 | 8,9 Mrd. / 28 Mrd. / 89 Mrd. | 658 Mio. |
-| Reaktor | 155 | 12,0 h | 129 | 77 Mrd. bis 768 Mrd. | 39 Bio. | 52 | 181 Mrd. / 573 Mrd. / 1,8 Bio. | 13 Mrd. |
+| Altstadt | 25 | 0,4 h | 28 | 140 bis 28 Tsd. | 146 Tsd. | 28 | 132 / 1,9 Tsd. / 26 Tsd. | 622 |
+| Hafen | 65 | 1,5 h | 78 | 56 Tsd. bis 560 Tsd. | 17 Mio. | 38 | 109 Tsd. / 345 Tsd. / 1,1 Mio. | 13 Tsd. |
+| Bahnhof | 90 | 3,0 h | 96 | 1,1 Mio. bis 11 Mio. | 422 Mio. | 50 | 2,1 Mio. / 6,5 Mio. / 21 Mio. | 240 Tsd. |
+| Fabrik | 110 | 4,8 h | 110 | 22 Mio. bis 224 Mio. | 9,6 Mrd. | 53 | 44 Mio. / 140 Mio. / 442 Mio. | 4,5 Mio. |
+| Rummel | 130 | 7,0 h | 120 | 448 Mio. bis 4,5 Mrd. | 210 Mrd. | 56 | 912 Mio. / 2,9 Mrd. / 9,1 Mrd. | 83 Mio. |
+| Hochhäuser | 145 | 9,4 h | 124 | 9,0 Mrd. bis 90 Mrd. | 4,4 Bio. | 51 | 21 Mrd. / 66 Mrd. / 207 Mrd. | 1,5 Mrd. |
+| Reaktor | 155 | 12,0 h | 129 | 179 Mrd. bis 1,8 Bio. | 90 Bio. | 52 | 423 Mrd. / 1,3 Bio. / 4,2 Bio. | 30 Mrd. |
 
-Zusammen 12.0 h, 328 Stufen, 694 Runs.
+Zusammen 12,0 h, 328 Stufen, 686 Runs.
 
 - Strom pro Run wächst in jedem Viertel um das 20-fache: doppelt so viel sofort beim Betreten, der Rest über die Skills.
 - 330 Stufen auf 12 Stunden heißt: am Anfang ein Kauf pro Run, am Ende alle 2 bis 3 Runs.
-- Die größte Zahl (39 Bio.) liegt weit unter der Grenze, bis zu der der Browser genau rechnet (9 Brd.).
+- Die größte Zahl (90 Bio.) liegt weit unter der Grenze, bis zu der der Browser genau rechnet (9 Brd.).
 
 Eine Strecke gilt als Fehler, wenn mehr als 6 Runs lang nichts kaufbar ist, das Viertel mehr als 30 % von seiner Zeit abweicht oder Zielen weniger als 50 % mehr bringt als blindes Klicken.
 
 ## Formeln
 **Preis einer Stufe.** `Preis = 0,95 x Strom pro Run an dieser Stelle x Runs im Viertel / Stufen im Viertel`, gerundet auf zwei zählende Stellen. Die Stelle ist der Platz im Viertel: früh 0 bis 0,3, mittel 0,3 bis 0,65, spät 0,65 bis 1.
-- In Runs sind das 1,2 (Altstadt) bis 2,4 (Reaktor) pro Stufe. Etwas sichtbar Neues (Art, Schalter, Meister-Skill) darf das Doppelte bis Dreifache kosten, dafür werden reine Zahlen-Stufen billiger. Nichts kostet mehr als 8 Runs.
+- In Runs sind das 0,9 (Altstadt) bis 2,4 (Reaktor) pro Stufe. Etwas sichtbar Neues (Art, Schalter, Meister-Skill) darf das Doppelte bis Dreifache kosten, dafür werden reine Zahlen-Stufen billiger. Nichts kostet mehr als 8 Runs.
 - `grow = Wachstum im Viertel ^ (Anteil des Viertels, über den die Stufen verteilt sind / (Stufen - 1))`. Fünf Stufen über ein ganzes Viertel: 1,8. Drei Stufen über ein halbes: 1,8. Zehn Stufen über ein ganzes: 1,3.
 
 **Ziel eines Viertels** (letztes Haus). `Runs x (Strom am Ende - Strom am Anfang) / ln(Ende / Anfang)`. Alle Stufen des Viertels zusammen kosten rund 95 % davon.
@@ -53,6 +53,7 @@ Mehr Strom pro Run, gemessen mit der echten Kette bei 50 bis 150 Teilchen:
 
 Daraus folgt:
 - Reichweite, Dichte und Geschosse sind die stärksten Hebel und zugleich die, die das Feld leer räumen. Wenige kleine Stufen, Deckel bei x1,31.
+- Alles, was trifft, nimmt man ins nächste Viertel mit. Darum wird dort das Feld zu leicht leer. Gegenmittel ist mehr Platz pro Teilchen (`mul.area` im Viertel), nicht weniger Skills: Im Hafen fiel „Feld leer“ von 41 auf 19 %, als der Faktor von 1,9 auf 2,4 stieg.
 - Damit ein Viertel seine Kurve schafft, muss eine Stufe im Schnitt rund 5 % mehr Strom bringen.
 - Feste Zuschläge (`add`) verblassen, je mehr man hat. +0,1 auf 1 sind 10 %, auf 3 nur noch 3 %. Für Strom-Skills in späteren Vierteln deshalb `mul` nehmen oder den Zuschlag mitwachsen lassen.
 - Funkengröße und Gold brauchen kräftige Stufen, sonst sind sie Ladenhüter.

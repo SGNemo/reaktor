@@ -14,7 +14,7 @@ export interface Ziel {
 
 /** Ein Eintrag pro Viertel, in Spielreihenfolge. */
 export const ZIELE: Ziel[] = [
-  { name: 'Altstadt', minutes: 25, levels: 28, runSeconds: 42 },
+  { name: 'Altstadt', minutes: 25, levels: 28, runSeconds: 54 },
   { name: 'Hafen', minutes: 65, levels: 38, runSeconds: 50 },
   { name: 'Bahnhof', minutes: 90, levels: 50, runSeconds: 56 },
   { name: 'Fabrik', minutes: 110, levels: 53, runSeconds: 60 },
@@ -23,8 +23,8 @@ export const ZIELE: Ziel[] = [
   { name: 'Reaktor', minutes: 155, levels: 52, runSeconds: 72 },
 ];
 /** Strom pro Run ganz am Anfang und am Ende der Altstadt (vom Bot gemessen). */
-export const START = 110;
-export const ALTSTADT_END = 12000;
+export const START = 140;
+export const ALTSTADT_END = 28000;
 /** So viel mal mehr Strom pro Run bringt jedes weitere Viertel, vom Betreten bis zum letzten Haus. */
 export const GROWTH = 20;
 /** Davon gibt es so viel sofort beim Betreten, den Rest bringen die Skills. */
