@@ -11,7 +11,7 @@ import { QUARTER_NUMBERS, RULES } from '../src/data/balance';
 
 /** Fertige Kette mit bestimmten Teilchen, nur das, was Wünsche ansehen. */
 const chain = (kinds: Kind[], more: object = {}) => ({
-  strom: 10, length: kinds.length, golds: 0, jackpots: 0, cleared: false, popped: kinds.map((kind) => ({ p: { kind }, from: { source: 'n' } })), ...more,
+  strom: 10, length: kinds.length, golds: 0, jackpots: 0, cleared: false, memo: (_: string, init: () => unknown) => init(), popped: kinds.map((kind) => ({ p: { kind }, from: { source: 'n' } })), ...more,
 }) as unknown as Chain;
 const many = (n: number, kind: Kind = 'n') => Array<Kind>(n).fill(kind);
 const game = (more: Partial<GameState> = {}): GameState => ({ ...newGame(), run: 2, ...more });
