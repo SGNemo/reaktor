@@ -42,7 +42,7 @@ export class BoxView {
 
   /** ready = Der Schaltkasten ist schon ein Thema, also der Hafen offen. */
   render(g: GameState, ready: boolean, midRun: boolean): void {
-    $('tabs').hidden = !ready;
+    $('bar').hidden = !ready;
     if (!ready && this.tab === 'box') this.show('tree');
     const st = stats(g);
     // Nur neu bauen, wenn sich etwas ändert. Der Idle-Strom ruft jede Sekunde an und würde sonst Klicks verschlucken.
@@ -114,7 +114,7 @@ export class BoxView {
     auto.setAttribute('aria-pressed', String(!own));
     auto.onclick = () => this.act.auto();
     title.append(auto);
-    part.append(title, el('p', '', own ? 'Deine Wahl gilt, bis du sie änderst.' : 'Die Automatik nimmt Brocken und die neuesten Arten. Klick eine Art an, um selbst zu wählen.'));
+    part.append(title, el('p', '', own ? 'Deine Wahl gilt, bis du sie änderst.' : 'Die Automatik nimmt Splitter und die neuesten Arten. Klick eine Art an, um selbst zu wählen.'));
     const list = el('div', 'picks kinds');
     const card = (k: Kind, on: boolean, state: string) => {
       const look = KIND_LOOKS[k];

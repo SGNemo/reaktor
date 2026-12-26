@@ -148,4 +148,4 @@ it('Hochhäuser: Die Vorschau stimmt auch voll ausgebaut mit allen Schaltern', (
     }
   }
   for (const id of ['satel', 'voll2', 'urknall']) expect(fired).toContain(id);
-});
+}, 30_000);

@@ -89,7 +89,7 @@ export const ECHO_STEP = 0.17;
 
 export const combos = {
   flut: {
-    name: 'Flutwelle', parts: ['aal', 'b'], text: 'Brocken neben Zitteraal: Am Ende der Kette rollt eine Welle quer durchs ganze Feld.',
+    name: 'Flutwelle', parts: ['aal', 'b'], text: 'Brocken neben Zitteraal: Am Ende der Kette rollt eine Welle quer durchs ganze Feld.', grows: ['floodHeight'],
     finale(chain, at) {
       const half = chain.st.floodHeight / 2;
       chain.say('flut', { half, width: chain.width });
@@ -100,7 +100,7 @@ export const combos = {
     },
   },
   echo: {
-    name: 'Echo', parts: ['zwil', 'b'], text: 'Brocken neben Zwilling: Am Ende der Kette kommen die größten Explosionen noch einmal, und noch größer.',
+    name: 'Echo', parts: ['zwil', 'b'], text: 'Brocken neben Zwilling: Am Ende der Kette kommen die größten Explosionen noch einmal, und noch größer.', grows: ['echoCount'],
     finale(chain) {
       const big = [...chain.popped].sort((a, b) => b.reach - a.reach || b.order - a.order).slice(0, chain.st.echoCount);
       big.sort((a, b) => a.order - b.order).forEach((q, i) => {
@@ -127,7 +127,7 @@ export const skills: Record<keyof typeof HAFEN_SKILLS, SkillInfo> = {
   b_w: { name: 'Brocken-Strom', text: 'Brocken bringen mehr Strom.', branch: 'strom', quarter: 'hafen' },
   zwil: { name: 'Zwilling', text: 'Neu im Feld: Paare am Kabel, die immer zusammen platzen.', branch: 'arten', quarter: 'hafen', need: { aal: 1 }, unlocks: 'zwil' },
   flut: { name: 'Springflut', icon: 'flut', text: 'Die Flutwelle wird breiter.', branch: 'kombis', quarter: 'hafen', combo: 'flut' },
-  echo: { name: 'Langes Echo', icon: 'echo', text: 'Mehr Explosionen kommen noch einmal.', branch: 'kombis', quarter: 'hafen', combo: 'echo' },
+  echo: { name: 'Langes Echo', icon: 'echo', text: 'Mehr Explosionen kommen noch einmal, und noch größer.', branch: 'kombis', quarter: 'hafen', combo: 'echo' },
   zwil_w: { name: 'Doppelt verdient', text: 'Zwillinge bringen mehr Strom.', branch: 'strom', quarter: 'hafen', need: { zwil: 1 } },
   atem1: { name: 'Langer Atem', icon: 'atem', text: 'Je länger die Kette, desto besser: Späte Kettenglieder bringen mehr Strom.', branch: 'strom', quarter: 'hafen', need: { feld2: 1 } },
 };
@@ -140,5 +140,6 @@ export const labels: Labels = {
   value_zwil: ['Wert der Zwillinge', plus],
   floodHeight: ['Breite der Flutwelle', count],
   echoCount: ['Explosionen im Echo', count],
+  echoSize: ['Größe im Echo', percent],
   breath: ['Mehr Strom ab Glied 20', percent],
 };

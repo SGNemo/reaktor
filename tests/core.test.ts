@@ -4,7 +4,7 @@ import { Chain, fire as shot, predict } from '../src/core/chain';
 import { makeField, refill, type Field, type Particle } from '../src/core/field';
 import { fmt } from '../src/core/format';
 import {
-  activeKinds, buy, canBuy, cityProgress, totalAt, collectIdle, costOf, earn, goalOf, idleRate, isQuarterOpen, isVisible, level, maxLevel, newGame, plug, stats, travel, type GameState, type Stats, toggleKind, setMix,
+  activeKinds, buy, canBuy, cityProgress, totalAt, collectIdle, costOf, earn, goalOf, idleRate, isQuarterOpen, isVisible, level, maxLevel, newGame, nextGoal, plug, stats, travel, type GameState, type Stats, toggleKind, setMix,
 } from '../src/core/game';
 import { makeRng } from '../src/core/rng';
 import { deserialize, exportText, importText, serialize } from '../src/core/save';
@@ -333,6 +333,16 @@ describe('Viertel und Idle', () => {
     g.current = { left: 2, sum: 5 };
     expect(travel(g, 'altstadt')).toBe(false);
   });
+  it('Ziel nach einem fertigen Viertel ist das nächste dunkle', () => {
+    const g = newGame();
+    expect(nextGoal(g)).toBeUndefined();
+    g.quarters.altstadt = { total: 1e12, wonAt: 1 };
+    expect(nextGoal(g)).toBe('hafen');
+    g.quarters.hafen = { total: 1e12, wonAt: 2 };
+    expect(nextGoal(g)).toBe('bahnhof');
+    g.quarter = 'bahnhof';
+    expect(nextGoal(g)).toBeUndefined();
+  });
   it('sammelt gedeckelt, füllt nur die Kasse und verliert keine Bruchteile', () => {
     const g = lit();
     const rate = idleRate(g);
@@ -354,11 +364,11 @@ describe('Viertel und Idle', () => {
 });
 
 describe('Mischung und Schalter', () => {
-  it('die Automatik nimmt Brocken und die neuesten, die eigene Wahl gilt genau so', () => {
+  it('die Automatik nimmt Splitter und die neuesten, die eigene Wahl gilt genau so', () => {
     const own = { druck: 1, s: 1, m: 1 };
     expect(activeKinds({ own })).toEqual(['b', 's', 'm']);
     const st = { ...stats({ own }), mix: 2 };
-    expect(activeKinds({ own }, st)).toEqual(['b', 'm']);
+    expect(activeKinds({ own }, st)).toEqual(['s', 'm']);
     expect(activeKinds({ own, mix: ['s'] }, st)).toEqual(['s']);
     expect(activeKinds({ own, mix: ['s', 'm'] }, st)).toEqual(['s', 'm']);
   });
@@ -386,7 +396,7 @@ describe('Mischung und Schalter', () => {
     Object.assign(g, { own: { druck: 1, s: 1, m: 1, aal: 1 }, mix: ['b', 'aal'] });
     expect(activeKinds(g)).toEqual(['b', 'aal']);
     travel(g, 'hafen');
-    expect(activeKinds(g)).toEqual(['b', 'm', 'aal']);
+    expect(activeKinds(g)).toEqual(['b', 's', 'aal']);
   });
   it('ist der Kasten voll, macht der älteste Schalter Platz', () => {
     const g = lit();

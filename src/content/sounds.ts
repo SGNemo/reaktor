@@ -104,6 +104,7 @@ export const RULE_SOUNDS: Record<string, () => void> = {
   hochhaus: () => { tone('sine', 110, 50, 0.22, 0.16); hiss(1500, 500, 0.09, 0.14, 0, 0.8); },
   reaktor: () => { boom(0.6, 120, 1.1); tone('sawtooth', step(-10), step(-5), 0.12, 0.9, 0, 0.1, 700); chord([220, 330, 440], 0.08, 0, 1.2); },
 };
+RULE_SOUNDS.spiegel = RULE_SOUNDS.rummel!;
 // Hochhäuser: Ein Stockwerk fällt, die Antenne geht auf Sendung, ein Akku ist mit einem Schlag voll.
 KIND_SOUNDS.turm = RULE_SOUNDS.hochhaus!;
 RULE_SOUNDS.funk = () => { [0, 0.08, 0.16].forEach((w, i) => tone('sine', step(9 + i * 2), step(10 + i * 2), 0.06, 0.12, w)); hiss(2600, 5200, 0.05, 0.35, 0.05, 3, 0.1); };

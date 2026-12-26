@@ -128,7 +128,7 @@ export const kinds = {
 
 export const combos = {
   wind: {
-    name: 'Windrose', parts: ['pfeil', 's'], text: 'Pfeil neben Splitter: Am Ende der Kette schießen acht Strahlen in alle Richtungen.',
+    name: 'Windrose', parts: ['pfeil', 's'], text: 'Pfeil neben Splitter: Am Ende der Kette schießen acht Strahlen in alle Richtungen.', grows: ['windRange'],
     finale(chain, at) {
       const range = chain.st.windRange;
       chain.say('wind', { x: at.x, y: at.y, range } satisfies Rose);
@@ -140,7 +140,7 @@ export const combos = {
     },
   },
   walze: {
-    name: 'Dampfwalze', parts: ['pfeil', 'b'], text: 'Pfeil neben Brocken: Am Ende der Kette rollt eine Walze in Flugrichtung bis zum Rand.',
+    name: 'Dampfwalze', parts: ['pfeil', 'b'], text: 'Pfeil neben Brocken: Am Ende der Kette rollt eine Walze in Flugrichtung bis zum Rand.', grows: ['rollWidth'],
     finale(chain, at) {
       const arrow = flown(chain).reduce<{ d: number; dir: Spot }>((best, p) => {
         const d = Math.hypot(p.x - at.x, p.y - at.y);
@@ -158,8 +158,8 @@ export const combos = {
 
 const here = { quarter: 'bahnhof' } as const;
 export const skills: Record<keyof typeof BAHNHOF_SKILLS, SkillInfo> = {
-  regen: { name: 'Funkenregen', icon: 'regen', text: 'Schalter: viel mehr Funken, dafür bringt jeder weniger Strom.', branch: 'zuendung', ...here, need: { kasten: 1 }, switch: true },
-  knall: { name: 'Großer Knall', icon: 'knall', text: 'Schalter: halb so viele Funken, aber riesig und mit viel mehr Strom.', branch: 'zuendung', ...here, need: { kasten: 1 }, switch: true },
+  regen: { name: 'Funkenregen', icon: 'regen', text: 'Schalter: viel mehr Funken, dafür bringt jeder etwas weniger Strom.', branch: 'zuendung', ...here, need: { kasten: 1 }, switch: true },
+  knall: { name: 'Großer Knall', icon: 'knall', text: 'Schalter: halb so viele Funken, aber riesig und mit mehr Strom.', branch: 'zuendung', ...here, need: { kasten: 1 }, switch: true },
   funke7: { name: 'Siebter Funke', icon: 'plus', text: 'Noch ein Funke mehr pro Run.', branch: 'zuendung', ...here, need: { funke: 1 } },
   bahn: { name: 'Längere Strecke', icon: 'gleis', text: 'Die Bahnen fahren weiter.', branch: 'feld', ...here },
   feld3: { name: 'Gleisvorfeld', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', ...here, need: { feld2: 2 } },

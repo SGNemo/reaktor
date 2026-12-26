@@ -2,14 +2,21 @@ import './tree.css';
 import { BRANCHES, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type BranchId, type QuarterId, type SkillId } from '../content';
 import { LABELS, type Label } from '../content/labels';
 import { KIND_LOOKS } from '../content/looks';
-import { canBuy, cityProgress, costOf, idleRate, isOpen, isQuarterDone, isQuarterOpen, isReady, isVisible, level, maxLevel, quarterTotal, stats, type GameState, type Stats } from '../core/game';
+import { canBuy, cityProgress, costOf, idleRate, isOpen, isQuarterDone, isQuarterOpen, isReady, isVisible, level, maxLevel, nextGoal, quarterTotal, stats, type GameState, type Stats } from '../core/game';
 import { fmt } from '../core/format';
 import type { Stat } from '../data/balance';
 import { $, el } from './dom';
 import { ICONS, iconUrl } from './icons';
 import { layoutTree } from './treeLayout';
+import { TreeList } from './treeList';
 
-export interface TreeInfo { title: string; sub: string; midRun: boolean }
+export interface TreeInfo {
+  title: string;
+  sub: string;
+  midRun: boolean;
+  /** Dorthin führt der große Knopf, solange man noch nie dort war. */
+  move?: QuarterId;
+}
 export interface TreeActions {
   /** Kauft eine Stufe. false = ging nicht. */
   buy(id: SkillId): boolean;
@@ -33,7 +40,9 @@ export class TreeView {
   private cam = { x: 0, y: 0, k: 0.85 };
   private moved = false;
   private shown: SkillId | null = null;
-  private tour = 0;
+  private wantList: boolean | null = null;
+  private list: TreeList;
+  private pointed: SkillId | null = null;
   private hold = 0;
   private glide = 0;
   private view = $('tree');
@@ -41,6 +50,11 @@ export class TreeView {
   private card = $('card');
 
   constructor(private act: TreeActions) {
+    this.list = new TreeList({
+      buy: (id) => { act.buy(id); },
+      point: (id) => { this.pointed = id; for (const [n, b] of this.nodes) b.classList.toggle('look', n === id); },
+      icon: (id) => this.icon(id),
+    });
     this.build();
     this.controls();
   }
@@ -99,7 +113,7 @@ export class TreeView {
     this.g = g;
     $('shopTitle').textContent = info.title;
     $('shopSub').textContent = info.sub;
-    $('go').textContent = info.midRun ? 'Zurück' : 'Nächster Run';
+    $('go').textContent = info.midRun ? 'Zurück' : info.move ? `Weiter: ${QUARTERS[info.move].name}` : 'Nächster Run';
     this.purse();
     let can = 0;
     for (const [id, b] of this.nodes) {
@@ -111,7 +125,7 @@ export class TreeView {
       if (buyable) can++;
       b.className = ['nd', s.unlocks && 'new', s.switch && 'switch', g.plugged.includes(id) && 'plugged', dark ? 'dark' : [
         lv >= max ? 'max' : buyable ? 'can' : isOpen(g, id) ? 'open' : 'lock', lv > 0 && 'own',
-      ].filter(Boolean).join(' '), id === hit && 'hit'].filter(Boolean).join(' ');
+      ].filter(Boolean).join(' '), id === hit && 'hit', id === this.pointed && 'look'].filter(Boolean).join(' ');
       b.hidden = !isVisible(g, id);
       b.disabled = dark;
       if (buyable) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true');
@@ -137,10 +151,11 @@ export class TreeView {
       name.classList.toggle('dark', !open);
       if (!open) next = false;
     }
-    $('go').classList.toggle('call', !can);
+    $('go').classList.toggle('call', !can || !!info.move);
     const find = $<HTMLButtonElement>('treeFind');
     find.textContent = can ? `${can} kaufbar` : 'nichts kaufbar';
-    find.disabled = !can;
+    find.classList.toggle('none', !can);
+    this.showList();
     this.places(info.midRun);
     if (this.shown) this.showCard(this.shown);
   }
@@ -148,20 +163,25 @@ export class TreeView {
   purse(): void {
     const rate = idleRate(this.g);
     $('purse').textContent = fmt(Math.floor(this.g.strom)) + ' kW';
-    $('idle').textContent = rate ? `+${rate.toLocaleString('de-DE', { maximumFractionDigits: 1 })} kW pro Sekunde` : 'zum Ausgeben';
+    $('idle').textContent = rate ? `+${rate < 100 ? rate.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : fmt(rate)} kW pro Sekunde` : 'zum Ausgeben';
   }
+  private placesKey = '';
   /** Wechsel zwischen den Vierteln. Erst da, wenn es etwas zu wechseln gibt. */
   private places(midRun: boolean): void {
     const { g } = this;
     const nav = $('places');
     const open = QUARTER_IDS.filter((id) => isQuarterOpen(g, id));
-    nav.hidden = open.length < 2;
+    const goal = nextGoal(g);
+    // Nur bei Änderungen neu bauen, sonst gehen Klicks verloren, während Idle-Strom ankommt.
+    const key = JSON.stringify([midRun, g.quarter, open.map((id) => Math.floor(cityProgress(quarterTotal(g, id), id) + 1e-6))]);
+    if (key === this.placesKey) return;
+    this.placesKey = key;
     nav.replaceChildren(...open.map((id) => {
       const { name, houses } = QUARTERS[id];
-      const b = el('button', 'place' + (id === g.quarter ? ' here' : ''));
+      const b = el('button', 'place' + (id === g.quarter ? ' here' : '') + (id === goal ? ' call' : ''));
       const lit = Math.floor(cityProgress(quarterTotal(g, id), id) + 1e-6);
       b.id = 'q-' + id;
-      b.append(el('b', '', name), el('span', '', isQuarterDone(g, id) ? 'leuchtet' : `${lit} von ${houses.length} Häusern`));
+      b.append(el('b', '', name), el('span', '', isQuarterDone(g, id) ? 'leuchtet' : id === goal ? 'hier geht es weiter' : `${lit} von ${houses.length} Häusern`));
       b.setAttribute('aria-pressed', String(id === g.quarter));
       b.disabled = midRun && id !== g.quarter;
       b.title = b.disabled ? 'Wechseln geht nach dem Run.' : '';
@@ -205,14 +225,14 @@ export class TreeView {
     const { card, view } = this;
     const at = LAYOUT.spots.get(this.shown)!;
     const { x, y, k } = this.cam;
-    const cx = view.clientWidth / 2 + (at.x - x) * k;
+    const cx = this.width / 2 + (at.x - x) * k;
     const cy = view.clientHeight / 2 + (at.y - y) * k;
     const w = card.offsetWidth;
     const h = card.offsetHeight;
     const side = Math.max(48, 62 * k);
-    const right = cx + side + w < view.clientWidth - 8;
+    const right = cx + side + w < this.width - 8;
     const left = cx - side - w > 8;
-    const px = right ? cx + side : left ? cx - side - w : clamp(cx - w / 2, 8, view.clientWidth - w - 8);
+    const px = right ? cx + side : left ? cx - side - w : clamp(cx - w / 2, 8, this.width - w - 8);
     // Passt die Karte weder rechts noch links, steht sie darunter oder darüber.
     const py = right || left ? cy - h * 0.35 : cy + 90 * k + h < view.clientHeight ? cy + 90 * k : cy - 40 * k - h;
     card.style.transform = `translate(${Math.round(px)}px, ${Math.round(clamp(py, 8, Math.max(8, view.clientHeight - h - 8)))}px)`;
@@ -225,7 +245,7 @@ export class TreeView {
   // ---------- Kamera ----------
   private apply(): void {
     const { x, y, k } = this.cam;
-    this.board.style.transform = `translate(${this.view.clientWidth / 2 - x * k}px, ${this.view.clientHeight / 2 - y * k}px) scale(${k})`;
+    this.board.style.transform = `translate(${this.width / 2 - x * k}px, ${this.view.clientHeight / 2 - y * k}px) scale(${k})`;
     this.view.classList.toggle('far', k < FAR);
     this.placeCard();
   }
@@ -240,11 +260,11 @@ export class TreeView {
     const r = LAYOUT.rings[Math.min(LAYOUT.rings.length, n + 1) - 1]!;
     return { x: r.outerX, y: r.outerY };
   }
-  private zoom(factor: number, cx = this.view.clientWidth / 2, cy = this.view.clientHeight / 2): void {
+  private zoom(factor: number, cx = this.width / 2, cy = this.view.clientHeight / 2): void {
     const { cam, view } = this;
     cancelAnimationFrame(this.glide);
     const k = clamp(cam.k * factor, MIN, MAX);
-    const dx = cx - view.clientWidth / 2;
+    const dx = cx - this.width / 2;
     const dy = cy - view.clientHeight / 2;
     cam.x += dx / cam.k - dx / k;
     cam.y += dy / cam.k - dy / k;
@@ -266,26 +286,43 @@ export class TreeView {
     };
     if (quick) step(t0 + time + 1); else this.glide = requestAnimationFrame(step);
   }
+  /** Breite neben der Liste. */
+  private get width(): number { return this.view.clientWidth - (this.view.classList.contains('list') && this.view.clientWidth >= 900 ? 340 : 0); }
   /** Alles, was offen ist, auf einen Blick. */
   overview(quick = false): void {
-    const open = [...LAYOUT.spots].filter(([id]) => !this.nodes.get(id)!.disabled && !this.nodes.get(id)!.hidden).map(([, at]) => at);
-    const [x0, x1] = [Math.min(-60, ...open.map((p) => p.x)) - 90, Math.max(60, ...open.map((p) => p.x)) + 90];
-    const [y0, y1] = [Math.min(-60, ...open.map((p) => p.y)) - 60, Math.max(60, ...open.map((p) => p.y)) + 85];
-    const k = Math.min(this.view.clientWidth / (x1 - x0), this.view.clientHeight / (y1 - y0));
-    this.flyTo((x0 + x1) / 2, (y0 + y1) / 2, clamp(k, MIN, 1.15), quick);
+    const open = [...LAYOUT.spots.keys()].filter((id) => !this.nodes.get(id)!.disabled && !this.nodes.get(id)!.hidden);
+    this.frame(open, 1.15, quick, [{ x: -60, y: -60 }, { x: 60, y: 60 }]);
   }
-  /** Beim Öffnen: Übersicht, solange man sie lesen kann. Sonst dort, wo man war, oder beim nächsten kaufbaren Skill. */
+  /** Fährt so nah heran, dass alle genannten Skills gerade noch ins Bild passen. */
+  private frame(ids: SkillId[], max: number, quick: boolean, more: { x: number; y: number }[] = []): void {
+    const ps = [...ids.map((id) => LAYOUT.spots.get(id)!), ...more];
+    const [x0, x1] = [Math.min(...ps.map((p) => p.x)) - 90, Math.max(...ps.map((p) => p.x)) + 90];
+    const [y0, y1] = [Math.min(...ps.map((p) => p.y)) - 100, Math.max(...ps.map((p) => p.y)) + 85];
+    const k = Math.min(this.width / (x1 - x0), this.view.clientHeight / (y1 - y0));
+    this.flyTo((x0 + x1) / 2, (y0 + y1) / 2, clamp(k, MIN, max), quick);
+  }
+  /** Beim Öffnen: Übersicht, solange man sie lesen kann. Sonst dort, wo man war, oder so, dass alles Kaufbare im Bild ist. */
   opened(): void {
     this.hideCard();
-    this.tour = 0;
+    this.pointed = null;
+    this.showList();
     if (this.moved) this.apply();
     else this.overview(true);
     const ids = this.affordable();
-    if (ids.length && (this.cam.k < FAR || !ids.some((id) => this.inView(id)))) this.focusOn(ids[0]!, true);
+    if (ids.length && (this.cam.k < FAR || !ids.every((id) => this.inView(id)))) this.frame(ids, 1, true);
+  }
+  /** Die Liste geht von selbst auf, sobald es etwas auszuwählen gibt und Platz da ist. Danach gilt, was man eingestellt hat. */
+  private showList(): void {
+    const was = this.width;
+    const open = this.wantList ?? (this.view.clientWidth >= 1000 && this.affordable().length >= 3);
+    this.list.render(this.g, open);
+    this.view.classList.toggle('list', open);
+    $('treeFind').setAttribute('aria-expanded', String(open));
+    if (was !== this.width) this.apply();
   }
   private inView(id: SkillId): boolean {
     const at = LAYOUT.spots.get(id)!;
-    return Math.abs(at.x - this.cam.x) * this.cam.k < this.view.clientWidth / 2 - 50 && Math.abs(at.y - this.cam.y) * this.cam.k < this.view.clientHeight / 2 - 50;
+    return Math.abs(at.x - this.cam.x) * this.cam.k < this.width / 2 - 50 && Math.abs(at.y - this.cam.y) * this.cam.k < this.view.clientHeight / 2 - 50;
   }
   private affordable(): SkillId[] {
     return Object.keys(SKILLS).filter((id) => canBuy(this.g, id)).sort((a, b) => costOf(this.g, a) - costOf(this.g, b));
@@ -305,7 +342,7 @@ export class TreeView {
     const nodeOf = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLButtonElement>('.nd') : null);
 
     view.addEventListener('pointerdown', (e) => {
-      if (e.button > 1 || (e.target instanceof Element && e.target.closest('#treeTools'))) return;
+      if (e.button > 1 || (e.target instanceof Element && e.target.closest('#treeTools, #treeList'))) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       from = { x: e.clientX, y: e.clientY };
       dragging = this.held = false;
@@ -377,12 +414,8 @@ export class TreeView {
     $('treeOut').onclick = () => this.zoom(1 / 1.35);
     $('treeAll').onclick = () => { this.moved = false; this.overview(); };
     $('treeFind').onclick = () => {
-      const ids = this.affordable();
-      if (!ids.length) return;
-      const id = ids[this.tour++ % ids.length]!;
-      this.moved = true;
-      this.focusOn(id);
-      this.showCard(id);
+      this.wantList = !view.classList.contains('list');
+      this.showList();
     };
     addEventListener('resize', () => { if (this.g && $('shop').classList.contains('on')) { if (this.moved) this.apply(); else this.overview(true); } });
   }

@@ -42,6 +42,8 @@ export interface Welt {
   endRun(sum: number): void;
   field(st: Stats, rng: Rng): Field;
   refill(f: Field, st: Stats, rng: Rng): void;
+  /** Gibt es für ein leeres Feld den Funken zurück? */
+  back(f: Field, st: Stats, cleared: boolean): boolean;
   aim(f: Field, st: Stats, x: number, y: number): Chain;
   fire(f: Field, st: Stats, x: number, y: number, rng: Rng): Shown;
 }

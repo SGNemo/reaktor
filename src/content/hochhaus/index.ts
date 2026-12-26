@@ -22,7 +22,7 @@ const isSpecial = (kind: string) => kind !== 'n' && kind !== 'turm';
 
 export const quarter: QuarterInfo = {
   name: 'Hochhäuser',
-  after: 'fabrik',
+  after: 'rummel',
   rule: 'Stock für Stock: Türme platzen Stockwerk für Stockwerk, und jedes zählt als eigenes Kettenglied. Was stehen bleibt, wartet auf den nächsten Funken.',
   houses: ['Café', 'Bankfiliale', 'Tiefgarage', 'Verlag', 'Versicherung', 'Kaufhaus', 'Kongresshalle', 'Sender', 'Börse', 'Luxushotel', 'Zwillingsturm', 'Sternwarte'],
   home: 'ant',
@@ -42,7 +42,7 @@ export const quarter: QuarterInfo = {
 
 export const kinds = {
   turm: {
-    name: 'Turm', hint: 'platzt Stockwerk für Stockwerk, und je höher er gebaut ist, desto mehr bringt jedes',
+    name: 'Turm', bound: true, hint: 'platzt Stockwerk für Stockwerk, und je höher er gebaut ist, desto mehr bringt jedes',
     onPlace(p, _f, st) { p.data = { floors: st.floors }; },
     onHit(_chain, p) {
       const left = floorsOf(p) - 1;
@@ -85,7 +85,7 @@ function richest(chain: Chain, r: number): Spot | null {
 
 export const combos = {
   satel: {
-    name: 'Satellit', parts: ['ant', 'm'], text: 'Antenne neben Magnet: Am Ende der Kette schlägt es aus dem All ein, immer dort, wo am meisten übrig ist.',
+    name: 'Satellit', parts: ['ant', 'm'], grows: ['satellites'], text: 'Antenne neben Magnet: Am Ende der Kette schlägt es aus dem All ein, immer dort, wo am meisten übrig ist.',
     finale(chain) {
       const { st } = chain;
       const r = st.satelliteBlast * st.blast;
@@ -98,7 +98,7 @@ export const combos = {
     },
   },
   voll2: {
-    name: 'Volllast', parts: ['ant', 'akku'], text: 'Antenne neben Akku: Am Ende der Kette fährt das Netz hoch. Alles danach bringt mehr Strom, und Akkus werden voll.',
+    name: 'Volllast', parts: ['ant', 'akku'], grows: ['fullCells'], text: 'Antenne neben Akku: Am Ende der Kette fährt das Netz hoch. Alles danach bringt mehr Strom, und Akkus werden voll.',
     finale(chain, at) {
       const { st } = chain;
       chain.amplify(1 + st.fullLoad);
@@ -112,7 +112,7 @@ export const combos = {
     },
   },
   urknall: {
-    name: 'Urknall', combos: ['feuer', 'loch'], from: 'hochhaus', text: 'Feuerwerk und Schwarzes Loch in einer Kette: Alles fällt in einen Punkt, dann fliegt er auseinander.',
+    name: 'Urknall', combos: ['feuer', 'loch'], from: 'hochhaus', grows: ['bangRadius', 'bangRockets'], text: 'Feuerwerk und Schwarzes Loch in einer Kette: Alles fällt in einen Punkt, dann fliegt er auseinander.',
     finale(chain, at) {
       const { st } = chain;
       const spot = { x: at.x, y: at.y };
@@ -169,14 +169,14 @@ export const skills: Record<keyof typeof HOCHHAUS_SKILLS, SkillInfo> = {
   satel: { ...hier, name: 'Mehr Satelliten', icon: 'satellit', text: 'Ein Einschlag mehr.', branch: 'kombis', combo: 'satel' },
   voll2: { ...hier, name: 'Unter Volllast', icon: 'volllast', text: 'Nach der Volllast bringt der Rest der Kette noch mehr.', branch: 'kombis', combo: 'voll2' },
   welle3: { ...hier, name: 'Fernwirkung', text: 'Alle Explosionen werden noch etwas größer.', branch: 'welle', need: { welle2: 2 } },
-  feld6: { ...hier, name: 'Hochbahn', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', need: { feld4: 2 } },
+  feld6: { ...hier, name: 'Hochbahn', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', need: { feld5: 2 } },
   zwil_x: { ...hier, name: 'Drillinge', icon: 'drilling', text: 'Aus jedem Paar wird ein Dreier.', branch: 'arten', need: { zwil_w: 2 } },
   aal_x: { ...hier, name: 'Gabelung', icon: 'gabel', text: 'Am letzten Ziel teilt sich der Strom vom Zitteraal und springt in zwei Richtungen weiter.', branch: 'arten', need: { aal_n: 2 } },
   eng: { ...hier, name: 'Dicht an dicht', icon: 'eng', text: 'Gleich viele Teilchen auf weniger Platz, dafür bringen Kombis weniger Bonus.', branch: 'feld', need: { slot2: 1 }, switch: true },
   kombo2: { ...hier, name: 'Standing Ovations', text: 'Jede Kombi bringt viel mehr Bonus.', branch: 'kombis', need: { kombo1: 5 } },
   einsturz: { ...hier, name: 'Einsturz', icon: 'einsturz', text: 'Das letzte Stockwerk explodiert wie ein Brocken.', branch: 'feld', need: { stock: 1 } },
   urknall: { ...hier, name: 'Großer Urknall', icon: 'nova', text: 'Mehr Raketen nach dem Urknall.', branch: 'kombis', combo: 'urknall' },
-  idle5: { ...hier, name: 'Börsenstrom', icon: 'haus', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', need: { idle3: 1 } },
+  idle5: { ...hier, name: 'Börsenstrom', icon: 'haus', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', need: { idle4: 1 } },
 };
 
 /** So heißen die Werte dieses Viertels im Baum. */

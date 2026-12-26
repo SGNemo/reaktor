@@ -14,18 +14,19 @@
   <div id="hud"><div id="sum">0 <small>kW</small></div><div id="sparks" role="img" aria-label="Funken"></div></div>
   <div id="tools">
     <button class="flat" id="bTree">Baum</button>
-    <button class="flat" id="bSound" aria-pressed="true">Ton an</button>
+    <button class="flat" id="bSound" aria-pressed="true" aria-label="Ton" title="Ton"></button>
     <button class="flat" id="bMenu">Menü</button>
   </div>
 </header>
 <div id="tip" aria-live="polite"></div>
 <section id="shop" aria-label="Skilltree">
-  <div class="head"><div><h2 id="shopTitle"></h2><p id="shopSub"></p></div><nav id="places" aria-label="Viertel" hidden></nav><div class="purse"><b id="purse">0</b><span id="idle"></span></div><button class="go" id="go">Nächster Run</button></div>
-  <nav id="tabs" role="tablist" aria-label="Ansicht" hidden><button role="tab" id="tabTree" aria-controls="tree">Baum</button><button role="tab" id="tabBox" aria-controls="box">Schaltkasten</button></nav>
+  <div class="head"><div><h2 id="shopTitle"></h2><p id="shopSub"></p></div><div class="purse"><b id="purse">0</b><span id="idle"></span></div><button class="go" id="go">Nächster Run</button></div>
+  <div id="bar" hidden><div id="tabs" role="tablist" aria-label="Ansicht"><button role="tab" id="tabTree" aria-controls="tree">Baum</button><button role="tab" id="tabBox" aria-controls="box">Schaltkasten</button></div><nav id="places" aria-label="Viertel"></nav></div>
   <div id="box" role="tabpanel" aria-label="Schaltkasten" hidden></div>
   <div id="tree">
     <div id="board"></div>
     <div id="card" role="status"></div>
+    <div id="treeList" aria-label="Kaufbare Skills" hidden></div>
     <div id="treeTools"><button class="flat" id="treeFind"></button><button class="flat" id="treeOut" aria-label="Verkleinern">−</button><button class="flat" id="treeIn" aria-label="Vergrößern">+</button><button class="flat" id="treeAll">Alles</button></div>
   </div>
 </section>

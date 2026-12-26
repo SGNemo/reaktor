@@ -1,6 +1,7 @@
 /* Schaltkasten und Mischung. Gleicher Stil wie der Baum: Leiterplatte und Chips. */
-#tabs { grid-row: 2; display: flex; gap: 4px; padding: 8px 18px 0; background: var(--panel); border-bottom: 2px solid var(--line) }
-#tabs[hidden], #box[hidden], #tree[hidden] { display: none }
+#bar { grid-row: 2; display: flex; justify-content: space-between; align-items: end; gap: 6px 22px; padding: 7px 18px 0; background: var(--panel); border-bottom: 2px solid var(--line) }
+#tabs { display: flex; gap: 4px }
+#bar[hidden], #box[hidden], #tree[hidden] { display: none }
 #tabs button { background: #100c20; border: 2px solid var(--line); border-bottom: 0; min-height: 44px; padding: 0 20px; font: 400 23px/1 var(--f); color: var(--dim) }
 #tabs button:hover { color: var(--ink) }
 #tabs button[aria-selected=true] { background: #0d0a1c; color: var(--hot); border-color: var(--hot) }
@@ -33,7 +34,7 @@
 .pick.on img { opacity: 1 }
 .pick:disabled { cursor: default }
 @media (max-width: 760px) {
-  #tabs { padding: 6px 10px 0 }
+  #bar { padding: 6px 10px 0; flex-wrap: wrap-reverse }
   #box { padding: 14px 10px 20px }
   #box .cols { grid-template-columns: minmax(0, 1fr) }
 }
