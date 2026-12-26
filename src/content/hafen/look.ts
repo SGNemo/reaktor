@@ -1,5 +1,5 @@
 import type { Painter } from '../../view/painter';
-import type { ComboLooks, KindLook, QuarterLook } from '../../view/style';
+import type { ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
 import { FLOOD_LEAD, FLOOD_TIME } from '.';
 
 export const kinds = {
@@ -12,6 +12,10 @@ export const kinds = {
     color: '#b98cff',
     rows: ['...cc.cc...', '...cc.cc...', '..aaaaaaa..', '.abbbbbbba.', 'abbwwbbbbba', 'abwwkbbkbba', 'abbbkbbkbba', 'abbbbbbbbba', 'abbbkkkkbda', '.abbbbbbda.', '..aaaaaaa..'],
     colors: { a: '#4a2a8f', b: '#b98cff', w: '#ffffff', c: '#e9dcff', d: '#8a5ae0', k: '#1a0b3a' },
+    mark(p, { q, x, y, alpha, now, fx, ps }) {
+      const other = ps.find((o) => o !== q && o.kind === 'zwil' && o.data?.pair === q.data?.pair);
+      if (other && q.id < other.id) cable(p, x, y, fx.X(other.x), fx.Y(other.y), fx.calm ? 0 : now, alpha);
+    },
   },
 } satisfies Record<string, KindLook>;
 
@@ -114,6 +118,17 @@ function cable(p: Painter, x1: number, y1: number, x2: number, y2: number, now: 
   p.wires.dot(sx, sy, 6, '#ffffff', a);
 }
 
+/** Meldungen aus der Kette. */
+export const specials: Record<string, SpecialLook> = {
+  water: {
+    play(fx, { from, to }: { from: { x: number; y: number }; to: { x: number; y: number } }) {
+      fx.ring(from.x, from.y, 70, 0.5, '#5cd3ee', 4);
+      fx.ring(to.x, to.y, 46, 0.7, '#aef3ff', 4);
+      fx.burst(to.x, to.y, '#5cd3ee', 8, 0.6);
+    },
+  },
+};
+
 const FOAM = ['#f2fffb', '#aef3ff', '#5fd6f0'] as const;
 export const combos = {
   flut: {
@@ -127,23 +142,18 @@ export const combos = {
       fx.kick(9);
       fx.burst(c.x, c.y, '#6fe8ff', 40, 1.3);
     },
-    pop(fx, q) {
-      fx.burst(q.x, q.y, FOAM[1], 12, 1.5);
-      fx.lamp(q.x, q.y, 150, 0.9);
-      fx.kick(5);
-    },
-    draw(p, fx, c, t, now) {
-      const s = fx.view.s;
-      const half = (c.size ?? 60) * s;
-      const y = fx.Y(c.y);
+    draw(p, { y, scale: s, t, now, fx, said }) {
+      const band = said.find((m) => m.name === 'flut')?.data as { half: number; width: number } | undefined;
+      if (!band) return;
+      const half = band.half * s;
       const x0 = fx.X(0) - 30;
-      const x1 = fx.X(fx.width) + 30;
+      const x1 = fx.X(band.width) + 30;
       if (t < FLOOD_LEAD) {
         // Der Streifen, den sie gleich nimmt, blitzt kurz auf.
         const k = t / FLOOD_LEAD;
         for (let x = x0; x < x0 + (x1 - x0) * k; x += 22) for (const d of [-1, 1]) p.fx.rect(x, y + d * half - 2, 12, 4, FOAM[1], 0.8);
       }
-      const speed = (fx.width * s) / FLOOD_TIME;
+      const speed = (band.width * s) / FLOOD_TIME;
       const front = fx.X(0) + (t - FLOOD_LEAD) * speed;
       if (front < x0) return;
       const step = 8;
@@ -176,7 +186,7 @@ export const combos = {
       p.addHalo(p.fxGlow, '#38c8ff', front, y, half * 2.4, 0.7);
       p.light(front, y, half * 3.4);
     },
-    lasts: FLOOD_LEAD + FLOOD_TIME + 0.75,
+    length: FLOOD_LEAD + FLOOD_TIME + 0.75,
   },
   echo: {
     color: '#c9a6ff',

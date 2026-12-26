@@ -65,7 +65,6 @@ export const kinds = {
     onPop(chain, me) {
       for (const q of chain.alive()) {
         if (q.kind !== 'zwil' || q.data?.pair !== me.p.data?.pair) continue;
-        chain.say('twin', { from: { x: me.x, y: me.y }, to: q });
         chain.hit(q, chain.t + 0.12, { x: me.x, y: me.y, source: 'zwil', pulled: false });
       }
     },
@@ -81,7 +80,8 @@ export const combos = {
   flut: {
     name: 'Flutwelle', parts: ['aal', 'b'], text: 'Brocken neben Zitteraal: Am Ende der Kette rollt eine Welle quer durchs ganze Feld.',
     finale(chain, at) {
-      const half = (at.size = chain.st.floodHeight / 2);
+      const half = chain.st.floodHeight / 2;
+      chain.say('flut', { half, width: chain.width });
       for (const q of chain.alive()) {
         if (Math.abs(q.y - at.y) > half + KIND_NUMBERS[q.kind].r * RULES.hitShare) continue;
         chain.hit(q, chain.t + FLOOD_LEAD + (q.x / chain.width) * FLOOD_TIME, { x: at.x, y: at.y, source: 'flut', pulled: false, loose: true });

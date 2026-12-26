@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Chain } from '../src/core/chain';
-import { makeField } from '../src/core/field';
+import { QUARTERS } from '../src/content';
+import { Chain, type Popped } from '../src/core/chain';
+import { makeField, type Field, type Kind } from '../src/core/field';
 import { newGame, stats } from '../src/core/game';
 import { makeRng } from '../src/core/rng';
 import { linksOf, record } from '../src/view/replay';
@@ -45,6 +46,39 @@ describe('Ablauf in Wellen', () => {
       const shown = replay.moments.reduce((s, m) => s + (m.kind === 'pop' ? m.node.gain : m.kind === 'finale' ? m.gain : 0), 0);
       expect(shown).toBeLessThanOrEqual(replay.chain.strom + 1);
     }
+  });
+});
+
+describe('Auftritte aus den Vierteln', () => {
+  const run = (rule: object, ps: [Kind, number, number][], x = 0, time = 0) => {
+    const old = QUARTERS.hafen.field;
+    QUARTERS.hafen.field = rule;
+    try {
+      const f: Field = { w: 3000, h: 3000, clusters: [], nextId: 99, quarter: 'hafen', zones: [{ id: 0, x: 400, y: 0, r: 50, data: { druck: 0 } }], ps: ps.map(([kind, px, y], id) => ({ id, kind, x: px, y, alive: true, due: false })) };
+      return record({ field: f, stats: st, known: [], x, y: 0, rng: () => 0.999 }, () => time);
+    } finally { QUARTERS.hafen.field = old; }
+  };
+  it('setzt die Explosion einer Fläche zwischen Auslöser und Getroffene', () => {
+    const r = run({
+      onPop(c: Chain, me: Popped) {
+        if (me.order > 1) return;
+        c.zones[0]!.data!.druck = 7;
+        c.show('zone', c.zones[0]!);
+        c.explode(c.t + 0.1, { x: 400, y: 0, r: 80, source: 'test', via: me });
+      },
+    }, [['n', 0, 0], ['n', 460, 0], ['n', 2000, 2000]]);
+    expect(r.nodes.map((n) => n.wave)).toEqual([1, 3]);
+    const at = (k: string) => r.moments.find((m) => m.kind === k)!.t;
+    expect(at('relay')).toBeGreaterThan(r.nodes[0]!.hit);
+    expect(r.nodes[1]!.start).toBeGreaterThanOrEqual(at('relay'));
+    expect(r.moments.find((m) => m.kind === 'state')).toMatchObject({ of: 'zone', id: 0, data: { druck: 7 }, t: r.nodes[0]!.hit });
+  });
+  it('wartet auf einen Auftritt mit Dauer', () => {
+    const r = run({ onPop(c: Chain, me: Popped) { if (me.order === 1) c.say('fahrt', 5); } }, [['n', 0, 0], ['n', 60, 0], ['n', 2000, 2000]], -50, 1.4);
+    const show = r.moments.find((m) => m.kind === 'special')!;
+    expect(show).toMatchObject({ name: 'fahrt', data: 5, time: 1.4, t: r.nodes[1]!.start });
+    expect(r.end).toBeGreaterThanOrEqual(show.t + 1.4);
+    expect(r.chain.said).toEqual([{ name: 'fahrt', data: 5 }]);
   });
 });
 
