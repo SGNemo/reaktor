@@ -32,7 +32,7 @@ export interface Beam {
   /** Sekunden bis zur Abfahrt. */
   wait?: number;
 }
-export interface Popped { p: Particle; x: number; y: number; homeX: number; homeY: number; from: Origin; order: number; strom: number; gold: boolean }
+export interface Popped { p: Particle; x: number; y: number; homeX: number; homeY: number; from: Origin; order: number; strom: number; gold: boolean; /** Radius seiner Explosion. */ reach: number }
 
 /** Meldungen an Grafik und Ton. Sie dürfen am Ergebnis nichts ändern. */
 export interface ChainListener {
@@ -292,7 +292,7 @@ export class Chain {
     }
     const me: Popped = {
       p, x: p.x, y: p.y, homeX, homeY, from: this.origins.get(p.id)!,
-      order: this.length, strom: gold ? base + Math.round(base * this.st.goldExtra) : base, gold,
+      order: this.length, strom: gold ? base + Math.round(base * this.st.goldExtra) : base, gold, reach: 0,
     };
     this.now = me;
     this.o.listener?.pop?.(me);
@@ -307,6 +307,7 @@ export class Chain {
     kind.onPop?.(this, me);
     let reach = kind.blast * this.st.blast * (kind.blastStat ? this.st[kind.blastStat] : 1);
     for (const r of this.rules) if (r.reach) reach *= r.reach(this, p);
+    me.reach = reach;
     this.explode(this.t + 0.02, {
       x: p.x, y: p.y, r: reach, source: p.kind, ...(stays ? { skip: p.id } : {}),
     });
