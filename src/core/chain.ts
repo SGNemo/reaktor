@@ -9,7 +9,7 @@ export interface Combo { id: ComboId; x: number; y: number }
 export type Source = Kind | 'spark' | 'hole' | 'rocket' | (string & {});
 export interface Blast { x: number; y: number; r: number; source: Source; /** Dieses Teilchen trifft sie nicht. */ skip?: number }
 /** Wer hat gezündet, und wo lag das Teilchen vorher? Nur zum Zeichnen der Leitungen. */
-export interface Origin { x: number; y: number; source: Source; pulled: boolean; /** Von einem Geschoss getroffen, nicht von der Explosion. */ shot?: boolean }
+export interface Origin { x: number; y: number; source: Source; pulled: boolean; /** Von einem Geschoss getroffen, nicht von der Explosion. */ shot?: boolean; /** Ohne Leitung zeichnen. */ loose?: boolean }
 export interface Popped { p: Particle; x: number; y: number; homeX: number; homeY: number; from: Origin; order: number; strom: number; gold: boolean }
 
 /** Meldungen an Grafik und Ton. Sie dürfen am Ergebnis nichts ändern. */

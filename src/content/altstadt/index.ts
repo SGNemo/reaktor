@@ -3,6 +3,9 @@ import type { Labels } from '../labels';
 import { count, percent, plus } from '../format';
 import type { ComboInfo, KindInfo, QuarterInfo, SkillInfo } from '../types';
 
+/** Karussell: Lichter je Ring, Dauer einer Runde, Abstand zum nächsten Ring in Sekunden. Nur Ablauf, keine Stärke. */
+export const KARU = { lights: 6, round: 1.1, next: 0.3 };
+
 export const quarter: QuarterInfo = {
   name: 'Altstadt',
   houses: ['Bäckerei', 'Wohnblock', 'Kiosk', 'Kino', 'Altbau', 'Hotel', 'Krankenhaus', 'Spielhalle', 'Bürohaus', 'Rathaus', 'Hochhaus', 'Funkturm'],
@@ -41,21 +44,43 @@ export const combos = {
       c.explode(c.t + RULES.holeDelay, { x: at.x, y: at.y, r: RULES.holeBlast * c.st.blast, source: 'hole' });
     },
   },
+  karu: {
+    name: 'Karussell', parts: ['s', 'm'], text: 'Splitter neben Magnet: Am Ende der Kette kreisen Lichter und treffen alles auf ihrem Ring.',
+    // Ein Ring nach dem anderen. Jedes Licht fährt eine ganze Runde, das erste, das vorbeikommt, trifft.
+    finale: (c, at) => {
+      for (let k = 0; k < c.st.karuRings; k++) {
+        const r = c.st.karuRadius + k * c.st.karuGap;
+        const start = c.t + 0.25 + k * KARU.next;
+        c.at(start, () => {
+          for (const p of c.alive()) {
+            const d = Math.hypot(p.x - at.x, p.y - at.y);
+            if (Math.abs(d - r) > c.st.karuWidth + KIND_NUMBERS[p.kind].r * RULES.hitShare) continue;
+            const turn = (Math.atan2(p.y - at.y, p.x - at.x) / (Math.PI * 2) + 1) % 1;
+            c.hit(p, start + ((turn * KARU.lights) % 1) / KARU.lights * KARU.round, { x: at.x, y: at.y, source: 'karu', pulled: false, loose: true });
+          }
+        });
+      }
+    },
+  },
 } satisfies Record<string, ComboInfo>;
 
 export const skills: Record<keyof typeof ALTSTADT_SKILLS, SkillInfo> = {
   kerze: { name: 'Zündkerze', text: 'Dein Funke trifft weiter.', branch: 'zuendung' },
-  funke: { name: 'Sechster Funke', icon: 'plus', text: 'Ein Funke mehr pro Run.', branch: 'zuendung', need: { kerze: 1 } },
-  gold: { name: 'Goldader', icon: 'muenze', text: 'Gold kommt öfter.', branch: 'strom', need: { funke: 1 } },
-  voll: { name: 'Volles Haus', icon: 'haus', text: 'Ein leeres Feld bringt mehr extra.', branch: 'strom', need: { gold: 1 } },
   druck: { name: 'Druckwelle', text: 'Alle Explosionen werden größer.', branch: 'welle' },
-  brock: { name: 'Schwere Brocken', text: 'Brocken explodieren größer.', branch: 'welle', need: { feld: 1 } },
-  feld: { name: 'Größeres Feld', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', need: { druck: 1 } },
-  volt: { name: 'Hochspannung', text: 'Jedes Teilchen bringt mehr Strom.', branch: 'strom', need: { feld: 1 } },
+  wert1: { name: 'Kupferdraht', text: 'Jedes Teilchen bringt mehr Strom.', branch: 'strom' },
   s: { name: 'Splitter', text: 'Neu im Feld: schießt auf entfernte Teilchen.', branch: 'arten', need: { druck: 1 }, unlocks: 's' },
-  m: { name: 'Magnet', text: 'Neu im Feld: zieht Nachbarn heran.', branch: 'arten', need: { s: 1 }, unlocks: 'm' },
+  s_n: { name: 'Mehr Geschosse', text: 'Splitter schießen öfter.', branch: 'arten', need: { s: 1 } },
+  feld: { name: 'Größeres Feld', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', need: { druck: 1 } },
+  funke: { name: 'Sechster Funke', icon: 'plus', text: 'Ein Funke mehr pro Run.', branch: 'zuendung', need: { kerze: 1 } },
   feuer: { name: 'Feuerwerk XL', icon: 'rakete', text: 'Mehr Raketen.', branch: 'kombis', combo: 'feuer' },
+  m: { name: 'Magnet', text: 'Neu im Feld: zieht Nachbarn heran.', branch: 'arten', need: { s: 1 }, unlocks: 'm' },
+  m_n: { name: 'Starker Magnet', text: 'Magnete ziehen mehr Nachbarn von weiter her.', branch: 'arten', need: { m: 1 } },
+  brock: { name: 'Schwere Brocken', text: 'Brocken explodieren größer.', branch: 'welle', need: { feld: 1 } },
+  gold: { name: 'Goldader', icon: 'muenze', text: 'Gold kommt öfter.', branch: 'strom', needAny: { funke: 1, wert1: 3 } },
   loch: { name: 'Größeres Loch', icon: 'loch', text: 'Das Schwarze Loch saugt mehr Teilchen von weiter her an.', branch: 'kombis', combo: 'loch' },
+  karu: { name: 'Schnelles Karussell', icon: 'karussell', text: 'Noch ein Ring weiter außen.', branch: 'kombis', combo: 'karu' },
+  volt: { name: 'Hochspannung', text: 'Jedes Teilchen bringt viel mehr Strom.', branch: 'strom', need: { feld: 1 } },
+  voll: { name: 'Volles Haus', icon: 'haus', text: 'Ein leeres Feld bringt mehr extra.', branch: 'strom', need: { gold: 1 } },
 };
 
 /** So heißen die Werte dieses Viertels im Baum. */
@@ -67,6 +92,7 @@ export const labels: Labels = {
   rockets: ['Raketen', count],
   holeCount: ['Loch saugt höchstens', count],
   holeRadius: ['Reichweite des Lochs', count],
+  karuRings: ['Ringe am Karussell', count],
   value_b: ['Wert der Brocken', plus],
   value_s: ['Wert der Splitter', plus],
   value_m: ['Wert der Magnete', plus],
