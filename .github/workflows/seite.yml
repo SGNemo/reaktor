@@ -1,6 +1,7 @@
 name: Testen und veröffentlichen
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -19,7 +20,9 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
-      - run: npm run bot
+      # Nach main kommt nur, was als Pull Request schon durch den Bot ist. So ist die Seite schneller aktuell.
+      - if: github.event_name != 'push'
+        run: npm run bot -- schnell
       - run: npm run e2e
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'

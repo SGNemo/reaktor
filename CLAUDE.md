@@ -18,6 +18,7 @@ Regeln: `docs/KONZEPT.md`. Ausbau: `docs/DESIGN.md`. Look: `docs/LOOK.md`. Neuen
 ## Befehle
 - `npm run dev` startet das Spiel, `?seed=1` macht es wiederholbar, `?test` gibt `window.reaktor` zum Steuern.
 - `npm run check`, `npm test`, `npm run e2e`, `npm run bot`
+- `npm run bot -- schnell` ist die kurze Fassung für die Prüfung bei GitHub. Nach geänderten Zahlen immer den vollen Bot nehmen.
 - `npm run bot -- skills` zeigt Ladenhüter und Pflichtkäufe, `npm run bot -- schalter` vergleicht die Schalter, `npm run bot -- eichen` schlägt Grundwert, Häuser und Preise vor. Vorgehen: `docs/BALANCING.md`
 - `npm run klang` misst jeden Klang ohne Lautsprecher (Übersteuern, Lautheit, Stimmen), mit `-- wav` auch als Aufnahme. `npm run klangprobe` baut eine Seite zum Anhören.
 - `npm run single` baut alles in eine HTML-Datei (`dist-single/reaktor.html`).

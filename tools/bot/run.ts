@@ -1,4 +1,5 @@
 // npm run bot                     Bericht je Viertel, alle Spiel- und Kaufweisen
+// npm run bot -- schnell          derselbe Bericht mit nur einem Spiel je Weise, für die Prüfung bei GitHub
 // npm run bot -- skills           was jeder Skill wirklich bringt (Ladenhüter, Pflichtkäufe)
 // npm run bot -- schalter         vergleicht alle Schalter, keiner soll mehr als 30 % vor dem zweiten liegen
 // npm run bot -- eichen           Grundwert und Ziel je Viertel passend zur Zielkurve suchen
@@ -80,8 +81,8 @@ const aside = (a: Stats, b: Stats): boolean => (Object.keys(a) as (keyof Stats)[
 const pct = (n: number) => `${Math.round(n * 100)} %`;
 const de = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 
-async function report(probe: boolean, tune?: Tune[]): Promise<number> {
-  const SEEDS = [1, 2, 3];
+async function report(probe: boolean, tune?: Tune[], quick = false): Promise<number> {
+  const SEEDS = quick ? [1] : [1, 2, 3];
   const ways: { style: Style; buyer: Buyer }[] = [
     ...BUYERS.map((buyer) => ({ style: 'locker' as const, buyer })),
     { style: 'blind', buyer: 'billig' }, { style: 'gut', buyer: 'billig' },
@@ -193,5 +194,5 @@ if (process.argv.includes('--arbeiter')) {
   const tune = args.includes('eichen') || probe ? await calibrate(probe) : undefined;
   if (args.includes('schalter')) await switches(probe);
   else if (args.includes('skills')) await skills(probe, tune);
-  else if (await report(probe, tune)) process.exitCode = 1;
+  else if (await report(probe, tune, args.includes('schnell'))) process.exitCode = 1;
 }
