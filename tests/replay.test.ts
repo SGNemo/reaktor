@@ -73,6 +73,19 @@ describe('Auftritte aus den Vierteln', () => {
     expect(r.nodes[1]!.start).toBeGreaterThanOrEqual(at('relay'));
     expect(r.moments.find((m) => m.kind === 'state')).toMatchObject({ of: 'zone', id: 0, data: { druck: 7 }, t: r.nodes[0]!.hit });
   });
+  it('zeigt ein neues Teilchen erst, wenn sein Auslöser platzt, und lässt es erst danach platzen', () => {
+    const r = run({
+      onPop(c: Chain, me: Popped) {
+        if (me.order === 1) c.at(c.t + 0.3, () => { c.spawn(200, 0, me); c.spawn(1500, 1500, me); });
+      },
+    }, [['n', 0, 0], ['n', 60, 0], ['n', 110, 0], ['n', 150, 0], ['n', 2500, 2500]]);
+    const born = r.moments.filter((m) => m.kind === 'spawn');
+    expect(born.map((m) => m.t)).toEqual([r.nodes[0]!.hit, r.nodes[0]!.hit]);
+    const grown = r.nodes.find((n) => n.q.p.x === 200)!;
+    expect(grown.start).toBeGreaterThanOrEqual(r.nodes[0]!.hit);
+    // Was keiner trifft, bleibt für den nächsten Funken liegen.
+    expect(r.chain.spawned.map((b) => b.p.alive)).toEqual([false, true]);
+  });
   it('wartet auf einen Auftritt mit Dauer', () => {
     const r = run({ onPop(c: Chain, me: Popped) { if (me.order === 1) c.say('fahrt', 5); } }, [['n', 0, 0], ['n', 60, 0], ['n', 2000, 2000]], -50, 1.4);
     const show = r.moments.find((m) => m.kind === 'special')!;

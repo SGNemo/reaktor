@@ -85,14 +85,14 @@ export function unlockedKinds(g: Build, st = allStats(g)): Kind[] {
   return SPECIAL.filter((k) => k !== home && st[shareOf(k)] > 0);
 }
 /**
- * Sonderarten, die ins Feld kommen. Ohne eigene Wahl: Brocken und die neuesten. Mit eigener Wahl genau diese.
+ * Sonderarten, die ins Feld kommen. Ohne eigene Wahl: Splitter (tragen jede Kette) und die neuesten. Mit eigener Wahl genau diese.
  * Ist eine davon hier ohnehin Heimart, rückt für sie die neueste nach.
  */
 export function activeKinds(g: Build, st = allStats(g)): Kind[] {
   const { home } = QUARTERS[g.quarter ?? 'altstadt'];
   const free = unlockedKinds(g, st);
   const wanted = (g.mix ?? []).filter((k) => free.includes(k));
-  const auto = free.filter((k) => !wanted.includes(k)).sort((a, b) => Number(b === 'b') - Number(a === 'b') || free.indexOf(b) - free.indexOf(a));
+  const auto = free.filter((k) => !wanted.includes(k)).sort((a, b) => Number(b === 's') - Number(a === 's') || free.indexOf(b) - free.indexOf(a));
   const room = wanted.length ? wanted.length + (g.mix ?? []).filter((k) => k === home).length : st.mix;
   const picked = [...wanted, ...auto].slice(0, Math.min(room, st.mix));
   return [...SPECIAL.filter((k) => picked.includes(k)), ...(home ? [home] : [])];

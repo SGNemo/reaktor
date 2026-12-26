@@ -24,7 +24,7 @@ import * as ui from './ui';
 type Mode = 'aim' | 'chain' | 'win' | 'flow' | 'shop';
 interface Aim { x: number; y: number; chain: Chain; hits: Set<number>; paths: Path[] }
 /** Was nur die Grafik über ein Teilchen wissen muss. */
-interface Look { born: number; phase: number }
+interface Look { born: number; phase: number; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number } }
 
 const TOP = 56;
 const BOTTOM = 44;
@@ -294,6 +294,12 @@ export class Director {
       }
       sfx.wave(m.wave, m.length);
       return;
+    }
+    if (m.kind === 'spawn') {
+      const { p, from } = m.spawn;
+      this.stage.push({ ...p, due: false });
+      this.looks.set(p.id, { born: this.now, phase: Math.random() * 7, ...(from ? { from } : {}) });
+      return sfx.rule('spawn');
     }
     if (m.kind === 'pop') return this.playPop(m.node, m.arm, m.jackpot);
     if (m.kind === 'finale') return this.playFinale(m);
@@ -686,6 +692,7 @@ export class Director {
     // Beim großen Moment leuchtet die Stadt kurz voll auf und bleibt dann gedimmt.
     p.keepAlpha = this.winT < 0 ? LIT : LIT + (1 - LIT) * clamp(this.winT * 1.5, 0, 1) * clamp((WIN_TIME - this.winT) / 1.2, 0, 1);
     this.drawCars();
+    p.look.life?.(p, { lit: this.city, now: fx.calm ? 0 : now });
     this.drawKeepsakes();
     if (this.city < this.houses.length) this.drawTarget();
 
@@ -702,6 +709,8 @@ export class Director {
       // Erst fließt der Strom der letzten Kette ab, dann kommen die blassen Leitungen der Vorschau.
       if (!fx.payout || fx.payout.t > 0.6) for (const path of a.paths) p.wire(path, 1, [[6, style.outline, 0.4], [2, style.ink, 0.65]]);
       for (const m of a.chain.said) SPECIAL_LOOKS[m.name]?.hint?.(p, fx, m.data);
+      // Was die Kette neu ins Feld legt, ist als leerer Kreis zu sehen.
+      for (const { p: q } of a.chain.spawned) p.ring(p.fx, X(q.x), Y(q.y), 11 * Math.max(0.6, view.s), 3, style.kinds.n, 0.55);
     }
     this.drawCircuit();
     fx.drawWires();
@@ -800,6 +809,11 @@ export class Director {
     if (grow <= 0) return;
     let x = q.x;
     let y = q.y + (fx.calm ? 0 : Math.sin(now * 1.3 + look.phase) * 2);
+    if (look.from && age < 1) {
+      const k = ease(age);
+      x = look.from.x + (x - look.from.x) * k;
+      y = look.from.y + (y - look.from.y) * k;
+    }
     const node = this.replay ? this.byId.get(q.id) : undefined;
     // In der Kette zählen nur die Teilchen, die noch drankommen. Was eine Kombi holt, bleibt geheim, bis sie zündet.
     const playing = !this.replay || node?.act === this.act;
@@ -850,7 +864,9 @@ export class Director {
     const { p, fx, now } = this;
     const b = fx.banner;
     if (!b) return;
-    const y = this.box().y + this.box().h * 0.22;
+    // Der Name weicht aus, wenn die Kombi oben zündet, sonst verdeckt er ihren Auftritt.
+    const low = this.solo && fx.Y(this.solo.c.y) < p.h * 0.5;
+    const y = this.box().y + this.box().h * (low ? 0.74 : 0.22);
     const alpha = clamp((b.d - b.t) * 3.5, 0, 1);
     const width = (s: string) => [...s].reduce((w, c) => w + (c === ' ' ? 0.3 : 'il.!'.includes(c) ? 0.24 : 'mwMW'.includes(c) ? 0.62 : 0.44), 0);
     const size = Math.min(p.w * 0.17, 116 * u, (p.w - 40) / width(b.text));

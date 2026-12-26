@@ -1,5 +1,5 @@
 import { COMBOS } from '../content';
-import { Chain, type Blast, type ChainOptions, type Combo, type Popped, type Source } from '../core/chain';
+import { Chain, type Blast, type ChainOptions, type Combo, type Popped, type Source, type Spawn } from '../core/chain';
 import type { Particle } from '../core/field';
 import type { Link } from './wiring';
 
@@ -29,6 +29,7 @@ export type Moment = { t: number } & (
   | { kind: 'relay'; blast: Blast }
   | { kind: 'special'; name: string; data: unknown; /** So lange läuft der Auftritt. */ time: number }
   | { kind: 'state'; of: 'zone' | 'particle'; id: number; data: Record<string, number> }
+  | { kind: 'spawn'; spawn: Spawn }
   | { kind: 'calm' }
   | { kind: 'clear' }
 );
@@ -42,6 +43,8 @@ const STEPS = 0.45;
 /** Anteil eines Takts, in dem der Strom läuft. Danach platzt die Welle. */
 const RUN = 0.6;
 const SPREAD = 0.28;
+/** Fährt etwas eine Strecke ab, ist es in diesem Teil seines Auftritts unterwegs. Treffer platzen, wenn es vorbeikommt. */
+export const RIDE = { from: 0.12, to: 0.88 };
 const sourceOf = (n: Node | Relay): Source => ('blast' in n ? n.blast.source : n.q.from.source);
 
 /**
@@ -56,6 +59,7 @@ export function record(options: Omit<ChainOptions, 'listener'>, timeOf: (special
     | { k: 'finale'; c: Combo; rockets: Rocket[]; side: Side[] }
     | { k: 'boom'; b: Blast }
     | { k: 'relay'; b: Blast }
+    | { k: 'spawn'; s: Spawn }
     | { k: 'clear' });
   const log: Log[] = [];
   const last = <K extends Log['k']>(k: K) => { for (let i = log.length - 1; i >= 0; i--) if (log[i]!.k === k) return log[i] as Extract<Log, { k: K }>; return undefined; };
@@ -77,6 +81,7 @@ export function record(options: Omit<ChainOptions, 'listener'>, timeOf: (special
       },
       special: (name, data) => aside({ k: 'special', at: chain.t, name, data }),
       state: (of, id, data) => aside({ k: 'state', at: chain.t, of, id, data }),
+      spawn: (s) => log.push({ k: 'spawn', at: chain.t, strom: chain.strom, s: { ...s, p: { ...s.p } } }),
       clear: () => log.push({ k: 'clear', at: chain.t, strom: chain.strom }),
     },
   });
@@ -86,9 +91,19 @@ export function record(options: Omit<ChainOptions, 'listener'>, timeOf: (special
   const nodes: Node[] = [];
   const relays: Relay[] = [];
   const byPlace = new Map<string, Node | Relay>();
+  /** Neue Teilchen: aus welchem Teilchen, oder zu welcher Kombi und wie viele Sekunden nach ihrem Zünden. */
+  const births: { s: Spawn; parent: Node | undefined; act: number; after: number }[] = [];
+  const bornOf = new Map<number, Node>();
   let act = 0;
+  let began = 0;
   log.forEach((e) => {
-    if (e.k === 'finale') act++;
+    if (e.k === 'finale') { act++; began = e.at; }
+    if (e.k === 'spawn') {
+      const parent = e.s.from && byPlace.get(place(e.s.from.x, e.s.from.y));
+      const node = parent && 'q' in parent ? parent : undefined;
+      births.push({ s: e.s, parent: node, act, after: e.at - began });
+      if (node) bornOf.set(e.s.p.id, node);
+    }
     if (e.k === 'relay') {
       const parent = byPlace.get(place(e.b.via!.x, e.b.via!.y)) as Node;
       const relay: Relay = { blast: e.b, parent, act, wave: parent.wave + 1, start: 0, hit: 0 };
@@ -99,7 +114,10 @@ export function record(options: Omit<ChainOptions, 'listener'>, timeOf: (special
     const { from } = e.q;
     const parent = ['spark', 'rocket', 'hole'].includes(from.source) || from.source in COMBOS ? null : byPlace.get(place(from.x, from.y)) ?? null;
     // Was die Explosion des Schwarzen Lochs trifft, kommt nach dem Ansaugen.
-    const wave = parent ? parent.wave + 1 : from.source === 'hole' && !from.pulled ? 2 : 1;
+    let wave = parent ? parent.wave + 1 : from.source === 'hole' && !from.pulled ? 2 : 1;
+    // Ein neues Teilchen platzt erst, wenn das alte weg ist.
+    const old = bornOf.get(e.q.p.id);
+    if (old?.act === act) wave = Math.max(wave, old.wave + 1);
     const node: Node = { q: e.q, parent, act, wave, start: 0, hit: 0, gain: e.q.strom + e.jackpot };
     nodes.push(node);
     byPlace.set(place(e.q.x, e.q.y), node);
@@ -153,6 +171,7 @@ export function record(options: Omit<ChainOptions, 'listener'>, timeOf: (special
         moments.push({ t: at, kind: 'boom', blast: b.b, i });
         done = Math.max(done, at + 0.3);
       });
+      for (const b of births) if (b.act === a && !b.parent) moments.push({ t: t + b.after, kind: 'spawn', spawn: b.s });
       moments.push({ t: done, kind: 'calm' });
       t = done;
       wave = 2;
@@ -169,7 +188,9 @@ export function record(options: Omit<ChainOptions, 'listener'>, timeOf: (special
         moments.push({ t: from, kind: 'wave', cause, source: sourceOf(own[0]!), wave, length });
         own.forEach((n, i) => {
           n.start = from;
-          n.hit = from + length * (RUN + (SPREAD * i) / own.length);
+          const share = 'q' in n ? n.q.from.share : undefined;
+          n.hit = share === undefined ? from + length * (RUN + (SPREAD * i) / own.length)
+            : from + (showTime(cause) || length) * (RIDE.from + (RIDE.to - RIDE.from) * share);
           if ('blast' in n) moments.push({ t: n.hit, kind: 'relay', blast: n.blast });
           else popMoment(n);
         });
@@ -183,6 +204,9 @@ export function record(options: Omit<ChainOptions, 'listener'>, timeOf: (special
     sides(shows, () => at);
     t = Math.max(t, at + Math.max(...shows.map((s) => (s.k === 'special' ? timeOf(s.name) : 0))));
   }
+  // Aus einem Teilchen: sobald es platzt.
+  for (const b of births) if (b.parent) moments.push({ t: b.parent.hit, kind: 'spawn', spawn: b.s });
+  else if (!b.act) moments.push({ t: Math.min(b.after, t), kind: 'spawn', spawn: b.s });
   if (chain.cleared) moments.push({ t: t + 0.05, kind: 'clear' });
   moments.sort((a, b) => a.t - b.t);
   return { chain, nodes, moments, end: t, waves };

@@ -28,6 +28,8 @@ export interface Field {
   zones: Zone[];
   /** So viele Funken sind in diesem Run schon gefallen. */
   turn: number;
+  /** So viele Teilchen liegen gerade über voll. */
+  over?: number;
 }
 
 /** Radius des nächsten Funkens. */
@@ -56,15 +58,20 @@ export function refill(f: Field, st: Stats, rng: Rng): Particle[] {
   f.ps = f.ps.filter((p) => p.alive);
   for (const p of f.ps) KINDS[p.kind].onTurn?.(p, f, st);
   QUARTERS[f.quarter].field?.onTurn?.(f, st);
+  if (st.overfill) f.over = Math.min(st.overMax, (f.over ?? 0) + st.overfill);
   return fill(f, st, rng);
 }
 function fill(f: Field, st: Stats, rng: Rng): Particle[] {
   const fresh: Particle[] = [];
-  while (f.ps.length < Math.round(st.hand)) {
-    const p = place(f, pickKind(f, st, rng), rng);
-    f.ps.push(p);
-    KINDS[p.kind].onPlace?.(p, f, st, rng);
-    fresh.push(p);
+  while (f.ps.length < Math.round(st.hand) + (f.over ?? 0)) {
+    const add = (kind: Kind): Particle => {
+      const p = place(f, kind, st, rng);
+      f.ps.push(p);
+      fresh.push(p);
+      return p;
+    };
+    const p = add(pickKind(f, st, rng));
+    KINDS[p.kind].onPlace?.(p, f, st, rng, add);
   }
   return fresh;
 }
@@ -81,13 +88,13 @@ function pickKind(f: Field, st: Stats, rng: Rng): Kind {
   for (const [k] of shares) if (!f.ps.some((p) => p.kind === k)) return k;
   let x = rng();
   for (const [k, share] of shares) {
-    if (x < share) return k;
+    if (x < share) return f.ps.filter((p) => p.kind === k).length < (KINDS[k].most ?? Infinity) ? k : 'n';
     x -= share;
   }
   return 'n';
 }
 
-function place(f: Field, kind: Kind, rng: Rng): Particle {
+function place(f: Field, kind: Kind, st: Stats, rng: Rng): Particle {
   const m = RULES.margin;
   const r = KINDS[kind].r;
   let x = 0;
@@ -96,7 +103,7 @@ function place(f: Field, kind: Kind, rng: Rng): Particle {
   const hint = QUARTERS[f.quarter].field?.spot;
   for (let tries = 0; !ok; tries++) {
     // Feldregel zuerst: Sie darf Plätze vorschlagen, zum Beispiel auf dem Gleis.
-    const spot = tries < 30 ? hint?.(f, rng) : undefined;
+    const spot = tries < 30 ? hint?.(f, rng, st) : undefined;
     if (spot) ({ x, y } = spot);
     else if (tries < 60 && rng() < RULES.clusterShare) {
       const c = f.clusters[Math.floor(rng() * f.clusters.length)]!;
