@@ -403,7 +403,7 @@ const RUMMEL_BASE = {
 };
 const RUMMEL_KINDS = {
   disco: { r: 15, blast: 58, value: 1 },
-  goldk: { r: 13, blast: 58, value: 40, most: 2 },
+  goldk: { r: 13, blast: 58, value: 120, most: 2 },
 } satisfies Record<string, KindNumbers>;
 const RUMMEL_COMBOS = {
   konf: { bonus: 5 },
@@ -429,9 +429,9 @@ export const RUMMEL_SKILLS = {
   zurueck: { cost: 2200000000, grow: 1.6, max: 2, add: { freeRide: 1 } },
   idle4: { cost: 1700000000, grow: 1.4, max: 3, mul: { idle: 1.3 } },
   rush: { cost: 4000000000, set: { goldRush: [2] } },
-  disco_x: { cost: 4000000000, add: { discoMoves: 1 } },
+  disco_x: { cost: 5000000000, add: { discoMoves: 1 } },
   funke8: { cost: 4000000000, add: { sparks: 1 } },
-  kabinett: { cost: 5000000000, set: { mirrors: [2] } },
+  kabinett: { cost: 4000000000, set: { mirrors: [2] } },
 } satisfies Record<string, SkillNumbers>;
 const RUMMEL_QUARTER = {
   houses: [1800000000, 4500000000, 8100000000, 12000000000, 16000000000, 22000000000, 28000000000, 36000000000, 46000000000, 59000000000, 73000000000, 90000000000],
@@ -439,7 +439,7 @@ const RUMMEL_QUARTER = {
   gifts: { ...GIFTS, 12: { set: { goldkEvery: [10] } } },
   wishes: [{ goal: 5, reward: 700000000 }, { goal: 15, reward: 1300000000 }, { goal: 3, reward: 2300000000 }, { goal: 1, reward: 3600000000 }, { goal: 55, reward: 5200000000 }],
   homeShare: 0.1,
-  mul: { area: 3.6, hand: 0.85 },
+  mul: { area: 4, hand: 0.85 },
 } satisfies QuarterNumbers;
 
 // ==================== Zusammensetzen ====================
