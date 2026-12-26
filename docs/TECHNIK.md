@@ -12,9 +12,14 @@ Eingetragen wird ein Viertel einmal unten in `balance.ts` und in `src/content/in
 
 ## Skills
 - Zahlen: `cost`, `grow` (Preis je Stufe), `max`, Wirkung `set` (Liste je Stufe), `add`, `mul` (je Stufe). Gerechnet wird erst `set`, dann `add`, dann `mul`, über alle Skills hinweg.
-- Inhalt: `branch`, `quarter`, `need` (alle nötig), `needAny` (einer reicht), `combo` (unsichtbar bis zur Entdeckung), `unlocks` (neue Art), `switch` (wirkt nur eingesteckt), `icon`.
+- Inhalt: `branch`, `quarter`, `need` (alle nötig), `needAny` (einer reicht), `combo` (unsichtbar bis zur Entdeckung), `unlocks` (neue Art), `switch` (wirkt nur eingesteckt, Muster in `src/content/schalter/`), `icon`.
 - Der Platz im Fenster ergibt sich von selbst: Ast = Richtung, Viertel = Ring.
 - Eine id bleibt für immer, sie steht im Spielstand. „Jetzt“ und „danach“ zeigt das Fenster selbst, darum keine Zahlen in Texte schreiben.
+
+## Schalter und Mischung
+- Ein Schalter ist ein Skill mit `switch: true`, der einen Wert setzt, und eine Regel, die nur diesen Wert abfragt. Schaltkasten, Baum und Zufallstest kennen ihn dann von selbst.
+- Mehr Plätze: `add: { slots: 1 }` für Schalter, `add: { mix: 1 }` für Sonderarten.
+- Eine neue Art steht mit `unlocks` von selbst in der Mischung. Ihr `hint` ist dort der Erklärtext.
 
 ## Kette
 Reihenfolge: normale Kette, bekannte Kombis, unbekannte Kombis, zuletzt alles mit Zufall. Die Vorschau rechnet die ersten beiden Schritte und ist darum nie zu hoch.
