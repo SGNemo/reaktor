@@ -1,4 +1,5 @@
-import type { Combo } from '../core/chain';
+import type { Blast, Combo } from '../core/chain';
+import type { Particle } from '../core/field';
 import type { ComboId, Kind, Zone } from '../content';
 import type { City } from './city';
 import type { Effects } from './effects';
@@ -43,14 +44,33 @@ export interface CityPlan {
   decorate?(draw: Draw, city: Pick<City, 'w' | 'h' | 'streetsX' | 'streetsY'> & { waterAt(y: number): number }, rng: () => number): void;
 }
 export type Draw = (x: number, y: number, w: number, h: number, color: Pair) => void;
-export interface KindLook { color: string; rows: readonly string[]; colors: Record<string, string> }
+export interface KindLook { color: string; rows: readonly string[]; colors: Record<string, string>;
+  /** Zeichnet Zustand (data) oder Zubehör. Die Ebene wählt man selbst: p.fx liegt über, p.wires unter den Teilchen, zum Beispiel Ladung oder Stockwerke. Bildschirmpixel, size = Breite des Bildes. */
+  mark?(p: Painter, m: { q: Particle; x: number; y: number; size: number; px: number; alpha: number; now: number; fx: Effects; /** Alles, was gerade noch zu sehen ist. */ ps: readonly Particle[] }): void;
+}
+/**
+ * Auftritt einer Meldung aus der Kette. data ist, was chain.say mitgibt. Gilt in jedem Viertel, denn Teilchen wandern mit.
+ * Steht im look.ts des Viertels unter `export const specials`, der Name ist der aus chain.say.
+ */
+export interface SpecialLook {
+  /** So lange dauert er. Was das meldende Teilchen auslöst, kommt nicht schneller an. */
+  time?: number;
+  /** Einmal, wenn es losgeht: Blitz, Wackeln. Ton steht in content/sounds.ts. */
+  play?(fx: Effects, data: any): void;
+  /** Jedes Bild. k läuft in time Sekunden von 0 bis 1. */
+  draw?(p: Painter, fx: Effects, data: any, k: number): void;
+  /** Blasse Andeutung in der Vorschau. */
+  hint?(p: Painter, fx: Effects, data: any): void;
+}
+/** Auftritt einer Explosion. i zählt die Explosionen derselben Kombi, ab 0. */
+export type BlastLook = (fx: Effects, blast: Blast, i: number) => void;
 
 /** Aussehen eines Viertels, liegt in src/content/<viertel>/look.ts. */
 export interface QuarterLook {
   style: Omit<QuarterStyle, 'kinds'>;
   city: CityPlan;
-  /** Zeichnet eine Fläche der Feldregel, unter den Teilchen. Alles in Bildschirmpixeln. */
-  zone?(p: Painter, z: { zone: Zone; x: number; y: number; r: number; scale: number; now: number }): void;
+  /** Zeichnet eine Fläche der Feldregel, unter den Teilchen. Alles in Bildschirmpixeln. soon = dieselbe Fläche, wie sie nach der gezielten Kette aussieht. */
+  zone?(p: Painter, z: { zone: Zone; soon?: Zone | undefined; x: number; y: number; r: number; scale: number; now: number }): void;
 }
 /** Auftritt einer Kombi. Ändert nur das Bild, nie das Ergebnis. Der Ton steht in content/sounds.ts. */
 export interface ComboLook {
@@ -66,6 +86,12 @@ export interface ComboLook {
   rate(fx: Effects): number;
   /** Großer Moment. t = Zeit in der Kette. */
   play(fx: Effects, combo: Combo, t: number, rockets: readonly { from: { x: number; y: number }; to: { x: number; y: number }; wait: number; time: number }[]): void;
+  /** Explosion der Kombi. Fehlt es, sieht sie aus wie beim Schwarzen Loch. */
+  boom?: BlastLook;
+  /** Jedes Bild, solange die Kombi läuft. t = Sekunden seit dem Zünden. x, y in Bildschirmpixeln, scale = Pixel je Feldeinheit. */
+  draw?(p: Painter, c: { combo: Combo; x: number; y: number; scale: number; t: number; now: number; fx: Effects; /** Was die Kombi mit chain.say gemeldet hat, at = Sekunden seit dem Zünden. */ said: readonly { name: string; data: any; at: number }[] }): void;
+  /** So viele Sekunden läuft draw. */
+  length?: number;
 }
 export type ComboLooks = Partial<Record<ComboId, ComboLook>>;
 

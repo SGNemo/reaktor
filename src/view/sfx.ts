@@ -77,10 +77,10 @@ export function jackpot(): void {
 // ---------- Kombis und Feldregeln ----------
 export const arm = (id: string) => (ARM_SOUNDS[id] ?? ARM_DEFAULT)();
 /** Finale. freeze = so lange steht die Zeit noch, rate = Tempo danach. */
-export function combo(id: string, isNew: boolean, len: number, freeze: number, rate: number, rockets: Shot['rockets']): void {
+export function combo(id: string, isNew: boolean, len: number, freeze: number, rate: number, rockets: Shot['rockets'], booms: readonly number[] = []): void {
   duck(0.2, freeze + 1.6 / rate);
   hush();
-  onStage(COMBO_LEVEL[id] ?? 1, () => (COMBO_SOUNDS[id] ?? COMBO_DEFAULT)({ len, rockets, at: (t) => freeze + t / rate }));
+  onStage(COMBO_LEVEL[id] ?? 1, () => (COMBO_SOUNDS[id] ?? COMBO_DEFAULT)({ len, rockets, at: (t) => freeze + t / rate, boom: (i, t) => freeze + (booms[i] ?? t) / rate, booms: booms.length }));
   // Neu entdeckt: eine kleine Fanfare obendrauf.
   if (isNew) [5, 7, 9, 10].forEach((n, k) => bell(step(n + 3), 0.08, k === 3 ? 1.4 : 0.35, 0.1 + k * 0.1, 2, 0.8));
 }
@@ -94,8 +94,13 @@ export function blast(len: number): void {
   hiss(4000, 90, 0.3 + 0.12 * w, 1.3);
   chord([110, 165, 220, 330, 440], 0.1, 0, 1.4);
 }
-/** Feldregel schlägt zu, zum Beispiel rule('bahnhof'), wenn die Bahn fährt. */
+/** Feldregel oder Meldung (chain.say) mit eigenem Klang, sonst still. */
 export const rule = (id: string) => { if (rare('regel:' + id, 0.12)) RULE_SOUNDS[id]?.(); };
+/** Eine Fläche explodiert, zum Beispiel ein Kessel. */
+export function relay(source: string, quarter: string): void {
+  const own = RULE_SOUNDS[source] ?? RULE_SOUNDS[quarter];
+  if (own) { if (rare('regel:' + source, 0.12)) own(); } else boom(0.45, 140, 0.5);
+}
 
 // ---------- Ende der Kette ----------
 export const cleared = () => { chord([392, 523, 659, 784, 1047], 0.1, 0.05, 0.9); bell(step(15), 0.06, 1.2, 0.25, 3.01, 0.5); };

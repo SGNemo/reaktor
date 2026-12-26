@@ -13,6 +13,9 @@ export interface Shot {
   len: number;
   /** Echte Sekunden, bis die Kette t Sekunden weiter ist. Zeitstopp und Zeitlupe sind schon eingerechnet. */
   at(t: number): number;
+  /** Echte Sekunden bis zur Explosion Nummer i dieser Kombi. t gilt, wenn sie keine hat. */
+  boom(i: number, t: number): number;
+  booms: number;
   /** Geschosse, die dabei losfliegen. */
   rockets: readonly { wait: number; time: number }[];
 }
@@ -90,8 +93,10 @@ export const SOURCE_SOUNDS: Record<string, () => void> = {
   water: () => { hiss(500, 1900, 0.1, 0.2, 0, 1.4, 0.05); tone('sine', 320, 760, 0.06, 0.14); },
   rocket: () => { boom(0.4, 170 + Math.random() * 60, 0.55); hiss(6500, 2200, 0.08, 0.7, 0.12, 1.5, 0.05); },
 };
-/** Großer Auftritt der Feldregel, aufzurufen mit rule('bahnhof'). */
+/** Großer Auftritt der Feldregel (id des Viertels) oder einer Meldung aus der Kette (Name aus chain.say oder source aus explode). Klingt von selbst. */
 export const RULE_SOUNDS: Record<string, () => void> = {
+  absorb: () => { tone('triangle', step(5), step(8), 0.07, 0.12); tone('sine', 120, 80, 0.14, 0.12); },
+  spawn: () => bell(step(10), 0.04, 0.25, 0, 3.01, 0.6),
   hafen: () => hiss(400, 1500, 0.16, 0.5, 0, 0.9, 0.15),
   bahnhof: () => { [0, 0.07, 0.24, 0.31, 0.48, 0.55].forEach((w) => { tone('sine', 150, 60, 0.18, 0.07, w); hiss(2400, 1200, 0.07, 0.04, w, 2); }); chord([392, 494], 0.05, 0, 0.5); },
   fabrik: () => { boom(0.55, 170, 0.7); hiss(2500, 5200, 0.14, 0.8, 0.08, 0.8, 0.1); bell(step(0), 0.1, 0.8, 0, 2.76, 2); },
@@ -122,25 +127,25 @@ export const COMBO_SOUNDS: Record<string, ComboSound> = {
     for (let i = 0; i < 18; i++) { bell(step(8 + (i % 6)), 0.05 + i * 0.002, 0.3, i * t, 4.02, 0.6); if (i % 3 === 0) tone('triangle', step(-2 + (i % 2) * 2), 0, 0.12, 0.2, i * t); }
   },
   flut: (s) => { const t = s.at(1); hiss(160, 1700, 0.42, 0.7, 0, 0.5, t * 0.7); tone('sine', 50, 95, 0.32, 0.6, 0, t * 0.6); chord([294, 440, 587], 0.07, 0.12, 1, t * 0.6); },
-  echo: (s) => { const t = s.at(0.2); for (let i = 0; i < 5; i++) { const g = 0.75 ** i; boom(0.42 * g, 150, 0.3, t + i * 0.2); bell(step(5), 0.1 * g, 0.4, t + i * 0.2, 2, 1); } },
+  echo: (s) => { for (let i = 0; i < (s.booms || 5); i++) { const g = 0.8 ** i; const w = s.boom(i, 0.2 + i * 0.1); boom(0.42 * g, 150, 0.3, w); bell(step(5), 0.1 * g, 0.4, w, 2, 1); } },
   wind: (s) => { hiss(500, 3800, 0.24, 0.6, 0, 4, s.at(0.3)); run(5, 13, 8, 0.045, (n, w) => tone('triangle', step(n), 0, 0.08, 0.3, s.at(0.15) + w)); },
   walze: (s) => { const t = s.at(1); tone('sawtooth', 48, 62, 0.22, 0.4, 0, t, 320); for (let w = 0; w < t; w += 0.13) { boom(0.24, 90, 0.12, w); hiss(1800, 3600, 0.05, 0.08, w + 0.06, 1); } },
-  super: (s) => { const t = s.at(0.35); tone('sine', 110, 880, 0.14, 0.05, 0, t); boom(0.6, 220, 1, t); chord([262, 392, 523, 784, 1047], 0.09, 0.02, 1.3, t); hiss(7000, 700, 0.16, 1, t); },
+  super: (s) => { const t = s.boom(0, 0.35); tone('sine', 110, 880, 0.14, 0.05, 0, t); boom(0.6, 220, 1, t); chord([262, 392, 523, 784, 1047], 0.09, 0.02, 1.3, t); hiss(7000, 700, 0.16, 1, t); },
   kurz: (s) => { for (let i = 0; i < 9; i++) { const w = s.at(0) * 0.5 + i * 0.05 + Math.random() * 0.03; tone('sawtooth', 2200 - i * 150, 200, 0.05, 0.05, w, 0.002, 3500); hiss(5000, 2500, 0.1, 0.04, w, 1.5); } tone('square', 100, 50, 0.12, 0.4, s.at(0.2), 0.004, 600); },
-  konf: (s) => { hiss(2500, 6500, 0.14, 0.16); boom(0.25, 260, 0.15); for (let i = 0; i < 12; i++) bell(step(16 - Math.floor(Math.random() * 7)), 0.04, 0.35, s.at(0) * 0.5 + i * 0.055, 3.01, 0.5); },
-  zug: (s) => { const t = s.at(0); for (let i = 0; i < 9; i++) hiss(1500 + Math.random() * 900, 1100, 0.09, 0.05, i * 0.06, 1.2); chord([262, 330, 392], 0.1, 0, 0.18, t); chord([392, 523, 659, 784], 0.12, 0, 0.9, t + 0.2); },
-  satel: (s) => { for (let i = 0; i < 3; i++) { const w = s.at(i * 0.25); tone('sine', 2400, 180, 0.07, 0.3, w, 0.01); boom(0.42, 160, 0.4, w + 0.3); } },
+  konf: (s) => { hiss(2500, 6500, 0.14, 0.16); boom(0.25, 260, 0.15); for (let i = 0; i < 12; i++) bell(step(16 - Math.floor(Math.random() * 7)), 0.04, 0.35, s.at(0) * 0.5 + i * 0.055, 3.01, 0.5); if (s.booms) boom(0.4, 180, 0.6, s.boom(0, 0)); },
+  zug: (s) => { const t = s.boom(0, 0); for (let i = 0; i < 9; i++) hiss(1500 + Math.random() * 900, 1100, 0.09, 0.05, i * 0.06, 1.2); chord([262, 330, 392], 0.1, 0, 0.18, t); chord([392, 523, 659, 784], 0.12, 0, 0.9, t + 0.2); },
+  satel: (s) => { for (let i = 0; i < (s.booms || 3); i++) { const w = s.boom(i, 0.15 + i * 0.25); tone('sine', 2400, 180, 0.07, 0.3, Math.max(0, w - 0.3), 0.01); boom(0.42, 160, 0.4, w); } },
   voll2: (s) => { const t = s.at(0.4); tone('sawtooth', step(-10), step(0), 0.16, 0.25, 0, t, 1300); tone('sawtooth', step(-10) * 1.01, step(0) * 1.01, 0.12, 0.25, 0, t, 1300); chord([220, 330, 440, 660], 0.1, 0, 0.9, t); },
-  kspalt: (s) => { const t = s.at(0.4); hiss(3500, 700, 0.22, 0.12, 0, 2.5); for (let i = 0; i < 14; i++) tone('triangle', step(4 + (i % 10)), 0, 0.055, 0.12, (t * (1 - 0.82 ** i)) / 0.94); boom(0.55, 170, 0.8, t); },
-  sonne: (s) => { const t = s.at(0.5); [0, 3, 5, 8, 10].forEach((n) => tone('triangle', step(n) * 0.97, step(n), 0.09, 1.2, 0, t)); boom(0.6, 130, 1.3, t); hiss(300, 5000, 0.16, 0.9, 0, 0.7, t); },
-  urknall: (s) => { const t = s.at(0.8); tone('sawtooth', 220, 24, 0.24, 0.05, 0, t, 1000); hiss(150, 5500, 0.28, 0.05, 0, 1.2, t); boom(0.75, 240, 1.5, t + 0.12); chord([110, 220, 330, 440, 660, 880], 0.1, 0.03, 1.6, t + 0.12); },
+  kspalt: (s) => { const t = s.boom(0, 0.4); hiss(3500, 700, 0.22, 0.12, 0, 2.5); for (let i = 0; i < 14; i++) tone('triangle', step(4 + (i % 10)), 0, 0.055, 0.12, (t * (1 - 0.82 ** i)) / 0.94); boom(0.55, 170, 0.8, t); },
+  sonne: (s) => { const t = s.boom(0, 0.5); [0, 3, 5, 8, 10].forEach((n) => tone('triangle', step(n) * 0.97, step(n), 0.09, 1.2, 0, t)); boom(0.6, 130, 1.3, t); hiss(300, 5000, 0.16, 0.9, 0, 0.7, t); },
+  urknall: (s) => { const t = s.boom(0, 0.8); tone('sawtooth', 220, 24, 0.24, 0.05, 0, t, 1000); hiss(150, 5500, 0.28, 0.05, 0, 1.2, t); boom(0.75, 240, 1.5, t + 0.12); chord([110, 220, 330, 440, 660, 880], 0.1, 0.03, 1.6, t + 0.12); },
   sturm: (s) => { const t = s.at(0.8); hiss(140, 1400, 0.36, 0.8, 0, 0.5, t); hiss(1800, 300, 0.2, 0.8, 0, 0.6, t); for (let w = 0; w < t; w += 0.16) boom(0.24, 80, 0.14, w); chord([196, 294, 440, 587], 0.09, 0, 1.2, t); },
   dauer: (s) => { for (let i = 0; i < 7; i++) { const w = s.at(0) + i * 0.13; boom(0.36, 130 + i * 18, 0.22, w); chord([262 * 2 ** (i / 5), 392 * 2 ** (i / 5)], 0.08, 0, 0.25, w); } },
 };
 /** Zu leise oder zu laut im Vergleich? Hier angleichen, `npm run klang` zeigt es. Ohne Eintrag 1. */
 export const COMBO_LEVEL: Record<string, number> = { karu: 2.6, wind: 2.4, kurz: 3.4, konf: 2.6, feuer: 1.5, zug: 1.4, echo: 1.3, satel: 1.3, urknall: 0.7, sturm: 1.2, super: 0.85, sonne: 0.85 };
 /** Für Kombis ohne eigenen Eintrag. */
-export const COMBO_DEFAULT: ComboSound = (s) => { const t = s.at(0); hiss(600, 4500, 0.14, 0.2, 0, 2, Math.max(0.1, t)); boom(0.5, 160, 0.6, t); chord([262, 392, 523, 784], 0.1, 0.04, 0.9, t); };
+export const COMBO_DEFAULT: ComboSound = (s) => { const t = s.boom(0, 0); hiss(600, 4500, 0.14, 0.2, 0, 2, Math.max(0.1, t)); boom(0.5, 160, 0.6, t); chord([262, 392, 523, 784], 0.1, 0.04, 0.9, t); };
 /** Vorahnung, wenn beide Teile geplatzt sind. Sonst ein fragender Zweiklang. */
 export const ARM_SOUNDS: Record<string, () => void> = {
   loch: () => tone('sine', 82, 55, 0.2, 0.5),
