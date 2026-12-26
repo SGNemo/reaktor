@@ -11,6 +11,8 @@ export const RULES = {
   sparkRadius: 50,
   /** Ein Teilchen wird getroffen, wenn Abstand <= Explosionsradius + Anteil * eigener Radius. */
   hitShare: 0.4,
+  /** Halbe Breite eines Geschosses, das durch sein Ziel hindurchfliegt. */
+  pierceWidth: 16,
   popDelay: 0.06,
   waveSpeed: 430,
   /** Abstand zwischen zwei Teilchen beim Verteilen. */
@@ -214,6 +216,69 @@ const HAFEN_QUARTER = {
   mul: { volt: 3.6, hand: 1.4, area: 3.6 },
 } satisfies QuarterNumbers;
 
+// ==================== Bahnhof ====================
+const BAHNHOF_BASE = {
+  /** Halbe Breite der Gleise. */
+  trackWidth: 28,
+  /** Dieser Anteil vom Nachschub landet auf einem Gleis. */
+  trackShare: 0.25,
+  /** So weit fährt jede Bahn, und so oft fährt jedes Gleis pro Kette. */
+  tramRange: 300,
+  trams: 1,
+  arrowRange: 320,
+  arrowWidth: 28,
+  /** So oft prallt ein Pfeil am Rand ab. */
+  arrowBounce: 0,
+  windRange: 760,
+  windWidth: 36,
+  rollWidth: 180,
+  /** So weit fliegen Geschosse der Splitter hinter ihrem Ziel weiter. */
+  pierce: 0,
+  /** Nach jedem Funken so viele Teilchen über voll, zusammen höchstens overMax. */
+  overfill: 0,
+  overMax: 5,
+  share_pfeil: 0,
+  value_pfeil: 0,
+};
+const BAHNHOF_KINDS = {
+  pfeil: { r: 14, blast: 40, value: 1 },
+} satisfies Record<string, KindNumbers>;
+const BAHNHOF_COMBOS = {
+  wind: { bonus: 5 },
+  walze: { bonus: 5 },
+} satisfies Record<string, ComboNumbers>;
+/** Zuschlag auf Arten mit Wert 1, sodass sie je Stufe 1,4-mal so viel bringen. */
+const TIMES_1_4 = [0.4, 0.96, 1.74, 2.84, 4.38] as const;
+export const BAHNHOF_SKILLS = {
+  regen: { cost: 23000000, add: { sparks: 4 }, mul: { volt: 0.95 } },
+  knall: { cost: 40000000, mul: { sparks: 0.5, spark: 2, volt: 1.1 } },
+  funke7: { cost: 50000000, add: { sparks: 1 } },
+  bahn: { cost: 7400000, grow: 1.5, max: 4, add: { tramRange: 80 } },
+  feld3: { cost: 13000000, grow: 1.5, max: 3, add: { hand: 7, area: 70000 } },
+  takt: { cost: 40000000, set: { trams: [2] } },
+  pfeil: { cost: 9200000, set: { share_pfeil: [0.1] } },
+  pfeil_n: { cost: 12000000, grow: 1.6, max: 3, add: { arrowRange: 80 } },
+  mix5: { cost: 21000000, add: { mix: 1 } },
+  s_x: { cost: 29000000, set: { pierce: [200] } },
+  pfeil_x: { cost: 59000000, set: { arrowBounce: [1] }, mul: { arrowRange: 1.4 } },
+  s_w: { cost: 7000000, grow: 1.5, max: 5, set: { value_s: TIMES_1_4 } },
+  wert2: { cost: 11000000, grow: 1.4, max: 5, mul: { volt: 1.15 } },
+  gold2: { cost: 23000000, grow: 1.4, max: 3, mul: { gold: 1.45 } },
+  m_w: { cost: 13000000, grow: 1.3, max: 5, set: { value_m: TIMES_1_4 } },
+  kombo1: { cost: 11000000, grow: 1.4, max: 5, add: { comboBonus: 0.8 } },
+  wind: { cost: 13000000, grow: 1.6, max: 3, add: { windRange: 160, comboBonus: 0.4 } },
+  walze: { cost: 14000000, grow: 1.6, max: 3, add: { rollWidth: 60, comboBonus: 0.4 } },
+  idle2: { cost: 23000000, grow: 1.4, max: 3, add: { idleHours: 2 } },
+} satisfies Record<string, SkillNumbers>;
+const BAHNHOF_QUARTER = {
+  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 13000000),
+  idle: 14000,
+  homeShare: 0.06,
+  mul: { hand: 1, area: 3.6, volt: 50 },
+  gifts: { ...GIFTS, 12: { add: { overfill: 1 } } },
+  wishes: [{ goal: 50, reward: 7000000 }, { goal: 2, reward: 13000000 }, { goal: 3, reward: 26000000 }, { goal: 45, reward: 48000000 }, { goal: 5, reward: 80000000 }],
+} satisfies QuarterNumbers;
+
 // ==================== Schaltkasten ====================
 const KASTEN_BASE = {
   /** Nachzünder: Größe des zweiten Funkens im Vergleich zum ersten, 0 = aus. */
@@ -251,7 +316,6 @@ const FABRIK_BASE = {
   chargeReach: 0.07,
   share_akku: 0,
   value_akku: 0,
-  value_pfeil: 0,
   /** Supernova: Radius, Zuschlag aus dem Baum, Zuschlag je Ladung. */
   novaReach: 150,
   novaBlast: 0,
@@ -266,6 +330,8 @@ const FABRIK_BASE = {
   quake: 0,
   /** Schalter Spezialist: Faktor auf den Anteil der ersten Art der Mischung. */
   focus: 1,
+  /** Dafür sind alle anderen Sonderarten der Mischung um diesen Faktor seltener. */
+  unfocus: 1,
 };
 const FABRIK_KINDS = {
   akku: { r: 16, blast: 58, value: 2 },
@@ -275,38 +341,38 @@ const FABRIK_COMBOS = {
   kurz: { bonus: 5 },
 } satisfies Record<string, ComboNumbers>;
 export const FABRIK_SKILLS = {
-  akku: { cost: 30000000, set: { share_akku: [0.1] } },
-  kessel: { cost: 20000000, grow: 1.75, max: 4, mul: { boilerBlast: 1.05 } },
-  aal_w: { cost: 21000000, grow: 1.58, max: 5, add: { value_aal: 0.8 } },
-  akku_n: { cost: 34000000, grow: 2.0, max: 3, add: { chargeMax: 1, chargeStart: 1 } },
-  ventil: { cost: 34000000, grow: 2.11, max: 3, add: { boilerNeed: -1 } },
-  slot2: { cost: 110000000, add: { slots: 1 } },
-  spez: { cost: 100000000, set: { focus: [1.5] } },
-  welle2: { cost: 45000000, grow: 1.65, max: 4, mul: { blast: 1.02 } },
-  akku_w: { cost: 34000000, grow: 1.45, max: 5, add: { value_akku: 0.8 } },
-  super: { cost: 42000000, grow: 1.68, max: 3, add: { novaBlast: 30 } },
-  kurz: { cost: 42000000, grow: 1.68, max: 3, add: { shortCount: 2 } },
-  feld4: { cost: 47000000, grow: 1.88, max: 3, add: { hand: 5, area: 84000 } },
-  b_x: { cost: 190000000, set: { debris: [1] } },
-  pfeil_w: { cost: 60000000, grow: 1.22, max: 5, add: { value_pfeil: 0.8 } },
-  rausch: { cost: 68000000, grow: 1.22, max: 5, add: { rush: 0.04 } },
-  beben: { cost: 210000000, set: { quake: [0.8] } },
-  dampf: { cost: 170000000, set: { steam: [25] } },
-  idle3: { cost: 59000000, grow: 1.31, max: 4, mul: { idle: 1.25 } },
+  akku: { cost: 120000000, set: { share_akku: [0.1] } },
+  kessel: { cost: 82000000, grow: 1.75, max: 4, mul: { boilerBlast: 1.1 } },
+  aal_w: { cost: 86000000, grow: 1.58, max: 5, set: { value_aal: TIMES_1_4 } },
+  akku_n: { cost: 140000000, grow: 2.0, max: 3, add: { chargeMax: 1, chargeStart: 1 } },
+  ventil: { cost: 140000000, grow: 2.11, max: 3, add: { boilerNeed: -1 } },
+  slot2: { cost: 450000000, add: { slots: 1 } },
+  spez: { cost: 410000000, set: { focus: [1.5], unfocus: [0.85] } },
+  welle2: { cost: 180000000, grow: 1.65, max: 4, mul: { blast: 1.02 } },
+  akku_w: { cost: 140000000, grow: 1.45, max: 5, add: { value_akku: 1.2 } },
+  super: { cost: 170000000, grow: 1.68, max: 3, add: { novaBlast: 30 } },
+  kurz: { cost: 170000000, grow: 1.68, max: 3, add: { shortCount: 2 } },
+  feld4: { cost: 190000000, grow: 1.88, max: 3, add: { hand: 5, area: 42000 } },
+  b_x: { cost: 780000000, set: { debris: [1] } },
+  pfeil_w: { cost: 250000000, grow: 1.22, max: 5, set: { value_pfeil: TIMES_1_4 } },
+  rausch: { cost: 280000000, grow: 1.22, max: 5, add: { rush: 0.08 } },
+  beben: { cost: 860000000, set: { quake: [0.8] } },
+  dampf: { cost: 700000000, set: { steam: [90] } },
+  idle3: { cost: 240000000, grow: 1.31, max: 4, mul: { idle: 1.25 } },
 } satisfies Record<string, SkillNumbers>;
 const FABRIK_QUARTER = {
-  houses: [83000000, 210000000, 370000000, 540000000, 740000000, 990000000, 1300000000, 1700000000, 2100000000, 2700000000, 3300000000, 4100000000],
-  idle: 31000,
+  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 210000000),
+  idle: 127000,
   gifts: { ...GIFTS, 12: { add: { boilerStart: 0.5 } } },
-  wishes: [{ goal: 2, reward: 1 }, { goal: 40, reward: 1 }, { goal: 1, reward: 1 }, { goal: 10, reward: 1 }, { goal: 4, reward: 1 }],
+  wishes: [{ goal: 2, reward: 250000000 }, { goal: 40, reward: 450000000 }, { goal: 1, reward: 800000000 }, { goal: 10, reward: 1300000000 }, { goal: 4, reward: 1900000000 }],
   homeShare: 0.06,
-  mul: { area: 1.75 },
+  mul: { hand: 0.85, area: 2.6, volt: 190 },
 } satisfies QuarterNumbers;
 
 // ==================== Zusammensetzen ====================
-export const BASE = { ...CORE_BASE, ...ALTSTADT_BASE, ...HAFEN_BASE, ...KASTEN_BASE, ...FABRIK_BASE };
-export type Stat = keyof (typeof CORE_BASE & typeof ALTSTADT_BASE & typeof HAFEN_BASE & typeof KASTEN_BASE & typeof FABRIK_BASE);
-export const KIND_NUMBERS = { ...ALTSTADT_KINDS, ...HAFEN_KINDS, ...FABRIK_KINDS };
-export const COMBO_NUMBERS = { ...ALTSTADT_COMBOS, ...HAFEN_COMBOS, ...FABRIK_COMBOS };
-export const SKILL_NUMBERS = { ...ALTSTADT_SKILLS, ...HAFEN_SKILLS, ...KASTEN_SKILLS, ...FABRIK_SKILLS };
-export const QUARTER_NUMBERS = { altstadt: ALTSTADT_QUARTER, hafen: HAFEN_QUARTER, fabrik: FABRIK_QUARTER };
+export const BASE = { ...CORE_BASE, ...ALTSTADT_BASE, ...HAFEN_BASE, ...BAHNHOF_BASE, ...KASTEN_BASE, ...FABRIK_BASE };
+export type Stat = keyof (typeof CORE_BASE & typeof ALTSTADT_BASE & typeof HAFEN_BASE & typeof BAHNHOF_BASE & typeof KASTEN_BASE & typeof FABRIK_BASE);
+export const KIND_NUMBERS = { ...ALTSTADT_KINDS, ...HAFEN_KINDS, ...BAHNHOF_KINDS, ...FABRIK_KINDS };
+export const COMBO_NUMBERS = { ...ALTSTADT_COMBOS, ...HAFEN_COMBOS, ...BAHNHOF_COMBOS, ...FABRIK_COMBOS };
+export const SKILL_NUMBERS = { ...ALTSTADT_SKILLS, ...HAFEN_SKILLS, ...BAHNHOF_SKILLS, ...KASTEN_SKILLS, ...FABRIK_SKILLS };
+export const QUARTER_NUMBERS = { altstadt: ALTSTADT_QUARTER, hafen: HAFEN_QUARTER, bahnhof: BAHNHOF_QUARTER, fabrik: FABRIK_QUARTER };

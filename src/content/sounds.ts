@@ -106,6 +106,7 @@ export const RULE_SOUNDS: Record<string, () => void> = {
   reaktor: () => { boom(0.6, 120, 1.1); tone('sawtooth', step(-10), step(-5), 0.12, 0.9, 0, 0.1, 700); chord([220, 330, 440], 0.08, 0, 1.2); },
 };
 RULE_SOUNDS.hochhaeuser = RULE_SOUNDS.hochhaus!;
+RULE_SOUNDS.bahn = RULE_SOUNDS.bahnhof!;
 
 const run = (from: number, to: number, count: number, gap: number, play: (n: number, wait: number) => void) => {
   for (let i = 0; i < count; i++) play(Math.round(from + ((to - from) * i) / Math.max(1, count - 1)), i * gap);

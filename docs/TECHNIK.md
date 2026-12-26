@@ -38,6 +38,7 @@ Reihenfolge: normale Kette, bekannte Kombis, unbekannte Kombis, zuletzt alles mi
 - `spawn(x, y, from)` legt ein normales Teilchen ins Feld. `from` ist der Ort des Auslösers, von dort fliegt es heraus. Aus einem Teilchen heraus erst nach 0,3 s (`chain.at`), sonst räumt dessen eigene Explosion es gleich mit ab. Was übrig bleibt, liegt beim nächsten Funken noch da. Die Vorschau zeigt neue Plätze als leeren Kreis.
 - Beim Auslösen muss `from` genau der Ort des geplatzten Auslösers sein, sonst fehlt die Leitung.
 - `way` an `from` legt den Weg der Leitung fest, zum Beispiel am Gleis entlang. `beam` setzt ihn selbst.
+- `beam` mit `loose` meldet die Treffer ohne eigene Leitung (die Bahn selbst ist der Weg), `share` ist die Stelle auf der Strecke, danach richtet die Wiedergabe, wann ein Teilchen dran ist. `shoot` nimmt am Ende die Strecke, die ein Geschoss hinter dem Ziel weiterfliegt (`pierce`).
 - `spot` in der Feldregel schlägt Plätze für den Nachschub vor.
 - Doppelkombi: `combos` statt `parts`.
 
