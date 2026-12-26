@@ -121,7 +121,7 @@ async function report(probe: boolean, tune?: Tune[]): Promise<number> {
     const undone = rs.filter((r) => !r.log.done).length;
     console.log(
       `  zielt ${way.style.padEnd(6)} kauft ${way.buyer.padEnd(6)} ${de(q(rs.map((r) => r.log.seconds)) / 3600)} h, ${q(rs.map((r) => r.log.runs.length))} Runs, je Viertel ` +
-        `${names.map((_, k) => Math.round(mid(rs, k, (s) => s.minutes))).join(' / ')} Min.${undone ? `, ${undone} von ${rs.length} nicht fertig` : ''}`,
+        `${names.map((_, k) => Math.round(mid(rs, k, (s) => s.minutes))).join(' / ')} Min., Feld am Ende leer ${names.map((_, k) => Math.round(mid(rs, k, (s) => s.clearedEnd) * 100)).join(' / ')} %${undone ? `, ${undone} von ${rs.length} nicht fertig` : ''}`,
     );
   });
   console.log(`\nVorschau zu hoch ${lies} von ${res.reduce((s, r) => s + r.log.shots, 0)}`);

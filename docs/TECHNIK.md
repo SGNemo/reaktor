@@ -30,7 +30,10 @@ Eingetragen wird ein Viertel einmal unten in `balance.ts` und in `src/content/in
 - Eine neue Art steht mit `unlocks` von selbst in der Mischung. Ihr `hint` ist dort der Erklärtext.
 
 ## Kette
-Reihenfolge: normale Kette, bekannte Kombis, unbekannte Kombis, zuletzt alles mit Zufall. Die Vorschau rechnet die ersten beiden Schritte und ist darum nie zu hoch.
+Reihenfolge: normale Kette mit den bekannten Kombis, dann unbekannte Kombis, zuletzt alles mit Zufall. Die Vorschau rechnet den ersten Schritt und ist darum nie zu hoch.
+- Eine bekannte Kombi zündet mitten in der Kette, sobald die Kette ihr die Ziele wegnimmt (`RULES.comboHold`), sonst am Ende der Wellen. Dafür zählt `chain.probe` nach, was sie gerade treffen würde. **Darum läuft jedes `finale` auch auf einer Probekopie:** Teilchen nur über `alive`, `nearest` und die Bausteine anfassen, nichts außerhalb der Kette ändern, Werte immer aus `chain.st` nehmen.
+- Jede Kombi, die um einen Punkt herum wirkt, nennt in `reach` die Werte, die dabei wachsen dürfen (zum Beispiel `['holeRadius']`). Liegt in der Nähe zu wenig, holt sie damit weiter aus, bis zu `RULES.comboStretch`. Zielt sie frei, dann dorthin, wo am meisten liegt (Muster: Karussell, Windrose).
+- Trifft sie trotzdem nichts, ist sie `dry`: Bonus ja, `finale` nein, im Bild nur ein Blitz mit Namen.
 - Eine Art hat `onPop`, `onHit` (`stay` = Stockwerke, `absorb` = Ladung), `onPlace`, `onTurn` (nach jedem Funken). Eigener Zustand steht in `p.data`, bei Flächen in `zone.data`. Nur Zahlen, die Vorschau kopiert ihn. `solid` an einer Fläche hält ihre Mitte frei von Teilchen. `onPlace` bekommt `add(kind)` und kann so einen Partner dazulegen. Mit `most` in den Zahlen der Art gibt es höchstens so viele auf dem Feld. Mit `chance` (Name einer Zahl) kommt die Art nicht über die Mischung, sondern selten von selbst nach.
 - Schalter, Meister-Skills und Ähnliches sind Regeln (`ChainRule`): `onSpark`, `onPop`, `worth` (Faktor auf den Strom), `reach` (Faktor auf den Radius), `onCalm` (normale Kette durch), `onFinale` (eine Kombi zündet wirklich). Sie laufen immer und fragen `chain.st`, ob sie gelten. Einhängen über `RULE_LIST`.
 - Bausteine: `hit`, `explode`, `shoot`, `beam` (fährt eine Strecke ab, auch mit Knick), `pull`, `nearest`, `alive`, `at`, `amplify`, `bonus`, `spawn`, `memo`, `say`.

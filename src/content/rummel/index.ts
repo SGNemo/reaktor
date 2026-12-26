@@ -79,7 +79,7 @@ export const APPLAUSE = 0.75;
 
 export const combos = {
   konf: {
-    name: 'Konfetti', parts: ['disco', 's'], text: 'Discokugel neben Splitter: Am Ende der Kette regnen neue Teilchen ins Feld und gehen gleich mit hoch.', grows: ['confetti'],
+    name: 'Konfetti', parts: ['disco', 's'], reach: ['confettiReach'], text: 'Discokugel neben Splitter: Zum Finale regnen neue Teilchen ins Feld und gehen gleich mit hoch.', grows: ['confetti'],
     finale(chain, at) {
       const { confetti: n, confettiReach, blast } = chain.st;
       const reach = confettiReach * blast;
@@ -93,7 +93,7 @@ export const combos = {
     },
   },
   zug: {
-    name: 'Zugabe', parts: ['disco', 'zwil'], text: 'Discokugel neben Zwilling: Am Ende der Kette kommt das größte Finale noch einmal. Gab es keins, knallt es trotzdem.', late: true,
+    name: 'Zugabe', parts: ['disco', 'zwil'], reach: ['encoreReach'], text: 'Discokugel neben Zwilling: Zum Finale kommt das größte Finale noch einmal. Gab es keins, knallt es trotzdem.', late: true,
     finale(chain, at) {
       const { encoreSize, encoreReach, blast } = chain.st;
       const best = chain.acts.filter(({ combo: { id } }) => id !== 'zug' && !COMBOS[id].combos).sort((a, b) => b.hits - a.hits)[0];
