@@ -444,7 +444,7 @@ const HOCHHAUS_QUARTER = {
   houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 19e9),
   idle: 11e6,
   gifts: { ...GIFTS, 12: { add: { comboNear: 15 } } },
-  wishes: [{ goal: 25, reward: 15e9 }, { goal: 10, reward: 25e9 }, { goal: 3, reward: 45e9 }, { goal: 6, reward: 70e9 }, { goal: 65, reward: 100e9 }],
+  wishes: [{ goal: 25, reward: 12e9 }, { goal: 10, reward: 20e9 }, { goal: 3, reward: 32e9 }, { goal: 6, reward: 50e9 }, { goal: 65, reward: 80e9 }],
   homeShare: 0.06,
   mul: { area: 0.75 },
 } satisfies QuarterNumbers;
