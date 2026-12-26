@@ -35,6 +35,8 @@ export interface ComboInfo {
   parts?: readonly Kind[];
   /** Doppelkombi: Diese Kombis müssen in derselben Kette zünden. */
   combos?: readonly ComboId[];
+  /** Diese Werte wachsen, wenn in normaler Reichweite kaum noch etwas liegt. So trifft das Finale fast immer. */
+  reach?: readonly Stat[];
   /** Das Finale nach der normalen Kette. */
   finale(chain: Chain, at: Combo): void;
 }

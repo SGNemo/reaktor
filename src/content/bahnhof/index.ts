@@ -1,4 +1,4 @@
-import type { BAHNHOF_SKILLS } from '../../data/balance';
+import { KIND_NUMBERS, RULES, type BAHNHOF_SKILLS } from '../../data/balance';
 import type { Chain, Combo, Popped, Spot } from '../../core/chain';
 import type { Labels } from '../labels';
 import { count, plus } from '../format';
@@ -7,7 +7,7 @@ import type { ComboInfo, KindInfo, QuarterInfo, SkillInfo, Zone } from '../types
 /** Meldungen an den Auftritt. path = gefahrene oder geflogene Strecke, der erste Punkt ist der Start. */
 export interface Tram { from: Spot; paths: Spot[][] }
 export interface Flight { from: Spot; path: Spot[] }
-export interface Rose { x: number; y: number; range: number }
+export interface Rose { x: number; y: number; range: number; /** So weit ist die Rose gedreht. */ turn: number }
 export interface Roll { from: Spot; to: Spot; width: number; time: number }
 
 /** Der Punkt auf dem Gleis, der p am nächsten liegt. */
@@ -128,19 +128,23 @@ export const kinds = {
 
 export const combos = {
   wind: {
-    name: 'Windrose', parts: ['pfeil', 's'], text: 'Pfeil neben Splitter: Am Ende der Kette schießen acht Strahlen in alle Richtungen.',
+    name: 'Windrose', parts: ['pfeil', 's'], reach: ['windRange'], text: 'Pfeil neben Splitter: Am Ende der Kette schießen acht Strahlen in alle Richtungen.',
     finale(chain, at) {
       const range = chain.st.windRange;
-      chain.say('wind', { x: at.x, y: at.y, range } satisfies Rose);
+      // Sie dreht sich so, dass die Strahlen möglichst viel treffen. Gerade bleibt sie, wenn das genauso gut ist.
+      const near = chain.nearest(at.x, at.y, Infinity, -1, range).map(({ q, d }) => ({ a: Math.atan2(q.y - at.y, q.x - at.x), d, wide: chain.st.windWidth + KIND_NUMBERS[q.kind].r * RULES.hitShare }));
+      const met = (turn: number) => near.filter(({ a, d, wide }) => { const off = (((a - turn) % (Math.PI / 4)) + Math.PI / 4) % (Math.PI / 4); return d * Math.sin(Math.min(off, Math.PI / 4 - off)) <= wide; }).length;
+      const turn = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (i * Math.PI) / 32).reduce((a, b) => (met(b) > met(a) ? b : a));
+      chain.say('wind', { x: at.x, y: at.y, range, turn } satisfies Rose);
       for (let i = 0; i < 8; i++) {
-        const a = (i * Math.PI) / 4;
+        const a = turn + (i * Math.PI) / 4;
         const end = { x: at.x + Math.cos(a) * range, y: at.y + Math.sin(a) * range };
         chain.beam({ from: at, path: [{ x: at.x, y: at.y }, end], width: chain.st.windWidth, source: 'wind', speed: 560, wait: 0.3 });
       }
     },
   },
   walze: {
-    name: 'Dampfwalze', parts: ['pfeil', 'b'], text: 'Pfeil neben Brocken: Am Ende der Kette rollt eine Walze in Flugrichtung bis zum Rand.',
+    name: 'Dampfwalze', parts: ['pfeil', 'b'], reach: ['rollWidth'], text: 'Pfeil neben Brocken: Am Ende der Kette rollt eine Walze in Flugrichtung bis zum Rand.',
     finale(chain, at) {
       const arrow = flown(chain).reduce<{ d: number; dir: Spot }>((best, p) => {
         const d = Math.hypot(p.x - at.x, p.y - at.y);

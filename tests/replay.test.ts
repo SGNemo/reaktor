@@ -4,7 +4,7 @@ import { Chain, type Popped } from '../src/core/chain';
 import { makeField, type Field, type Kind } from '../src/core/field';
 import { newGame, stats } from '../src/core/game';
 import { makeRng } from '../src/core/rng';
-import { linksOf, record } from '../src/view/replay';
+import { linksOf, paceOf, record } from '../src/view/replay';
 import { layWires } from '../src/view/wiring';
 
 /** Volles Spiel mit allem, was der Baum hat, und beiden Kombis. */
@@ -109,5 +109,36 @@ describe('Leitungen', () => {
       const half = links.length >> 1;
       expect(layWires(city, links.slice(0, half), stage)).toEqual(paths.slice(0, half));
     }
+  });
+});
+
+describe('Kombis treffen noch etwas', () => {
+  const full = stats({ ...newGame(), own: { druck: 1, kerze: 3, feld: 1, s: 1, m: 1, s_n: 2, m_n: 3, feuer: 3, loch: 1, karu: 2, brock: 1 } });
+  const known = ['feuer', 'loch', 'karu'] as const;
+  const runs = Array.from({ length: 80 }, (_, seed) => {
+    const rng = makeRng(seed + 5);
+    const f = makeField(full, 1330, 720, rng);
+    const at = f.ps[seed % f.ps.length]!;
+    return record({ field: f, stats: full, known: [...known], x: at.x, y: at.y, rng });
+  });
+  const acts = runs.flatMap((r) => r.moments.flatMap((m) => (m.kind === 'finale' ? [{ dry: !!m.combo.dry, hits: r.nodes.filter((n) => n.act === m.act).length }] : [])));
+  it('fast jeder Auftritt trifft, und was nichts trifft, ist nur ein Blitz', () => {
+    const shown = acts.filter((a) => !a.dry);
+    expect(shown.length).toBeGreaterThan(40);
+    expect(shown.filter((a) => !a.hits).length / shown.length).toBeLessThan(0.1);
+    expect(acts.filter((a) => a.dry).every((a) => !a.hits)).toBe(true);
+  });
+  it('hält auch lange Ketten kurz', () => {
+    expect(Math.max(...runs.map((r) => r.end / r.pace))).toBeLessThan(11);
+    expect(paceOf(4)).toBe(1);
+    expect(100 / paceOf(100)).toBeLessThan(11);
+  });
+  it('holt weiter aus, wenn in der Nähe nichts mehr liegt', () => {
+    const ps = ([['b', 1000, 1000], ['m', 1030, 1000], ['n', 1000, 1400]] as [Kind, number, number][]).map(([kind, x, y], id) => ({ id, kind, x, y, alive: true, due: false }));
+    const f: Field = { w: 3000, h: 3000, clusters: [], nextId: 9, turn: 1, quarter: 'altstadt', zones: [], ps };
+    const st = stats(newGame());
+    const c = new Chain({ field: f, stats: st, known: ['loch'], x: 1000, y: 1000 }).advance();
+    expect(400).toBeGreaterThan(st.holeRadius);
+    expect(c.popped.map((q) => q.p.id)).toEqual([0, 1, 2]);
   });
 });

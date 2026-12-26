@@ -85,7 +85,7 @@ export const kinds = {
 
 export const combos = {
   super: {
-    name: 'Supernova', parts: ['akku', 'b'], text: 'Akku neben Brocken: Am Ende der Kette stürzt alles Licht zusammen und zerreißt das Feld. Je voller der Akku, desto weiter.',
+    name: 'Supernova', parts: ['akku', 'b'], reach: ['novaReach'], text: 'Akku neben Brocken: Am Ende der Kette stürzt alles Licht zusammen und zerreißt das Feld. Je voller der Akku, desto weiter.',
     finale(c, at) {
       const akku = at.group?.find((q) => q.p.kind === 'akku');
       const ladung = akku ? charge(akku.p) : 0;

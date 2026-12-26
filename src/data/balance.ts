@@ -5,7 +5,7 @@
 // Namen, Texte und Verhalten stehen in src/content/<viertel>/. Beides verbindet src/content/index.ts.
 
 /** Karussell: So viele Lichter pro Ring, Sekunden für eine Runde, bis zum Start und bis zum nächsten Ring. */
-export const KARU = { lights: 6, round: 1.1, wait: 0.25, next: 0.3 };
+export const KARU = { lights: 6, round: 1.1, wait: 0.25, next: 0.3, /** Hier darf der Ring liegen, als Faktor auf seinen Radius. */ spots: [1, 0.7, 0.85, 1.15, 1.3, 1.45, 1.6] };
 
 export const RULES = {
   sparkRadius: 50,
@@ -27,6 +27,13 @@ export const RULES = {
   /** So nah müssen die beiden Teilchen einer Kombi platzen. */
   comboDistance: 85,
   comboDelay: 0.45,
+  /** Eine wartende Kombi zündet sofort, wenn sie nur noch diesen Anteil von dem treffen würde, was einmal in Reichweite lag. */
+  comboHold: 0.75,
+  /** So oft wird nachgezählt, als Anteil am Feld. */
+  comboLook: 0.06,
+  /** So viele Treffer will eine Kombi mindestens. Liegt in ihrer Reichweite weniger, holt sie Schritt für Schritt weiter aus. */
+  comboWant: 4,
+  comboReach: [1, 1.25, 1.55, 1.9, 2.4, 3],
   holeDelay: 1.25,
   holeBlast: 170,
   /** Höchstens dieser Anteil vom Nachschub sind Sonderarten, egal wie viele freigeschaltet sind. */

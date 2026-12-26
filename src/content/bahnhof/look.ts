@@ -212,13 +212,13 @@ function hintFlight(p: Painter, fx: Effects, { path }: Flight): void {
 }
 
 /** Kompassrose: dreht sich auf, dann jagen acht Strahlen los. t = Sekunden seit dem Auftritt. */
-function drawRose(p: Painter, fx: Effects, { x, y, range }: Rose, t: number, now: number): void {
+function drawRose(p: Painter, fx: Effects, { x, y, range, turn: aim }: Rose, t: number, now: number): void {
   const [cx, cy] = [fx.X(x), fx.Y(y)];
   const z = Math.max(0.7, fx.view.s);
   const grow = ease(t / 0.3);
   const fly = clamp((t - 0.3) / (range / 560), 0, 1.35);
   const fade = clamp(1.6 - t * 0.9 + 0.5, 0, 1);
-  const turn = (1 - grow) * 2.4;
+  const turn = aim + (1 - grow) * 2.4;
   for (let i = 0; i < 16; i++) {
     const a = (i * Math.PI) / 8 + turn;
     const r = (i % 2 ? 26 : i % 4 ? 54 : 78) * z * grow;
@@ -229,7 +229,7 @@ function drawRose(p: Painter, fx: Effects, { x, y, range }: Rose, t: number, now
   p.addHalo(p.fxGlow, AMBER, cx, cy, 150 * z * grow, 0.8 * fade);
   if (t < 0.3) return;
   for (let i = 0; i < 8; i++) {
-    const a = (i * Math.PI) / 4;
+    const a = aim + (i * Math.PI) / 4;
     const [ux, uy] = [Math.cos(a), Math.sin(a)];
     const head = Math.min(1, fly) * range * fx.view.s;
     // Ein breiter Strahl aus Licht, vorn die Spitze.

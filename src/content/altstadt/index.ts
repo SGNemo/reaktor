@@ -36,29 +36,30 @@ export const combos = {
     finale: (c, at) => c.shoot(at, c.st.rockets, 0, true),
   },
   loch: {
-    name: 'Schwarzes Loch', parts: ['b', 'm'], text: 'Brocken neben Magnet: Am Ende der Kette saugt es alles in der Nähe an.',
+    name: 'Schwarzes Loch', parts: ['b', 'm'], reach: ['holeRadius'], text: 'Brocken neben Magnet: Am Ende der Kette saugt es alles in der Nähe an.',
     finale: (c, at) => {
       c.pull(at, c.st.holeRadius, c.st.holeCount, 'hole');
       c.explode(c.t + RULES.holeDelay, { x: at.x, y: at.y, r: RULES.holeBlast * c.st.blast, source: 'hole' });
     },
   },
   karu: {
-    name: 'Karussell', parts: ['s', 'm'], text: 'Splitter neben Magnet: Am Ende der Kette kreisen Lichter und treffen alles auf ihrem Ring.',
-    // Ein Ring nach dem anderen. Jedes Licht fährt eine ganze Runde, das erste, das vorbeikommt, trifft.
+    name: 'Karussell', parts: ['s', 'm'], reach: ['karuRadius'], text: 'Splitter neben Magnet: Am Ende der Kette kreisen Lichter und treffen alles auf ihrem Ring.',
+    // Ein Ring nach dem anderen, jeder dort, wo am meisten liegt. Jedes Licht fährt eine ganze Runde, das erste, das vorbeikommt, trifft.
     finale: (c, at) => {
-      const rings = Array.from({ length: c.st.karuRings }, (_, k) => ({ r: c.st.karuRadius + k * c.st.karuGap, wait: KARU.wait + k * KARU.next }));
-      c.say('karu', rings);
-      for (const { r, wait } of rings) {
-        const start = c.t + wait;
-        c.at(start, () => {
-          for (const p of c.alive()) {
-            const d = Math.hypot(p.x - at.x, p.y - at.y);
-            if (Math.abs(d - r) > c.st.karuWidth + KIND_NUMBERS[p.kind].r * RULES.hitShare) continue;
-            const turn = (Math.atan2(p.y - at.y, p.x - at.x) / (Math.PI * 2) + 1) % 1;
-            c.hit(p, start + ((turn * KARU.lights) % 1) / KARU.lights * KARU.round, { x: at.x, y: at.y, source: 'karu', pulled: false, loose: true });
-          }
-        });
+      const { karuRings, karuRadius, karuGap, karuWidth } = c.st;
+      const on = (r: number) => c.alive().filter((p) => Math.abs(Math.hypot(p.x - at.x, p.y - at.y) - r) <= karuWidth + KIND_NUMBERS[p.kind].r * RULES.hitShare);
+      const rings: { r: number; wait: number }[] = [];
+      for (let k = 0; k < karuRings; k++) {
+        const free = KARU.spots.map((f) => karuRadius * f + k * karuGap).filter((r) => rings.every((o) => Math.abs(o.r - r) >= karuGap * 0.6));
+        const r = free.reduce((a, b) => (on(b).length > on(a).length ? b : a), free[0] ?? karuRadius + k * karuGap);
+        const wait = KARU.wait + k * KARU.next;
+        rings.push({ r, wait });
+        for (const p of on(r)) {
+          const turn = (Math.atan2(p.y - at.y, p.x - at.x) / (Math.PI * 2) + 1) % 1;
+          c.hit(p, c.t + wait + ((turn * KARU.lights) % 1) / KARU.lights * KARU.round, { x: at.x, y: at.y, source: 'karu', pulled: false, loose: true });
+        }
       }
+      c.say('karu', rings);
     },
   },
 } satisfies Record<string, ComboInfo>;
