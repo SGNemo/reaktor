@@ -86,14 +86,10 @@ export const combos = {
   karu: {
     color: '#ff8fd8',
     spot: { glow: '#ff6ac8', core: '#ffffff' },
-    arm: () => tone('triangle', 520, 780, 0.12, 0.45),
     shade: 0.68,
     stop: [0.4, 0.12],
     rate: () => 0.7,
     play(fx, c) {
-      boom(0.35, 150, 0.4, 0.3);
-      // Spieluhr: ein Ton pro Licht, einmal im Kreis.
-      [523, 659, 784, 1047, 784, 659, 523, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.09, 0.3, 0.3 + i * 0.16, 0.01));
       fx.burst(c.x, c.y, '#ff8fd8', 30, 0.9);
     },
     length: 4,
