@@ -4,7 +4,7 @@ import { predict, type Chain, type Combo } from '../core/chain';
 import { fieldSize, makeField, refill, sparkRadius, type Field, type Kind, type Particle } from '../core/field';
 import { RULES } from '../data/balance';
 import {
-  activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, finishRun, isOpen, isQuarterDone, newGame, newHouses, nextQuarter, quarterTotal, stats, travel, isQuarterOpen, plug, setMix, toggleKind, type GameState, type Stats,
+  activeKinds, buy, canBuy, cityProgress, collectIdle, costOf, finishRun, isOpen, isQuarterDone, maxLevel, newGame, newHouses, nextQuarter, quarterTotal, stats, travel, isQuarterOpen, plug, setMix, toggleKind, type GameState, type Stats,
 } from '../core/game';
 import type { Rng } from '../core/rng';
 import { bank, wishesDone } from '../core/wishes';
@@ -14,7 +14,8 @@ import type { Painter } from './painter';
 import { linksOf, record, type Moment, type Node, type Replay } from './replay';
 import { layWires, type Path } from './wiring';
 import { LIT, PIXEL } from './style';
-import { boom, chord, hiss, note, popNote, tone } from './sound';
+import { muffle } from './sound';
+import * as sfx from './sfx';
 import { saveGame } from './storage';
 import { BoxView } from './box';
 import { TreeView } from './tree';
@@ -112,7 +113,10 @@ export class Director {
     this.city = this.cityTo = this.progress();
     this.reach = this.houses.map((_, i) => (this.city >= i + 1 ? 1 : 0));
     this.winT = -1;
+    this.music();
   }
+  /** Musik des Viertels. Je mehr Häuser leuchten, desto voller klingt sie. */
+  private music(): void { sfx.place(this.g.quarter, this.city / this.houses.length); }
   set calm(v: boolean) { this.fx.calm = v; }
   get cityShown(): number { return this.city; }
 
@@ -133,7 +137,7 @@ export class Director {
     this.newField();
     this.field.turn = Math.max(0, this.st.sparks - this.left);
     this.toAim();
-    tone('sine', 90, 220, 0.12, 0.25);
+    sfx.runStart();
     if (this.g.run === 1 && this.g.total === 0) ui.tip('Die Stadt ist dunkel', 'Zielen und klicken. Die Vorschau zeigt, was dein Funke mindestens bringt.', 6500);
     for (const k of activeKinds(this.g)) {
       // Brocken gibt es von Anfang an, sie brauchen keine Vorstellung.
@@ -147,6 +151,7 @@ export class Director {
   }
   private toAim(): void {
     this.mode = 'aim';
+    muffle(false);
     this.aim = null;
     this.aimKey = '';
     this.bestAim = 0;
@@ -207,7 +212,7 @@ export class Director {
       paths: this.lay(linksOf(chain.popped, X, Y).map((l) => l.link), f.ps),
     };
     this.bestAim = Math.max(this.bestAim, chain.length);
-    if (chain.length !== old && chain.length) tone('square', 300 + Math.min(40, chain.length) * 34, 0, chain.length > old ? 0.028 : 0.012, 0.03);
+    if (chain.length !== old && chain.length) sfx.aim(chain.length, chain.length > old);
     return this.aim;
   }
   private lay(links: Parameters<typeof layWires>[1], ps: Particle[]): Path[] {
@@ -226,7 +231,7 @@ export class Director {
   /** Ein Klick: zündet beim Zielen, spult sonst vor. */
   press(): void {
     if (this.mode === 'aim') return this.ignite();
-    if (this.mode === 'chain' && this.chainTime > 0.3) { this.fast = true; this.fx.freeze = 0; }
+    if (this.mode === 'chain' && this.chainTime > 0.3) { if (!this.fast) sfx.skip(); this.fast = true; this.fx.freeze = 0; }
     else if (this.mode === 'flow' && this.settle > 0.25) this.settle = 9;
     else if (this.mode === 'win' && this.settle > 2) this.settle = WIN_TIME;
   }
@@ -234,7 +239,7 @@ export class Director {
     const a = this.takeAim();
     if (!a || !this.left) return;
     if (!a.chain.length) {
-      tone('square', 110, 80, 0.05, 0.08);
+      sfx.miss();
       this.fx.float('trifft nichts', this.pointer.x, this.pointer.y - 26, 20, '#ffffff', 0.6, true);
       return;
     }
@@ -262,8 +267,7 @@ export class Director {
     this.byId = new Map(this.replay.nodes.map((n) => [n.q.p.id, n]));
     this.layCircuit();
     ui.hideTip();
-    hiss(3000, 600, 0.16, 0.12);
-    tone('sine', 240, 60, 0.3, 0.16);
+    sfx.ignite();
     this.fx.ring(a.x, a.y, sparkRadius(this.field, this.st), 0.4, this.p.style.ink, 6);
     this.fx.lamp(a.x, a.y, 90, 0.5);
     this.fx.shadeTo = DARK;
@@ -288,13 +292,14 @@ export class Director {
         if (m.source === 'relight') this.playRelight(c.q.x, c.q.y);
         else fx.ring(c.q.x, c.q.y, c.q.reach, 0.32, style.kinds[kind], kind === 'b' ? 6 : 3.5);
       }
-      tone('sine', 90 + Math.min(12, m.wave) * 12, 46, 0.2 + Math.min(0.16, m.wave * 0.014), m.length * 0.7);
+      sfx.wave(m.wave, m.length);
       return;
     }
     if (m.kind === 'pop') return this.playPop(m.node, m.arm, m.jackpot);
     if (m.kind === 'finale') return this.playFinale(m);
     if (m.kind === 'calm') { this.finale = null; fx.shadeTo = DARK; return; }
     if (m.kind === 'special') {
+      sfx.rule(m.name);
       if (SPECIAL_LOOKS[m.name]?.draw && m.time) this.shows.push(m);
       return SPECIAL_LOOKS[m.name]?.play?.(fx, m.data);
     }
@@ -306,14 +311,17 @@ export class Director {
     if (m.kind === 'relay') {
       const { x, y, r, source, gain } = m.blast;
       this.earned += gain ?? 0;
+      sfx.relay(source, this.g.quarter);
       if (BLAST_LOOKS[source]) return BLAST_LOOKS[source](fx, m.blast, 0);
       fx.ring(x, y, r, 0.45, style.accent, 6);
       fx.lamp(x, y, r, 0.7);
       fx.kick(6);
-      return boom(0.45, 140, 0.5);
+      return;
     }
     if (m.kind === 'boom') {
       const { x, y, r, source } = m.blast;
+      // Andere Kombis kennen ihre Explosionen schon beim Zünden und haben sie im eigenen Klang.
+      if (source === 'hole') sfx.blast(this.counter);
       const own = COMBO_LOOKS[source as ComboId]?.boom;
       if (own) return own(fx, m.blast, m.i);
       fx.ring(x, y, r, 0.9, style.ink, 12);
@@ -323,9 +331,6 @@ export class Director {
       fx.zoom = 0.1;
       fx.blink(0.62);
       fx.kick(22);
-      boom(0.7, 190, 1.1);
-      hiss(4000, 90, 0.4, 1.3);
-      chord([110, 165, 220, 330, 440], 0.12, 0, 1.4);
       fx.shocks.push({ x, y, t: 0, d: 0.75, r: Math.max(this.p.w, this.p.h) * 0.8, w: 26, screen: false });
       fx.burst(x, y, style.accent, 90, 2.4);
       fx.burst(x, y, '#ffffff', 50, 1.6);
@@ -333,7 +338,7 @@ export class Director {
     }
     fx.blink(0.5);
     fx.kick(12);
-    chord([392, 523, 659, 784, 1047], 0.1, 0.05, 0.9);
+    sfx.cleared();
     fx.float(`Feld leer! +${Math.round(this.st.clearBonus * 100)} %`, this.field.w / 2, this.field.h * 0.72, 44, style.accent, 1.8);
   }
   /** Nachzünder: Der zweite Funke schlägt ein wie der erste. */
@@ -346,8 +351,7 @@ export class Director {
     fx.burst(x, y, this.p.style.accent, 22, 1.3);
     fx.kick(6);
     fx.float('Nachzünder', x, y - r - 16, 26, this.p.style.accent, 1);
-    hiss(3000, 600, 0.16, 0.12);
-    tone('sine', 300, 60, 0.3, 0.2);
+    sfx.relight();
   }
   private playPop(n: Node, arm: Combo[], jackpot: number): void {
     const { fx } = this;
@@ -366,32 +370,25 @@ export class Director {
       fx.shadeTo = 0.28;
       fx.bloom(q.x, q.y, color, k === 1 ? style.gold : '#ffffff');
       fx.lamp(q.x, q.y, 260, 1.1);
-      boom(0.42, 170 + Math.random() * 60, 0.55);
-      hiss(6500, 2200, 0.09, 0.7, 0.12, 1.5, 0.05);
       fx.kick(9);
       fx.blink(k ? 0.05 : 0.16);
       fx.stop(0.03);
     } else if (q.p.kind === 'b') {
-      boom(0.34, 140, 0.3);
       fx.kick(3);
     }
-    if (q.from.source === 'hole' && q.from.pulled) tone('sine', Math.max(80, 420 - i * 4), 60, 0.12, 0.2);
     if (q.gold) {
       fx.float('Gold +' + ui.fmt(q.strom), q.x, q.y - 10, 28, style.gold, 1.2);
-      tone('square', 1318, 0, 0.05, 0.25);
-      tone('square', 1976, 0, 0.05, 0.4, 0.07);
     }
-    popNote(i);
-    if (i % 10 === 0 && i <= 60) {
+    sfx.pop({ i, kind: q.p.kind, source: q.from.source, pulled: q.from.pulled, gold: q.gold, pan: (q.x / this.field.w) * 2 - 1 });
+    if (i % 10 === 0) {
       const k = Math.min(4, i / 10);
-      chord([note(i - 1) / 2, note(i + 1) / 2, note(i + 3) / 2], 0.07 + 0.012 * k, 0, 0.5);
-      boom(0.3, 120, 0.35);
       fx.kick(3 + k);
       fx.punch = 1.8;
     }
     for (const a of arm) {
       fx.holes.push({ ...a, armed: true, t: 0, start: 0 });
-      COMBO_LOOKS[a.id].arm();
+      sfx.arm(a.id);
+      COMBO_LOOKS[a.id].arm?.();
     }
     if (jackpot) {
       fx.stop(0.5);
@@ -400,8 +397,7 @@ export class Director {
       fx.banner = { text: 'Jackpot', sub: `+${ui.fmt(jackpot)} kW`, t: 0, d: 1.9, color: style.gold };
       fx.coins(this.field.w, this.field.h, [style.gold, style.ink]);
       fx.lamp(q.x, q.y, 520, 1.4);
-      [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, k) => { tone('square', f, 0, 0.07, 0.3, k * 0.055); tone('triangle', f / 2, 0, 0.1, 0.4, k * 0.055); });
-      boom(0.5, 130, 0.6);
+      sfx.jackpot();
     }
   }
   private playFinale(m: Extract<Moment, { kind: 'finale' }>): void {
@@ -418,17 +414,24 @@ export class Director {
     fx.stop(look.stop[again ? 1 : 0]);
     fx.shadeTo = look.shade;
     look.play(fx, c, m.t, m.rockets);
+    sfx.combo(c.id, isNew, this.counter, Math.max(0, fx.freeze), this.rate(), m.rockets, this.boomsOf(m));
     this.solo = look.draw ? { c, start: m.t, said: m.said } : null;
     fx.kick(7);
     fx.banner = { text: COMBOS[c.id].name, sub: isNew ? 'Neue Kombi entdeckt!' : '', t: 0, d: isNew ? 2.6 : 1.7, color: look.color };
     if (isNew) ui.tip('Geheime Kombi', COMBOS[c.id].text + ' Im Baum ist ein Skill aufgetaucht.', 7000);
+  }
+  /** Wann die Explosionen dieses Finales kommen, in Sekunden der Kette nach dem Zünden. */
+  private boomsOf(m: Moment): number[] {
+    const rest = this.replay!.moments.slice(this.replay!.moments.indexOf(m) + 1);
+    const end = rest.findIndex((q) => q.kind === 'finale');
+    return rest.slice(0, end < 0 ? undefined : end).flatMap((q) => (q.kind === 'boom' ? [q.t - m.t] : []));
   }
   /** Alles geplatzt: Der ganze Stromkreis leuchtet einmal vom Funken aus auf, die Stadt darunter geht an. */
   private closeCircuit(): void {
     this.closing = 0;
     this.fx.shadeTo = 0.1;
     for (const n of this.replay!.nodes) this.fx.lamp(n.q.x, n.q.y, 62, 1, 1, true);
-    if (this.counter > 3) chord([196, 294, 392, 587].map((f) => f * (this.counter > 20 ? 1.5 : 1)), 0.06, 0.05, 0.6);
+    sfx.circuit(this.counter);
   }
   private closeTime(): number { return this.fast ? 0.1 : this.counter < 4 ? 0.2 : Math.min(0.6, 0.3 + this.counter * 0.012); }
   /** Die Wellen haben ihren Takt schon im Ablauf, nur Kombis laufen in Zeitlupe. */
@@ -460,8 +463,7 @@ export class Director {
     }
     fx.banner = null;
     fx.payout = { text: `+${ui.fmt(got)} kW`, n, t: 0, big, low: this.pointer.on && this.pointer.y < this.p.h * 0.55 };
-    boom(0.25 + 0.4 * big, 110 + 60 * big, 0.35 + 0.4 * big);
-    if (n > 7) chord([262, 330, 392, 523].map((f) => f * (n > 20 ? 1.5 : 1)), 0.05 + 0.05 * big, 0.03, 0.5);
+    sfx.payout(n);
     fx.kick(3 + 9 * big);
     if (n > 14) fx.blink(0.18 * big, this.p.style.accent);
     this.replay = null;
@@ -498,7 +500,7 @@ export class Director {
     const { fx, p } = this;
     const at = p.city.keepsakes[wishesDone(this.g) - 1];
     ui.tip('Wunsch erfüllt', `${text}. Dafür gibt es ${ui.fmt(reward)} kW.`, 6000);
-    [659, 784, 988, 1319].forEach((f, i) => { tone('triangle', f, 0, 0.12, 0.45, 0.12 + i * 0.09); tone('square', f * 2, 0, 0.025, 0.2, 0.12 + i * 0.09); });
+    sfx.wish();
     if (!at) return;
     const [x, y] = [at.x * PIXEL, at.y * PIXEL];
     fx.shocks.push({ x, y, t: 0, d: 0.7, r: 120, w: 8, screen: true });
@@ -525,8 +527,9 @@ export class Director {
   get midRun(): boolean { return this.left > 0 && this.left < this.st.sparks; }
   openShop(): void {
     if (this.mode === 'chain' || this.mode === 'win') return;
-    if (this.mode !== 'shop') tone('sine', 330, 495, 0.07, 0.16);
+    if (this.mode !== 'shop') sfx.openTree();
     this.mode = 'shop';
+    muffle(true);
     this.aim = null;
     document.body.classList.add('wait');
     ui.hideTip();
@@ -551,28 +554,28 @@ export class Director {
   }
   private buySkill(id: string): boolean {
     if (this.mode !== 'shop') return false;
-    if (!buy(this.g, id)) { tone('square', 120, 70, 0.05, 0.09); return false; }
+    if (!buy(this.g, id)) { sfx.deny(); return false; }
     saveGame(this.g);
-    boom(0.4, 150, 0.35);
-    chord([392, 523, 784, 1047], 0.09, 0.045, 0.6);
+    const level = this.g.own[id] ?? 1;
+    const max = maxLevel(id);
+    sfx.buy(level, max, level >= max || !!SKILLS[id]?.unlocks || !!SKILLS[id]?.switch);
     this.fx.blink(0.18, this.p.style.accent);
     this.showTree(id);
     return true;
   }
   /** Umgesteckt oder neu gemischt. Gilt ab dem nächsten Run. */
   private rewire(ok: boolean): void {
-    if (!ok) { tone('square', 120, 70, 0.05, 0.09); return; }
+    if (!ok) { sfx.deny(); return; }
     saveGame(this.g);
-    tone('square', 240, 480, 0.06, 0.07);
-    boom(0.2, 170, 0.12);
+    sfx.plug();
     this.showTree();
   }
   /** Wechselt das Viertel und startet dort. */
   private goTo(id: QuarterId): void {
     if (this.midRun || !travel(this.g, id)) return;
     saveGame(this.g);
-    chord([196, 294, 392, 587], 0.09, 0.07, 0.9);
     this.start();
+    sfx.travel();
   }
   closeShop(): void {
     if (this.mode !== 'shop') return;
@@ -634,15 +637,15 @@ export class Director {
     if (this.cityTo > this.city && !fx.pulses.some((q) => q.t < q.d * 0.9)) {
       const was = this.city;
       this.city = Math.min(this.cityTo, was + dt * Math.max(0.5, (this.cityTo - was) * 2.4));
-      if (Math.floor(was * 12) !== Math.floor(this.city * 12)) tone('square', note(6 + (Math.floor(this.city * 12) % 12)), 0, 0.03, 0.05);
+      if (Math.floor(was * 12) !== Math.floor(this.city * 12)) sfx.windows(Math.floor(this.city * 12));
       const i = Math.floor(was + 1e-6);
       if (Math.floor(this.city + 1e-6) > i) {
         const s = p.city.spots[i]!;
         const x = s.x * PIXEL;
         const y = s.y * PIXEL;
         const all = this.city >= this.houses.length;
-        chord(all ? [523, 659, 784, 1047, 1319, 1568] : [523, 784, 1047], 0.1, 0.06, 0.9);
-        boom(0.3, 120, 0.4);
+        sfx.house(i, this.houses.length);
+        sfx.cityLevel(this.city / this.houses.length);
         fx.float(this.houses[i]! + ' am Netz', clamp(x, 100, p.w - 100), y - 34, 27, p.style.accent, 2, true);
         fx.shocks.push({ x, y, t: 0, d: 0.5, r: 90, w: 6, screen: true });
         if (this.mode !== 'chain') fx.kick(5);
@@ -664,8 +667,7 @@ export class Director {
     fx.blink(0.5, p.style.accent);
     fx.kick(18);
     fx.banner = { text: `${QUARTERS[this.g.quarter].name} leuchtet`, sub: next ? `${QUARTERS[next].name} ist jetzt offen` : 'Die ganze Stadt ist am Netz', t: 0, d: WIN_TIME - 0.6, color: p.style.gold };
-    boom(0.7, 160, 1.2);
-    chord([262, 392, 523, 659, 784, 1047, 1319, 1568], 0.12, 0.11, 2);
+    sfx.win();
     for (let i = 0; i < 9; i++)
       fx.shocks.push({ x: p.w / 2, y: p.h / 2, t: -i * 0.22, d: 1.1, r: Math.max(p.w, p.h) * 0.75, w: 14, screen: true });
   }
