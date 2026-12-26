@@ -85,7 +85,7 @@ function richest(chain: Chain, r: number): Spot | null {
 
 export const combos = {
   satel: {
-    name: 'Satellit', parts: ['ant', 'm'], grows: ['satellites'], text: 'Antenne neben Magnet: Am Ende der Kette schlägt es aus dem All ein, immer dort, wo am meisten übrig ist.',
+    name: 'Satellit', parts: ['ant', 'm'], grows: ['satellites'], text: 'Antenne neben Magnet: Zum Finale schlägt es aus dem All ein, immer dort, wo am meisten übrig ist.',
     finale(chain) {
       const { st } = chain;
       const r = st.satelliteBlast * st.blast;
@@ -98,7 +98,7 @@ export const combos = {
     },
   },
   voll2: {
-    name: 'Volllast', parts: ['ant', 'akku'], grows: ['fullCells'], text: 'Antenne neben Akku: Am Ende der Kette fährt das Netz hoch. Alles danach bringt mehr Strom, und Akkus werden voll.',
+    name: 'Volllast', parts: ['ant', 'akku'], reach: ['fullBlast'], grows: ['fullCells'], text: 'Antenne neben Akku: Zum Finale fährt das Netz hoch. Alles danach bringt mehr Strom, und Akkus werden voll.',
     finale(chain, at) {
       const { st } = chain;
       chain.amplify(1 + st.fullLoad);
@@ -112,7 +112,7 @@ export const combos = {
     },
   },
   urknall: {
-    name: 'Urknall', combos: ['feuer', 'loch'], from: 'hochhaus', grows: ['bangRadius', 'bangRockets'], text: 'Feuerwerk und Schwarzes Loch in einer Kette: Alles fällt in einen Punkt, dann fliegt er auseinander.',
+    name: 'Urknall', combos: ['feuer', 'loch'], from: 'hochhaus', reach: ['bangRadius', 'bangBlast'], grows: ['bangRadius', 'bangRockets'], text: 'Feuerwerk und Schwarzes Loch in einer Kette: Alles fällt in einen Punkt, dann fliegt er auseinander.',
     finale(chain, at) {
       const { st } = chain;
       const spot = { x: at.x, y: at.y };

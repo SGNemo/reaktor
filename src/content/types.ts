@@ -39,6 +39,8 @@ export interface ComboInfo {
   parts?: readonly Kind[];
   /** Doppelkombi: Diese Kombis müssen in derselben Kette zünden. */
   combos?: readonly ComboId[];
+  /** Diese Werte wachsen, wenn in normaler Reichweite kaum noch etwas liegt. So trifft das Finale fast immer. */
+  reach?: readonly Stat[];
   /** Wartet, bis die anderen Kombis der Kette gelaufen sind. */
   late?: true;
   /** Diese Werte wachsen mit, wenn das Finale mit anderer Stärke wiederholt wird (chain.encore). Radien wachsen von selbst. */

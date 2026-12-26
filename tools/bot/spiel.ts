@@ -62,5 +62,5 @@ export class Spiel implements Welt {
 /** Echte Kette samt ihrer Dauer auf dem Bildschirm: Wiedergabe, Zeitlupe der Kombis, Schlusslicht. */
 export function show(f: Field, st: Stats, known: readonly ComboId[], x: number, y: number, rng: Rng): Shown {
   const r = record({ field: f, stats: st, known: [...known], x, y, rng });
-  return { chain: r.chain, seconds: r.end + r.chain.fired.length * 0.8 + 0.2 + Math.min(0.6, 0.3 + r.chain.length * 0.012) };
+  return { chain: r.chain, seconds: r.end / r.pace + r.moments.filter((m) => m.kind === 'finale' && !m.combo.dry).length * 0.13 + 0.2 + Math.min(0.6, 0.3 + r.chain.length * 0.012) };
 }

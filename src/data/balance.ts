@@ -5,7 +5,7 @@
 // Namen, Texte und Verhalten stehen in src/content/<viertel>/. Beides verbindet src/content/index.ts.
 
 /** Karussell: So viele Lichter pro Ring, Sekunden für eine Runde, bis zum Start und bis zum nächsten Ring. */
-export const KARU = { lights: 6, round: 1.1, wait: 0.25, next: 0.3 };
+export const KARU = { lights: 6, round: 1.1, wait: 0.25, next: 0.3, /** Hier darf der Ring liegen, als Faktor auf seinen Radius. */ spots: [1, 0.7, 0.85, 1.15, 1.3, 1.45, 1.6] };
 
 export const RULES = {
   sparkRadius: 50,
@@ -27,6 +27,13 @@ export const RULES = {
   /** So nah müssen die beiden Teilchen einer Kombi platzen. */
   comboDistance: 85,
   comboDelay: 0.45,
+  /** Eine wartende Kombi zündet sofort, wenn sie nur noch diesen Anteil von dem treffen würde, was einmal in Reichweite lag. */
+  comboHold: 0.75,
+  /** So oft wird nachgezählt, als Anteil am Feld. */
+  comboLook: 0.06,
+  /** So viele Treffer will eine Kombi mindestens. Liegt in ihrer Reichweite weniger, holt sie Schritt für Schritt weiter aus. */
+  comboWant: 4,
+  comboStretch: [1, 1.25, 1.55, 1.9, 2.4, 3],
   holeDelay: 1.25,
   holeBlast: 170,
   /** Höchstens dieser Anteil vom Nachschub sind Sonderarten, egal wie viele freigeschaltet sind. */
@@ -497,28 +504,28 @@ const HOCHHAUS_COMBOS = {
   urknall: { bonus: 15 },
 } satisfies Record<string, ComboNumbers>;
 export const HOCHHAUS_SKILLS = {
-  ant: { cost: 27e9, set: { share_ant: [0.1] } },
-  turm: { cost: 19e9, grow: 1.7, max: 4, add: { towers: 1, hand: 1 } },
-  sonder: { cost: 19e9, grow: 1.45, max: 6, add: { specialWorth: 0.15 } },
-  ant_n: { cost: 34e9, grow: 1.7, max: 3, add: { antennaRange: 25 } },
-  ant_w: { cost: 29e9, grow: 1.5, max: 5, add: { antennaFactor: 0.2 } },
-  slot3: { cost: 150e9, add: { slots: 1 } },
-  stock: { cost: 67e9, grow: 2, max: 2, add: { floors: 1, floorWorth: 4 } },
-  finale: { cost: 130e9, set: { encore: [1] } },
-  satel: { cost: 42e9, grow: 1.7, max: 3, add: { satellites: 1 } },
-  voll2: { cost: 42e9, grow: 1.7, max: 3, add: { fullLoad: 0.15 } },
-  welle3: { cost: 38e9, grow: 1.6, max: 4, mul: { blast: 1.02 } },
-  feld6: { cost: 46e9, grow: 1.7, max: 3, add: { hand: 5, area: 72000 } },
-  zwil_x: { cost: 140e9, set: { partners: [2] } },
-  aal_x: { cost: 190e9, set: { eelFork: [1] } },
-  eng: { cost: 210e9, mul: { area: 0.8, comboBonus: 0.75 } },
-  kombo2: { cost: 84e9, grow: 1.22, max: 5, add: { comboBonus: 5 } },
-  einsturz: { cost: 230e9, set: { collapse: [1] } },
-  urknall: { cost: 130e9, grow: 1.5, max: 2, add: { bangRockets: 4 } },
-  idle5: { cost: 84e9, grow: 1.3, max: 4, mul: { idle: 1.3 } },
+  ant: { cost: 40e9, set: { share_ant: [0.1] } },
+  turm: { cost: 28e9, grow: 1.7, max: 4, add: { towers: 1, hand: 1 } },
+  sonder: { cost: 28e9, grow: 1.45, max: 6, add: { specialWorth: 0.15 } },
+  ant_n: { cost: 51e9, grow: 1.7, max: 3, add: { antennaRange: 25 } },
+  ant_w: { cost: 44e9, grow: 1.5, max: 5, add: { antennaFactor: 0.2 } },
+  slot3: { cost: 220e9, add: { slots: 1 } },
+  stock: { cost: 100e9, grow: 2, max: 2, add: { floors: 1, floorWorth: 4 } },
+  finale: { cost: 200e9, set: { encore: [1] } },
+  satel: { cost: 63e9, grow: 1.7, max: 3, add: { satellites: 1 } },
+  voll2: { cost: 63e9, grow: 1.7, max: 3, add: { fullLoad: 0.15 } },
+  welle3: { cost: 57e9, grow: 1.6, max: 4, mul: { blast: 1.02 } },
+  feld6: { cost: 69e9, grow: 1.7, max: 3, add: { hand: 5, area: 72000 } },
+  zwil_x: { cost: 210e9, set: { partners: [2] } },
+  aal_x: { cost: 280e9, set: { eelFork: [1] } },
+  eng: { cost: 320e9, mul: { area: 0.8, comboBonus: 0.75 } },
+  kombo2: { cost: 130e9, grow: 1.22, max: 5, add: { comboBonus: 5 } },
+  einsturz: { cost: 340e9, set: { collapse: [1] } },
+  urknall: { cost: 200e9, grow: 1.5, max: 2, add: { bangRockets: 4 } },
+  idle5: { cost: 130e9, grow: 1.3, max: 4, mul: { idle: 1.3 } },
 } satisfies Record<string, SkillNumbers>;
 const HOCHHAUS_QUARTER = {
-  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 40e9),
+  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 60e9),
   idle: 33e6,
   gifts: { ...GIFTS, 12: { add: { comboNear: 15 } } },
   wishes: [{ goal: 25, reward: 25e9 }, { goal: 10, reward: 42e9 }, { goal: 3, reward: 67e9 }, { goal: 6, reward: 100e9 }, { goal: 65, reward: 170e9 }],
