@@ -103,7 +103,7 @@ export class BoxView {
 
   private mixture(g: GameState, places: number): HTMLElement {
     const part = el('div');
-    const { home, name } = QUARTERS[g.quarter];
+    const { home } = QUARTERS[g.quarter];
     const free = unlockedKinds(g);
     const active = activeKinds(g);
     const own = g.mix.some((k) => free.includes(k));
