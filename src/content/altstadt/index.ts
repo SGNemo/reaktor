@@ -1,10 +1,8 @@
-import { KIND_NUMBERS, RULES, type ALTSTADT_SKILLS } from '../../data/balance';
+import { KIND_NUMBERS, KARU, RULES, type ALTSTADT_SKILLS } from '../../data/balance';
 import type { Labels } from '../labels';
 import { count, percent, plus } from '../format';
 import type { ComboInfo, KindInfo, QuarterInfo, SkillInfo } from '../types';
 
-/** Karussell: Lichter je Ring, Dauer einer Runde, Abstand zum nächsten Ring in Sekunden. Nur Ablauf, keine Stärke. */
-export const KARU = { lights: 6, round: 1.1, next: 0.3 };
 
 export const quarter: QuarterInfo = {
   name: 'Altstadt',
@@ -48,9 +46,10 @@ export const combos = {
     name: 'Karussell', parts: ['s', 'm'], text: 'Splitter neben Magnet: Am Ende der Kette kreisen Lichter und treffen alles auf ihrem Ring.',
     // Ein Ring nach dem anderen. Jedes Licht fährt eine ganze Runde, das erste, das vorbeikommt, trifft.
     finale: (c, at) => {
-      for (let k = 0; k < c.st.karuRings; k++) {
-        const r = c.st.karuRadius + k * c.st.karuGap;
-        const start = c.t + 0.25 + k * KARU.next;
+      const rings = Array.from({ length: c.st.karuRings }, (_, k) => ({ r: c.st.karuRadius + k * c.st.karuGap, wait: KARU.wait + k * KARU.next }));
+      c.say('karu', rings);
+      for (const { r, wait } of rings) {
+        const start = c.t + wait;
         c.at(start, () => {
           for (const p of c.alive()) {
             const d = Math.hypot(p.x - at.x, p.y - at.y);

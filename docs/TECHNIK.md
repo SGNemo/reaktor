@@ -35,5 +35,12 @@ Reihenfolge: normale Kette, bekannte Kombis, unbekannte Kombis, zuletzt alles mi
 - `spot` in der Feldregel schlägt Plätze für den Nachschub vor.
 - Doppelkombi: `combos` statt `parts`.
 
+## Auftritte
+Der Kern meldet, was passiert, das `look.ts` zeigt es zur richtigen Zeit. Am Ergebnis ändert das nichts.
+- `chain.say(name, data)`: einmaliges Ereignis. Auftritt in `export const specials` mit `play`, `draw`, `time` (Mindestdauer) und `hint` (blass in der Vorschau). Neues Viertel mit Auftritten in `looks.ts` bei `ALL` eintragen.
+- `chain.explode(t, { ..., source, via: me })`: Eine Fläche explodiert, weil `me` sie ausgelöst hat. Auftritt in `export const blasts` unter dem Namen `source`.
+- `chain.show('zone', zone)` nach jeder Änderung an `data`, dann zeichnet `zone()` den Stand, der gerade zu sehen ist. `soon` ist beim Zielen der Stand nach der Kette. Bei Teilchen `chain.show('particle', p)` und `KindLook.mark`.
+- Kombi: `play` am Anfang, `draw` jedes Bild, `boom` je Explosion. Als `source` die id der Kombi nehmen, dann behalten die Treffer ihr Tempo. `loose: true` am Treffer lässt die Leitung weg.
+
 ## Prüfen
 Der Zufallstest „verspricht nie zu viel“ nimmt jedes Viertel, jede Art und jeden Skill von selbst mit. Er muss grün sein, bevor etwas nach `main` geht.
