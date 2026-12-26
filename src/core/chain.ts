@@ -9,7 +9,31 @@ export interface Combo { id: ComboId; x: number; y: number }
 export type Source = Kind | 'spark' | 'hole' | 'rocket' | (string & {});
 export interface Blast { x: number; y: number; r: number; source: Source; /** Dieses Teilchen trifft sie nicht. */ skip?: number }
 /** Wer hat gezündet, und wo lag das Teilchen vorher? Nur zum Zeichnen der Leitungen. */
-export interface Origin { x: number; y: number; source: Source; pulled: boolean; /** Von einem Geschoss getroffen, nicht von der Explosion. */ shot?: boolean; /** Ohne Leitung zeichnen. */ loose?: boolean }
+export interface Origin {
+  x: number;
+  y: number;
+  source: Source;
+  pulled: boolean;
+  /** Von einem Geschoss getroffen, nicht von der Explosion. */
+  shot?: boolean;
+  /** Feste Punkte, durch die die Leitung läuft, zum Beispiel am Gleis entlang. */
+  way?: readonly Spot[];
+}
+export interface Spot { x: number; y: number }
+/** Etwas, das eine Strecke entlangfährt oder fliegt und dabei alles trifft. */
+export interface Beam {
+  /** Genau der Ort des geplatzten Auslösers oder der Kombi. */
+  from: Spot;
+  /** Die Strecke, mit beliebig vielen Knicken. */
+  path: readonly Spot[];
+  /** Halbe Breite. */
+  width: number;
+  source: Source;
+  /** Feldeinheiten pro Sekunde. */
+  speed: number;
+  /** Sekunden bis zur Abfahrt. */
+  wait?: number;
+}
 export interface Popped { p: Particle; x: number; y: number; homeX: number; homeY: number; from: Origin; order: number; strom: number; gold: boolean }
 
 /** Meldungen an Grafik und Ton. Sie dürfen am Ergebnis nichts ändern. */
@@ -52,7 +76,7 @@ type Near = { q: Particle; d: number };
  * 1. normale Kette samt Feldregel, 2. bekannte Kombis, 3. unbekannte Kombis, 4. was mit Zufall Teilchen zündet oder nachlegt.
  * Dadurch ist die Vorschau (1 und 2) ein Anfangsstück der echten Kette und nie zu hoch.
  *
- * Inhalte (src/content) benutzen: hit, explode, shoot, pull, nearest, alive, at, amplify, bonus, spawn, luck, memo, say, st, zones, t.
+ * Inhalte (src/content) benutzen: hit, explode, shoot, beam, pull, nearest, alive, at, amplify, bonus, spawn, luck, memo, say, st, zones, t.
  */
 export class Chain {
   readonly st: Stats;
@@ -162,6 +186,29 @@ export class Chain {
       this.o.listener?.shard?.({ x: from.x, y: from.y }, q, wait, time, rocket);
       this.hit(q, this.t + wait + time, { x: from.x, y: from.y, source: rocket ? 'rocket' : 's', pulled: false, shot: true });
     });
+  }
+  /** Trifft alles auf einer Strecke, eins nach dem anderen. Gibt die Zahl der Treffer zurück. */
+  beam({ from, path, width, source, speed, wait = 0 }: Beam): number {
+    let run = 0;
+    let count = 0;
+    for (let i = 1; i < path.length; i++) {
+      const [a, b] = [path[i - 1]!, path[i]!];
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (!len) continue;
+      const [ux, uy] = [(b.x - a.x) / len, (b.y - a.y) / len];
+      const met = this.alive().flatMap((q) => {
+        const d = (q.x - a.x) * ux + (q.y - a.y) * uy;
+        const off = Math.abs((q.x - a.x) * uy - (q.y - a.y) * ux);
+        return d >= 0 && d <= len && off <= width + KINDS[q.kind].r * RULES.hitShare ? [{ q, d }] : [];
+      }).sort((p, q) => p.d - q.d);
+      for (const { q, d } of met) {
+        const way = [...path.slice(0, i), { x: a.x + ux * d, y: a.y + uy * d }];
+        this.hit(q, this.t + wait + (run + d) / speed, { x: from.x, y: from.y, source, pulled: false, way });
+      }
+      count += met.length;
+      run += len;
+    }
+    return count;
   }
   /** Zieht die n nächsten Teilchen im Umkreis heran und zündet sie dort. */
   pull(c: { x: number; y: number }, radius: number, n: number, source: Source): void {

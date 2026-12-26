@@ -109,7 +109,9 @@ test('Baum ziehen und zoomen, in den Hafen wechseln, alter Stand lädt', async (
   await page.mouse.down();
   await page.mouse.up();
   await expect.poll(async () => (await state(page)).left, { timeout: 20_000 }).toBe(5);
-  await expect.poll(async () => (await page.evaluate(() => (window as any).reaktor.d.g.quarters.hafen?.total ?? 0)), { timeout: 20_000 }).toBeGreaterThan(0);
+  // Ohne Grafikkarte läuft die Kette in Zeitlupe, darum hier vorspulen.
+  await page.evaluate(() => (window as any).reaktor.step(30));
+  expect(await page.evaluate(() => (window as any).reaktor.d.g.quarters.hafen?.total ?? 0)).toBeGreaterThan(0);
   await page.reload();
   await expect(page.locator('body.ready')).toBeVisible();
   expect(await page.evaluate(() => (window as any).reaktor.d.g.quarter)).toBe('hafen');

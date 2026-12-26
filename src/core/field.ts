@@ -93,8 +93,12 @@ function place(f: Field, kind: Kind, rng: Rng): Particle {
   let x = 0;
   let y = 0;
   let ok = false;
+  const hint = QUARTERS[f.quarter].field?.spot;
   for (let tries = 0; !ok; tries++) {
-    if (tries < 60 && rng() < RULES.clusterShare) {
+    // Feldregel zuerst: Sie darf Plätze vorschlagen, zum Beispiel auf dem Gleis.
+    const spot = tries < 30 ? hint?.(f, rng) : undefined;
+    if (spot) ({ x, y } = spot);
+    else if (tries < 60 && rng() < RULES.clusterShare) {
       const c = f.clusters[Math.floor(rng() * f.clusters.length)]!;
       const a = rng() * Math.PI * 2;
       const d = RULES.clusterNear + Math.pow(rng(), RULES.clusterPow) * RULES.clusterSpread;
