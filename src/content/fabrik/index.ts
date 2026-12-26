@@ -88,6 +88,7 @@ export const combos = {
     finale(c, at) {
       const hits = c.nearest(at.x, at.y, c.st.shortCount, -1, Infinity, (p) => p.kind !== 'n');
       c.say('kurz', { to: hits.map(({ q }) => ({ x: q.x, y: q.y })) });
+      if (hits.length) c.at(c.t + 0.6, () => c.say('einschlag', { x: at.x, y: at.y }));
       for (const { q } of hits) c.hit(q, c.t + 0.6, { x: at.x, y: at.y, source: 'kurz', pulled: false });
     },
   },

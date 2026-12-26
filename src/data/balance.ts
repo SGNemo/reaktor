@@ -187,7 +187,7 @@ const FABRIK_BASE = {
   /** Kessel: Anzahl, Umkreis für den Druck, Größe des Kessels selbst (dort liegt nichts). */
   boilers: 3,
   boilerArea: 120,
-  boilerBody: 30,
+  boilerBody: 38,
   /** So viele Teilchen, bis er knallt, so weit reicht der Knall, Verstärkung davon. */
   boilerNeed: 8,
   boilerReach: 190,

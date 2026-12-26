@@ -126,7 +126,7 @@ function drawBoiler(p: Painter, { zone, soon, x, y, r, scale, now }: { zone: Zon
   }
 
   // Körper
-  const b = 22 * z;
+  const b = 30 * z;
   p.addDisc(p.yards, '#070303', x, y + 3, b * 1.72, 0.85);
   p.addDisc(p.bodies, '#4a2a24', x, y, b);
   p.addDisc(p.bodies, '#8d4a38', x - 1, y - 2, b * 0.86);
@@ -145,11 +145,11 @@ function drawBoiler(p: Painter, { zone, soon, x, y, r, scale, now }: { zone: Zon
     const on = i < druck;
     const next = !on && i < druck + plus;
     const from = (i / need) * TAU - Math.PI / 2;
-    const steps = Math.max(3, Math.round(40 / need));
+    const steps = Math.max(3, Math.round(44 / need));
     for (let j = 0; j < steps; j++) {
       const t = from + ((j + 0.5) / steps) * (TAU / need) * 0.78;
       const [cx, cy] = [x + Math.cos(t) * ring, y + Math.sin(t) * ring];
-      p.bodies.dot(cx, cy, 6, on ? (near >= 0.75 ? '#ffffff' : '#ffb04a') : next ? HOT : '#4a231c', next ? 0.45 + 0.35 * Math.sin(now * 9) : 1);
+      p.bodies.dot(cx, cy, 8, on ? (near >= 0.75 ? '#ffffff' : '#ffb04a') : next ? HOT : '#4a231c', next ? 0.45 + 0.35 * Math.sin(now * 9) : 1);
     }
   }
   // Dampf, sobald er arbeitet.
@@ -278,9 +278,6 @@ export const combos = {
       tone('sawtooth', 100, 96, 0.13, 0.9, 0, 0.05);
       tone('square', 200, 194, 0.05, 0.9, 0, 0.05);
       hiss(3000, 8000, 0.16, 0.9, 0, 4, 0.5);
-      // Der Einschlag, wenn alle zugleich platzen.
-      boom(0.7, 180, 0.7, 1);
-      hiss(9000, 500, 0.35, 0.5, 1);
       fx.blink(0.35, '#c9d0ff');
       fx.lamp(c.x, c.y, 170, 1.2);
       fx.burst(c.x, c.y, '#b8ff4a', 40, 1.2);
@@ -292,7 +289,7 @@ export const combos = {
       const tick = Math.floor((fx.calm ? 0 : now) * 22);
       list.forEach((to, i) => {
         // Blitze mit Ecken, wie alles auf dieser Platine: Jeder Schritt läuft waagerecht oder senkrecht.
-        for (let strand = 0; strand < 3; strand++) {
+        for (let strand = 0; strand < 2; strand++) {
           const [ex, ey] = [fx.X(to.x), fx.Y(to.y)];
           const n = Math.max(5, Math.round(Math.hypot(ex - x, ey - y) / 34));
           let [cx, cy] = [x, y];
@@ -303,7 +300,7 @@ export const combos = {
             const nx = snap(x + (ex - x) * k + off * (dice(tick + i * 31 + j * 7 + strand * 91) - 0.5) * wild * 2);
             const ny = snap(y + (ey - y) * k + off * (dice(tick + i * 17 + j * 13 + strand * 57) - 0.5) * wild * 2);
             const s = strand ? 2 : 6;
-            const color = strand === 1 ? '#b8ff4a' : strand === 2 ? VOLT : '#ffffff';
+            const color = strand === 1 ? '#b8ff4a' : '#ffffff';
             p.fxGlow.rect(Math.min(cx, nx), cy - s / 2, Math.abs(nx - cx) + s / 2, s, color, a);
             p.fxGlow.rect(nx - s / 2, Math.min(cy, ny), s, Math.abs(ny - cy) + s / 2, color, a);
             if (!strand && j % 2) p.light(nx, ny, 46);
@@ -330,4 +327,17 @@ export const combos = {
   },
 } satisfies ComboLooks;
 
-export const specials: Record<string, SpecialLook> = {};
+export const specials: Record<string, SpecialLook> = {
+  // Kurzschluss: Alle Getroffenen platzen im selben Moment.
+  einschlag: {
+    play(fx, { x, y }) {
+      boom(0.75, 180, 0.7);
+      hiss(9000, 500, 0.35, 0.5);
+      chord([220, 330, 440, 660], 0.09, 0, 0.7);
+      fx.blink(0.45, '#c9d0ff');
+      fx.kick(16);
+      fx.stop(0.08);
+      fx.lamp(x, y, 420, 0.9);
+    },
+  },
+};
