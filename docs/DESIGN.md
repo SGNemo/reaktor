@@ -173,7 +173,7 @@ Drei Wege, die sich lohnen sollen:
 | zwil | Zwilling | arten | m | aal 1 | 1 | neue Art zwil |
 | zwil_w | Doppelt verdient | strom | s | zwil 1 | 4 | mul `value_zwil` 1,4 |
 | flut | Springflut | kombis | m | Kombi flut | 3 | add `floodHeight` 20 |
-| echo | Langes Echo | kombis | s | Kombi echo | 3 | add `echoCount` 2 |
+| echo | Langes Echo | kombis | s | Kombi echo | 3 | add `echoCount` 1, `echoSize` 0,3 |
 | domino | ◆ Domino | welle | s | kasten 1 | 1 | Explosionen starten 15 % kleiner, jedes Glied macht die nächsten 1 % größer, höchstens +45 % |
 | atem1 | Langer Atem | strom | s | feld2 1 | 5 | ab Glied 20 bringt jedes Teilchen 12 % mehr |
 

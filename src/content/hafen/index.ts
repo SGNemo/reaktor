@@ -139,5 +139,6 @@ export const labels: Labels = {
   value_zwil: ['Wert der Zwillinge', plus],
   floodHeight: ['Breite der Flutwelle', count],
   echoCount: ['Explosionen im Echo', count],
+  echoSize: ['Größe im Echo', percent],
   breath: ['Mehr Strom ab Glied 20', percent],
 };

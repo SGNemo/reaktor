@@ -199,7 +199,7 @@ export const HAFEN_SKILLS = {
   feld2: { cost: 230000, grow: 1.6, max: 3, add: { hand: 5, area: 46000 } },
   zwil: { cost: 560000, set: { share_zwil: [0.04] } },
   flut: { cost: 360000, grow: 1.5, max: 3, add: { floodHeight: 40 } },
-  echo: { cost: 320000, grow: 1.3, max: 3, add: { echoCount: 3 } },
+  echo: { cost: 320000, grow: 1.3, max: 3, add: { echoCount: 1, echoSize: 0.3 } },
   zwil_w: { cost: 520000, grow: 1.4, max: 4, add: { value_zwil: 4 } },
   atem1: { cost: 420000, grow: 1.35, max: 5, add: { breath: 0.12 } },
 } satisfies Record<string, SkillNumbers>;
