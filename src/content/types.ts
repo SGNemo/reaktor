@@ -81,6 +81,8 @@ export interface ChainRule {
   reach?(chain: Chain, p: Particle): number;
   /** Die normale Kette ist durch, die Kombis kommen erst noch. Einmal pro Kette. */
   onCalm?(chain: Chain): void;
+  /** Eine Kombi zündet jetzt wirklich, ihr Bonus ist schon gebucht. */
+  onFinale?(chain: Chain, combo: Combo): void;
 }
 /** Eigene Feldregel eines Viertels. Gilt nur dort. */
 export interface FieldRule extends ChainRule {

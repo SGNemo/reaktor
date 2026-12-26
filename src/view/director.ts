@@ -1,6 +1,6 @@
 import { RULES } from '../data/balance';
-import { COMBOS, KINDS, QUARTERS, SKILLS, type ComboId, type QuarterId } from '../content';
-import { COMBO_LOOKS } from '../content/looks';
+import { COMBOS, QUARTERS, SKILLS, type ComboId, type QuarterId, type Zone } from '../content';
+import { BLAST_LOOKS, COMBO_LOOKS, KIND_LOOKS, SPECIAL_LOOKS } from '../content/looks';
 import { predict, type Chain, type Combo } from '../core/chain';
 import { fieldSize, makeField, refill, type Field, type Kind, type Particle } from '../core/field';
 import {
@@ -44,6 +44,11 @@ export class Director {
   private wires: { node: Node; path: Path }[] = [];
   /** Feld, wie es beim Zünden aussah, und was davon schon geplatzt ist. */
   private stage: Particle[] = [];
+  private zones: Zone[] = [];
+  /** Laufende Auftritte aus chain.say. */
+  private shows: Extract<Moment, { kind: 'special' }>[] = [];
+  /** Die Kombi, die gerade ihren Auftritt hat. */
+  private solo: { c: Combo; start: number; said: Extract<Moment, { kind: 'finale' }>['said'] } | null = null;
   private gone = new Set<number>();
   private byId = new Map<number, Node>();
   private act = 0;
@@ -228,8 +233,11 @@ export class Director {
     this.fx.payout = null;
     this.fx.wires = [];
     this.aim = null;
-    this.stage = this.field.ps.map((q) => ({ ...q }));
-    this.replay = record({ field: this.field, stats: this.st, known: [...this.g.found], x: a.x, y: a.y, rng: this.rng });
+    this.stage = this.field.ps.map((q) => ({ ...q, ...(q.data ? { data: { ...q.data } } : {}) }));
+    this.zones = this.field.zones.map((z) => ({ ...z, ...(z.data ? { data: { ...z.data } } : {}) }));
+    this.solo = null;
+    this.shows = [];
+    this.replay = record({ field: this.field, stats: this.st, known: [...this.g.found], x: a.x, y: a.y, rng: this.rng }, (name) => SPECIAL_LOOKS[name]?.time ?? 0);
     this.nextMoment = 0;
     this.gone.clear();
     this.act = 0;
@@ -259,9 +267,9 @@ export class Director {
       // Wer jetzt auslöst, zeigt einmal kurz, wie weit seine Explosion reicht.
       if (m.cause) {
         const c = m.cause;
+        if ('blast' in c) return;
         const { kind } = c.q.p;
-        const r = KINDS[kind].blast * this.st.blast * (KINDS[kind].blastStat ? this.st[KINDS[kind].blastStat] : 1);
-        fx.ring(c.q.x, c.q.y, r, 0.32, style.kinds[kind], kind === 'b' ? 6 : 3.5);
+        fx.ring(c.q.x, c.q.y, c.q.reach, 0.32, style.kinds[kind], kind === 'b' ? 6 : 3.5);
       }
       tone('sine', 90 + Math.min(12, m.wave) * 12, 46, 0.2 + Math.min(0.16, m.wave * 0.014), m.length * 0.7);
       return;
@@ -269,8 +277,28 @@ export class Director {
     if (m.kind === 'pop') return this.playPop(m.node, m.arm, m.jackpot);
     if (m.kind === 'finale') return this.playFinale(m);
     if (m.kind === 'calm') { this.finale = null; fx.shadeTo = DARK; return; }
+    if (m.kind === 'special') {
+      if (SPECIAL_LOOKS[m.name]?.draw && m.time) this.shows.push(m);
+      return SPECIAL_LOOKS[m.name]?.play?.(fx, m.data);
+    }
+    if (m.kind === 'state') {
+      const it = (m.of === 'zone' ? this.zones : this.stage).find((q) => q.id === m.id);
+      if (it) it.data = m.data;
+      return;
+    }
+    if (m.kind === 'relay') {
+      const { x, y, r, source, gain } = m.blast;
+      this.earned += gain ?? 0;
+      if (BLAST_LOOKS[source]) return BLAST_LOOKS[source](fx, m.blast, 0);
+      fx.ring(x, y, r, 0.45, style.accent, 6);
+      fx.lamp(x, y, r, 0.7);
+      fx.kick(6);
+      return boom(0.45, 140, 0.5);
+    }
     if (m.kind === 'boom') {
-      const { x, y, r } = m.blast;
+      const { x, y, r, source } = m.blast;
+      const own = COMBO_LOOKS[source as ComboId]?.boom;
+      if (own) return own(fx, m.blast, m.i);
       fx.ring(x, y, r, 0.9, style.ink, 12);
       fx.lamp(x, y, r * 1.25, 1.6);
       fx.holes = fx.holes.filter((h) => h.armed);
@@ -360,6 +388,7 @@ export class Director {
     fx.stop(look.stop[again ? 1 : 0]);
     fx.shadeTo = look.shade;
     look.play(fx, c, m.t, m.rockets);
+    this.solo = look.draw ? { c, start: m.t, said: m.said } : null;
     fx.kick(7);
     fx.banner = { text: COMBOS[c.id].name, sub: isNew ? 'Neue Kombi entdeckt!' : '', t: 0, d: isNew ? 2.6 : 1.7, color: look.color };
     if (isNew) ui.tip('Geheime Kombi', COMBOS[c.id].text + ' Im Baum ist ein Skill aufgetaucht.', 7000);
@@ -588,9 +617,8 @@ export class Director {
     this.drawCars();
     if (this.city < this.houses.length) this.drawTarget();
 
-    for (const zone of f.zones) p.look.zone?.(p, { zone, x: X(zone.x), y: Y(zone.y), r: zone.r * view.s, scale: view.s, now: fx.calm ? 0 : now });
-
     const a = this.takeAim();
+    (this.replay ? this.zones : f.zones).forEach((zone, i) => p.look.zone?.(p, { zone, soon: a?.chain.zones[i], x: X(zone.x), y: Y(zone.y), r: zone.r * view.s, scale: view.s, now: fx.calm ? 0 : now }));
     fx.drawLights();
     if (a) {
       const x = X(a.x);
@@ -601,11 +629,21 @@ export class Director {
       p.light(this.aimX, this.aimY, RULES.sparkRadius * this.st.spark * view.s * 1.1);
       // Erst fließt der Strom der letzten Kette ab, dann kommen die blassen Leitungen der Vorschau.
       if (!fx.payout || fx.payout.t > 0.6) for (const path of a.paths) p.wire(path, 1, [[6, style.outline, 0.4], [2, style.ink, 0.65]]);
+      for (const m of a.chain.said) SPECIAL_LOOKS[m.name]?.hint?.(p, fx, m.data);
     }
     this.drawCircuit();
     fx.drawWires();
-    if (this.replay) { for (const q of this.stage) if (!this.gone.has(q.id)) this.drawParticle(q, null); }
-    else if (this.mode !== 'win') for (const q of f.ps) this.drawParticle(q, a);
+    if (this.replay) { const ps = this.stage.filter((q) => !this.gone.has(q.id)); for (const q of ps) this.drawParticle(q, null, ps); }
+    else if (this.mode !== 'win') for (const q of f.ps) this.drawParticle(q, a, f.ps);
+    if (this.solo && this.replay) {
+      const { c, start, said } = this.solo;
+      const look = COMBO_LOOKS[c.id];
+      if (this.chainTime - start < (look.length ?? 2)) look.draw!(p, { combo: c, x: X(c.x), y: Y(c.y), scale: view.s, t: this.chainTime - start, now, fx, said });
+    }
+    if (this.replay) for (const m of this.shows) {
+      const k = (this.chainTime - m.t) / m.time;
+      if (k < 1) SPECIAL_LOOKS[m.name]!.draw!(p, fx, m.data, k);
+    }
     fx.draw(now, u, this.chainTime, RULES.holeDelay);
     // Der Zähler sitzt oben am Rand und verdeckt keine Leitung.
     if (this.replay && this.counter > 1) p.text.put(String(this.counter), p.w / 2, 40, (62 + Math.min(34, this.counter)) * u * (1 + fx.punch * 0.12), style.accent);
@@ -671,7 +709,7 @@ export class Director {
       else { const [x, y] = along(path, k); p.addHalo(p.fxGlow, accent, x, y, 34, 1); p.fxGlow.dot(x, y, 14, '#ffffff', 1); p.light(x, y, 30); }
     }
   }
-  private drawParticle(q: Particle, a: Aim | null): void {
+  private drawParticle(q: Particle, a: Aim | null, ps: readonly Particle[]): void {
     const { fx, p, now } = this;
     const look = this.looks.get(q.id)!;
     const age = (now - look.born) / 0.26;
@@ -709,6 +747,7 @@ export class Director {
     p.addDisc(p.yards, '#06040f', sx, sy, tex.width * e * 0.66, 0.72 * dim);
     p.addHalo(p.glow, color, sx, sy, tex.width * e * (hit ? 1.7 : 1.15), (hit ? 1 : 0.6) * dim * dim);
     p.bodies.put(tex, sx - (tex.width * e) / 2, sy - (tex.height * e) / 2, tex.width * e, tex.height * e, 0xffffff, dim);
+    KIND_LOOKS[q.kind].mark?.(p, { q, x: sx, y: sy, size: tex.width * e, px: e, alpha: dim, now: fx.calm ? 0 : now, fx, ps });
     if (this.fresh === q.kind && this.mode === 'aim') {
       const k = (now * 1.2) % 1;
       p.ring(p.fx, sx, sy, 20 + 12 * k, 4, color, 1 - k);
