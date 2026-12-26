@@ -42,6 +42,8 @@ const STEPS = 0.45;
 /** Anteil eines Takts, in dem der Strom läuft. Danach platzt die Welle. */
 const RUN = 0.6;
 const SPREAD = 0.28;
+/** Fährt etwas eine Strecke ab, ist es in diesem Teil seines Auftritts unterwegs. Treffer platzen, wenn es vorbeikommt. */
+export const RIDE = { from: 0.12, to: 0.88 };
 const sourceOf = (n: Node | Relay): Source => ('blast' in n ? n.blast.source : n.q.from.source);
 
 /**
@@ -169,7 +171,9 @@ export function record(options: Omit<ChainOptions, 'listener'>, timeOf: (special
         moments.push({ t: from, kind: 'wave', cause, source: sourceOf(own[0]!), wave, length });
         own.forEach((n, i) => {
           n.start = from;
-          n.hit = from + length * (RUN + (SPREAD * i) / own.length);
+          const share = 'q' in n ? n.q.from.share : undefined;
+          n.hit = share === undefined ? from + length * (RUN + (SPREAD * i) / own.length)
+            : from + (showTime(cause) || length) * (RIDE.from + (RIDE.to - RIDE.from) * share);
           if ('blast' in n) moments.push({ t: n.hit, kind: 'relay', blast: n.blast });
           else popMoment(n);
         });
