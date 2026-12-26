@@ -445,12 +445,13 @@ export class Chain {
   /** Lässt die Kombi so weit ausholen, dass sie etwas trifft, aber nicht weiter als nötig. */
   private stretch(c: Combo): number {
     let best = -1;
+    const ps = this.alive().map((q) => ({ ...q }));
     for (const reach of COMBOS[c.id].reach ? RULES.comboStretch : [1]) {
-      const hits = this.probe(c, reach);
+      const hits = this.probe(c, reach, ps);
       if (hits <= best) continue;
       best = hits;
       c.reach = reach;
-      if (hits >= RULES.comboWant) break;
+      if (hits >= Math.min(RULES.comboWant, ps.length)) break;
     }
     return best;
   }
@@ -476,9 +477,9 @@ export class Chain {
     }
   }
   /** Zählt, was eine Kombi jetzt treffen würde, ohne etwas zu verändern. */
-  private probe(c: Combo, reach: number): number {
+  private probe(c: Combo, reach: number, ps: Particle[]): number {
     // Alles läuft auf einer Kopie des Feldes, und was sonst geplant würde, gilt sofort.
-    const ps = this.alive().map((q) => ({ ...q, ...(q.data ? { data: { ...q.data } } : {}) }));
+    this.alive().forEach((q, i) => Object.assign(ps[i]!, q, q.data && { data: { ...q.data } }));
     let hits = 0;
     const hit = (q: Particle) => { if (!q.due) hits++; q.due = true; };
     const ghost = Object.create(this) as Chain;
@@ -487,7 +488,7 @@ export class Chain {
       stage: { combo: c, direct: true, st: this.wide(c, reach), reach },
       o: { ...o, field: { ...o.field, ps } },
       hit,
-      explode: (_t: number, b: Blast) => { for (const q of ps) if (!q.due && q.id !== b.skip && Math.hypot(q.x - b.x, q.y - b.y) <= b.r + KINDS[q.kind].r * RULES.hitShare) hit(q); },
+      explode: (_t: number, b: Blast) => { for (const q of ps) if (!q.due && q.id !== b.skip && (q.x - b.x) ** 2 + (q.y - b.y) ** 2 <= (b.r + KINDS[q.kind].r * RULES.hitShare) ** 2) hit(q); },
       at: (_t: number, run: () => void) => run(),
       spawn: (x: number, y: number): Particle => { hits++; return { id: -1, kind: 'n', x, y, alive: false, due: true }; },
       amplify: () => { hits++; },
