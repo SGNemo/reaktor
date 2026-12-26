@@ -197,29 +197,6 @@ export function buildCity(w: number, h: number, style: QuarterStyle): City {
   };
 }
 
-/**
- * Weg des Stroms von Punkt zu Punkt: nur rechte Winkel und, wenn eine dazwischen liegt, über eine Straße.
- * lane versetzt die Leitung auf der Straße, damit mehrere nebeneinander liegen wie auf einer Platine.
- * Koordinaten in Bildschirmpixeln, scale = PIXEL.
- */
-export function route(city: City, scale: number, x1: number, y1: number, x2: number, y2: number, lane = 0): [number, number][] {
-  const snap = (v: number) => Math.round(v / scale) * scale;
-  [x1, y1, x2, y2] = [snap(x1), snap(y1), snap(x2), snap(y2)];
-  const between = (l: number[], p: number, q: number) => {
-    const lo = Math.min(p, q);
-    const hi = Math.max(p, q);
-    const mid = (lo + hi) / 2;
-    let best: number | undefined;
-    for (const s of l) { const v = s * scale; if (v > lo + 6 && v < hi - 6 && (best === undefined || Math.abs(v - mid) < Math.abs(best - mid))) best = v; }
-    return best;
-  };
-  const sy = between(city.streetsY, y1, y2);
-  const sx = between(city.streetsX, x1, x2);
-  if (sy !== undefined && (sx === undefined || Math.abs(x2 - x1) >= Math.abs(y2 - y1))) return [[x1, y1], [x1, sy + lane], [x2, sy + lane], [x2, y2]];
-  if (sx !== undefined) return [[x1, y1], [sx + lane, y1], [sx + lane, y2], [x2, y2]];
-  return [[x1, y1], [x2, y1], [x2, y2]];
-}
-
 /** Weiter Weg zu einem Haus: erst zur nächsten Straße, dann als gemeinsame Leitung bis vor die Tür. */
 export function routeToHouse(city: City, scale: number, x1: number, y1: number, x2: number, y2: number): [number, number][] {
   const near = (l: number[], v: number) => l.reduce((a, b) => (Math.abs(b * scale - v) < Math.abs(a * scale - v) ? b : a)) * scale;
