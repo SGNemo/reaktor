@@ -72,7 +72,7 @@ export function record(options: Omit<ChainOptions, 'listener'>, timeOf: (special
       arm: (c) => last('pop')!.arm.push(c),
       jackpot: (n) => { last('pop')!.jackpot = n; },
       finale: (c) => log.push({ k: 'finale', at: chain.t, strom: chain.strom, c, rockets: [], side: [] }),
-      shard: (from, to, wait, time, rocket) => { if (rocket) last('finale')!.rockets.push({ from, to: { ...to }, wait, time }); },
+      shard: (from, to, wait, time, rocket) => { if (rocket) { const f = last('finale')!; f.rockets.push({ from, to: { ...to }, wait: wait + chain.t - f.at, time }); } },
       blast: (b) => {
         if (b.via) log.push({ k: 'relay', at: chain.t, strom: chain.strom, b });
         else if (b.source === 'hole' || b.source in COMBOS) log.push({ k: 'boom', at: chain.t, strom: chain.strom, b });

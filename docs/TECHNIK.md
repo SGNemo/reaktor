@@ -24,6 +24,11 @@ Eingetragen wird ein Viertel einmal unten in `balance.ts` und in `src/content/in
 - Nur für die erste Kette im Run: `firstSpark` (Faktor auf den Funken) und `firstGold` (Vorsprung auf der Jackpot-Uhr). `field.turn` zählt die Funken im Run.
 - Verbucht wird eine Kette mit `bank(g, chain)` aus `src/core/wishes.ts`, im Spiel und im Bot.
 
+## Türme und was sonst stehen bleibt
+- `field.kind(f, st)` in der Feldregel sagt, welche Art als Nächstes nachkommt, zum Beispiel ein Turm, solange welche fehlen. `undefined` = wie immer. Die Art braucht `share_<id>: 0`, dann steht sie in keiner Mischung.
+- Meldet `onHit` `stay`, trägt das Kettenglied `stays: true`. So ein Teilchen lässt sich nicht wegziehen. Wann es wieder treffbar ist, regelt die Art selbst (`p.due`, Muster: `turm`).
+- Ein Auftritt mit `hold: true` in `specials` bleibt bis zum Ende der Kette im Bild.
+
 ## Schalter und Mischung
 - Ein Schalter ist ein Skill mit `switch: true`, der einen Wert setzt, und eine Regel, die nur diesen Wert abfragt. Schaltkasten, Baum und Zufallstest kennen ihn dann von selbst.
 - Mehr Plätze: `add: { slots: 1 }` für Schalter, `add: { mix: 1 }` für Sonderarten.
@@ -41,7 +46,7 @@ Reihenfolge: normale Kette, bekannte Kombis, unbekannte Kombis, zuletzt alles mi
 - `way` an `from` legt den Weg der Leitung fest, zum Beispiel am Gleis entlang. `beam` setzt ihn selbst.
 - `beam` mit `loose` meldet die Treffer ohne eigene Leitung (die Bahn selbst ist der Weg), `share` ist die Stelle auf der Strecke, danach richtet die Wiedergabe, wann ein Teilchen dran ist. `shoot` nimmt am Ende die Strecke, die ein Geschoss hinter dem Ziel weiterfliegt (`pierce`).
 - `spot` in der Feldregel schlägt Plätze für den Nachschub vor.
-- Doppelkombi: `combos` statt `parts`.
+- Doppelkombi: `combos` statt `parts`. Mit `from` zündet sie erst ab diesem Viertel, sonst taucht sie schon früher auf.
 
 ## Klang
 Alles steht in `src/content/sounds.ts` und wird über die id gefunden. Für fast alles aus `docs/DESIGN.md` gibt es schon einen Eintrag, ohne Eintrag klingt ein Standard. In `look.ts` gehört kein Ton, auch nicht in `play` und `boom`.

@@ -101,7 +101,7 @@ function highShare(d: Float32Array): number {
   for (let i = 0; i < d.length; i++) { a += h[i]! ** 2; b += d[i]! ** 2; }
   return a / b;
 }
-export const moods = Object.keys(MOODS).filter((m) => m !== 'hochhaeuser');
+export const moods = Object.keys(MOODS);
 /** WAV als Text, damit der Test im Browser es herausgeben kann. */
 export function wav(data: Float32Array[]): string {
   const n = data[0]!.length;

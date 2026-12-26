@@ -2,15 +2,16 @@ import * as altstadt from './altstadt/look';
 import * as bahnhof from './bahnhof/look';
 import * as fabrik from './fabrik/look';
 import * as hafen from './hafen/look';
+import * as hochhaus from './hochhaus/look';
 import type { BlastLook, ComboLook, KindLook, QuarterLook, QuarterStyle, SpecialLook } from '../view/style';
 import type { ComboId, Kind, QuarterId } from './types';
 
 /** Aussehen aller Inhalte. Nur die Grafik lädt diese Datei, nie der Kern. */
-export const KIND_LOOKS: Record<Kind, KindLook> = { ...altstadt.kinds, ...hafen.kinds, ...bahnhof.kinds, ...fabrik.kinds };
-export const COMBO_LOOKS: Record<ComboId, ComboLook> = { ...altstadt.combos, ...hafen.combos, ...bahnhof.combos, ...fabrik.combos };
-export const QUARTER_LOOKS: Record<QuarterId, QuarterLook> = { altstadt: altstadt.look, hafen: hafen.look, bahnhof: bahnhof.look, fabrik: fabrik.look };
+export const KIND_LOOKS: Record<Kind, KindLook> = { ...altstadt.kinds, ...hafen.kinds, ...bahnhof.kinds, ...fabrik.kinds, ...hochhaus.kinds };
+export const COMBO_LOOKS: Record<ComboId, ComboLook> = { ...altstadt.combos, ...hafen.combos, ...bahnhof.combos, ...fabrik.combos, ...hochhaus.combos };
+export const QUARTER_LOOKS: Record<QuarterId, QuarterLook> = { altstadt: altstadt.look, hafen: hafen.look, bahnhof: bahnhof.look, fabrik: fabrik.look, hochhaus: hochhaus.look };
 /** Alle Viertel. specials und blasts darf eins weglassen. */
-const ALL: readonly { specials?: Record<string, SpecialLook>; blasts?: Record<string, BlastLook> }[] = [altstadt as object, hafen as object, bahnhof as object, fabrik as object];
+const ALL: readonly { specials?: Record<string, SpecialLook>; blasts?: Record<string, BlastLook> }[] = [altstadt as object, hafen as object, bahnhof as object, fabrik as object, hochhaus as object];
 /** Alle Viertel. specials und blasts darf eins weglassen. */
 /** Auftritte von Meldungen (chain.say), aus allen Vierteln, denn Teilchen wandern mit. */
 export const SPECIAL_LOOKS: Record<string, SpecialLook> = Object.assign({}, ...ALL.map((v) => v.specials));

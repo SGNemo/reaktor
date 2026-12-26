@@ -54,7 +54,8 @@ export class Director {
   /** Die Kombi, die gerade ihren Auftritt hat. */
   private solo: { c: Combo; start: number; said: Extract<Moment, { kind: 'finale' }>['said'] } | null = null;
   private gone = new Set<number>();
-  private byId = new Map<number, Node>();
+  /** Jedes Teilchen mit allem, was ihm in der Kette passiert. Türme platzen mehrmals. */
+  private byId = new Map<number, Node[]>();
   private act = 0;
   private earned = 0;
   /** Läuft los, wenn der Stromkreis geschlossen ist. */
@@ -264,7 +265,8 @@ export class Director {
     this.act = 0;
     this.earned = 0;
     this.closing = -1;
-    this.byId = new Map(this.replay.nodes.map((n) => [n.q.p.id, n]));
+    this.byId.clear();
+    for (const n of this.replay.nodes) { const all = this.byId.get(n.q.p.id); if (all) all.push(n); else this.byId.set(n.q.p.id, [n]); }
     this.layCircuit();
     ui.hideTip();
     sfx.ignite();
@@ -276,7 +278,7 @@ export class Director {
     const { X, Y } = this.fx;
     const links = linksOf(this.replay!.nodes.map((n) => n.q), X, Y);
     const paths = this.lay(links.map((l) => l.link), this.stage);
-    this.wires = links.map((l, i) => ({ node: this.byId.get(l.q.p.id)!, path: paths[i]! }));
+    this.wires = links.map((l, i) => ({ node: this.byId.get(l.q.p.id)!.find((n) => n.q === l.q)!, path: paths[i]! }));
   }
 
   // ---------- Regie der Kette ----------
@@ -359,7 +361,7 @@ export class Director {
     const { q } = n;
     const i = ++this.counter;
     const c = q.gold ? style.gold : style.kinds[q.p.kind];
-    this.gone.add(q.p.id);
+    if (!q.stays) this.gone.add(q.p.id);
     this.earned += n.gain;
     fx.punch = 1;
     fx.burst(q.x, q.y, c, q.gold ? 24 : 6, 0.7);
@@ -715,7 +717,8 @@ export class Director {
     }
     if (this.replay) for (const m of this.shows) {
       const k = (this.chainTime - m.t) / m.time;
-      if (k < 1) SPECIAL_LOOKS[m.name]!.draw!(p, fx, m.data, k);
+      const look = SPECIAL_LOOKS[m.name]!;
+      if (k < 1 || look.hold) look.draw!(p, fx, m.data, Math.min(1, k));
     }
     fx.draw(now, u, this.chainTime, RULES.holeDelay);
     // Der Zähler sitzt oben am Rand und verdeckt keine Leitung.
@@ -801,7 +804,7 @@ export class Director {
     if (grow <= 0) return;
     let x = q.x;
     let y = q.y + (fx.calm ? 0 : Math.sin(now * 1.3 + look.phase) * 2);
-    const node = this.replay ? this.byId.get(q.id) : undefined;
+    const node = this.replay ? this.byId.get(q.id)?.find((n) => n.hit > this.chainTime) : undefined;
     // In der Kette zählen nur die Teilchen, die noch drankommen. Was eine Kombi holt, bleibt geheim, bis sie zündet.
     const playing = !this.replay || node?.act === this.act;
     let hit = !!a?.hits.has(q.id);

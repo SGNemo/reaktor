@@ -72,7 +72,6 @@ export const MOODS: Record<string, Mood> = {
     kick: [0, 2], hat: [1.5, 3.5], air: { from: 140, q: 2, gain: 0.05, speed: 0.525 },
   },
 };
-MOODS.hochhaeuser = MOODS.hochhaus!;
 
 /** Zusatz zum Kettenton, wenn diese Art platzt. */
 export const KIND_SOUNDS: Record<string, () => void> = {
@@ -105,7 +104,10 @@ export const RULE_SOUNDS: Record<string, () => void> = {
   hochhaus: () => { tone('sine', 110, 50, 0.22, 0.16); hiss(1500, 500, 0.09, 0.14, 0, 0.8); },
   reaktor: () => { boom(0.6, 120, 1.1); tone('sawtooth', step(-10), step(-5), 0.12, 0.9, 0, 0.1, 700); chord([220, 330, 440], 0.08, 0, 1.2); },
 };
-RULE_SOUNDS.hochhaeuser = RULE_SOUNDS.hochhaus!;
+// Hochhäuser: Ein Stockwerk fällt, die Antenne geht auf Sendung, ein Akku ist mit einem Schlag voll.
+KIND_SOUNDS.turm = RULE_SOUNDS.hochhaus!;
+RULE_SOUNDS.funk = () => { [0, 0.08, 0.16].forEach((w, i) => tone('sine', step(9 + i * 2), step(10 + i * 2), 0.06, 0.12, w)); hiss(2600, 5200, 0.05, 0.35, 0.05, 3, 0.1); };
+RULE_SOUNDS.zelle = () => { tone('sawtooth', step(-5), step(5), 0.09, 0.3, 0, 0.02, 1600); bell(step(10), 0.07, 0.5, 0.22, 2, 0.8); };
 RULE_SOUNDS.bahn = RULE_SOUNDS.bahnhof!;
 
 const run = (from: number, to: number, count: number, gap: number, play: (n: number, wait: number) => void) => {

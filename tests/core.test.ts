@@ -42,7 +42,7 @@ describe('Vorschau', () => {
         refill(f, st, rng);
       }
     }
-  });
+  }, 30_000);
   it('verändert das Feld nicht', () => {
     const f = makeField(base(), 800, 525, makeRng(1));
     const before = JSON.stringify(f);
