@@ -97,6 +97,8 @@ export const combos = {
     finale(chain, at) {
       const { encoreSize, encoreReach, blast } = chain.st;
       const best = chain.acts.filter(({ combo: { id } }) => id !== 'zug' && !COMBOS[id].combos).sort((a, b) => b.hits - a.hits)[0];
+      // Vor leerem Feld keine Wiederholung, außer sie legt selbst nach.
+      if (!chain.alive().length && best?.combo.id !== 'konf') return;
       if (best) chain.at(chain.t + APPLAUSE, () => chain.encore({ ...best.combo, x: at.x, y: at.y }, encoreSize));
       else chain.explode(chain.t + APPLAUSE, { x: at.x, y: at.y, r: encoreReach * encoreSize * blast, source: 'zug' });
     },
