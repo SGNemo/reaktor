@@ -26,6 +26,8 @@ interface Aim { x: number; y: number; chain: Chain; hits: Set<number>; paths: Pa
 /** Was nur die Grafik über ein Teilchen wissen muss. */
 interface Look { born: number; phase: number; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number } }
 
+/** So viele Stellen rund um den Zeiger prüft die Zielhilfe. */
+const HELPERS = 10;
 const TOP = 56;
 const BOTTOM = 44;
 /** So dunkel wird die Stadt während der Kette, damit nur der Strom zu sehen ist. */
@@ -71,6 +73,8 @@ export class Director {
   private star = 0;
   private aim: Aim | null = null;
   private aimKey = '';
+  /** Laufende Suche rund um den Zeiger: next = nächste Stelle, best = bisher bester Wert. */
+  private hunt = { x: 0, y: 0, next: 0, best: -1 };
   /** Nach der Auszahlung verblassen die Leitungen. */
   private wireFade = 1;
   private aimX = 0;
@@ -190,33 +194,44 @@ export class Director {
   }
 
   // ---------- Zielen ----------
-  private takeAim(): Aim | null {
+  /** budget = so viele Millisekunden darf das Suchen in diesem Bild dauern. Eine Stelle rechnet es immer. */
+  private takeAim(budget = 7): Aim | null {
     if (this.mode !== 'aim' || !this.pointer.on) return (this.aim = null);
     const f = this.field;
     const { s } = this.fx.view;
     const px = clamp((this.pointer.x - this.fx.view.ox) / s, 0, f.w);
     const py = clamp((this.pointer.y - this.fx.view.oy) / s, 0, f.h);
     const key = [Math.round(px / 3), Math.round(py / 3), f.nextId].join();
-    if (key === this.aimKey && this.aim) return this.aim;
-    this.aimKey = key;
-    // Zielhilfe: nimmt im kleinen Umkreis des Zeigers den besten Punkt.
-    const r = 16 / s;
-    const worth = (c: Chain) => c.sure * (c.hasUnknown ? 1.3 : 1);
-    let chain = predict(f, this.st, this.g.found, px, py);
-    let best = worth(chain);
-    let at = { x: px, y: py };
-    for (let i = 0; i < 10; i++) {
-      const a = (i * Math.PI) / 5;
-      const q = i % 2 ? r : r * 0.55;
-      const x = clamp(px + Math.cos(a) * q, 0, f.w);
-      const y = clamp(py + Math.sin(a) * q, 0, f.h);
-      const c = predict(f, this.st, this.g.found, x, y);
-      if (worth(c) * 0.97 > best) { best = worth(c) * 0.97; chain = c; at = { x, y }; }
+    if (key !== this.aimKey || !this.aim) {
+      this.aimKey = key;
+      this.hunt = { x: px, y: py, next: 0, best: -1 };
     }
+    const { hunt } = this;
+    if (hunt.next > HELPERS) return this.aim;
+    // Erst genau unter dem Zeiger, dann die Zielhilfe: Sie nimmt im kleinen Umkreis den besten Punkt.
+    // Lange Ketten sind teuer. Was nicht mehr in dieses Bild passt, kommt im nächsten dran.
+    const r = 16 / s;
+    const start = performance.now();
+    let longest = 0;
+    let found: { x: number; y: number; chain: Chain } | null = null;
+    do {
+      const before = performance.now();
+      const i = hunt.next++;
+      const a = ((i - 1) * Math.PI) / 5;
+      const q = i ? (i % 2 ? r * 0.55 : r) : 0;
+      const x = clamp(hunt.x + Math.cos(a) * q, 0, f.w);
+      const y = clamp(hunt.y + Math.sin(a) * q, 0, f.h);
+      const chain = predict(f, this.st, this.g.found, x, y);
+      const worth = chain.sure * (chain.hasUnknown ? 1.3 : 1) * (i ? 0.97 : 1);
+      if (worth > hunt.best) { hunt.best = worth; found = { x, y, chain }; }
+      longest = Math.max(longest, performance.now() - before);
+    } while (hunt.next <= HELPERS && performance.now() - start + longest < budget);
+    if (!found) return this.aim;
+    const { chain } = found;
     const old = this.aim?.chain.length ?? 0;
     const { X, Y } = this.fx;
     this.aim = {
-      ...at, chain, hits: new Set(chain.popped.map((q) => q.p.id)),
+      ...found, hits: new Set(chain.popped.map((q) => q.p.id)),
       paths: this.lay(linksOf(this.early(chain), X, Y).map((l) => l.link), f.ps),
     };
     this.bestAim = Math.max(this.bestAim, chain.length);
@@ -255,7 +270,8 @@ export class Director {
     else if (this.mode === 'win' && this.settle > 2) this.settle = WIN_TIME;
   }
   private ignite(): void {
-    const a = this.takeAim();
+    // Wer sofort klickt, bekommt die Zielhilfe trotzdem.
+    const a = this.takeAim(60);
     if (!a || !this.left) return;
     if (!a.chain.length) {
       sfx.miss();

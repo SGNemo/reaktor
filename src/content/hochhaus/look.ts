@@ -1,4 +1,5 @@
 import { BASE } from '../../data/balance';
+import { de } from '../format';
 import type { Blast } from '../../core/chain';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
@@ -251,8 +252,8 @@ export const specials: Record<string, SpecialLook> = {
     hint: (p, fx, d: Radio) => range(p, fx, d, 1, 0.6),
   },
   empfang: {
-    play(fx, { x, y, factor }: { x: number; y: number; factor: string }) {
-      fx.float('×' + factor, x, y - 14 / fx.view.s, 21, MINT, 0.6);
+    play(fx, { x, y, factor }: { x: number; y: number; factor: number }) {
+      fx.float('×' + de(factor, 1), x, y - 14 / fx.view.s, 21, MINT, 0.6);
     },
   },
   ziel: {

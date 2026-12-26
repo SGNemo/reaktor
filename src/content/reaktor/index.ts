@@ -39,8 +39,17 @@ function gapNear(chain: Chain, at: Spot, radii: readonly number[], taken: readon
     const x = at.x + Math.cos(a) * r;
     const y = at.y + Math.sin(a) * r;
     if (x < edge || y < edge || x > w - edge || y > h - edge) continue;
-    const next = Math.min(1e4, ...others.map((q) => Math.hypot(q.x - x, q.y - y) - KIND_NUMBERS[q.kind].r));
-    const mine = Math.min(1e4, ...taken.map((q) => Math.hypot(q.x - x, q.y - y)));
+    let mine = 1e4;
+    for (const q of taken) mine = Math.min(mine, Math.sqrt((q.x - x) ** 2 + (q.y - y) ** 2));
+    // Läuft in jeder Vorschau sehr oft: Was schon verloren hat, wird nicht zu Ende gerechnet.
+    if (Math.max(0, 44 - mine) * 50 - 50 > score) continue;
+    let next = 1e4;
+    for (const q of others) {
+      const dx = q.x - x;
+      const dy = q.y - y;
+      const far = next + KIND_NUMBERS[q.kind].r;
+      if (dx * dx + dy * dy < far * far) next = Math.sqrt(dx * dx + dy * dy) - KIND_NUMBERS[q.kind].r;
+    }
     // Zu eng ist schlimmer als zu weit weg.
     const v = Math.max(0, 17 - next) * 50 + Math.max(0, 44 - mine) * 50 + next;
     if (v < score) { score = v; best = { x, y }; }

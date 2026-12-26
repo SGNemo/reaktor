@@ -72,15 +72,31 @@ export const kinds = {
 /** Wo würde ein Einschlag jetzt am meisten treffen? null = es ist nichts mehr da. */
 function richest(chain: Chain, r: number): Spot | null {
   const ps = chain.alive();
-  const near = (s: Spot) => ps.filter((q) => Math.hypot(q.x - s.x, q.y - s.y) <= r + KIND_NUMBERS[q.kind].r * RULES.hitShare);
-  let best: { s: Spot; n: number } | null = null;
+  // Läuft in jeder Vorschau sehr oft, darum schlichte Schleifen und Abstände im Quadrat.
+  const far = ps.map((q) => (r + KIND_NUMBERS[q.kind].r * RULES.hitShare) ** 2);
+  const sum = { n: 0, x: 0, y: 0 };
+  const count = (x: number, y: number) => {
+    sum.n = sum.x = sum.y = 0;
+    for (let i = 0; i < ps.length; i++) {
+      const q = ps[i]!;
+      if ((q.x - x) ** 2 + (q.y - y) ** 2 > far[i]!) continue;
+      sum.n++;
+      sum.x += q.x;
+      sum.y += q.y;
+    }
+    return sum.n;
+  };
+  let best: Spot | null = null;
+  let most = 0;
   for (const p of ps) {
-    const group = near(p);
+    const own = count(p.x, p.y);
     // Die Mitte der Gruppe trifft oft noch mehr.
-    const mid = { x: group.reduce((sum, q) => sum + q.x, 0) / group.length, y: group.reduce((sum, q) => sum + q.y, 0) / group.length };
-    for (const [s, n] of [[mid, near(mid).length], [{ x: p.x, y: p.y }, group.length]] as const) if (!best || n > best.n) best = { s, n };
+    const mid = { x: sum.x / own, y: sum.y / own };
+    const n = count(mid.x, mid.y);
+    if (n > most) { best = mid; most = n; }
+    if (own > most) { best = { x: p.x, y: p.y }; most = own; }
   }
-  return best && best.s;
+  return best;
 }
 
 export const combos = {
@@ -136,7 +152,7 @@ export const rules: readonly ChainRule[] = [
     onPop(chain, me: Popped) {
       if (!signal(chain, me)) return;
       boosted(chain).n++;
-      chain.say('empfang', { x: me.x, y: me.y, factor: de(gainOf(chain, me), 1) });
+      chain.say('empfang', { x: me.x, y: me.y, factor: gainOf(chain, me) });
     },
   },
   // Je höher der Turm, desto mehr bringt jedes Stockwerk.
