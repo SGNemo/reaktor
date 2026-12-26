@@ -98,7 +98,7 @@ Radius / Explosion / Wert. Anteil je aktive Art rund 6 %, Brocken 9 %, Heimart i
 | ant | Antenne | 6, Heimart | 15 / 45 / 1 | was danach im Umkreis 200 platzt, bringt doppelten Strom |
 | spalt | Spalter | 7, Heimart | 17 / 50 / 2 | zerfällt in 3 neue normale Teilchen, die 0,3 s später treffbar sind |
 
-**Mischung:** Die Automatik nimmt Splitter und die neuesten Arten. Sobald man selbst wählt, bleibt die eigene Wahl. Ein Knopf stellt die Automatik wieder an.
+**Mischung:** Die Automatik nimmt Splitter, Brocken und die neuesten Arten. Sobald man selbst wählt, bleibt die eigene Wahl. Ein Knopf stellt die Automatik wieder an.
 
 ## 7. Geheime Kombis
 Regeln wie bisher (Abstand 85, Finale nach der Kette, Bonus 5 x Kettenlänge). Zu jeder gibt es im Baum einen Skill, der erst nach der Entdeckung auftaucht. Das Spiel zeigt höchstens, wie viele noch fehlen, nie welche und nie den Weg dahin.
@@ -164,7 +164,7 @@ Drei Wege, die sich lohnen sollen:
 |---|---|---|---|---|---|---|
 | aal | Zitteraal | arten | f | | 1 | neue Art aal |
 | salz | Salzwasser | feld | f | | 4 | add `waterHits` 1 |
-| idle1 | Hafenkraftwerk | netz | f | | 4 | mul `idle` 1,25 |
+| idle1 | Hafenkraftwerk | netz | f | | 4 | mul `idle` 1,4 |
 | aal_n | Weite Sprünge | arten | m | aal 1 | 2 | add `eelJumps` 1 |
 | b_w | Brocken-Strom | strom | f | wert1 2 | 5 | mul `value_b` 1,4 |
 | feld2 | Hafenbecken | feld | m | feld 1 | 3 | add `hand` 5, Fläche passend |
@@ -174,7 +174,7 @@ Drei Wege, die sich lohnen sollen:
 | zwil_w | Doppelt verdient | strom | s | zwil 1 | 4 | mul `value_zwil` 1,4 |
 | flut | Springflut | kombis | m | Kombi flut | 3 | add `floodHeight` 20 |
 | echo | Langes Echo | kombis | s | Kombi echo | 3 | add `echoCount` 1, `echoSize` 0,3 |
-| domino | ◆ Domino | welle | s | kasten 1 | 1 | Explosionen starten 15 % kleiner, jedes Glied macht die nächsten 1 % größer, höchstens +45 % |
+| domino | ◆ Domino | welle | s | kasten 1 | 1 | Explosionen starten 15 % kleiner, jedes Glied macht die nächsten 1,3 % größer, höchstens +45 % |
 | atem1 | Langer Atem | strom | s | feld2 1 | 5 | ab Glied 20 bringt jedes Teilchen 12 % mehr |
 
 ### Bahnhof
@@ -182,11 +182,11 @@ Drei Wege, die sich lohnen sollen:
 |---|---|---|---|---|---|---|
 | pfeil | Pfeil | arten | f | | 1 | neue Art pfeil |
 | bahn | Längere Strecke | feld | f | | 4 | add `tramRange` 60 |
-| s_w | Splitter-Strom | strom | f | b_w 1 | 5 | mul `value_s` 1,4 |
+| s_w | Splitter-Strom | strom | f | b_w 1 | 5 | mul `value_s` 1,6 |
 | pfeil_n | Weiter Flug | arten | m | pfeil 1 | 3 | add `arrowRange` 60 |
 | feld3 | Gleisvorfeld | feld | m | feld2 2 | 3 | add `hand` 5, Fläche passend |
 | mix5 | Fünfte Kiste | arten | m | pfeil 1 | 1 | add `mix` 1 |
-| regen | ◆ Funkenregen | zuendung | m | kasten 1 | 1 | 4 Funken mehr, jeder bringt 65 % Strom |
+| regen | ◆ Funkenregen | zuendung | m | kasten 1 | 1 | 4 Funken mehr, Strom x1,25 |
 | s_x | ★ Durchschuss | arten | m | s_n 2 | 1 | Geschosse treffen auch alles auf ihrem Weg |
 | wert2 | Silberdraht | strom | m | wert1 5 | 5 | mul `volt` 1,07 |
 | wind | Große Windrose | kombis | m | Kombi wind | 3 | add `windRange` 50 |
@@ -194,10 +194,10 @@ Drei Wege, die sich lohnen sollen:
 | kombo1 | Applaus | kombis | m | s_n 1 | 5 | add `comboBonus` 1 |
 | gold2 | Goldregen | strom | s | gold 1 | 3 | mul `gold` 1,3 |
 | idle2 | Nachtspeicher | netz | s | idle1 2 | 3 | add `idleHours` 2 |
-| m_w | Magnet-Strom | strom | s | s_w 1 | 5 | mul `value_m` 1,4 |
+| m_w | Magnet-Strom | strom | s | s_w 1 | 5 | mul `value_m` 1,6 |
 | takt | Dichter Takt | feld | s | bahn 3 | 1 | jedes Gleis fährt zweimal pro Kette |
 | pfeil_x | ★ Querschläger | arten | s | pfeil_n 3 | 1 | Pfeil prallt einmal am Rand ab |
-| knall | ◆ Großer Knall | zuendung | s | kasten 1 | 1 | halb so viele Funken (aufgerundet), doppelter Radius, 2,2-facher Strom |
+| knall | ◆ Großer Knall | zuendung | s | kasten 1 | 1 | halb so viele Funken (aufgerundet), doppelter Radius |
 | funke7 | Siebter Funke | zuendung | s | funke 1 | 1 | add `sparks` 1 |
 
 ### Fabrik
@@ -205,22 +205,22 @@ Drei Wege, die sich lohnen sollen:
 |---|---|---|---|---|---|---|
 | akku | Akku | arten | f | | 1 | neue Art akku |
 | kessel | Dicker Kessel | feld | f | | 4 | mul `boilerBlast` 1,1 |
-| aal_w | Aal-Strom | strom | f | aal 1 | 5 | mul `value_aal` 1,4 |
+| aal_w | Aal-Strom | strom | f | aal 1 | 5 | mul `value_aal` 1,6 |
 | akku_n | Mehr Zellen | arten | m | akku 1 | 3 | add `chargeMax` 1 und `chargeStart` 1 (kommt vorgeladen) |
 | ventil | Lockeres Ventil | feld | m | kessel 1 | 3 | add `boilerNeed` -1 |
 | slot2 | Zweiter Schalter | netz | m | kasten 1 | 1 | add `slots` 1 |
-| spez | ◆ Spezialist | arten | m | kasten 1 | 1 | die erste Art der Mischung kommt 1,5-mal so oft, die anderen 0,85-mal |
+| spez | ◆ Spezialist | arten | m | kasten 1 | 1 | die erste Art der Mischung kommt 1,8-mal so oft, die anderen 0,9-mal |
 | welle2 | Dicke Luft | welle | m | druck 1 | 4 | mul `blast` 1,02 |
-| akku_w | Akku-Strom | strom | m | akku 1 | 5 | mul `value_akku` 1,4 |
+| akku_w | Akku-Strom | strom | m | akku 1 | 5 | mul `value_akku` 1,6 |
 | super | Größere Supernova | kombis | m | Kombi super | 3 | add `novaBlast` 30 |
 | kurz | Fetter Kurzschluss | kombis | m | Kombi kurz | 3 | add `shortCount` 2 |
 | feld4 | Werksgelände | feld | m | feld3 2 | 3 | add `hand` 5, Fläche passend |
 | b_x | ★ Trümmer | arten | s | brock 1 | 1 | Brocken schießen zusätzlich 1 Geschoss auf ein entferntes Teilchen |
-| pfeil_w | Pfeil-Strom | strom | s | pfeil 1 | 5 | mul `value_pfeil` 1,4 |
-| rausch | Kombi-Rausch | kombis | s | kombo1 3 | 5 | jede gezündete Kombi: alles danach in der Kette bringt 8 % mehr |
-| beben | ◆ Nachbeben | welle | s | slot2 1 | 1 | jede 8. Explosion ist 80 % größer |
+| pfeil_w | Pfeil-Strom | strom | s | pfeil 1 | 5 | mul `value_pfeil` 1,6 |
+| rausch | Kombi-Rausch | kombis | s | kombo1 3 | 5 | jede gezündete Kombi: alles danach in der Kette bringt 12 % mehr |
+| beben | ◆ Nachbeben | welle | s | slot2 1 | 1 | jede 8. Explosion ist 140 % größer |
 | dampf | Dampfmaschine | strom | s | ventil 1 | 1 | ein Kesselknall bringt 90 x Kettenlänge Strom |
-| idle3 | Schichtbetrieb | netz | s | idle1 4 | 4 | mul `idle` 1,25 |
+| idle3 | Schichtbetrieb | netz | s | idle1 4 | 4 | mul `idle` 1,15 |
 
 ### Rummel
 | id | Name | Ast | Platz | braucht | Stufen | Wirkung |
@@ -231,7 +231,7 @@ Drei Wege, die sich lohnen sollen:
 | goldk | Goldkugel | arten | m | goldx 1 | 1 | neue Art goldk |
 | goldk_n | Kugelregen | arten | s | goldk 1 | 4 | add `goldkChance` 0,05 |
 | mix6 | Sechste Kiste | arten | m | mix5 1 | 1 | add `mix` 1 |
-| dirig | ◆ Dirigent | kombis | m | slot2 1 | 1 | jede Kombi darf zweimal pro Kette zünden, ihre Teile dürfen doppelt so weit auseinander liegen |
+| dirig | ◆ Dirigent | kombis | m | slot2 1 | 1 | jede Kombi darf zweimal pro Kette zünden, ihre Teile dürfen 1,5-mal so weit auseinander liegen, dafür Strom x0,85 |
 | jack | Jackpot | strom | m | goldx 2 | 1 | set `jackpotMax` 2 (zweiter Jackpot, braucht dreimal so viel Gold; `jackpotAt` 3 machte ihn früher und damit kleiner) |
 | jack_w | Dicker Jackpot | strom | s | jack 1 | 4 | add `jackpotShare` 0,25 |
 | feld5 | Festwiese | feld | m | feld4 2 | 3 | add `hand` 5, Fläche passend |
@@ -242,7 +242,7 @@ Drei Wege, die sich lohnen sollen:
 | disco_w | Disco-Strom | strom | m | disco 1 | 5 | mul `value_disco` 1,4 |
 | wert3 | Golddraht | strom | s | wert2 5 | 5 | mul `volt` 1,08 |
 | zurueck | Freifahrt | zuendung | s | voll 1 | 2 | leeres Feld gibt den Funken zurück, pro Stufe einmal pro Run |
-| idle4 | Lichterfest | netz | s | idle3 2 | 3 | mul `idle` 1,3 |
+| idle4 | Lichterfest | netz | s | idle3 2 | 3 | mul `idle` 1,1 |
 | rush | ◆ Goldrausch | strom | s | slot2 1 | 1 | nach einem Gold hat das nächste Glied vierfache Goldchance |
 | disco_x | ★ Zwei Takte | arten | s | disco 1 | 1 | Discokugel macht die letzten zwei Sonderarten nach |
 | funke8 | Achter Funke | zuendung | s | funke7 1 | 1 | add `sparks` 1 |
@@ -269,7 +269,7 @@ Drei Wege, die sich lohnen sollen:
 | kombo2 | Standing Ovations | kombis | s | kombo1 5 | 5 | add `comboBonus` 5 |
 | einsturz | Einsturz | feld | s | stock 1 | 1 | das letzte Stockwerk explodiert wie ein Brocken |
 | urknall | Großer Urknall | kombis | s | Kombi urknall | 2 | add `bangRockets` 4 |
-| idle5 | Börsenstrom | netz | s | idle4 1 | 4 | mul `idle` 1,3 |
+| idle5 | Börsenstrom | netz | s | idle4 1 | 4 | mul `idle` 1,1 |
 
 Beim Einbau geändert, weil gemessen: Türme sind eine eigene Art, stehen in keiner Mischung und zählen nicht als Sonderart. Ein Stockwerk bringt doppelt so viel, mit Aufstocken noch mehr, sonst wäre ein Turm schlechter als ein normales Teilchen. Volllast stößt zusätzlich eine Explosion an (Radius 150) und Urknall ebenso (200), damit danach auch wirklich noch etwas platzt. Kürzere Gabelung, sonst +60 %.
 

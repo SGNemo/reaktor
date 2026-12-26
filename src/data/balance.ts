@@ -42,6 +42,13 @@ export const RULES = {
   boilerCrowd: 0.22,
   /** Ab diesem Run hat jemand einen Wunsch. Der erste Run gehört dem Zünden. */
   wishRun: 2,
+  /** Wunsch 1 kommt, sobald dieses Haus leuchtet, Wunsch 2 beim nächsten und so weiter. Gilt in jedem Viertel. */
+  wishHouses: [1, 3, 5, 7, 9],
+  /** Ein Wunsch bringt so viel vom Weg zum nächsten Haus. Damit ist er überall nur ein paar Runs wert. */
+  wishShare: 0.5,
+  /** Leuchtet ein Viertel fast ganz, ist sein Feld um so viel größer und voller als am Anfang. Es wächst mit jedem Haus. */
+  growArea: 1,
+  growHand: 0.4,
 };
 
 /** Grundwerte eines Runs. Skills und Viertel verändern sie. */
@@ -108,7 +115,7 @@ export interface QuarterNumbers {
   /** Wünsche der Bewohner, der Reihe nach: Ziel und Belohnung in kW, rund 3 Runs. Text und Zählweise stehen beim Viertel. */
   wishes?: readonly WishNumbers[];
 }
-export interface WishNumbers { goal: number; reward: number }
+export interface WishNumbers { goal: number }
 /** Diese beiden Geschenke gibt es in jedem Viertel, Haus 12 schenkt etwas Eigenes. */
 const GIFTS = { 4: { mul: { volt: 1.1 } }, 8: { add: { gold: 0.005 } } } satisfies Record<number, Effects>;
 
@@ -147,28 +154,28 @@ const ALTSTADT_COMBOS = {
   karu: { bonus: 5 },
 } satisfies Record<string, ComboNumbers>;
 export const ALTSTADT_SKILLS = {
-  kerze: { cost: 70, grow: 4, max: 3, set: { spark: [1.4, 1.55, 1.7] } },
-  druck: { cost: 110, mul: { blast: 1.12 } },
-  wert1: { cost: 200, grow: 2.6, max: 5, add: { volt: 0.1 } },
-  s: { cost: 480, set: { share_s: [0.07] } },
-  feld: { cost: 1200, set: { hand: [50] }, mul: { area: 2.3 } },
-  funke: { cost: 2200, add: { sparks: 1 } },
-  s_n: { cost: 3400, grow: 3, max: 2, add: { shards: 1 } },
-  feuer: { cost: 3900, grow: 2.4, max: 3, set: { rockets: [8, 9, 10] } },
-  m: { cost: 4900, set: { share_m: [0.05] } },
-  m_n: { cost: 9400, grow: 1.7, max: 3, add: { magnetCount: 1, magnetRadius: 15 } },
-  brock: { cost: 10000, mul: { brock: 1.2 } },
-  gold: { cost: 12500, mul: { gold: 2.5 } },
-  karu: { cost: 10000, grow: 2, max: 2, add: { karuRings: 1 } },
-  loch: { cost: 18000, set: { holeCount: [14], holeRadius: [420] } },
-  volt: { cost: 25000, mul: { volt: 1.5 } },
-  voll: { cost: 32000, set: { clearBonus: [0.5] } },
+  kerze: { cost: 52, grow: 4, max: 3, set: { spark: [1.4, 1.55, 1.7] } },
+  druck: { cost: 81, mul: { blast: 1.12 } },
+  wert1: { cost: 150, grow: 2.6, max: 5, add: { volt: 0.1 } },
+  s: { cost: 360, set: { share_s: [0.07] } },
+  feld: { cost: 890, set: { hand: [50] }, mul: { area: 2.45 } },
+  funke: { cost: 1600, add: { sparks: 1 } },
+  s_n: { cost: 2500, grow: 3, max: 2, add: { shards: 1 } },
+  feuer: { cost: 2900, grow: 2.4, max: 3, set: { rockets: [8, 9, 10] } },
+  m: { cost: 3600, set: { share_m: [0.05] } },
+  m_n: { cost: 6900, grow: 1.7, max: 3, add: { magnetCount: 1, magnetRadius: 15 } },
+  brock: { cost: 7300, mul: { brock: 1.2 } },
+  gold: { cost: 9200, mul: { gold: 2.5 } },
+  karu: { cost: 7300, grow: 2, max: 2, add: { karuRings: 1 } },
+  loch: { cost: 13000, set: { holeCount: [14], holeRadius: [420] } },
+  volt: { cost: 18000, mul: { volt: 1.5 } },
+  voll: { cost: 24000, set: { clearBonus: [0.5] } },
 } satisfies Record<string, SkillNumbers>;
 const ALTSTADT_QUARTER = {
-  houses: [60, 350, 1400, 4500, 12000, 25000, 46000, 76000, 115000, 162000, 215000, 270000],
-  idle: 11,
+  houses: [44, 260, 1000, 3300, 8900, 19000, 34000, 57000, 86000, 120000, 160000, 200000],
+  idle: 8,
   gifts: { ...GIFTS, 12: { add: { firstGold: 1 } } },
-  wishes: [{ goal: 30, reward: 150 }, { goal: 3, reward: 1500 }, { goal: 5, reward: 7000 }, { goal: 10, reward: 22000 }, { goal: 1, reward: 50000 }],
+  wishes: [{ goal: 30 }, { goal: 3 }, { goal: 5 }, { goal: 10 }, { goal: 1 }],
 } satisfies QuarterNumbers;
 
 // ==================== Hafen ====================
@@ -202,25 +209,25 @@ const HAFEN_COMBOS = {
   echo: { bonus: 5 },
 } satisfies Record<string, ComboNumbers>;
 export const HAFEN_SKILLS = {
-  aal: { cost: 120000, set: { share_aal: [0.06] } },
-  salz: { cost: 75000, grow: 2.2, max: 3, add: { waterHits: 1 } },
-  idle1: { cost: 100000, grow: 1.6, max: 4, mul: { idle: 1.25 } },
-  b_w: { cost: 80000, grow: 1.75, max: 5, add: { value_b: 1.5 } },
-  aal_n: { cost: 360000, grow: 1.8, max: 2, add: { eelJumps: 1 } },
-  feld2: { cost: 230000, grow: 1.6, max: 3, add: { hand: 5, area: 46000 } },
-  zwil: { cost: 560000, set: { share_zwil: [0.04] } },
-  flut: { cost: 360000, grow: 1.5, max: 3, add: { floodHeight: 40 } },
-  echo: { cost: 320000, grow: 1.3, max: 3, add: { echoCount: 1, echoSize: 0.3 } },
-  zwil_w: { cost: 520000, grow: 1.4, max: 4, add: { value_zwil: 4 } },
-  atem1: { cost: 420000, grow: 1.35, max: 5, add: { breath: 0.12 } },
+  aal: { cost: 92000, set: { share_aal: [0.06] } },
+  salz: { cost: 59000, grow: 2.2, max: 3, add: { waterHits: 1 } },
+  idle1: { cost: 12000, grow: 1.4, max: 4, mul: { idle: 1.4 } },
+  b_w: { cost: 65000, grow: 1.75, max: 5, add: { value_b: 1.5 } },
+  aal_n: { cost: 280000, grow: 1.8, max: 2, add: { eelJumps: 1 } },
+  feld2: { cost: 180000, grow: 1.6, max: 3, add: { hand: 5, area: 46000 } },
+  zwil: { cost: 440000, set: { share_zwil: [0.04] } },
+  flut: { cost: 280000, grow: 1.5, max: 3, add: { floodHeight: 40, comboBonus: 0.5 } },
+  echo: { cost: 250000, grow: 1.3, max: 3, add: { echoCount: 1, echoSize: 0.3, comboBonus: 0.5 } },
+  zwil_w: { cost: 400000, grow: 1.4, max: 4, add: { value_zwil: 4 } },
+  atem1: { cost: 330000, grow: 1.35, max: 5, add: { breath: 0.12 } },
 } satisfies Record<string, SkillNumbers>;
 const HAFEN_QUARTER = {
-  houses: [400000, 1000000, 1800000, 2600000, 3600000, 4800000, 6200000, 8000000, 10200000, 13000000, 16200000, 20000000],
-  idle: 160,
+  houses: [290000, 690000, 1300000, 1900000, 2600000, 3500000, 4500000, 5800000, 7600000, 9700000, 12000000, 14000000],
+  idle: 150,
   gifts: { ...GIFTS, 12: { mul: { firstSpark: 1.5 } } },
-  wishes: [{ goal: 20, reward: 250000 }, { goal: 2, reward: 400000 }, { goal: 25, reward: 700000 }, { goal: 1, reward: 1100000 }, { goal: 6, reward: 1700000 }],
+  wishes: [{ goal: 20 }, { goal: 2 }, { goal: 25 }, { goal: 1 }, { goal: 6 }],
   homeShare: 0.04,
-  mul: { volt: 3.6, hand: 1.4, area: 3.6 },
+  mul: { volt: 2.4, hand: 1.4, area: 3.6 },
 } satisfies QuarterNumbers;
 
 // ==================== Bahnhof ====================
@@ -251,39 +258,39 @@ const BAHNHOF_KINDS = {
   pfeil: { r: 14, blast: 40, value: 1 },
 } satisfies Record<string, KindNumbers>;
 const BAHNHOF_COMBOS = {
-  wind: { bonus: 5 },
-  walze: { bonus: 5 },
+  wind: { bonus: 10 },
+  walze: { bonus: 10 },
 } satisfies Record<string, ComboNumbers>;
-/** Zuschlag auf Arten mit Wert 1, sodass sie je Stufe 1,4-mal so viel bringen. */
-const TIMES_1_4 = [0.4, 0.96, 1.74, 2.84, 4.38] as const;
+/** Zuschlag auf Arten mit Wert 1, sodass sie je Stufe 1,6-mal so viel bringen. */
+const TIMES_1_6 = [0.6, 1.56, 3.1, 5.55, 9.5] as const;
 export const BAHNHOF_SKILLS = {
-  regen: { cost: 23000000, add: { sparks: 4 }, mul: { volt: 0.95 } },
-  knall: { cost: 40000000, mul: { sparks: 0.5, spark: 2, volt: 1.1 } },
-  funke7: { cost: 50000000, add: { sparks: 1 } },
-  bahn: { cost: 7400000, grow: 1.5, max: 4, add: { tramRange: 80 } },
-  feld3: { cost: 13000000, grow: 1.5, max: 3, add: { hand: 7, area: 70000 } },
-  takt: { cost: 40000000, set: { trams: [2] } },
-  pfeil: { cost: 9200000, set: { share_pfeil: [0.1] } },
-  pfeil_n: { cost: 12000000, grow: 1.6, max: 3, add: { arrowRange: 80 } },
-  mix5: { cost: 21000000, add: { mix: 1 } },
-  s_x: { cost: 29000000, set: { pierce: [200] } },
-  pfeil_x: { cost: 59000000, set: { arrowBounce: [1] }, mul: { arrowRange: 1.4 } },
-  s_w: { cost: 7000000, grow: 1.5, max: 5, set: { value_s: TIMES_1_4 } },
-  wert2: { cost: 11000000, grow: 1.4, max: 5, mul: { volt: 1.15 } },
-  gold2: { cost: 23000000, grow: 1.4, max: 3, mul: { gold: 1.45 } },
-  m_w: { cost: 13000000, grow: 1.3, max: 5, set: { value_m: TIMES_1_4 } },
-  kombo1: { cost: 11000000, grow: 1.4, max: 5, add: { comboBonus: 0.8 } },
-  wind: { cost: 13000000, grow: 1.6, max: 3, add: { windRange: 160, comboBonus: 0.4 } },
-  walze: { cost: 14000000, grow: 1.6, max: 3, add: { rollWidth: 60, comboBonus: 0.4 } },
-  idle2: { cost: 23000000, grow: 1.4, max: 3, add: { idleHours: 2 } },
+  regen: { cost: 9400000, add: { sparks: 4 }, mul: { volt: 1.25 } },
+  knall: { cost: 16000000, mul: { sparks: 0.5, spark: 2 } },
+  funke7: { cost: 20000000, add: { sparks: 1 } },
+  bahn: { cost: 3000000, grow: 1.5, max: 4, add: { tramRange: 80 } },
+  feld3: { cost: 5000000, grow: 1.5, max: 3, add: { hand: 7, area: 70000 } },
+  takt: { cost: 16000000, set: { trams: [2] } },
+  pfeil: { cost: 3700000, set: { share_pfeil: [0.1] } },
+  pfeil_n: { cost: 4600000, grow: 1.6, max: 3, add: { arrowRange: 80 } },
+  mix5: { cost: 8200000, add: { mix: 1 } },
+  s_x: { cost: 9400000, set: { pierce: [450] } },
+  pfeil_x: { cost: 24000000, set: { arrowBounce: [1] }, mul: { arrowRange: 1.4 } },
+  s_w: { cost: 2700000, grow: 1.5, max: 5, set: { value_s: TIMES_1_6 } },
+  wert2: { cost: 4600000, grow: 1.4, max: 5, mul: { volt: 1.15 } },
+  gold2: { cost: 9400000, grow: 1.4, max: 3, mul: { gold: 1.45 } },
+  m_w: { cost: 5000000, grow: 1.3, max: 5, set: { value_m: TIMES_1_6 } },
+  kombo1: { cost: 4600000, grow: 1.4, max: 5, add: { comboBonus: 1.5 } },
+  wind: { cost: 5000000, grow: 1.6, max: 3, add: { windRange: 160, comboBonus: 1 } },
+  walze: { cost: 5500000, grow: 1.6, max: 3, add: { rollWidth: 60, comboBonus: 1 } },
+  idle2: { cost: 5400000, grow: 1.3, max: 3, add: { idleHours: 2 } },
 } satisfies Record<string, SkillNumbers>;
 const BAHNHOF_QUARTER = {
-  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 13000000),
-  idle: 14000,
+  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 5400000),
+  idle: 15000,
   homeShare: 0.06,
-  mul: { hand: 1, area: 3.6, volt: 50 },
+  mul: { hand: 1, area: 4.3, volt: 23 },
   gifts: { ...GIFTS, 12: { add: { overfill: 1 } } },
-  wishes: [{ goal: 50, reward: 7000000 }, { goal: 2, reward: 13000000 }, { goal: 3, reward: 26000000 }, { goal: 45, reward: 48000000 }, { goal: 5, reward: 80000000 }],
+  wishes: [{ goal: 50 }, { goal: 2 }, { goal: 3 }, { goal: 45 }, { goal: 5 }],
 } satisfies QuarterNumbers;
 
 // ==================== Schaltkasten ====================
@@ -298,7 +305,7 @@ const KASTEN_BASE = {
 export const KASTEN_SKILLS = {
   kasten: { cost: 200000, add: { slots: 1 } },
   nach: { cost: 320000, set: { relight: [2.2] } },
-  domino: { cost: 400000, set: { domino: [0.01] } },
+  domino: { cost: 400000, set: { domino: [0.013] } },
 } satisfies Record<string, SkillNumbers>;
 
 // ==================== Fabrik ====================
@@ -348,32 +355,32 @@ const FABRIK_COMBOS = {
   kurz: { bonus: 5 },
 } satisfies Record<string, ComboNumbers>;
 export const FABRIK_SKILLS = {
-  akku: { cost: 160000000, set: { share_akku: [0.1] } },
-  kessel: { cost: 110000000, grow: 1.75, max: 4, mul: { boilerBlast: 1.1 } },
-  aal_w: { cost: 110000000, grow: 1.58, max: 5, set: { value_aal: TIMES_1_4 } },
-  akku_n: { cost: 180000000, grow: 2.0, max: 3, add: { chargeMax: 1, chargeStart: 1 } },
-  ventil: { cost: 180000000, grow: 2.11, max: 3, add: { boilerNeed: -1 } },
-  slot2: { cost: 590000000, add: { slots: 1 } },
-  spez: { cost: 540000000, set: { focus: [1.5], unfocus: [0.85] } },
-  welle2: { cost: 240000000, grow: 1.65, max: 4, mul: { blast: 1.02 } },
-  akku_w: { cost: 180000000, grow: 1.45, max: 5, add: { value_akku: 1.2 } },
-  super: { cost: 220000000, grow: 1.68, max: 3, add: { novaBlast: 30 } },
-  kurz: { cost: 220000000, grow: 1.68, max: 3, add: { shortCount: 2 } },
-  feld4: { cost: 250000000, grow: 1.88, max: 3, add: { hand: 5, area: 42000 } },
-  b_x: { cost: 1000000000, set: { debris: [1] } },
-  pfeil_w: { cost: 330000000, grow: 1.22, max: 5, set: { value_pfeil: TIMES_1_4 } },
-  rausch: { cost: 370000000, grow: 1.22, max: 5, add: { rush: 0.08 } },
-  beben: { cost: 1100000000, set: { quake: [0.8] } },
-  dampf: { cost: 920000000, set: { steam: [90] } },
-  idle3: { cost: 320000000, grow: 1.31, max: 4, mul: { idle: 1.25 } },
+  akku: { cost: 220000000, set: { share_akku: [0.1] } },
+  kessel: { cost: 150000000, grow: 1.75, max: 4, mul: { boilerBlast: 1.1 } },
+  aal_w: { cost: 150000000, grow: 1.58, max: 5, set: { value_aal: TIMES_1_6 } },
+  akku_n: { cost: 260000000, grow: 2.0, max: 3, add: { chargeMax: 1, chargeStart: 1 } },
+  ventil: { cost: 260000000, grow: 2.11, max: 3, add: { boilerNeed: -1 } },
+  slot2: { cost: 850000000, add: { slots: 1 } },
+  spez: { cost: 770000000, set: { focus: [1.8], unfocus: [0.9] } },
+  welle2: { cost: 360000000, grow: 1.65, max: 4, mul: { blast: 1.02 } },
+  akku_w: { cost: 260000000, grow: 1.45, max: 5, add: { value_akku: 2 } },
+  super: { cost: 310000000, grow: 1.68, max: 3, add: { novaBlast: 30 } },
+  kurz: { cost: 310000000, grow: 1.68, max: 3, add: { shortCount: 2 } },
+  feld4: { cost: 380000000, grow: 1.88, max: 3, add: { hand: 5, area: 42000 } },
+  b_x: { cost: 1400000000, set: { debris: [1] } },
+  pfeil_w: { cost: 470000000, grow: 1.22, max: 5, set: { value_pfeil: TIMES_1_6 } },
+  rausch: { cost: 530000000, grow: 1.22, max: 5, add: { rush: 0.12 } },
+  beben: { cost: 1500000000, set: { quake: [1.4] } },
+  dampf: { cost: 1300000000, set: { steam: [90] } },
+  idle3: { cost: 31000000, grow: 1.2, max: 4, mul: { idle: 1.15 } },
 } satisfies Record<string, SkillNumbers>;
 const FABRIK_QUARTER = {
-  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 230000000),
-  idle: 130000,
+  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 360000000),
+  idle: 600000,
   gifts: { ...GIFTS, 12: { add: { boilerStart: 0.5 } } },
-  wishes: [{ goal: 2, reward: 250000000 }, { goal: 40, reward: 450000000 }, { goal: 1, reward: 800000000 }, { goal: 10, reward: 1300000000 }, { goal: 4, reward: 1900000000 }],
+  wishes: [{ goal: 2 }, { goal: 40 }, { goal: 1 }, { goal: 10 }, { goal: 4 }],
   homeShare: 0.06,
-  mul: { hand: 0.85, area: 2.6, volt: 185 },
+  mul: { hand: 0.85, area: 4.1, volt: 215 },
 } satisfies QuarterNumbers;
 
 // ==================== Rummel ====================
@@ -420,36 +427,36 @@ const RUMMEL_COMBOS = {
   zug: { bonus: 5 },
 } satisfies Record<string, ComboNumbers>;
 export const RUMMEL_SKILLS = {
-  disco: { cost: 2000000000, set: { share_disco: [0.06] } },
-  spiegel: { cost: 1300000000, grow: 1.75, max: 4, add: { mirrorSpark: 0.1 } },
-  goldx: { cost: 1400000000, grow: 1.6, max: 5, add: { goldExtra: 0.6 } },
-  goldk: { cost: 5000000000, set: { goldkChance: [0.15] } },
-  mix6: { cost: 5000000000, add: { mix: 1 } },
-  dirig: { cost: 7900000000, set: { comboMax: [2], comboReach: [2] } },
-  jack: { cost: 5300000000, set: { jackpotMax: [2] } },
-  feld5: { cost: 3000000000, grow: 1.7, max: 3, add: { hand: 5, area: 84000 } },
-  konf: { cost: 2600000000, grow: 1.6, max: 3, add: { confetti: 3 } },
-  zug: { cost: 2600000000, grow: 1.6, max: 3, add: { encoreSize: 0.2 } },
-  m_x: { cost: 7300000000, set: { gather: [3] } },
-  atem2: { cost: 3000000000, grow: 1.45, max: 5, add: { breath2: 0.1 } },
-  disco_w: { cost: 2600000000, grow: 1.45, max: 5, set: { value_disco: TIMES_1_4 } },
-  goldk_n: { cost: 6300000000, grow: 1.25, max: 4, add: { goldkChance: 0.05 } },
-  jack_w: { cost: 5900000000, grow: 1.25, max: 4, add: { jackpotShare: 0.6 } },
-  wert3: { cost: 5600000000, grow: 1.25, max: 5, mul: { volt: 1.06 } },
-  zurueck: { cost: 7300000000, grow: 1.6, max: 2, add: { freeRide: 1 } },
-  idle4: { cost: 5600000000, grow: 1.4, max: 3, mul: { idle: 1.3 } },
-  rush: { cost: 13000000000, set: { goldRush: [2] } },
-  disco_x: { cost: 30000000000, add: { discoMoves: 1 } },
-  funke8: { cost: 13000000000, add: { sparks: 1 } },
-  kabinett: { cost: 13000000000, set: { mirrors: [2] } },
+  disco: { cost: 11000000000, set: { share_disco: [0.06] } },
+  spiegel: { cost: 7600000000, grow: 1.75, max: 4, add: { mirrorSpark: 0.1 } },
+  goldx: { cost: 8400000000, grow: 1.6, max: 5, add: { goldExtra: 0.6 } },
+  goldk: { cost: 29000000000, set: { goldkChance: [0.15] } },
+  mix6: { cost: 29000000000, add: { mix: 1 } },
+  dirig: { cost: 46000000000, set: { comboMax: [2], comboReach: [1.5] }, mul: { volt: 0.85 } },
+  jack: { cost: 31000000000, set: { jackpotMax: [2] } },
+  feld5: { cost: 18000000000, grow: 1.7, max: 3, add: { hand: 5, area: 84000 } },
+  konf: { cost: 15000000000, grow: 1.6, max: 3, add: { confetti: 3 } },
+  zug: { cost: 15000000000, grow: 1.6, max: 3, add: { encoreSize: 0.2 } },
+  m_x: { cost: 41000000000, set: { gather: [3] } },
+  atem2: { cost: 18000000000, grow: 1.45, max: 5, add: { breath2: 0.1 } },
+  disco_w: { cost: 15000000000, grow: 1.45, max: 5, set: { value_disco: TIMES_1_6 } },
+  goldk_n: { cost: 37000000000, grow: 1.25, max: 4, add: { goldkChance: 0.05 } },
+  jack_w: { cost: 34000000000, grow: 1.25, max: 4, add: { jackpotShare: 0.6 } },
+  wert3: { cost: 33000000000, grow: 1.25, max: 5, mul: { volt: 1.06 } },
+  zurueck: { cost: 41000000000, grow: 1.6, max: 2, add: { freeRide: 1 } },
+  idle4: { cost: 1500000000, grow: 1.15, max: 3, mul: { idle: 1.1 } },
+  rush: { cost: 76000000000, set: { goldRush: [2] } },
+  disco_x: { cost: 180000000000, add: { discoMoves: 1 } },
+  funke8: { cost: 76000000000, add: { sparks: 1 } },
+  kabinett: { cost: 76000000000, set: { mirrors: [2] } },
 } satisfies Record<string, SkillNumbers>;
 const RUMMEL_QUARTER = {
-  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 4200000000),
-  idle: 3500000,
+  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 28000000000),
+  idle: 48000000,
   gifts: { ...GIFTS, 12: { set: { goldkEvery: [10] } } },
-  wishes: [{ goal: 5, reward: 3300000000 }, { goal: 15, reward: 6100000000 }, { goal: 3, reward: 11000000000 }, { goal: 1, reward: 17000000000 }, { goal: 55, reward: 24000000000 }],
+  wishes: [{ goal: 5 }, { goal: 15 }, { goal: 3 }, { goal: 1 }, { goal: 55 }],
   homeShare: 0.1,
-  mul: { area: 4, hand: 0.85, volt: 720 },
+  mul: { area: 6.8, hand: 0.85, volt: 4200 },
 } satisfies QuarterNumbers;
 
 // ==================== Hochhäuser ====================
@@ -504,33 +511,33 @@ const HOCHHAUS_COMBOS = {
   urknall: { bonus: 15 },
 } satisfies Record<string, ComboNumbers>;
 export const HOCHHAUS_SKILLS = {
-  ant: { cost: 40e9, set: { share_ant: [0.1] } },
-  turm: { cost: 28e9, grow: 1.7, max: 4, add: { towers: 1, hand: 1 } },
-  sonder: { cost: 28e9, grow: 1.45, max: 6, add: { specialWorth: 0.15 } },
-  ant_n: { cost: 51e9, grow: 1.7, max: 3, add: { antennaRange: 25 } },
-  ant_w: { cost: 44e9, grow: 1.5, max: 5, add: { antennaFactor: 0.2 } },
-  slot3: { cost: 220e9, add: { slots: 1 } },
-  stock: { cost: 100e9, grow: 2, max: 2, add: { floors: 1, floorWorth: 4 } },
-  finale: { cost: 200e9, set: { encore: [1] } },
-  satel: { cost: 63e9, grow: 1.7, max: 3, add: { satellites: 1 } },
-  voll2: { cost: 63e9, grow: 1.7, max: 3, add: { fullLoad: 0.15 } },
-  welle3: { cost: 57e9, grow: 1.6, max: 4, mul: { blast: 1.02 } },
-  feld6: { cost: 69e9, grow: 1.7, max: 3, add: { hand: 5, area: 72000 } },
-  zwil_x: { cost: 210e9, set: { partners: [2] } },
-  aal_x: { cost: 280e9, set: { eelFork: [1] } },
-  eng: { cost: 320e9, mul: { area: 0.8, comboBonus: 0.75 } },
-  kombo2: { cost: 130e9, grow: 1.22, max: 5, add: { comboBonus: 5 } },
-  einsturz: { cost: 340e9, set: { collapse: [1] } },
-  urknall: { cost: 200e9, grow: 1.5, max: 2, add: { bangRockets: 4 } },
-  idle5: { cost: 130e9, grow: 1.3, max: 4, mul: { idle: 1.3 } },
+  ant: { cost: 400000000000, set: { share_ant: [0.1] } },
+  turm: { cost: 280000000000, grow: 1.7, max: 4, add: { towers: 1, hand: 1 } },
+  sonder: { cost: 280000000000, grow: 1.45, max: 6, add: { specialWorth: 0.15 } },
+  ant_n: { cost: 510000000000, grow: 1.7, max: 3, add: { antennaRange: 25 } },
+  ant_w: { cost: 440000000000, grow: 1.5, max: 5, add: { antennaFactor: 0.2 } },
+  slot3: { cost: 2200000000000, add: { slots: 1 } },
+  stock: { cost: 1000000000000, grow: 2, max: 2, add: { floors: 1, floorWorth: 4 } },
+  finale: { cost: 2000000000000, set: { encore: [1] } },
+  satel: { cost: 630000000000, grow: 1.7, max: 3, add: { satellites: 1 } },
+  voll2: { cost: 630000000000, grow: 1.7, max: 3, add: { fullLoad: 0.15 } },
+  welle3: { cost: 570000000000, grow: 1.6, max: 4, mul: { blast: 1.02 } },
+  feld6: { cost: 690000000000, grow: 1.7, max: 3, add: { hand: 5, area: 72000 } },
+  zwil_x: { cost: 2100000000000, set: { partners: [2] } },
+  aal_x: { cost: 2800000000000, set: { eelFork: [1] } },
+  eng: { cost: 3200000000000, mul: { area: 0.8, comboBonus: 0.75 } },
+  kombo2: { cost: 1300000000000, grow: 1.22, max: 5, add: { comboBonus: 5 } },
+  einsturz: { cost: 3400000000000, set: { collapse: [1] } },
+  urknall: { cost: 2000000000000, grow: 1.5, max: 2, add: { bangRockets: 4 } },
+  idle5: { cost: 150e9, grow: 1.15, max: 4, mul: { idle: 1.1 } },
 } satisfies Record<string, SkillNumbers>;
 const HOCHHAUS_QUARTER = {
-  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 60e9),
-  idle: 33e6,
+  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 600000000000),
+  idle: 1000000000,
   gifts: { ...GIFTS, 12: { add: { comboNear: 15 } } },
-  wishes: [{ goal: 25, reward: 25e9 }, { goal: 10, reward: 42e9 }, { goal: 3, reward: 67e9 }, { goal: 6, reward: 100e9 }, { goal: 65, reward: 170e9 }],
+  wishes: [{ goal: 25 }, { goal: 10 }, { goal: 3 }, { goal: 6 }, { goal: 65 }],
   homeShare: 0.06,
-  mul: { area: 2.2, volt: 720 },
+  mul: { area: 2.2, volt: 4300 },
 } satisfies QuarterNumbers;
 
 // ==================== Zusammensetzen ====================

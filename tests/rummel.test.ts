@@ -106,7 +106,7 @@ describe('Rummel', () => {
     const st = base();
     const c = fire(fair(st, ['disco', 1000, 1000], ['goldk', 1050, 1000], ['n', 2000, 1000]), st, [], 1000, 1000, luckless);
     expect(QUARTERS.rummel.wishes.map((w) => w.count(c))).toEqual([1, 1, 0, 1, 3]);
-    const g = { ...newGame(), run: 5, quarter: 'rummel' as const, wishes: { rummel: { done: 3, have: 0, run: 5 } } };
+    const g = { ...newGame(), run: 5, quarter: 'rummel' as const, quarters: { rummel: { total: QUARTERS.rummel.goals[6]!, wonAt: 0 } }, wishes: { rummel: { done: 3, have: 0, run: 5 } } };
     expect(openWish(g)).toBeNull();
     expect(openWish({ ...g, own: { goldk: 1 } })?.wish.kind).toBe('goldk');
   });

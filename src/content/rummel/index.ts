@@ -117,7 +117,7 @@ export const skills: Record<keyof typeof RUMMEL_SKILLS, SkillInfo> = {
   goldx: { name: 'Schweres Gold', icon: 'muenze', text: 'Gold bringt mehr Strom.', branch: 'strom', quarter: 'rummel', need: { gold2: 1 } },
   goldk: { name: 'Goldkugel', text: 'Nach einem Funken liegt manchmal eine Goldkugel im Feld.', branch: 'arten', quarter: 'rummel', need: { goldx: 1 }, unlocks: 'goldk' },
   mix6: { name: 'Sechste Kiste', icon: 'plus', text: 'Eine Sonderart mehr liegt gleichzeitig im Feld.', branch: 'arten', quarter: 'rummel', need: { mix5: 1 } },
-  dirig: { name: 'Dirigent', icon: 'dirigent', text: 'Jede Kombi darf zweimal pro Kette zünden, und ihre Teile dürfen doppelt so weit auseinander liegen.', branch: 'kombis', quarter: 'rummel', need: { slot2: 1 }, switch: true },
+  dirig: { name: 'Dirigent', icon: 'dirigent', text: 'Jede Kombi darf zweimal pro Kette zünden, und ihre Teile dürfen weiter auseinander liegen. Dafür bringt jedes Teilchen weniger Strom.', branch: 'kombis', quarter: 'rummel', need: { slot2: 1 }, switch: true },
   jack: { name: 'Jackpot', icon: 'jackpot', text: 'Mit viel Gold kommt in einer Kette noch ein zweiter Jackpot.', branch: 'strom', quarter: 'rummel', need: { goldx: 2 } },
   feld5: { name: 'Festwiese', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', quarter: 'rummel', need: { feld4: 2 } },
   konf: { name: 'Mehr Konfetti', icon: 'konfetti', text: 'Es regnen mehr neue Teilchen.', branch: 'kombis', quarter: 'rummel', combo: 'konf' },

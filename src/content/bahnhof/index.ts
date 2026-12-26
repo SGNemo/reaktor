@@ -162,8 +162,8 @@ export const combos = {
 
 const here = { quarter: 'bahnhof' } as const;
 export const skills: Record<keyof typeof BAHNHOF_SKILLS, SkillInfo> = {
-  regen: { name: 'Funkenregen', icon: 'regen', text: 'Schalter: viel mehr Funken, dafür bringt jeder etwas weniger Strom.', branch: 'zuendung', ...here, need: { kasten: 1 }, switch: true },
-  knall: { name: 'Großer Knall', icon: 'knall', text: 'Schalter: halb so viele Funken, aber riesig und mit mehr Strom.', branch: 'zuendung', ...here, need: { kasten: 1 }, switch: true },
+  regen: { name: 'Funkenregen', icon: 'regen', text: 'Schalter: viel mehr Funken, und alles bringt etwas mehr Strom.', branch: 'zuendung', ...here, need: { kasten: 1 }, switch: true },
+  knall: { name: 'Großer Knall', icon: 'knall', text: 'Schalter: halb so viele Funken, aber riesige.', branch: 'zuendung', ...here, need: { kasten: 1 }, switch: true },
   funke7: { name: 'Siebter Funke', icon: 'plus', text: 'Noch ein Funke mehr pro Run.', branch: 'zuendung', ...here, need: { funke: 1 } },
   bahn: { name: 'Längere Strecke', icon: 'gleis', text: 'Die Bahnen fahren weiter.', branch: 'feld', ...here },
   feld3: { name: 'Gleisvorfeld', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', ...here, need: { feld2: 2 } },

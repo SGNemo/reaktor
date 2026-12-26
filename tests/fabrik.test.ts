@@ -4,7 +4,7 @@ import { fire, predict } from '../src/core/chain';
 import { makeField, refill, type Field } from '../src/core/field';
 import { stats, type Stats } from '../src/core/game';
 import { makeRng } from '../src/core/rng';
-import { BASE } from '../src/data/balance';
+import { BASE, SKILL_NUMBERS } from '../src/data/balance';
 
 const luckless = () => 0.999;
 const base = (more: Partial<Stats> = {}): Stats => ({ ...BASE, ...more });
@@ -68,7 +68,7 @@ describe('Fabrik', () => {
   it('Schalter und Rausch wirken nur, wenn sie da sind', () => {
     const own = { b: 1, s: 1, m: 1, aal: 1, spez: 1, beben: 1 };
     const share = (plugged: string[]) => stats({ own, plugged, mix: ['s', 'm'] }).share_s;
-    expect(share(['spez'])).toBeCloseTo(share([]) * 1.5);
+    expect(share(['spez'])).toBeCloseTo(share([]) * SKILL_NUMBERS.spez.set.focus[0]!);
     const row = () => works(0, ...Array.from({ length: 9 }, (_, i): [Kind, number, number] => ['n', 500 + i * 50, 500]));
     expect(fire(row(), base(), [], 500, 500, luckless).popped[7]!.reach).toBe(58);
     expect(fire(row(), base({ quake: 0.8 }), [], 500, 500, luckless).popped[7]!.reach).toBeCloseTo(58 * 1.8);

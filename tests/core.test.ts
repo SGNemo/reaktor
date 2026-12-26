@@ -8,7 +8,7 @@ import {
 } from '../src/core/game';
 import { makeRng } from '../src/core/rng';
 import { deserialize, exportText, importText, serialize } from '../src/core/save';
-import { BASE } from '../src/data/balance';
+import { BASE, RULES } from '../src/data/balance';
 
 const luckless = () => 0.999;
 const field = (...ps: [Kind, number, number][]): Field => ({
@@ -187,7 +187,8 @@ describe('Spielstand', () => {
     expect(isQuarterOpen(l, 'hafen')).toBe(true);
     // Haus 4 schenkt inzwischen 10 % Strom dazu.
     const st = stats(l);
-    expect([st.sparks, st.hand, st.shards, st.rockets, st.volt / 1.1, st.share_s]).toEqual([6, 50, 3, 8, expect.closeTo(1.5), 0.07]);
+    // Und das Feld einer hellen Altstadt ist voller.
+    expect([st.sparks, st.hand / (1 + RULES.growHand), st.shards, st.rockets, st.volt / 1.1, st.share_s]).toEqual([6, expect.closeTo(50), 3, 8, expect.closeTo(1.5), 0.07]);
   });
   it('lädt einen festen Stand der Version 2 für immer', () => {
     const l = deserialize('{"v":2,"game":{"run":30,"strom":5,"total":90000,"own":{"druck":1,"salz":99},"found":[],"hist":[],"best":1,"seen":{},"current":null,"quarter":"hafen","quarters":{"altstadt":{"total":40000,"wonAt":14},"hafen":{"total":50000,"wonAt":0}},"plugged":["druck","weg"],"mix":["s","weg"],"idleAt":1000}}')!;
@@ -230,7 +231,8 @@ describe('Skills mit Stufen', () => {
     expect(buy(g, 'feld2')).toBe(false);
     earn(g, goalOf('altstadt'));
     expect(buy(g, 'feld2')).toBe(true);
-    expect(stats(g).hand).toBe(55);
+    g.quarter = 'hafen';
+    expect(stats(g).hand).toBeCloseTo(55 * QUARTERS.hafen.mul!.hand!);
   });
 });
 
@@ -364,11 +366,13 @@ describe('Viertel und Idle', () => {
 });
 
 describe('Mischung und Schalter', () => {
-  it('die Automatik nimmt Splitter und die neuesten, die eigene Wahl gilt genau so', () => {
+  it('die Automatik nimmt Splitter, Brocken und die neuesten, die eigene Wahl gilt genau so', () => {
     const own = { druck: 1, s: 1, m: 1 };
     expect(activeKinds({ own })).toEqual(['b', 's', 'm']);
     const st = { ...stats({ own }), mix: 2 };
-    expect(activeKinds({ own }, st)).toEqual(['s', 'm']);
+    expect(activeKinds({ own }, st)).toEqual(['b', 's']);
+    const more = { ...own, zwil: 1 };
+    expect(activeKinds({ own: more }, { ...stats({ own: more }), mix: 3 })).toEqual(['b', 's', 'zwil']);
     expect(activeKinds({ own, mix: ['s'] }, st)).toEqual(['s']);
     expect(activeKinds({ own, mix: ['s', 'm'] }, st)).toEqual(['s', 'm']);
   });

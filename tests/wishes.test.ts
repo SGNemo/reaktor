@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { giftOf } from '../src/content/labels';
-import { QUARTER_IDS, QUARTERS } from '../src/content';
+import { QUARTER_IDS, QUARTERS, SKILLS } from '../src/content';
 import { Chain, predict } from '../src/core/chain';
 import { makeField, sparkRadius, type Kind } from '../src/core/field';
 import { earn, goalOf, isQuarterDone, isQuarterOpen, newGame, newHouses, stats, type GameState } from '../src/core/game';
@@ -9,17 +9,34 @@ import { deserialize, serialize } from '../src/core/save';
 import { bank, openWish, wishesDone } from '../src/core/wishes';
 import { QUARTER_NUMBERS, RULES } from '../src/data/balance';
 
+/** Genug Häuser für jeden Wunsch. */
+const LIT = QUARTERS.altstadt.goals[10]!;
+
 /** Fertige Kette mit bestimmten Teilchen, nur das, was Wünsche ansehen. */
 const chain = (kinds: Kind[], more: object = {}) => ({
   strom: 10, length: kinds.length, golds: 0, jackpots: 0, cleared: false, memo: (_: string, init: () => unknown) => init(), popped: kinds.map((kind) => ({ p: { kind }, from: { source: 'n' } })), ...more,
 }) as unknown as Chain;
 const many = (n: number, kind: Kind = 'n') => Array<Kind>(n).fill(kind);
-const game = (more: Partial<GameState> = {}): GameState => ({ ...newGame(), run: 2, ...more });
+const game = (more: Partial<GameState> = {}): GameState => ({ ...newGame(), run: 2, quarters: { altstadt: { total: LIT, wonAt: 0 } }, ...more });
 
 describe('Wünsche', () => {
   it('im ersten Run gibt es noch keinen', () => {
     expect(openWish(newGame())).toBeNull();
     expect(openWish(game())).toMatchObject({ index: 0, have: 0 });
+  });
+  it('jeder wartet auf sein Haus und bringt nur einen Teil vom Weg zum nächsten', () => {
+    for (const id of QUARTER_IDS) QUARTERS[id].wishes.forEach((w, i) => {
+      const { goals } = QUARTERS[id];
+      const at = (total: number) => openWish(game({ quarter: id, own: Object.fromEntries(Object.keys(SKILLS).map((k) => [k, 1])), mix: w.kind ? [w.kind] : [], quarters: { [id]: { total, wonAt: 0 } }, wishes: { [id]: { done: i, have: 0, run: 2 } } }));
+      expect(at(goals[w.house - 1]! - 1), w.text).toBeNull();
+      expect(at(goals[w.house - 1]!)?.index, w.text).toBe(i);
+      expect(w.reward, w.text).toBeLessThan(goals[w.house]! - goals[w.house - 1]!);
+    });
+  });
+  it('mit jedem Haus wächst das Feld des Viertels', () => {
+    const size = (total: number) => { const st = stats(game({ quarters: { altstadt: { total, wonAt: 0 } } })); return [st.hand, st.area]; };
+    const sizes = [0, ...QUARTERS.altstadt.goals].map(size);
+    for (let i = 1; i < sizes.length; i++) for (const k of [0, 1]) expect(sizes[i]![k]!).toBeGreaterThan(sizes[i - 1]![k]!);
   });
   it('in einem Run: zählt über Ketten, fängt im nächsten Run neu an und zahlt genau einmal', () => {
     const g = game();
@@ -33,7 +50,7 @@ describe('Wünsche', () => {
     expect(bank(g, chain(many(1)))?.reward).toBe(reward);
     expect(g.strom).toBe(before + 10 + reward);
     // Häuser macht nur der erspielte Strom hell.
-    expect(g.quarters.altstadt!.total).toBe(30);
+    expect(g.quarters.altstadt!.total).toBe(LIT + 30);
     expect(openWish(g)).toMatchObject({ index: 1, have: 0 });
   });
   it('in einer Kette: nur die beste zählt, nicht die Summe', () => {
