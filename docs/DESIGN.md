@@ -3,7 +3,7 @@
 Nach diesem Plan bauen mehrere Threads gleichzeitig. Zahlen sind Startwerte: Preise und Feinschliff macht das Balancing (`docs/BALANCING.md`), am Ende gilt der Code. Was sich nicht beißt, bleibt wie in `docs/KONZEPT.md`.
 
 ## 1. Das Wichtigste
-- **7 Viertel, rund 12 Stunden** aktives Spielen, 12 Sonderarten, 15 Kombis, 3 Doppelkombis, 127 Skills mit 329 Stufen.
+- **7 Viertel, rund 12 Stunden** aktives Spielen, 12 Sonderarten, 15 Kombis, 3 Doppelkombis, 127 Skills mit 328 Stufen.
 - **Ein großer Baum** mit 7 Ästen und gemeinsamer Mitte. Jedes neue Viertel öffnet einen Ring weiter außen. Alte Ringe bleiben offen.
 - **Schaltkasten:** 12 Schalter-Skills verändern das Spielen stark. Man kauft sie einmal, aktiv sind aber nur 1, später 2 und 3. Umstecken geht zwischen Runs, frei und kostenlos. Daraus entstehen verschiedene Spielweisen, und niemand kann sich verkaufen.
 - **Mischung:** Es liegen höchstens 4 Sonderarten im Feld (später 5, dann 6), dazu immer die Heimart des Viertels. Welche, wählt man selbst oder lässt die Automatik machen.
@@ -49,7 +49,8 @@ Gemessen mit der echten Kette, 8 Zielversuche pro Funke, Magnet, Splitter und be
 - Höchstens 8 Funken, sonst wird ein Run zu lang (Funkenregen ist die Ausnahme).
 - Dichte bleibt bei rund 16.800 Fläche pro Teilchen, höchstens 100 Teilchen.
 - Leer soll trotzdem ein Fest sein: extra Strom, ab dem Rummel gibt es den Funken zurück.
-- Den langen Atem tragen Strom-Skills mit vielen Stufen.
+- Den langen Atem tragen Strom-Skills mit vielen Stufen. Ab dem Bahnhof wirken sie als Mal-Faktor, feste Zuschläge verblassen spät.
+- Alles, was ohne Reichweiten-Grenze springt (Wasser, Aal, Zwilling, Bahn, Pfeil), startet klein und wächst über Skills. Im Bot gemessen: Hafen mit 1 Leitung und 1 Sprung statt der ersten Werte leert das Feld bei 5 statt 30 % der Funken. Die Werte für Bahn, Pfeil und Zwilling sind danach geschätzt, noch nicht gemessen.
 
 ## 4. Pflicht für jeden neuen Inhalt: Die Vorschau lügt nie
 Reihenfolge jeder Kette:
@@ -70,8 +71,8 @@ Reihenfolge jeder Kette:
 Das nächste Viertel öffnet, wenn das vorige ganz leuchtet. Zurück geht immer. Jedes Viertel zählt seinen eigenen Strom. Ein fertiges Viertel liefert wenig Idle-Strom für die Kasse, gedeckelt auf 2 Stunden, per Skill bis 8.
 
 1. **Altstadt:** keine Regel.
-2. **Hafen, „Wasser leitet“:** 2 Becken bedecken rund 30 % des Feldes. Platzt etwas im Becken, trifft der Strom das nächste Teilchen im selben Becken, egal wie weit. Pro Kette leitet jedes Becken 5-mal.
-3. **Bahnhof, „Die Bahn kommt“:** ein Gleis quer, eins senkrecht. Platzt etwas auf dem Gleis (Abstand bis 28), fährt von dort in beide Richtungen eine Bahn und trifft auf 300 Einheiten alles auf dem Gleis. Jedes Gleis einmal pro Kette.
+2. **Hafen, „Wasser leitet“:** 2 Becken bedecken rund 30 % des Feldes. Platzt etwas im Becken, trifft der Strom das nächste Teilchen im selben Becken, egal wie weit. Pro Kette leitet jedes Becken anfangs 1-mal.
+3. **Bahnhof, „Die Bahn kommt“:** ein Gleis quer, eins senkrecht. Platzt etwas auf dem Gleis (Abstand bis 28), fährt von dort in beide Richtungen eine Bahn und trifft auf 180 Einheiten alles auf dem Gleis. Jedes Gleis einmal pro Kette.
 4. **Fabrik, „Kessel unter Druck“:** 3 Kessel. Jedes Teilchen, das im Umkreis 110 platzt, gibt 1 Druck. Bei 8 knallt der Kessel mit Radius 190 und fängt bei 0 an. Druck bleibt bis zum Ende des Runs.
 5. **Rummel, „Spiegel“:** Eine Spiegellinie teilt das Feld. Der Funke zündet auch an der gespiegelten Stelle, mit 60 % Radius. Die Vorschau zeigt beide. Zielen heißt jetzt: eine Stelle suchen, die auf beiden Seiten passt.
 6. **Hochhäuser, „Stock für Stock“:** 8 Teilchen sind Türme mit 2 Stockwerken. Jeder Treffer lässt eins platzen und zählt als eigenes Kettenglied. Das nächste ist nach 0,3 s wieder treffbar. Angefangene Türme bleiben stehen.
@@ -80,7 +81,7 @@ Das nächste Viertel öffnet, wenn das vorige ganz leuchtet. Zurück geht immer.
 Aussehen (Luftbild bleibt, Farben aus Code): Hafen türkis mit Kränen und Schiffen, Bahnhof bernstein mit Zügen, Fabrik rostrot mit Schloten, Rummel pink und violett mit Riesenrad, Hochhäuser kaltes Blau mit langen Schatten, Reaktor grün mit rundem Kern. Wasser, Gleis, Kessel, Spiegellinie, Türme und Kern müssen auf einen Blick erkennbar sein.
 
 ## 6. Teilchen
-Radius / Explosion / Wert. Anteil je aktive Art rund 6 %, Brocken 9 %. Von jeder aktiven Art liegt mindestens eins im Feld.
+Radius / Explosion / Wert. Anteil je aktive Art rund 6 %, Brocken 9 %, Heimart im eigenen Viertel rund 10 %, damit sich ihr Kauf sofort lohnt. Von jeder aktiven Art liegt mindestens eins im Feld.
 
 | id | Art | Viertel | Werte | Verhalten |
 |---|---|---|---|---|
@@ -88,9 +89,9 @@ Radius / Explosion / Wert. Anteil je aktive Art rund 6 %, Brocken 9 %. Von jeder
 | b | Brocken | 1 | 17 / 112 / 2 | große Explosion |
 | s | Splitter | 1 | 14 / 52 / 1 | 3 Geschosse auf Teilchen außerhalb der Explosion |
 | m | Magnet | 1 | 15 / 62 / 1 | zieht 5 Nachbarn heran |
-| aal | Zitteraal | 2, Heimart | 14 / 45 / 1 | Strom springt von ihm zum nächsten Teilchen und weiter, 4 Sprünge |
-| zwil | Zwilling | 2 | 13 / 58 / 1 | liegt immer als Paar mit sichtbarem Kabel. Platzt einer, platzt der andere, egal wo |
-| pfeil | Pfeil | 3, Heimart | 14 / 40 / 1 | fliegt weg von dem, was ihn gezündet hat, und trifft auf 320 Einheiten alles auf der Linie |
+| aal | Zitteraal | 2, Heimart | 14 / 45 / 1 | Strom springt von ihm zum nächsten Teilchen, anfangs 1 Sprung, später weiter |
+| zwil | Zwilling | 2 | 13 / 58 / 1 | liegt immer als Paar mit sichtbarem Kabel. Platzt einer, platzt der andere, egal wo. Höchstens 2 Paare im Feld |
+| pfeil | Pfeil | 3, Heimart | 14 / 40 / 1 | fliegt weg von dem, was ihn gezündet hat, und trifft auf 200 Einheiten alles auf der Linie |
 | akku | Akku | 4, Heimart | 16 / 58 / 2 | jede Kette, die er übersteht: +1 Ladung, höchstens 5. Pro Ladung doppelter Grundwert dazu und Explosion 12 % größer |
 | disco | Discokugel | 5, Heimart | 15 / 58 / 1 | macht nach, was die letzte andere Sonderart der Kette gemacht hat. Ohne Vorgänger: normale Explosion |
 | goldk | Goldkugel | 5 | 13 / 58 / 15 | selten und sichtbar: 15 % Chance pro Nachschub, höchstens 2. Belegt keinen Platz in der Mischung |
@@ -164,13 +165,13 @@ Drei Wege, die sich lohnen sollen:
 | aal | Zitteraal | arten | f | | 1 | neue Art aal |
 | salz | Salzwasser | feld | f | | 4 | add `waterHits` 1 |
 | idle1 | Hafenkraftwerk | netz | f | | 4 | mul `idle` 1,25 |
-| aal_n | Weite Sprünge | arten | m | aal 1 | 3 | add `eelJumps` 1 |
-| b_w | Brocken-Strom | strom | f | wert1 2 | 5 | add `value_b` 0,8 |
+| aal_n | Weite Sprünge | arten | m | aal 1 | 2 | add `eelJumps` 1 |
+| b_w | Brocken-Strom | strom | f | wert1 2 | 5 | mul `value_b` 1,4 |
 | feld2 | Hafenbecken | feld | m | feld 1 | 3 | add `hand` 5, Fläche passend |
 | kasten | Schaltkasten | netz | m | salz 1 oder aal 1 | 1 | add `slots` 1 |
 | nach | ◆ Nachzünder | zuendung | m | kasten 1 | 1 | wo das letzte Teilchen der normalen Kette platzt, zündet ein zweiter Funke |
 | zwil | Zwilling | arten | m | aal 1 | 1 | neue Art zwil |
-| zwil_w | Doppelt verdient | strom | s | zwil 1 | 4 | add `value_zwil` 0,75 |
+| zwil_w | Doppelt verdient | strom | s | zwil 1 | 4 | mul `value_zwil` 1,4 |
 | flut | Springflut | kombis | m | Kombi flut | 3 | add `floodHeight` 20 |
 | echo | Langes Echo | kombis | s | Kombi echo | 3 | add `echoCount` 2 |
 | domino | ◆ Domino | welle | s | kasten 1 | 1 | Explosionen starten 15 % kleiner, jedes Glied macht die nächsten 1 % größer, höchstens +45 % |
@@ -181,19 +182,19 @@ Drei Wege, die sich lohnen sollen:
 |---|---|---|---|---|---|---|
 | pfeil | Pfeil | arten | f | | 1 | neue Art pfeil |
 | bahn | Längere Strecke | feld | f | | 4 | add `tramRange` 60 |
-| s_w | Splitter-Strom | strom | f | b_w 1 | 5 | add `value_s` 0,8 |
+| s_w | Splitter-Strom | strom | f | b_w 1 | 5 | mul `value_s` 1,4 |
 | pfeil_n | Weiter Flug | arten | m | pfeil 1 | 3 | add `arrowRange` 60 |
 | feld3 | Gleisvorfeld | feld | m | feld2 2 | 3 | add `hand` 5, Fläche passend |
 | mix5 | Fünfte Kiste | arten | m | pfeil 1 | 1 | add `mix` 1 |
 | regen | ◆ Funkenregen | zuendung | m | kasten 1 | 1 | 4 Funken mehr, jeder bringt 65 % Strom |
 | s_x | ★ Durchschuss | arten | m | s_n 2 | 1 | Geschosse treffen auch alles auf ihrem Weg |
-| wert2 | Silberdraht | strom | m | wert1 5 | 5 | add `volt` 0,15 |
+| wert2 | Silberdraht | strom | m | wert1 5 | 5 | mul `volt` 1,07 |
 | wind | Große Windrose | kombis | m | Kombi wind | 3 | add `windRange` 50 |
 | walze | Schwere Walze | kombis | m | Kombi walze | 3 | add `rollWidth` 20 |
 | kombo1 | Applaus | kombis | m | s_n 1 | 5 | add `comboBonus` 1 |
 | gold2 | Goldregen | strom | s | gold 1 | 3 | mul `gold` 1,3 |
 | idle2 | Nachtspeicher | netz | s | idle1 2 | 3 | add `idleHours` 2 |
-| m_w | Magnet-Strom | strom | s | s_w 1 | 5 | add `value_m` 0,8 |
+| m_w | Magnet-Strom | strom | s | s_w 1 | 5 | mul `value_m` 1,4 |
 | takt | Dichter Takt | feld | s | bahn 3 | 1 | jedes Gleis fährt zweimal pro Kette |
 | pfeil_x | ★ Querschläger | arten | s | pfeil_n 3 | 1 | Pfeil prallt einmal am Rand ab |
 | knall | ◆ Großer Knall | zuendung | s | kasten 1 | 1 | halb so viele Funken (aufgerundet), doppelter Radius, 2,2-facher Strom |
@@ -204,18 +205,18 @@ Drei Wege, die sich lohnen sollen:
 |---|---|---|---|---|---|---|
 | akku | Akku | arten | f | | 1 | neue Art akku |
 | kessel | Dicker Kessel | feld | f | | 4 | mul `boilerBlast` 1,08 |
-| aal_w | Aal-Strom | strom | f | aal 1 | 5 | add `value_aal` 1 |
+| aal_w | Aal-Strom | strom | f | aal 1 | 5 | mul `value_aal` 1,4 |
 | akku_n | Mehr Zellen | arten | m | akku 1 | 3 | add `chargeMax` 1 |
 | ventil | Lockeres Ventil | feld | m | kessel 1 | 3 | add `boilerNeed` -1 |
 | slot2 | Zweiter Schalter | netz | m | kasten 1 | 1 | add `slots` 1 |
 | spez | ◆ Spezialist | arten | m | kasten 1 | 1 | die erste Art der Mischung kommt dreimal so oft |
 | welle2 | Dicke Luft | welle | m | druck 1 | 4 | mul `blast` 1,02 |
-| akku_w | Akku-Strom | strom | m | akku 1 | 5 | add `value_akku` 1 |
+| akku_w | Akku-Strom | strom | m | akku 1 | 5 | mul `value_akku` 1,4 |
 | super | Größere Supernova | kombis | m | Kombi super | 3 | add `novaBlast` 20 |
 | kurz | Fetter Kurzschluss | kombis | m | Kombi kurz | 3 | add `shortCount` 2 |
 | feld4 | Werksgelände | feld | m | feld3 2 | 3 | add `hand` 5, Fläche passend |
 | b_x | ★ Trümmer | arten | s | brock 1 | 1 | Brocken schießen zusätzlich 2 Geschosse |
-| pfeil_w | Pfeil-Strom | strom | s | pfeil 1 | 5 | add `value_pfeil` 1 |
+| pfeil_w | Pfeil-Strom | strom | s | pfeil 1 | 5 | mul `value_pfeil` 1,4 |
 | rausch | Kombi-Rausch | kombis | s | kombo1 3 | 5 | jede gezündete Kombi: alles danach in der Kette bringt 4 % mehr |
 | beben | ◆ Nachbeben | welle | s | slot2 1 | 1 | jede 8. Explosion ist 80 % größer |
 | dampf | Dampfmaschine | strom | s | ventil 1 | 1 | ein Kesselknall bringt 10 x Kettenlänge Strom |
@@ -238,8 +239,8 @@ Drei Wege, die sich lohnen sollen:
 | zug | Laute Zugabe | kombis | m | Kombi zug | 3 | die Zugabe ist 10 % größer |
 | m_x | ★ Sammelpunkt | arten | m | m_n 3 | 1 | Magnete ziehen auch Sonderarten zuerst, und Gezogene zählen doppelt |
 | atem2 | Zweite Luft | strom | m | atem1 3 | 5 | ab Glied 40 bringt jedes Teilchen 15 % mehr |
-| disco_w | Disco-Strom | strom | m | disco 1 | 5 | add `value_disco` 1,5 |
-| wert3 | Golddraht | strom | s | wert2 5 | 5 | add `volt` 0,25 |
+| disco_w | Disco-Strom | strom | m | disco 1 | 5 | mul `value_disco` 1,4 |
+| wert3 | Golddraht | strom | s | wert2 5 | 5 | mul `volt` 1,08 |
 | zurueck | Freifahrt | zuendung | s | voll 1 | 2 | leeres Feld gibt den Funken zurück, pro Stufe einmal pro Run |
 | idle4 | Lichterfest | netz | s | idle3 2 | 3 | mul `idle` 1,3 |
 | rush | ◆ Goldrausch | strom | s | slot2 1 | 1 | nach einem Gold hat das nächste Glied vierfache Goldchance |
@@ -263,7 +264,7 @@ Drei Wege, die sich lohnen sollen:
 | welle3 | Fernwirkung | welle | m | welle2 2 | 4 | mul `blast` 1,02 |
 | feld6 | Hochbahn | feld | m | feld5 2 | 3 | add `hand` 5, Fläche passend |
 | zwil_x | ★ Drillinge | arten | m | zwil_w 2 | 1 | aus jedem Paar wird ein Dreier |
-| aal_x | ★ Gabelung | arten | s | aal_n 3 | 1 | der Aal springt vom letzten Ziel aus in zwei Richtungen weiter, je 2 Sprünge |
+| aal_x | ★ Gabelung | arten | s | aal_n 2 | 1 | der Aal springt vom letzten Ziel aus in zwei Richtungen weiter, je 2 Sprünge |
 | eng | ◆ Dicht an dicht | feld | s | slot2 1 | 1 | gleiche Zahl Teilchen auf 20 % weniger Fläche, dafür 25 % weniger Kombi-Bonus |
 | kombo2 | Standing Ovations | kombis | s | kombo1 5 | 5 | add `comboBonus` 2 |
 | einsturz | Einsturz | feld | s | stock 1 | 1 | das letzte Stockwerk explodiert wie ein Brocken |
@@ -275,9 +276,9 @@ Drei Wege, die sich lohnen sollen:
 |---|---|---|---|---|---|---|
 | spalt | Spalter | arten | f | | 1 | neue Art spalt |
 | kern_n | Schneller Kern | feld | f | | 4 | add `coreNeed` -5 |
-| wert4 | Supraleiter | strom | f | wert3 5 | 8 | add `volt` 0,4 |
+| wert4 | Supraleiter | strom | f | wert3 5 | 8 | mul `volt` 1,08 |
 | spalt_n | Mehr Splitterkerne | arten | m | spalt 1 | 2 | add `fission` 1 |
-| spalt_w | Spalter-Strom | strom | m | spalt 1 | 5 | add `value_spalt` 2 |
+| spalt_w | Spalter-Strom | strom | m | spalt 1 | 5 | mul `value_spalt` 1,4 |
 | kern_r | Größerer Kern | feld | m | kern_n 1 | 4 | add `coreBlast` 25 |
 | kern_w | Kern-Strom | strom | m | kern_n 1 | 5 | Kernzündung bringt 8 x Kettenlänge mehr Strom |
 | kspalt | Volle Spaltung | kombis | m | Kombi kspalt | 3 | add `splitCount` 4 |
