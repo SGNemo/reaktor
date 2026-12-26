@@ -182,7 +182,7 @@ export function buildCity(w: number, h: number, style: QuarterStyle, plan: CityP
     }
   }
 
-  plan.decorate?.(draw, { w, h, streetsX: cols.map((c) => c.at + c.size + 3), streetsY: rows.map((c) => c.at + c.size + 3), waterAt: river }, r);
+  plan.decorate?.(draw, { w, h, spots, streetsX: cols.map((c) => c.at + c.size + 3), streetsY: rows.map((c) => c.at + c.size + 3), waterAt: river }, r);
 
   // Erst gehen die Fenster im Haus selbst an, dann die der Nachbarn, von innen nach außen.
   const around: (Light & { d: number })[][] = spots.map(() => []);

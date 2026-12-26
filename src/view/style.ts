@@ -41,7 +41,7 @@ export interface CityPlan {
   /** Wasser von oben nach unten. at = linker Rand als Anteil der Breite. */
   water: { at: number; width: number; sway: readonly [number, number]; bridges: boolean; color: Pair; shore: Pair; glint: Pair };
   /** Zum Schluss: Kräne, Schiffe, Gleise ... draw malt ein Rechteck in beide Fassungen. */
-  decorate?(draw: Draw, city: Pick<City, 'w' | 'h' | 'streetsX' | 'streetsY'> & { waterAt(y: number): number }, rng: () => number): void;
+  decorate?(draw: Draw, city: Pick<City, 'w' | 'h' | 'streetsX' | 'streetsY' | 'spots'> & { waterAt(y: number): number }, rng: () => number): void;
 }
 export type Draw = (x: number, y: number, w: number, h: number, color: Pair) => void;
 /** Pixelbild: Jedes Zeichen ist ein Pixel, Punkt bleibt leer. */
