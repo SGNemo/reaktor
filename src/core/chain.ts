@@ -402,7 +402,7 @@ export class Chain {
       const group = [me];
       for (const kind of parts) {
         if (kind === me.p.kind) continue;
-        const q = this.popped.find((o) => o.p.kind === kind && free(o) && Math.hypot(o.x - me.x, o.y - me.y) <= RULES.comboDistance);
+        const q = this.popped.find((o) => o.p.kind === kind && free(o) && Math.hypot(o.x - me.x, o.y - me.y) <= RULES.comboDistance * this.st.comboReach);
         if (q) group.push(q);
       }
       if (group.length < parts.length) continue;
