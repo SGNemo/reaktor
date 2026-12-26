@@ -6,8 +6,12 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Alles aus Code. Ein Bildpixel ist 2 x 2 Bildschirmpixel groß, ohne Weichzeichnen. Die 12 Häuser sind größer, haben eine eigene Dachfarbe und Beinchen wie ein Chip. An Kreuzungen sitzen Lötpunkte.
 - Die Stadt gibt es zweimal, dunkel und beleuchtet. Licht deckt die beleuchtete Fassung gerastert auf (Bayer-Matrix 4 x 4): Jeder Pixel ist an oder aus. Das ist das Markenzeichen.
 - Strom läuft in rechten Winkeln und nimmt eine Straße, wenn eine auf dem Weg liegt. Die Vorschau zeigt die Leitungen blass.
-- Man muss immer sehen, was was auslöst: Der Strom läuft sichtbar vom Auslöser los, und erst wenn er ankommt, platzt der Nachbar. Die Leitung hat die Farbe des Auslösers und einen dunklen Rand, auch auf hellen Straßen.
-- Lange Ketten bleiben übersichtlich: Der neueste Schritt ist dick und hell, ältere werden zu schmalen Leiterbahnen. Leitungen in derselben Straße liegen nebeneinander. Die Stadt wird während der Kette etwas dunkler.
+- Man muss immer sehen, was was auslöst. Darum läuft die Kette in Wellen: Der Strom läuft vom Auslöser zu allem, was er trifft, erst dann platzt es, erst dann kommt die nächste Welle. Auslöser derselben Welle starten kurz nacheinander.
+- Es gibt nur drei Zustände: laufende Welle dick und fast weiß, alles davor eine schmale matte Leiterbahn, der Rest dunkel. Keine Farbe je Auslöser, kein Regenbogen.
+- Die Stadt ist während der Kette fast aus (72 % dunkler). Teilchen, die nicht drankommen, sind blass. Was eine Kombi erst noch holt, ist auch blass, sonst wäre sie verraten.
+- Leitungen werden wie auf einer Platine verlegt (`src/view/wiring.ts`): möglichst ohne Kreuzung, nie aufeinander, nicht durch fremde Teilchen. Vorschau und Kette nehmen dieselben Wege.
+- Ein Ring zeigt einmal kurz, wie weit eine Explosion reicht. Der Zähler steht oben am Rand, nie über dem Feld.
+- Zum Schluss ist der Stromkreis geschlossen: Alle Leitungen leuchten einmal vom Funken aus auf, und die Stadt geht wieder an.
 - Nach der Kette bündeln sich die Zuleitungen auf der Straße zu einer Leitung bis ins nächste Haus.
 - Jede Explosion beleuchtet kurz die Häuser um sich herum.
 - Beim nächsten Haus gehen Fenster einzeln an. Ist es fertig, bleibt das Licht mit 46 % Deckkraft an, und kleine Autos fahren.
@@ -20,5 +24,5 @@ Farben und Formen stehen in `src/view/style.ts`, damit spätere Viertel eigene b
 ## Spielgefühl
 - Ketten starten langsam und ziehen an. Töne liegen auf festem Takt und steigen.
 - Vor einer Kombi: Zeitstopp, Dunkelheit, Zeitlupe. Ab dem zweiten Mal im selben Run kürzer.
-- Effekte ändern nur Tempo und Bild, nie das Ergebnis.
+- Beim Zünden steht das Ergebnis fest. `src/view/replay.ts` macht daraus den Ablauf in Wellen. Tempo und Reihenfolge auf dem Bildschirm sind frei, das Ergebnis nie.
 - Clunky ist ein Fehler, kein Detail.
