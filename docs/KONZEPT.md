@@ -1,6 +1,6 @@
 # Konzept und Regeln
 
-Ich setze einen Funken in ein Feld leuchtender Teilchen und schaue der Kettenreaktion zu. Punkte sind Strom, damit geht eine dunkle Pixel-Stadt Fenster für Fenster an. Die genauen Zahlen stehen in `src/data/balance.ts`; weicht dieser Text ab, gilt die Datei.
+Ich setze einen Funken in ein Feld leuchtender Teilchen und schaue der Kettenreaktion zu. Punkte sind Strom, damit geht eine dunkle Pixel-Stadt Fenster für Fenster an. Die genauen Zahlen stehen in `src/data/balance.ts`; weicht dieser Text ab, gilt die Datei. Wie es weiter wächst, steht in `docs/DESIGN.md`.
 
 ## Grundsätze
 - Nur entscheiden: keine Reflexe, kein Timer, eine Hand.
@@ -47,14 +47,19 @@ Beide Arten platzen in derselben Kette höchstens 85 Einheiten auseinander. Sie 
 | Hochspannung I | 6.000 | Größeres Feld I | 50 % mehr Strom |
 | Volles Haus | 7.500 | Goldader I | leeres Feld bringt 50 % |
 
-## Stadt
-Es zählt der insgesamt verdiente Strom, Ausgeben macht nichts dunkel. Bäckerei 60, Wohnblock 200, Kiosk 450, Kino 950, Altbau 1.900, Hotel 3.400, Krankenhaus 5.600, Spielhalle 9.000, Bürohaus 14.000, Rathaus 21.000, Hochhaus 28.000, Funkturm 37.000.
+## Skills
+Skills können mehrere Stufen haben, jede kostet mehr. Der Baum hat sieben Äste um eine Mitte, jedes Viertel ist ein Ring weiter außen. Klick kauft, Festhalten kauft weiter.
+
+## Viertel
+Es zählt der Strom, der im Viertel selbst erspielt wurde, Ausgeben macht nichts dunkel. Leuchten alle 12 Häuser, öffnet das nächste. Zurück geht immer, aber nur zwischen zwei Runs.
+- **Altstadt:** keine Feldregel. Häuser bei 60, 200, 450, 950, 1.900, 3.400, 5.600, 9.000, 14.000, 21.000, 28.000, 37.000.
+- **Hafen:** Wasser leitet. Platzt etwas in einem der 2 Becken, springt der Strom zum nächsten Teilchen im selben Becken, 2-mal pro Becken und Kette. Heimart Zitteraal (14 / 45 / 1): 2 Sprünge zum jeweils nächsten Teilchen.
+
+## Idle-Strom
+Fertige Viertel liefern dauernd etwas Strom in die Kasse (Altstadt 5,7 kW pro Sekunde), auch bei geschlossenem Spiel, dann höchstens für 8 Stunden. Er macht keine Häuser hell.
 
 ## Bot-Richtwerte
-Runs, bis die Altstadt hell ist (Median): gut 11, locker 13, blind 25.
-
-## Ausbau
-Wie es weitergeht (7 Viertel, großer Skilltree, neue Teilchen und Kombis), steht in `docs/DESIGN.md`.
+Runs, bis die Altstadt hell ist (Median): gut 11, locker 13, blind 25. Die Zahlen im Hafen sind vorläufig.
 
 ## Parkliste
 Nachschub als Schatten vorab zeigen, Endlos-Modus, Handy-Version, richtige Musik, Steam-Version.

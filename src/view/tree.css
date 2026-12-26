@@ -29,9 +29,9 @@
 .hub { position: absolute; left: -44px; top: -34px; width: 88px; height: 68px; display: grid; place-items: center; background: #2c1d26; border: 3px solid var(--hot); box-shadow: 0 0 34px #ffb25566 }
 .hub img { width: 45px; image-rendering: pixelated }
 
-.nd { position: absolute; width: 142px; translate: -50% -29px; padding: 0; border: 0; background: none; display: grid; justify-items: center; color: var(--dim); line-height: 1; font-size: 15px }
+.nd { position: absolute; width: 142px; translate: -50% -29px; transform-origin: 50% 29px; transition: scale .1s; padding: 0; border: 0; background: none; display: grid; justify-items: center; color: var(--dim); line-height: 1; font-size: 15px }
 .nd[hidden] { display: none }
-.nd .chip { position: relative; width: 58px; height: 58px; display: grid; place-items: center; background: #171129; border: 3px solid var(--line); transition: scale .1s }
+.nd .chip { position: relative; width: 58px; height: 58px; display: grid; place-items: center; background: #171129; border: 3px solid var(--line) }
 /* Beinchen wie bei einem Chip */
 .nd .chip::before { content: ''; position: absolute; inset: 7px -9px; z-index: -1; background: repeating-linear-gradient(var(--line) 0 5px, transparent 5px 12px) }
 .nd img { height: 30px; max-width: 38px; image-rendering: pixelated; opacity: .55 }
@@ -43,7 +43,7 @@
 .nd em:empty { display: none }
 .nd:focus-visible { outline: 0 }
 .nd:focus-visible .chip { outline: 3px solid var(--on); outline-offset: 5px }
-.nd:hover .chip { scale: 1.08 }
+.nd:hover { scale: 1.08; z-index: 1 }
 .nd.new .chip { border-style: double; border-width: 6px }
 .nd.switch .chip { border-radius: 50% }
 .nd.switch .chip::before { display: none }
@@ -64,14 +64,14 @@
 .nd.dark { cursor: inherit }
 .nd.dark .chip { background: #120e20; border-color: #241c3a; box-shadow: none }
 .nd.dark .chip::before, .nd.dark img, .nd.dark b, .nd.dark .pips { visibility: hidden }
-.nd.dark:hover .chip { scale: 1 }
-.nd.hit .chip { animation: hit .35s }
+.nd.dark:hover { scale: 1 }
+.nd.hit { animation: hit .35s }
 @keyframes hit { 0% { scale: .85; filter: brightness(3.5) } 45% { scale: 1.2 } 100% { scale: 1 } }
 /* Weit weg: nur noch Chips, dafür größer. */
 .far .nd b, .far .nd em, .far .nd .pips { visibility: hidden }
-.far .nd .chip { scale: 1.35 }
+.far .nd { scale: 1.35 }
 .far .nd.can .chip { box-shadow: 0 0 44px 8px #ffb255 }
-.far .ring { font-size: 44px }
+.far .ring { font-size: 56px }
 
 #card { position: absolute; left: 0; top: 0; z-index: 2; width: 292px; padding: 10px 14px 11px; background: #17122afa; border: 2px solid var(--c, var(--line)); box-shadow: 0 8px 30px #000a; pointer-events: none; opacity: 0; transition: opacity .1s }
 #card.on { opacity: 1 }

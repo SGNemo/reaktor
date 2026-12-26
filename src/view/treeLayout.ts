@@ -8,7 +8,7 @@ export interface TreeLayout { spots: Map<SkillId, Spot>; edges: Edge[]; rings: R
 /** Abstand zweier Skills, ohne die Streckung in die Breite. Bildschirme und Namen sind breiter als hoch. */
 const STEP = 104;
 const WIDE = 1.45;
-const FIRST = 122;
+const FIRST = 140;
 /** Zusätzlicher Platz zwischen zwei Ringen. */
 const GAP = 46;
 const round = (v: number) => Math.round(v / 4) * 4;
@@ -26,7 +26,7 @@ export function layoutTree(skills: Record<SkillId, SkillDef>, branches: readonly
   let start = FIRST;
   quarters.forEach((quarter, ring) => {
     let last = start;
-    const ringLine = ring ? start - (STEP + GAP) / 2 - 6 : 56;
+    const ringLine = ring ? start - (STEP + GAP) / 2 - 6 : 58;
     for (const [b, branch] of branches.entries()) {
       let rest = inOrder(skills, branch, quarter, ring === 0);
       for (let r = start; rest.length; r += STEP) {
@@ -54,6 +54,8 @@ export function layoutTree(skills: Record<SkillId, SkillDef>, branches: readonly
     else {
       const { rx, ry } = rings[to.ring]!;
       const k = 1 / Math.hypot(to.x / rx, to.y / ry);
+      // Läge ein anderer Skill auf dem Weg, sähe es aus wie dessen Leitung. Dann lieber keine.
+      if ([...spots].some(([other, q]) => other !== id && between({ x: to.x * k, y: to.y * k }, to, q))) continue;
       edges.push({ from: null, to: id, d: trace({ x: to.x * k, y: to.y * k }, to) });
     }
   }
@@ -71,6 +73,12 @@ function inOrder(skills: Record<SkillId, SkillDef>, branch: BranchId, quarter: Q
   const depth = (id: SkillId, seen: SkillId[] = []): number =>
     1 + Math.max(-1, ...parents(skills, id).filter((n) => ids.includes(n) && !seen.includes(n)).map((n) => depth(n, [...seen, id])));
   return ids.map((id, i) => ({ id, i, d: depth(id) })).sort((a, b) => a.d - b.d || a.i - b.i).map((q) => q.id);
+}
+/** Liegt q nah an der Strecke von a nach b? */
+function between(a: { x: number; y: number }, b: { x: number; y: number }, q: { x: number; y: number }): boolean {
+  const len = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+  const k = Math.min(1, Math.max(0, ((q.x - a.x) * (b.x - a.x) + (q.y - a.y) * (b.y - a.y)) / len));
+  return Math.hypot(a.x + (b.x - a.x) * k - q.x, a.y + (b.y - a.y) * k - q.y) < 46;
 }
 /** Leiterbahn mit 45-Grad-Knicken. */
 function trace(a: { x: number; y: number }, b: { x: number; y: number }): string {

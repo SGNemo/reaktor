@@ -14,6 +14,7 @@ const target = (page: Page) => page.evaluate(() => {
 const state = (page: Page) => page.evaluate(() => { const { d } = (window as any).reaktor; return { mode: d.mode, left: d.left, run: d.g.run, total: d.g.total, strom: d.g.strom, own: { ...d.g.own } }; });
 
 test('Funken zünden, Run beenden, Knoten kaufen, Stand bleibt', async ({ page }) => {
+  test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?seed=7&test');
@@ -22,7 +23,8 @@ test('Funken zünden, Run beenden, Knoten kaufen, Stand bleibt', async ({ page }
   await page.evaluate(() => { (window as any).reaktor.d.g.strom = 100; });
 
   for (let left = 5; left > 0; left--) {
-    await expect.poll(async () => (await state(page)).mode).toBe('aim');
+    // Eine Kette dauert ein paar Sekunden, ohne Grafikkarte deutlich länger.
+    await expect.poll(async () => (await state(page)).mode, { timeout: 20_000 }).toBe('aim');
     expect((await state(page)).left).toBe(left);
     const t = await target(page);
     await page.mouse.move(t.x, t.y);
@@ -36,9 +38,9 @@ test('Funken zünden, Run beenden, Knoten kaufen, Stand bleibt', async ({ page }
   expect(before.total).toBeGreaterThan(0);
 
   await page.locator('#n-druck').click();
-  await expect(page.locator('#n-druck')).toContainText('Gekauft');
+  await expect(page.locator('#n-druck')).toHaveClass(/max/);
   expect((await state(page)).strom).toBe(before.strom - 80);
-  await expect(page.locator('#n-feuer')).toHaveCount(0);
+  await expect(page.locator('#n-feuer')).toBeHidden();
 
   await page.keyboard.press('Space');
   await expect.poll(async () => (await state(page)).mode).toBe('aim');
@@ -52,7 +54,7 @@ test('Funken zünden, Run beenden, Knoten kaufen, Stand bleibt', async ({ page }
 test('Spielstand als Text sichern und laden', async ({ page }) => {
   await page.goto('/?test');
   await expect(page.locator('body.ready')).toBeVisible();
-  await page.evaluate(() => { const g = (window as any).reaktor.d.g; g.total = 700; g.strom = 300; g.run = 4; });
+  await page.evaluate(() => { const g = (window as any).reaktor.d.g; g.total = 700; g.quarters.altstadt = { total: 700, wonAt: 0 }; g.strom = 300; g.run = 4; });
   await page.locator('#bMenu').click();
   const text = await page.locator('#saveText').inputValue();
   await page.locator('#bReset').click();
@@ -65,4 +67,51 @@ test('Spielstand als Text sichern und laden', async ({ page }) => {
   await page.locator('#saveText').fill(text);
   await page.locator('#bImport').click();
   expect(await state(page)).toMatchObject({ total: 700, strom: 300, run: 4 });
+});
+
+test('Baum ziehen und zoomen, in den Hafen wechseln, alter Stand lädt', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // Stand der Version 1 mit fertiger Altstadt.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('reaktor-spielstand'))
+      localStorage.setItem('reaktor-spielstand', '{"v":1,"game":{"run":15,"strom":60000,"total":41000,"own":{"kerze":1,"druck":1,"s":1,"feld":1,"funke":1,"m":1},"found":["feuer"],"hist":[9000],"best":12000,"seen":{"s":1,"m":1},"current":null,"wonAt":14}}');
+  });
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  await page.locator('#bTree').click();
+  await expect(page.locator('#shop')).toHaveClass(/on/);
+  await expect(page.locator('#n-feuer')).toBeVisible();
+  await expect(page.locator('#n-loch')).toBeHidden();
+
+  // Ziehen verschiebt, kauft aber nichts, auch wenn man auf einem Skill anfängt.
+  await page.locator('#n-brock').scrollIntoViewIfNeeded();
+  const at = (await page.locator('#n-brock .chip').boundingBox())!;
+  await page.mouse.move(at.x + 20, at.y + 20);
+  await expect(page.locator('#card')).toContainText('Schwere Brocken');
+  await page.mouse.down();
+  await page.mouse.move(at.x + 90, at.y + 60, { steps: 4 });
+  await page.mouse.up();
+  const after = (await page.locator('#n-brock .chip').boundingBox())!;
+  expect(after.x - at.x).toBeGreaterThan(50);
+  expect((await state(page)).own.brock).toBeUndefined();
+  await page.mouse.wheel(0, -300);
+  await expect.poll(async () => (await page.locator('#n-brock .chip').boundingBox())!.width).toBeGreaterThan(after.width);
+
+  await page.locator('#treeAll').click();
+  await page.locator('#q-hafen').click();
+  await expect.poll(async () => (await state(page)).mode).toBe('aim');
+  const field = await page.evaluate(() => { const { d } = (window as any).reaktor; return { q: d.field.quarter, zones: d.field.zones.length, eel: d.field.ps.some((p: any) => p.kind === 'aal') }; });
+  expect(field).toEqual({ q: 'hafen', zones: 2, eel: true });
+
+  const t = await target(page);
+  await page.mouse.move(t.x, t.y);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect.poll(async () => (await state(page)).left, { timeout: 20_000 }).toBe(5);
+  await expect.poll(async () => (await page.evaluate(() => (window as any).reaktor.d.g.quarters.hafen?.total ?? 0)), { timeout: 20_000 }).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.locator('body.ready')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).reaktor.d.g.quarter)).toBe('hafen');
+  expect(errors).toEqual([]);
 });

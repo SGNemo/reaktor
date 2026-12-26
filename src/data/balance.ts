@@ -151,12 +151,12 @@ const HAFEN_KINDS = {
   aal: { r: 14, blast: 45, value: 1 },
 } satisfies Record<string, KindNumbers>;
 export const HAFEN_SKILLS = {
-  aal: { cost: 9000, set: { share_aal: [0.06] } },
-  salz: { cost: 8000, grow: 1.9, max: 4, add: { waterHits: 1 } },
-  idle1: { cost: 15000, grow: 1.7, max: 4, mul: { idle: 1.25 } },
-  b_w: { cost: 12000, grow: 1.7, max: 5, add: { value_b: 0.8 } },
-  aal_n: { cost: 30000, grow: 1.9, max: 3, add: { eelJumps: 1 } },
-  feld2: { cost: 45000, grow: 2, max: 3, add: { hand: 5, area: 84000 } },
+  aal: { cost: 20000, set: { share_aal: [0.06] } },
+  salz: { cost: 20000, grow: 2.3, max: 4, add: { waterHits: 1 } },
+  idle1: { cost: 20000, grow: 2, max: 4, mul: { idle: 1.25 } },
+  b_w: { cost: 25000, grow: 2.1, max: 5, add: { value_b: 0.8 } },
+  aal_n: { cost: 60000, grow: 2.4, max: 3, add: { eelJumps: 1 } },
+  feld2: { cost: 120000, grow: 2.4, max: 3, add: { hand: 5, area: 84000 } },
 } satisfies Record<string, SkillNumbers>;
 const HAFEN_QUARTER = {
   houses: [30000, 80000, 160000, 280000, 440000, 660000, 940000, 1300000, 1750000, 2300000, 3000000, 3800000],
