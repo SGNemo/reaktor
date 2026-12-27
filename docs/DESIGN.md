@@ -98,7 +98,7 @@ Radius / Explosion / Wert. Anteil je aktive Art rund 6 %, Brocken 9 %, Heimart i
 | ant | Antenne | 6, Heimart | 15 / 45 / 1 | was danach im Umkreis 200 platzt, bringt doppelten Strom |
 | spalt | Spalter | 7, Heimart | 17 / 50 / 2 | zerfällt in 3 neue normale Teilchen, die 0,3 s später treffbar sind |
 
-**Mischung:** Die Automatik nimmt Splitter, Brocken und die neuesten Arten. Sobald man selbst wählt, bleibt die eigene Wahl. Ein Knopf stellt die Automatik wieder an.
+**Mischung:** Die Automatik nimmt Splitter, Brocken, Zitteraal und die neuesten Arten und tauscht den Rest jeden Run. Sobald man selbst wählt, bleibt die eigene Wahl. Ein Knopf stellt die Automatik wieder an.
 
 ## 7. Geheime Kombis
 Regeln wie bisher (Abstand 85, Finale nach der Kette, Bonus 5 x Kettenlänge). Zu jeder gibt es im Baum einen Skill, der erst nach der Entdeckung auftaucht. Das Spiel zeigt höchstens, wie viele noch fehlen, nie welche und nie den Weg dahin.
@@ -164,7 +164,7 @@ Drei Wege, die sich lohnen sollen:
 |---|---|---|---|---|---|---|
 | aal | Zitteraal | arten | f | | 1 | neue Art aal |
 | salz | Salzwasser | feld | f | | 4 | add `waterHits` 1 |
-| idle1 | Hafenkraftwerk | netz | f | | 4 | mul `idle` 1,4 |
+| idle1 | Hafenkraftwerk | netz | f | | 4 | mul `idle` 1,25 |
 | aal_n | Weite Sprünge | arten | m | aal 1 | 2 | add `eelJumps` 1 |
 | b_w | Brocken-Strom | strom | f | wert1 2 | 5 | mul `value_b` 1,4 |
 | feld2 | Hafenbecken | feld | m | feld 1 | 3 | add `hand` 5, Fläche passend |
@@ -220,7 +220,7 @@ Drei Wege, die sich lohnen sollen:
 | rausch | Kombi-Rausch | kombis | s | kombo1 3 | 5 | jede gezündete Kombi: legt für alles danach in der Kette 10 % drauf (addiert, nicht malgenommen) |
 | beben | ◆ Nachbeben | welle | s | slot2 1 | 1 | jede 8. Explosion ist 140 % größer |
 | dampf | Dampfmaschine | strom | s | ventil 1 | 1 | ein Kesselknall bringt 90 x Kettenlänge Strom |
-| idle3 | Schichtbetrieb | netz | s | idle1 4 | 4 | mul `idle` 1,15 |
+| idle3 | Schichtbetrieb | netz | s | idle1 4 | 4 | mul `idle` 1,1 |
 
 ### Rummel
 | id | Name | Ast | Platz | braucht | Stufen | Wirkung |
@@ -287,7 +287,7 @@ Beim Einbau geändert, weil gemessen: Türme sind eine eigene Art, stehen in kei
 | sonne | Hellere Sonne | kombis | m | Kombi sonne | 3 | add `sunBlast` 40 |
 | feld7 | Reaktorhof | feld | m | feld6 2 | 1 | add `hand` 5, Fläche passend |
 | akku_x | ★ Notstrom | arten | m | akku_n 3 | 1 | neue Akkus kommen mit 2 Ladungen |
-| rein | ◆ Reinform | strom | m | slot2 1 | 1 | nur 4 Sonderarten in der Mischung, normale Teilchen zählen 20-fach |
+| rein | ◆ Reinform | strom | m | slot2 1 | 1 | nur 4 Sonderarten in der Mischung, normale Teilchen zählen 80-fach |
 | masse | ◆ Kritische Masse | strom | m | slot3 1 | 1 | ab Glied 50 zählt jedes Teilchen doppelt |
 | ant_x | ★ Sendernetz | arten | s | ant_n 3 | 1 | mehrere Antennen verstärken sich gegenseitig, höchstens 3 |
 | spalt_x | ★ Enkel | arten | s | spalt_n 2 | 1 | die neuen Teilchen zerfallen selbst noch einmal in 2 |

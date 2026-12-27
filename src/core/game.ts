@@ -49,12 +49,15 @@ type Build = Pick<GameState, 'own'> & Partial<GameState>;
 
 /** Alle Werte des nächsten Runs. Ändert sich nur durch Kaufen, Umstecken, Mischen, Wechseln oder ein neues Haus. */
 export function stats(g: Build): Stats {
-  const st = allStats(g);
+  const all = allStats(g);
+  const st = { ...all };
   const active = new Set(activeKinds(g, st));
   const q = QUARTERS[g.quarter ?? 'altstadt'];
   for (const k of SPECIAL) if (!active.has(k)) st[shareOf(k)] = 0;
   const first = favorite(g, [...active]);
   for (const k of active) st[shareOf(k)] *= k === first ? st.focus : st.unfocus;
+  // Ist nicht für alle Arten Platz, gleicht das Viertel aus, was die schwächeren Mischungen weniger bringen.
+  if (unlockedKinds(g, all).some((k) => !active.has(k))) for (const k of active) st.volt *= q.guest?.[k] ?? 1;
   if (q.home) st[shareOf(q.home)] = Math.max(st[shareOf(q.home)], q.homeShare ?? 0);
   return st;
 }
@@ -102,11 +105,11 @@ export function unlockedKinds(g: Build, st = allStats(g)): Kind[] {
   const { home } = QUARTERS[g.quarter ?? 'altstadt'];
   return SPECIAL.filter((k) => k !== home && st[shareOf(k)] > 0);
 }
-const CARRY: Kind[] = ['b', 's'];
+const CARRY: Kind[] = ['b', 's', 'aal'];
 /** Alle Arten, die für eine Kombi zusammen im Feld sein müssen. */
 const partsOf = (id: ComboId): Kind[] => [...new Set([...(COMBOS[id].parts ?? []), ...(COMBOS[id].combos ?? []).flatMap(partsOf)])];
 /**
- * Mischungen der Automatik, jeden Run die nächste. Die erste ist Splitter, Brocken und die neuesten Arten.
+ * Mischungen der Automatik, jeden Run die nächste. Die erste ist Splitter, Brocken, Zitteraal und die neuesten Arten.
  * Die anderen holen ältere Arten so dazu, dass jede Art vorkommt und jede Kombi irgendwann möglich ist.
  */
 function rounds(g: Build, auto: readonly Kind[], places: number): Kind[][] {

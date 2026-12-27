@@ -35,13 +35,15 @@ Eine Strecke gilt als Fehler, wenn mehr als 6 Runs lang nichts kaufbar ist, das 
 
 **Grundwert eines Viertels.** Ein fester Faktor auf jeden Strom. Er fängt auf, dass größere Felder und neue Arten die Ketten verändern, und wird als Letztes eingestellt, mit `npm run bot -- eichen`. Er sinkt nie von einem Viertel zum nächsten, sonst wäre ein Teilchen plötzlich weniger wert.
 
-**Idle.** Ein fertiges Viertel liefert pro Minute 2 % von dem, was aktives Spielen an seinem Ende pro Minute bringt. Voll nach 2 Stunden, mit allen Skills nach 8. Eine Nacht mit allen Skills bringt höchstens rund 85 Minuten Spielen auf dem Stand vom Ende des Viertels davor, also rund 5 Minuten am Ende des jetzigen. Ein Idle-Skill kostet so viel, wie er beim Betreten des Viertels in 60 Minuten zusätzlich bringt, sonst lohnt er sich nie. Idle füllt nur die Kasse und macht keine Häuser hell.
+**Idle.** Beim Betreten eines Viertels bringt Idle samt allen Skills höchstens 10 % von dem, was Spielen dort bringt. Voll nach 2 Stunden, mit allen Skills nach 8. Eine Nacht mit allen Skills bringt höchstens rund 45 Minuten Spielen am Anfang eines Viertels. Ein Idle-Skill kostet so viel, wie er beim Betreten des Viertels in 60 Minuten zusätzlich bringt, sonst lohnt er sich nie. Idle füllt nur die Kasse und macht keine Häuser hell.
 
 **Wünsche.** Kein Viertel legt Belohnungen fest. `RULES.wishHouses` sagt, mit welchem Haus ein Wunsch kommt, `RULES.wishShare`, wie viel er vom Weg zum nächsten Haus bringt. Ein Haus braucht rund 2 bis 8 Runs, ein Wunsch ist also höchstens etwa 4 Runs wert.
 
 **Feldgröße.** In jedem Viertel wächst das Feld mit jedem Haus (`RULES.growArea`, `RULES.growHand`). Ziel: In den letzten 10 Runs eines Viertels leeren höchstens 15 % der Funken das Feld. Reicht das nicht, `mul.area` im Viertel anheben. Weil auf dem größeren Feld die Ketten kürzer werden, bringt jedes Haus auch mehr Strom (`RULES.growVolt`). Ohne das stand der Strom pro Run bis zu 70 % des Viertels still und sprang erst am Schluss.
 
 **Glück.** Gold samt Jackpot bringt höchstens rund die Hälfte vom Strom, sonst zählt die Vorschau beim Zielen kaum. Stromwerte gehören in feste Werte. `npm run bot -- kurz` nennt Goldanteil, Jackpots pro Run und Kombis pro Kette.
+
+**Mischungen.** Haben nicht alle Arten Platz, wechselt die Automatik jeden Run. Ohne Ausgleich bringt die schwächste nur ein Fünftel der besten. `guest` im Viertel hebt darum die schwächeren Arten an, für die eigene Wahl genauso. Ziel: Der übliche Run der schwächsten Mischung bringt mindestens zwei Drittel der besten.
 
 **Kombis der Heimart.** Ist das Feld weit, finden sich Paare selten. `partner` im Viertel legt die Heimart so oft neben eine Art, mit der sie eine Kombi bildet.
 
