@@ -1,4 +1,4 @@
-import { COMBOS, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type QuarterId, type Zone } from '../content';
+import { COMBOS, KINDS, QUARTER_IDS, QUARTERS, quarterSays, SKILLS, type ComboId, type QuarterId, type Zone } from '../content';
 import { BLAST_LOOKS, COMBO_LOOKS, KIND_LOOKS, SPECIAL_LOOKS } from '../content/looks';
 import { predict, type Chain, type Combo, type Popped } from '../core/chain';
 import { fieldSize, makeField, refill, sparkBack, sparkRadius, type Field, type Kind, type Particle } from '../core/field';
@@ -684,7 +684,7 @@ export class Director {
     const previous = g.hist[g.hist.length - 2] ?? 0;
     const move = this.heading();
     const news = midRun ? '' : this.news.join(' ');
-    const sub = news ? news + (move ? ` ${QUARTERS[move].name} ist jetzt offen.` : '') : move ? `${QUARTERS[this.g.quarter].name} leuchtet. ${QUARTERS[move].name} ist jetzt offen.`
+    const sub = news ? news + (move ? ` ${quarterSays(move, 'ist', 'sind')} jetzt offen.` : '') : move ? `${quarterSays(this.g.quarter, 'leuchtet', 'leuchten')}. ${quarterSays(move, 'ist', 'sind')} jetzt offen.`
       : midRun ? 'Neues gilt ab dem nächsten Run.'
         : !previous ? 'Dein erster Strom. Kauf was dafür.'
           : last > this.wasRecord ? (last >= 1.5 * previous ? `Neuer Rekord, ${(last / previous).toLocaleString('de-DE', { maximumFractionDigits: 1 })}-mal so viel wie eben` : 'Neuer Rekord')
@@ -822,7 +822,7 @@ export class Director {
     fx.floats = [];
     fx.blink(0.5, p.style.accent);
     fx.kick(18);
-    fx.banner = { text: `${QUARTERS[this.g.quarter].name} leuchtet`, sub: next ? `${QUARTERS[next].name} ist jetzt offen` : 'Die ganze Stadt ist am Netz', t: 0, d: WIN_TIME - 0.6, color: p.style.gold };
+    fx.banner = { text: quarterSays(this.g.quarter, 'leuchtet', 'leuchten'), sub: next ? `${quarterSays(next, 'ist', 'sind')} jetzt offen` : 'Die ganze Stadt ist am Netz', t: 0, d: WIN_TIME - 0.6, color: p.style.gold };
     sfx.win();
     for (let i = 0; i < 9; i++)
       fx.shocks.push({ x: p.w / 2, y: p.h / 2, t: -i * 0.22, d: 1.1, r: Math.max(p.w, p.h) * 0.75, w: 14, screen: true });

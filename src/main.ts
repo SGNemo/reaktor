@@ -12,6 +12,7 @@ import { keepOld, loadGame, loadSettings, oldGame, saveGame, saveSettings } from
 import { ICONS } from './view/icons';
 import { FONT } from './view/style';
 import { iconImg } from './view/tree';
+import { el } from './view/dom';
 import { $, fmt, tip } from './view/ui';
 
 async function boot(): Promise<void> {
@@ -30,14 +31,40 @@ async function boot(): Promise<void> {
   const seed = Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
   const d = new Director(painter, game, makeRng(seed), settings.calm);
   let quality = 1;
+  let big = 1;
+  let at = 1e9;
+  const move = (e: PointerEvent) => { at = e.clientY / big; d.move(e.clientX / big, at); };
   const ending = new Ending();
   const resize = () => {
-    painter.resize(Math.max(320, innerWidth), Math.max(320, innerHeight), quality);
+    // Auf großen Monitoren wird alles zusammen größer, in ganzen Stufen, damit die Pixel gerade bleiben.
+    big = Math.max(1, Math.floor(Math.min(innerWidth / 1250, innerHeight / 640)));
+    document.body.style.setProperty('--u', String(big));
+    document.body.classList.toggle('big', big > 1);
+    painter.resize(Math.max(320, Math.ceil(innerWidth / big)), Math.max(320, Math.ceil(innerHeight / big)), quality * big);
     d.fit();
     if (ending.open) ending.layout();
   };
   resize();
   d.start();
+  // Beim allerersten Start steht der Name über der dunklen Stadt und zerspringt mit dem ersten Funken.
+  const logo = $('logo');
+  if (game.run === 1 && !game.total && !game.current) {
+    logo.setAttribute('aria-label', 'Reaktor');
+    logo.replaceChildren(...[...'Reaktor'].map((c, i) => {
+      const s = el('span', '', c);
+      s.style.cssText = `--x:${(i - 3) * 90}px;--y:${-60 + (i * 53) % 140}px;--r:${(i % 2 ? 1 : -1) * (40 + i * 25)}deg`;
+      return s;
+    }));
+    logo.hidden = false;
+  }
+  const burst = () => {
+    if (logo.hidden) return;
+    // Wer dort zielt, soll seine Kette lesen können.
+    logo.classList.toggle('dim', at < logo.offsetTop + logo.offsetHeight + 110);
+    if (d.mode === 'aim') return;
+    logo.classList.add('off');
+    setTimeout(() => { logo.hidden = true; }, settings.calm ? 200 : 700);
+  };
   if (idle >= 100) tip('Willkommen zurück', `Deine fertigen Viertel haben ${fmt(idle)} kW geliefert.`, 7000);
   else if (game.run > 1 || game.current) tip('Weiter geht’s', `Run ${game.run}`, 2500);
   // Idle-Strom mitsichern, wenn das Fenster zugeht.
@@ -51,15 +78,15 @@ async function boot(): Promise<void> {
     stage.focus({ preventScroll: true });
     if (e.pointerType === 'mouse') {
       if (e.button !== 0) return;
-      d.move(e.clientX, e.clientY);
+      move(e);
       d.press();
     } else if (d.mode === 'aim') {
       finger = true;
       stage.setPointerCapture(e.pointerId);
-      d.move(e.clientX, e.clientY);
+      move(e);
     } else d.press();
   });
-  stage.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || finger) d.move(e.clientX, e.clientY); });
+  stage.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || finger) move(e); });
   stage.addEventListener('pointerup', (e) => { if (finger) { finger = false; d.press(); } if (e.pointerType !== 'mouse') d.leave(); });
   stage.addEventListener('pointercancel', () => { finger = false; d.leave(); });
   stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') d.leave(); });
@@ -170,6 +197,7 @@ async function boot(): Promise<void> {
     if (ending.open) {
       if (!held) { ending.update(Math.min(0.05, Math.max(0, raw))); ending.draw(); }
     } else if (!held) {
+      burst();
       if (!inMenu()) d.update(Math.min(0.05, Math.max(0, raw)));
       // Hinter dem Baum ist die Stadt kaum zu sehen, da reicht jedes vierte Bild.
       if (d.mode !== 'shop' || ++idle4 % 4 === 0) d.draw();

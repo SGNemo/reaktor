@@ -22,6 +22,7 @@ const isSpecial = (kind: string) => kind !== 'n' && kind !== 'turm';
 
 export const quarter: QuarterInfo = {
   name: 'Hochhäuser',
+  many: true,
   after: 'rummel',
   rule: 'Stock für Stock: Türme platzen Stockwerk für Stockwerk, und jedes zählt als eigenes Kettenglied. Was stehen bleibt, wartet auf den nächsten Funken.',
   houses: ['Café', 'Bankfiliale', 'Tiefgarage', 'Verlag', 'Versicherung', 'Kaufhaus', 'Kongresshalle', 'Sender', 'Börse', 'Luxushotel', 'Zwillingsturm', 'Sternwarte'],

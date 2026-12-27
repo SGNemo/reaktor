@@ -12,6 +12,8 @@ button { font: inherit; color: inherit; cursor: pointer }
 button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--on); outline-offset: 2px }
 #stage { position: absolute; inset: 0; touch-action: none; outline: 0; cursor: none }
 #stage canvas { display: block }
+/* Große Monitore: main.ts gibt die Stufe in --u vor. */
+body.big { width: calc(100% / var(--u)); height: calc(100% / var(--u)); transform: scale(var(--u)); transform-origin: 0 0 }
 body.wait #stage { cursor: default }
 header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 6px 22px; padding: 8px 16px; pointer-events: none; z-index: 3; background: linear-gradient(var(--bg), transparent) }
 #hud { flex: 1; display: flex; align-items: center; gap: 16px }
@@ -28,6 +30,12 @@ body.between #hud { visibility: hidden }
 #tip { position: absolute; left: 16px; bottom: 56px; z-index: 2; max-width: min(420px, 46vw); opacity: 0; transition: opacity .25s; pointer-events: none; background: #0d0a1ce6; border-left: 4px solid var(--hot); padding: 8px 14px 10px }
 #tip.on { opacity: 1 }
 #tip b { font: 400 26px/1.1 var(--f); color: var(--hot); display: block }
+#logo { position: absolute; left: 0; right: 0; top: 9%; z-index: 2; margin: 0; text-align: center; font: 400 clamp(80px, 12vw, 160px)/1 var(--f); color: var(--hot); text-shadow: 0 0 40px #ff9d2e88, 0 6px 0 #3a1a08; pointer-events: none; animation: logo .5s ease-out }
+#logo[hidden] { display: none }
+#logo span { display: inline-block; transition: opacity .2s }
+#logo.dim span { opacity: .22 }
+#logo.off span { translate: var(--x) var(--y); rotate: var(--r); scale: .4; opacity: 0; transition: translate .6s cubic-bezier(.1, .8, .4, 1), rotate .6s, scale .6s, opacity .5s .1s }
+@keyframes logo { from { opacity: 0; scale: 1.15 } }
 #next { position: absolute; left: 16px; bottom: 10px; z-index: 2; font-size: 15px; background: var(--panel); padding: 4px 10px; pointer-events: none }
 #next b { font: 400 22px var(--f); color: var(--hot) }
 #wish { position: absolute; right: 16px; bottom: 10px; z-index: 2; font-size: 15px; background: var(--panel); padding: 4px 10px; pointer-events: none; font-variant-numeric: tabular-nums }

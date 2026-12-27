@@ -1,5 +1,5 @@
 /* Fenster mit dem Skilltree. Stil: Leiterplatte, Chips mit Pixelbildern. */
-#shop { padding: 0; overflow: hidden; grid-template-rows: auto auto minmax(0, 1fr); background: #0d0a1cf5; border-top: 2px solid var(--line) }
+#shop { padding: 0; overflow: hidden; grid-template-rows: auto auto minmax(0, 1fr); background: #0d0a1c; border-top: 2px solid var(--line) }
 #shop .head { margin: 0; padding: 10px 18px; border-bottom: 2px solid var(--line); background: var(--panel); position: relative; z-index: 1 }
 #shop .head h2 { font-size: 38px }
 #places { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; padding-bottom: 6px }
@@ -39,8 +39,8 @@
 .nd .pips { display: flex; gap: 2px; min-height: 5px; margin-top: 3px }
 .nd .pips i { width: 9px; height: 5px; background: #2e2445 }
 .nd .pips i.on { background: var(--on) }
-.nd b { margin-top: 3px; padding: 0 4px; font: 400 20px/.95 var(--f); color: var(--dim); background: #0d0a1cc9 }
-.nd em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 1px; padding: 0 4px; background: #0d0a1cc9 }
+.nd b { margin-top: 3px; padding: 0 4px; font: 400 20px/.95 var(--f); color: var(--dim); background: #0d0a1c }
+.nd em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; padding: 1px 4px 0; background: #0d0a1c }
 .nd em:empty { display: none }
 .nd:focus-visible { outline: 0 }
 .nd:focus-visible .chip { outline: 3px solid var(--on); outline-offset: 5px }
@@ -72,6 +72,9 @@
 /* Weit weg: nur noch Chips, dafür größer. */
 .far .nd b, .far .nd em, .far .nd .pips { visibility: hidden }
 .far .nd { scale: 1.35 }
+.far .nd.can { z-index: 1 }
+.far .nd.can:not(.mute) :is(b, em) { visibility: visible; white-space: nowrap; font-size: calc(18px / 1.35 / var(--k)) }
+.far .nd.can:not(.mute) em { font-size: calc(13px / 1.35 / var(--k)) }
 .far .nd.can .chip { box-shadow: 0 0 44px 8px #ffb255 }
 .far .ring { font-size: 56px }
 

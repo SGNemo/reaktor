@@ -78,7 +78,7 @@ export class Ending {
 
   /** Baut die Karte in der Größe des Fensters. Was schon leuchtet, leuchtet danach weiter. */
   layout(): void {
-    const k = innerWidth >= 1700 ? 2 : 1;
+    const k = $('ending').clientWidth >= 1700 ? 2 : 1;
     const w = Math.ceil($('endingMap').clientWidth / k);
     const h = Math.ceil($('endingMap').clientHeight / k);
     this.map = makeCanvas(w, h);
