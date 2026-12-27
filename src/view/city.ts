@@ -21,6 +21,10 @@ export interface City {
   keepsakes: { x: number; y: number }[];
   /** Fenster je Haus samt Nachbarschaft, in der Reihenfolge, in der sie angehen. */
   windows: Light[][];
+  /** Laternen an den Kreuzungen und auf langen Straßen dazwischen. */
+  lamps: { x: number; y: number }[];
+  /** Wie das Licht fällt: rot = Straße (dort läuft es zuerst entlang), grün = Helligkeit unter Laternen und an Häusern. */
+  map: HTMLCanvasElement;
   /** Lichtradius eines fertigen Hauses. */
   reach: number;
   cars: Car[];
@@ -217,6 +221,14 @@ export function buildCity(w: number, h: number, style: QuarterStyle, plan: CityP
   const windows = spots.map((_, i) => // Das Haus selbst geht reihenweise an, von unten nach oben.
     [...own[i]!.sort(() => r() - 0.5).sort((p, q) => q.y - p.y), ...around[i]!.sort((p, q) => p.d - q.d)]);
 
+  // Laternen stehen an jeder Kreuzung und auf halber Strecke, nur nicht im Wasser.
+  const lanesX = cols.map((c) => c.at + c.size + 3);
+  const lanesY = rows.map((c) => c.at + c.size + 3);
+  const dry = (x: number, y: number) => Math.abs(x - river(y) - water.width / 2) > water.width / 2 + 4;
+  const lamps = lanesX.flatMap((x, i) => lanesY.flatMap((y, j) => [{ x, y }, { x: x - cols[i]!.size / 2 - 3, y }, { x, y: y - rows[j]!.size / 2 - 3 }]))
+    .filter((q) => q.x > 0 && q.x < w && q.y > 0 && q.y < h && dry(q.x, q.y));
+  const map = lightMapOf(w, h, cols, rows, lamps, spots);
+
   const cars = Array.from({ length: 46 }, (_, i): Car => {
     const vertical = r() < 0.5;
     const lanes = vertical ? cols : rows;
@@ -224,10 +236,33 @@ export function buildCity(w: number, h: number, style: QuarterStyle, plan: CityP
     return { vertical, line: k.at + k.size + (i % 2 ? 1 : 4), phase: r() * 1000, speed: (i % 2 ? 1 : -1) * (9 + r() * 14) };
   });
   return {
-    w, h, dark, lit, wet, spots, keepsakes, windows, reach, cars,
-    streetsX: cols.map((c) => c.at + c.size + 3),
-    streetsY: rows.map((c) => c.at + c.size + 3),
+    w, h, dark, lit, wet, spots, keepsakes, windows, reach, cars, lamps, map,
+    streetsX: lanesX,
+    streetsY: lanesY,
   };
+}
+
+/** Lichtkegel statt gleichmäßiger Farbe: hell unter Laternen und vor den zwölf Häusern, dazwischen Schatten. */
+function lightMapOf(w: number, h: number, cols: Lane[], rows: Lane[], lamps: { x: number; y: number }[], spots: { x: number; y: number }[]): HTMLCanvasElement {
+  const c = makeCanvas(w, h);
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#ff5a00';
+  g.fillRect(0, 0, w, h);
+  // Blöcke haben kein Rot und liegen im Halbdunkel.
+  g.fillStyle = '#004a00';
+  for (const x of cols) for (const y of rows) g.fillRect(x.at, y.at, x.size, y.size);
+  g.globalCompositeOperation = 'lighter';
+  const pool = (x: number, y: number, r: number, a: number) => {
+    const q = g.createRadialGradient(x, y, 0, x, y, r);
+    q.addColorStop(0, `rgba(0,255,0,${a})`);
+    q.addColorStop(0.35, `rgba(0,255,0,${a * 0.55})`);
+    q.addColorStop(1, 'rgba(0,255,0,0)');
+    g.fillStyle = q;
+    g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  };
+  for (const q of lamps) pool(q.x, q.y, 17, 0.5);
+  for (const q of spots) pool(q.x, q.y + 6, 34, 0.7);
+  return c;
 }
 
 /** Weiter Weg zu einem Haus: erst zur nächsten Straße, dann als gemeinsame Leitung bis vor die Tür. */

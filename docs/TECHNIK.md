@@ -70,7 +70,7 @@ Der Kern meldet, was passiert, das `look.ts` zeigt es zur richtigen Zeit. Am Erg
 - `chain.explode(t, { ..., source, via: me })`: Eine Fläche explodiert, weil `me` sie ausgelöst hat. Auftritt in `export const blasts` unter dem Namen `source`.
 - `chain.show('zone', zone)` nach jeder Änderung an `data`, dann zeichnet `zone()` den Stand, der gerade zu sehen ist. `soon` ist beim Zielen der Stand nach der Kette. Bei Teilchen `chain.show('particle', p)` und `KindLook.mark`.
 - Kombi: `play` am Anfang, `draw` jedes Bild, `boom` je Explosion. Als `source` die id der Kombi nehmen, dann behalten die Treffer ihr Tempo. `loose: true` am Treffer lässt die Leitung weg.
-- `life(p, { lit, now })` im `look`: Leben in der Stadt unter dem Feld, jedes Bild, zum Beispiel Schiffe oder ein Leuchtfeuer ab Haus 12.
+- `life(p, { lit, now, on })` im `look` (`on(x, y)`: ist es dort hell?, Bausteine Rauch und Züge in `src/view/life.ts`): Leben in der Stadt unter dem Feld, jedes Bild, zum Beispiel Schiffe oder ein Leuchtfeuer ab Haus 12.
 - Wasser: Der Fluss aus `city.water` lebt von selbst (`dry: true`, wenn es Gleise oder eine Straße sind). Flächen der Feldregel werden mit `pools: true` und `p.water.pool(x, y, r, power)` in `zone` zu Wasser. `fx.splash` macht eine Welle, `fx.bolt(von, nach, becken)` lässt Strom übers Wasser springen.
 
 ## Prüfen
