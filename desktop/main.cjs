@@ -55,6 +55,8 @@ function open() {
   const tell = () => { win.webContents.send('fullscreen', win.isFullScreen()); keepView(); };
   win.on('enter-full-screen', tell);
   win.on('leave-full-screen', tell);
+  // Aus der Leiste zurückgeholt, kommt der Fokus nicht immer mit. Ohne ihn blieben Ton und Tasten aus.
+  win.on('restore', () => setTimeout(() => { if (win && !win.isMinimized() && !win.isFocused()) win.focus(); }, 100));
   win.on('close', keepView);
   win.on('closed', () => { win = null; });
   win.webContents.on('before-input-event', (e, i) => {

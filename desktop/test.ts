@@ -47,6 +47,12 @@ await until('Vollbild beim ersten Start', () => full(app));
 await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'F11' }));
 await until('F11 schaltet auf Fenster', async () => !(await full(app)));
 step('Vollbild und F11');
+// Playwright spielt der Seite immer Fokus vor, darum zählt hier das Fenster selbst.
+await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.minimize());
+await until('Fenster ist klein', () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isMinimized()));
+await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.restore());
+await until('Fenster hat nach dem Zurückholen den Fokus', () => app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]!; return !w.isMinimized() && w.isFocused() && w.webContents.isFocused(); }));
+step('Minimieren und zurückholen');
 const gpu = await page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2')!; return g.getParameter(g.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? g.RENDERER) as string; });
 step(`WebGL 2: ${gpu}`);
 await until('Zielen', async () => { await page.evaluate(() => (window as any).reaktor.step(0.5)); return (await game(page)).mode === 'aim'; });
