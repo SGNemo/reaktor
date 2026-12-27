@@ -310,13 +310,16 @@ export class Director {
     this.pointer.x = clamp(this.pointer.x + dx, 1, this.p.w - 1);
     this.pointer.y = clamp(this.pointer.y + dy, 1, this.p.h - 1);
   }
+  private deafUntil = 0;
+  /** Kurz nach dem Run-Ende zählen Klicks nicht. Sie galten noch dem alten Bild. */
+  get deaf(): boolean { return performance.now() < this.deafUntil; }
   /** Ein Klick: zündet beim Zielen, spult sonst vor. */
   press(): void {
-    if (this.mode === 'aim') return this.ignite();
+    if (this.mode === 'aim') return this.deaf ? undefined : this.ignite();
     if (this.mode === 'chain' && this.chainTime > 0.3) { if (!this.fast) sfx.skip(); this.fast = true; this.fx.freeze = 0; }
     else if (this.mode === 'flow' && this.settle > 0.25) { this.fx.payout = null; this.out = 1; this.settle = SKIP; }
-    else if (this.mode === 'arrive' && this.arrival.t > 0.3) { this.arrival.t = this.arrival.d; sfx.arriveCut(); }
-    else if (this.mode === 'win' && this.settle > 2) this.settle = WIN_TIME;
+    else if (this.mode === 'arrive' && this.arrival.t > 0.3) { this.arrival.t = this.arrival.d; this.deafUntil = performance.now() + 400; sfx.arriveCut(); }
+    else if (this.mode === 'win' && this.settle > 2) { this.settle = WIN_TIME; this.deafUntil = performance.now() + 400; }
   }
   private ignite(): void {
     // Gezündet wird, was eben zu sehen war. Nur wenn dort noch nichts stand, sucht die Zielhilfe jetzt.
@@ -693,6 +696,7 @@ export class Director {
   }
   /** Nach dem Run: Baum zeigen. Gibt es nichts zu kaufen, geht es direkt weiter. */
   private afterRun(): void {
+    this.deafUntil = performance.now() + (this.settle >= SKIP ? 400 : 250);
     if (this.heading() || Object.keys(SKILLS).some((id) => canBuy(this.g, id))) return this.openShop();
     const last = this.g.hist[this.g.hist.length - 1] ?? 0;
     const news = this.news.join(' ');

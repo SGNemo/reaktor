@@ -36,10 +36,11 @@ async function boot(): Promise<void> {
   const move = (e: PointerEvent) => { at = e.clientY / big; d.move(e.clientX / big, at); };
   const ending = new Ending();
   const resize = () => {
-    // Auf großen Monitoren wird alles zusammen größer, in ganzen Stufen, damit die Pixel gerade bleiben.
-    big = Math.max(1, Math.floor(Math.min(innerWidth / 1250, innerHeight / 640)));
+    // Auf großen Monitoren wird alles zusammen größer. Halbe Stufen, weil ein Stadtpixel zwei Punkte breit ist und so gerade bleibt.
+    big = innerHeight < 1150 ? 1 : Math.max(1, Math.floor(Math.min(innerWidth / 1250, innerHeight / 600) * 2) / 2);
     document.body.style.setProperty('--u', String(big));
     document.body.classList.toggle('big', big > 1);
+    document.body.classList.toggle('low', innerHeight / big < 740);
     painter.resize(Math.max(320, Math.ceil(innerWidth / big)), Math.max(320, Math.ceil(innerHeight / big)), quality * big);
     d.fit();
     if (ending.open) ending.layout();
@@ -59,6 +60,8 @@ async function boot(): Promise<void> {
   }
   const burst = () => {
     if (logo.hidden) return;
+    // Ein anderer Stand ist geladen: Das ist kein erster Start mehr.
+    if (d.g !== game) { logo.hidden = true; return; }
     // Wer dort zielt, soll seine Kette lesen können.
     logo.classList.toggle('dim', at < logo.offsetTop + logo.offsetHeight + 110);
     if (d.mode === 'aim') return;
@@ -73,6 +76,8 @@ async function boot(): Promise<void> {
 
   // ---------- Eingaben ----------
   let finger = false;
+  // Wer das Run-Ende mit einem Doppelklick überspringt, soll im Baum nichts aus Versehen kaufen.
+  for (const type of ['pointerdown', 'click'] as const) $('shop').addEventListener(type, (e) => { if (d.deaf) { e.stopPropagation(); e.preventDefault(); } }, true);
   stage.addEventListener('pointerdown', (e) => {
     wake();
     stage.focus({ preventScroll: true });
@@ -105,7 +110,7 @@ async function boot(): Promise<void> {
     if (e.key === 'Escape') { if (inMenu()) closeMenu(); else if (d.mode === 'shop') d.closeShop(); return; }
     if (inMenu()) return;
     if (d.mode === 'shop') {
-      if (e.key === ' ') { e.preventDefault(); wake(); if (!e.repeat) d.closeShop(); }
+      if (e.key === ' ') { e.preventDefault(); wake(); if (!e.repeat && !d.deaf) d.closeShop(); }
       return;
     }
     if (e.target instanceof HTMLButtonElement) return;

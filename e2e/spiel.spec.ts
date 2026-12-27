@@ -311,7 +311,7 @@ test('Klick zündet genau das Angezeigte, der Baum wartet auf ein neues Haus, An
 });
 
 test('Großer Monitor: alles größer, der Zeiger trifft trotzdem, der Name zerspringt', async ({ page }) => {
-  await page.setViewportSize({ width: 2560, height: 1300 });
+  await page.setViewportSize({ width: 2560, height: 1210 });
   await page.goto('/?seed=7&test');
   await expect(page.locator('body.ready')).toBeVisible();
   await expect(page.locator('#logo')).toBeVisible();
@@ -321,5 +321,55 @@ test('Großer Monitor: alles größer, der Zeiger trifft trotzdem, der Name zers
   await page.mouse.down();
   await page.mouse.up();
   await expect.poll(async () => (await state(page)).left).toBe(4);
+  await expect(page.locator('#logo')).toBeHidden();
+});
+
+test('Doppelklick am Run-Ende zündet und kauft nichts, danach zählt der Klick wieder', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  const r = await page.evaluate(async () => {
+    const w = window as any;
+    w.reaktor.hold(true);
+    const { d } = w.reaktor;
+    const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+    // Letzter Funke, Kette durch, dann das Ende mit einem Klick überspringen.
+    const end = async (strom: number) => {
+      d.start();
+      d.g.strom = strom;
+      d.left = 1;
+      const q = d.field.ps[0];
+      d.move(d.fx.X(q.x), d.fx.Y(q.y));
+      await wait(450);
+      d.press();
+      for (let i = 0; i < 4000 && d.mode !== 'flow'; i++) d.update(1 / 60);
+      for (let i = 0; i < 20; i++) d.update(1 / 60);
+      const from = d.mode;
+      d.press();
+      for (let i = 0; i < 60 && d.mode === 'flow'; i++) d.update(1 / 60);
+      return from;
+    };
+    const flow = [await end(-1e9)];
+    d.press();
+    const run = [d.mode, d.left === d.st.sparks];
+    await wait(450);
+    d.press();
+    const later = d.mode;
+    for (let i = 0; i < 4000 && d.mode !== 'aim'; i++) d.update(1 / 60);
+    flow.push(await end(1e6));
+    const bought = () => Object.keys(d.g.own).length;
+    const click = () => document.querySelector<HTMLElement>('#n-kerze')!.click();
+    click();
+    const shop = [d.mode, bought()];
+    await wait(450);
+    click();
+    return { flow, run, later, shop, after: bought() };
+  });
+  expect(r).toEqual({ flow: ['flow', 'flow'], run: ['aim', true], later: 'chain', shop: ['shop', 0], after: 1 });
+});
+
+test('Geladener Stand: Der Schriftzug vom ersten Start verschwindet', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('#logo')).toBeVisible();
+  await page.evaluate(() => { const { reaktor } = window as any; reaktor.d.g.total = 500; reaktor.d.g.run = 4; reaktor.load(reaktor.exportText()); });
   await expect(page.locator('#logo')).toBeHidden();
 });
