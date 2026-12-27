@@ -18,9 +18,7 @@ function fresh(): void { streak = 0; golds = 0; often.clear(); }
 /** Jeder Funke eines Runs steht auf einer anderen Stufe. So wird der Run eine kleine Melodie, die bei der Summe nach Hause kommt. */
 export const PATH = [0, 2, 1, 3, 2, 4, 1, 3];
 let spark = 0;
-/** Wie oft jede Kombi in diesem Run schon lief. */
-const shown = new Map<string, number>();
-function newRun(): void { spark = 0; shown.clear(); }
+function newRun(): void { spark = 0; }
 const place5 = () => PATH[Math.max(0, spark - 1) % PATH.length]!;
 
 // ---------- Viertel ----------
@@ -160,12 +158,10 @@ export const dry = (_id: string) => { if (rare('leer', 0.15)) { hiss(4200, 1500,
 export const worn = (n: number) => (n ? Math.max(0.5, 0.78 - 0.05 * n) : 1);
 /**
  * Finale. freeze = so lange steht die Zeit noch, rate = Tempo danach.
- * full = voller Auftritt. Ohne Angabe bekommt ihn jede Kombi beim ersten Mal im Run, danach bleibt der Schlag, und der Rest wird kleiner und wechselt die Lage.
+ * again = so oft lief sie in diesem Run schon, 0 = voller Auftritt. Danach bleibt der Schlag, und der Rest wird kleiner und wechselt die Lage.
  */
-export function combo(id: string, isNew: boolean, len: number, freeze: number, rate: number, rockets: Shot['rockets'], booms: readonly number[] = [], full?: boolean): void {
-  const before = shown.get(id) ?? 0;
-  shown.set(id, before + 1);
-  const size = isNew || (full ?? !before) ? 1 : worn(Math.max(1, before));
+export function combo(id: string, isNew: boolean, len: number, freeze: number, rate: number, rockets: Shot['rockets'], booms: readonly number[] = [], again = 0): void {
+  const size = isNew ? 1 : worn(again);
   duck(size < 1 ? 0.4 : 0.2, freeze + (1.6 * size) / rate);
   // Kombis laufen auch übereinander: Die alte klingt aus, statt abzubrechen.
   hush(0.4);
@@ -174,7 +170,7 @@ export function combo(id: string, isNew: boolean, len: number, freeze: number, r
   dip(size < 1 ? 0.5 : 0.32, freeze + 0.35 * size);
   boom((0.5 + Math.min(0.2, n * 0.05)) * (0.4 + 0.6 * size), 190 + n * 15, 0.25 + 0.25 * size);
   hiss(6000, 900, 0.12 * size, 0.14, 0, 0.7);
-  const lift = (n ? Math.min(6, n) : Math.floor(Math.random() * 3) - 1) + (size < 1 ? (before * 2) % 5 - 1 : 0);
+  const lift = (n ? Math.min(6, n) : Math.floor(Math.random() * 3) - 1) + (size < 1 ? (again * 2) % 5 - 1 : 0);
   onStage((COMBO_LEVEL[id] ?? 1) * size, () => lifted(lift, () => (COMBO_SOUNDS[id] ?? COMBO_DEFAULT)({ len, rockets, at: (t) => freeze + t / rate, boom: (i, t) => freeze + (booms[i] ?? t) / rate, booms: booms.length })));
   // Neu entdeckt: eine kleine Fanfare obendrauf.
   if (isNew) [5, 7, 9, 10].forEach((n, k) => bell(step(n + 3), 0.08, k === 3 ? 1.4 : 0.35, 0.1 + k * 0.1, 2, 0.8));
