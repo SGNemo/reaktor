@@ -2,7 +2,7 @@ name: Windows-Version bauen
 # Baut und spielt die Windows-Fassungen auf einem echten Windows an. Die fertigen Ordner liegen danach 14 Tage am Lauf.
 on:
   pull_request:
-    paths: ['desktop/**', 'tools/demo.ts', 'src/view/edition.ts', 'src/view/storage.ts', 'src/data/name.ts', '.github/workflows/desktop.yml']
+    paths: ['desktop/**', 'tools/demo.ts', 'tools/licenses.ts', 'src/view/demoEnd.ts', 'vite.config.ts', 'src/view/edition.ts', 'src/view/storage.ts', 'src/data/name.ts', '.github/workflows/desktop.yml']
   workflow_dispatch:
 permissions:
   contents: read

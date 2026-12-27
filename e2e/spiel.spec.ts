@@ -549,3 +549,15 @@ test.describe('Englischer Browser', () => {
     await expect(page.locator('#menu')).toBeHidden();
   });
 });
+
+test('Der Hinweis unten links gibt den Blick frei, wenn man dort zielt', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  const tip = page.locator('#tip');
+  await expect(tip).toHaveClass(/on/);
+  const box = (await tip.boundingBox())!;
+  await page.mouse.move(box.x + 40, box.y + 20);
+  await expect(tip).toHaveClass(/near/);
+  await page.mouse.move(900, 200);
+  await expect(tip).not.toHaveClass(/near/);
+});
