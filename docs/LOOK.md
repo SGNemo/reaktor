@@ -4,7 +4,9 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 
 - Feld und Stadt sind ein Bild. Keine Leiste, die das Feld verdeckt.
 - Alles aus Code. Ein Bildpixel ist 2 x 2 Bildschirmpixel groß, ohne Weichzeichnen. Die 12 Häuser sind größer, haben eine eigene Dachfarbe und Beinchen wie ein Chip. An Kreuzungen sitzen Lötpunkte.
-- Die Stadt gibt es zweimal, dunkel und beleuchtet. Licht deckt die beleuchtete Fassung gerastert auf (Bayer-Matrix 4 x 4): Jeder Pixel ist an oder aus. Das ist das Markenzeichen.
+- Die Stadt gibt es zweimal, dunkel und beleuchtet. Licht deckt die beleuchtete Fassung gerastert auf (Bayer-Matrix 4 x 4): Jeder Pixel ist an oder aus. Das ist das Markenzeichen. Licht läuft zuerst die Straßen entlang und erst dann über Höfe und Dächer.
+- Die dunkle Stadt ist fast schwarz (`NIGHT`). Hell ist nie eine gleichmäßige Fläche: Eine Lichtkarte (`lightMapOf` in `city.ts`) legt Kegel unter jede Laterne und vor jedes Haus, dazwischen liegt Schatten.
+- Laternen (`lanterns.ts`) gehen an, wo Strom vorbeikommt, auch in der dunklen Stadt. In der Kette bleiben sie an, bei der Auszahlung läuft ihr Licht zum Haus, ein neues Haus schickt einen Ring aus Laternen nach außen.
 - Strom läuft in rechten Winkeln und nimmt eine Straße, wenn eine auf dem Weg liegt. Die Vorschau zeigt die Leitungen blass.
 - Man muss immer sehen, was was auslöst. Darum läuft die Kette in Wellen: Der Strom läuft vom Auslöser zu allem, was er trifft, erst dann platzt es, erst dann kommt die nächste Welle. Auslöser derselben Welle starten kurz nacheinander.
 - Es gibt nur drei Zustände: laufende Welle dick und fast weiß, alles davor eine schmale matte Leiterbahn, der Rest dunkel. Keine Farbe je Auslöser, kein Regenbogen.
@@ -30,13 +32,13 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Ein Klick zündet genau das, was gerade angezeigt ist.
 - Run-Start: Alle Häuser am Netz leuchten kurz auf, dann geht das Feld von der Mitte nach außen an.
 - Neues Haus: Licht läuft die Fensterreihen hinauf, der Block ist kurz taghell, der Name steht groß daneben. Eine Welle läuft durch die ganze Stadt, und jedes Haus am Netz antwortet mit einem Aufleuchten.
-- Die Stadt ist während der Kette fast aus (72 % dunkler). Teilchen, die nicht drankommen, sind blass. Was eine Kombi erst noch holt, ist auch blass, sonst wäre sie verraten.
+- Die Stadt ist während der Kette fast aus (72 % dunkler). Verdunkelt wird nur, was gerade nicht beleuchtet ist, darum leuchtet jede Explosion voll in die Nacht. Teilchen, die nicht drankommen, sind blass. Was eine Kombi erst noch holt, ist auch blass, sonst wäre sie verraten.
 - Leitungen werden wie auf einer Platine verlegt (`src/view/wiring.ts`): möglichst ohne Kreuzung, nie aufeinander, nicht durch fremde Teilchen. Vorschau und Kette nehmen dieselben Wege.
 - Ein Ring zeigt einmal kurz, wie weit eine Explosion reicht. Der Zähler steht oben am Rand, nie über dem Feld.
 - Zum Schluss ist der Stromkreis geschlossen: Alle Leitungen leuchten einmal vom Funken aus auf, und die Stadt geht wieder an.
 - Nach der Kette bündeln sich die Zuleitungen auf der Straße zu einer Leitung bis ins nächste Haus.
 - Jede Explosion beleuchtet kurz die Häuser um sich herum.
-- Beim nächsten Haus gehen Fenster einzeln an. Ist es fertig, bleibt das Licht mit 46 % Deckkraft an, und kleine Autos fahren.
+- Beim nächsten Haus gehen Fenster einzeln an. Ist es fertig, bleibt das Licht mit 58 % Deckkraft (`LIT`) an, und kleine Autos fahren. Jedes Viertel hat dazu Eigenleben (`life`): Straßenbahn und Rauch in der Altstadt, fahrende Züge und Signale am Bahnhof, glühende Schlote und Loren in der Fabrik. Bausteine dafür liegen in `src/view/life.ts`.
 - Teilchen müssen immer lesbar sein: dunkler Hof, darüber farbiger Schein.
 - Farben: Nacht #0b0818, Straßenlicht #f08a3e, Akzent #ffb255, Schrift #fff1d6, Teilchen #5fe3ff (Lampe), Brocken #ff8a3c (Block mit Blitz), Splitter #ff6ac8 (Stern), Magnet #ff4f5e (Hufeisen), Gold #ffd23c.
 - Schrift: Jersey 15, kleine Texte in Barlow. Beide liegen im Repo, Lizenz SIL Open Font License 1.1 (`src/assets/fonts`).

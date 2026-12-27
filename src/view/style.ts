@@ -75,7 +75,7 @@ export interface QuarterLook {
   style: Omit<QuarterStyle, 'kinds'>;
   city: CityPlan;
   /** Leben in der Stadt, jedes Bild, unter dem Feld: Schiffe, Züge, Leuchtfeuer. lit = so viele Häuser leuchten. Orte in Stadtpixeln mal PIXEL. */
-  life?(p: Painter, c: { lit: number; now: number }): void;
+  life?(p: Painter, c: { lit: number; now: number; on: (x: number, y: number) => boolean }): void;
   /** Kleines Andenken für jeden erfüllten Wunsch, der Reihe nach. Steht auf einer Kreuzung, etwa 9 x 9 Stadtpixel. */
   keepsakes?: readonly PixelArt[];
   /** Zeichnet eine Fläche der Feldregel, unter den Teilchen. Alles in Bildschirmpixeln. soon = dieselbe Fläche, wie sie nach der gezielten Kette aussieht. */
@@ -109,5 +109,7 @@ export type ComboLooks = Partial<Record<ComboId, ComboLook>>;
 /** Ein Bildpixel der Stadt ist so viele Bildschirmpixel groß. */
 export const PIXEL = 2;
 /** Deckkraft vom Dauerlicht fertiger Häuser. Mehr macht Teilchen unlesbar. */
-export const LIT = 0.46;
+export const LIT = 0.58;
+/** So viel bleibt von den Farben der unversorgten Stadt. */
+export const NIGHT = 0.55;
 export const FONT = 'Jersey 15';

@@ -17,18 +17,27 @@ export const BOLT = 0.55;
 /** Liest die fertige Stadt an einer beliebigen Stelle. Stadt und Spiegelung benutzen dieselbe Funktion. */
 export const CITY_LIB = `
 uniform sampler2D uDark; uniform sampler2D uLit; uniform sampler2D uLight;
-uniform vec2 uSize; uniform float uKeep;
+uniform sampler2D uMap;
+uniform vec2 uSize; uniform float uKeep; uniform float uNight; uniform float uShade; uniform float uClock;
 float bayer(ivec2 p){
   int m[16] = int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
   return (float(m[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0;
 }
+// Licht läuft zuerst die Straßen entlang, dann erst über Höfe und Dächer. Darum brauchen Blöcke mehr davon als Straßen.
+// Die Kette verdunkelt nur, was gerade nicht beleuchtet wird: So leuchtet jede Explosion wirklich in die Nacht.
 vec3 cityAt(vec2 uv){
-  float b = bayer(ivec2(floor(uv * uSize)));
+  vec2 at = floor(uv * uSize);
+  float b = bayer(ivec2(at));
   vec4 light = texture(uLight, uv);
-  vec3 dark = texture(uDark, uv).rgb;
+  vec2 map = texture(uMap, uv).rg;
+  float need = mix(0.35 + 0.65 * b, 0.6 * b + 0.02, map.r);
+  // Wolken ziehen als breite Schatten über die helle Stadt.
+  float cloud = 0.86 + 0.14 * sin(at.x * 0.013 + uClock * 0.21 + 1.7 * sin(at.y * 0.017 - uClock * 0.13));
+  float glow = min(1.0, map.g * cloud);
   vec3 lit = texture(uLit, uv).rgb;
-  vec3 c = mix(dark, lit, step(b, light.g) * uKeep);
-  return mix(c, lit, step(b, light.r));
+  vec3 c = mix(texture(uDark, uv).rgb * uNight, lit, step(need, light.g) * clamp(uKeep * (0.25 + 1.3 * glow), 0.0, 1.0));
+  c *= 1.0 - uShade;
+  return mix(c, lit, step(need, light.r) * (1.0 - 0.3 * uShade));
 }`;
 
 // Ein Bildpunkt hier ist ein Stadtpixel. uLayer: 0 = Fluss, 1 = Becken, 2 = Strom und Glanz, der über der abgedunkelten Stadt liegt.
@@ -196,7 +205,7 @@ export class Water {
     for (const root of this.roots) for (const c of root.removeChildren()) { const m = c as Mesh; const s = m.shader; m.geometry.destroy(); m.destroy(); s?.destroy(); }
   }
   /** Neue Stadt, neues Wasser. */
-  build(w: number, h: number, plan: CityPlan['water'], vertex: string, sources: Record<'uDark' | 'uLit' | 'uLight' | 'uMask' | 'uWindows', TextureSource>, city: UniformGroup): void {
+  build(w: number, h: number, plan: CityPlan['water'], vertex: string, sources: Record<'uDark' | 'uLit' | 'uLight' | 'uMap' | 'uMask' | 'uWindows', TextureSource>, city: UniformGroup): void {
     this.fresh = true;
     this.wet = !plan.dry;
     const u = this.group.uniforms;

@@ -8,7 +8,7 @@ import { buildCity, makeCanvas, type City } from './city';
 import { KIND_LOOKS, QUARTER_LOOKS, styleOf } from '../content/looks';
 import type { QuarterId } from '../content';
 import { CITY_LIB, Water } from './water';
-import { FONT, LIT, PIXEL, type PixelArt, type QuarterLook, type QuarterStyle } from './style';
+import { FONT, LIT, NIGHT, PIXEL, type PixelArt, type QuarterLook, type QuarterStyle } from './style';
 
 /** Sammelt pro Bild einfache Sprites und verwendet sie im nächsten Bild wieder. */
 export class Batch {
@@ -160,12 +160,12 @@ export class Painter {
   private lightsKeep = new Batch('add');
   private lightRoot = new Container();
   private lightMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'nearest' });
-  private uniforms = new UniformGroup({ uSize: { value: new Float32Array([1, 1]), type: 'vec2<f32>' }, uKeep: { value: LIT, type: 'f32' } });
+  private uniforms = new UniformGroup({ uSize: { value: new Float32Array([1, 1]), type: 'vec2<f32>' }, uKeep: { value: LIT, type: 'f32' }, uNight: { value: NIGHT, type: 'f32' }, uShade: { value: 0, type: 'f32' }, uClock: { value: 0, type: 'f32' } });
   private cityLayer = new Container();
   private windowCanvas = makeCanvas(1, 1);
   private windowTex: Texture | null = null;
+  private windowSprite: Sprite | null = null;
   private windowsShown: number[] = [];
-  private shade = new Sprite(Texture.WHITE);
   private flash = new Sprite(Texture.WHITE);
   private warp!: Filter;
   private warpUniforms = new UniformGroup({
@@ -215,9 +215,8 @@ export class Painter {
     this.sprites = Object.fromEntries(Object.entries(KIND_LOOKS).map(([k, look]) => [k, spriteOf(look)])) as Record<Kind, Texture>;
     this.warp = new Filter({ glProgram: GlProgram.from({ vertex: FILTER_VERT, fragment: WARP_FRAG, name: 'loch' }), resources: { warp: this.warpUniforms }, resolution: 'inherit' });
     this.lightRoot.addChild(this.lightsKeep.node, this.lightsNow.node);
-    this.shade.tint = '#030108';
     this.scene.addChild(
-      this.cityLayer, this.water.river, this.cars.node, this.water.pools, this.ground.node, this.shade, this.water.shine, this.big.node, this.wires.node, this.yards.node, this.glow.node, this.bodies.node,
+      this.cityLayer, this.water.river, this.cars.node, this.water.pools, this.ground.node, this.water.shine, this.big.node, this.wires.node, this.yards.node, this.glow.node, this.bodies.node,
       this.fx.node, this.fxGlow.node, this.over.node, this.text.node,
     );
     this.flash.alpha = 0;
@@ -245,10 +244,10 @@ export class Painter {
     for (const c of this.cityLayer.removeChildren()) c.destroy({ children: true });
     const res = this.uniforms.uniforms;
     (res.uSize as Float32Array).set([cw, ch]);
-    const [uDark, uLit, uLight] = [texOf(this.city.dark).source, texOf(this.city.lit).source, this.lightMap.source];
+    const [uDark, uLit, uLight, uMap] = [texOf(this.city.dark).source, texOf(this.city.lit).source, this.lightMap.source, texOf(this.city.map, false).source];
     const shader = Shader.from({
       gl: { vertex: CITY_VERT, fragment: CITY_FRAG, name: 'stadt' },
-      resources: { uDark, uLit, uLight, city: this.uniforms },
+      resources: { uDark, uLit, uLight, uMap, city: this.uniforms },
     });
     const W = cw * PIXEL;
     const H = ch * PIXEL;
@@ -257,10 +256,10 @@ export class Painter {
     this.windowTex?.destroy(true);
     this.windowTex = texOf(this.windowCanvas);
     this.windowsShown = [];
-    const windows = new Sprite(this.windowTex);
+    const windows = (this.windowSprite = new Sprite(this.windowTex));
     windows.scale.set(PIXEL);
     this.cityLayer.addChild(new Mesh({ geometry, shader }), windows);
-    this.water.build(cw, ch, this.look.city.water, CITY_VERT, { uDark, uLit, uLight, uMask: texOf(this.city.wet).source, uWindows: this.windowTex.source }, this.uniforms);
+    this.water.build(cw, ch, this.look.city.water, CITY_VERT, { uDark, uLit, uLight, uMap, uMask: texOf(this.city.wet).source, uWindows: this.windowTex.source }, this.uniforms);
   }
 
   begin(): void {
@@ -278,6 +277,8 @@ export class Painter {
   keep(x: number, y: number, r: number): void {
     if (r > 1) this.lightsKeep.put(this.lamp, x - r, y - r, 2 * r, 2 * r, 0x00ff00);
   }
+  /** Uhr für Wolken und Schimmer. */
+  set time(v: number) { this.uniforms.uniforms.uClock = v; }
   set keepAlpha(v: number) { this.uniforms.uniforms.uKeep = v; }
 
   /** Schiebt eine Schrift so, dass sie ganz im Bild steht. */
@@ -348,10 +349,9 @@ export class Painter {
     this.water.render(this.app.renderer);
     this.scene.scale.set(cam.zoom);
     this.scene.position.set(cam.x - (this.w * (cam.zoom - 1)) / 2, cam.y - (this.h * (cam.zoom - 1)) / 2);
-    this.shade.position.set(-40, -40);
-    this.shade.setSize(this.w + 80, this.h + 80);
-    this.shade.alpha = cam.shade;
-    this.shade.visible = cam.shade > 0.01;
+    this.uniforms.uniforms.uShade = cam.shade;
+    const grey = Math.round(255 * (1 - cam.shade));
+    for (const node of [this.cars.node, this.ground.node, this.water.river, this.water.pools, this.windowSprite]) if (node) node.tint = (grey << 16) | (grey << 8) | grey;
     this.flash.setSize(this.w, this.h);
     this.flash.tint = cam.flashColor;
     this.flash.alpha = cam.flash;

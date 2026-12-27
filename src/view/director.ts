@@ -14,6 +14,7 @@ import { along, clamp, COUNT, ease, Effects, FLY, TOTAL, type Payout } from './e
 import type { Painter } from './painter';
 import { CROWD, linksOf, mainPath, record, type Moment, type Node, type Replay } from './replay';
 import { layWires, type Path } from './wiring';
+import { Lanterns } from './lanterns';
 import { LIT, PIXEL } from './style';
 import { muffle } from './sound';
 import * as sfx from './sfx';
@@ -104,6 +105,7 @@ export class Director {
   /** Läuft los, wenn der Stromkreis geschlossen ist. */
   private closing = -1;
   private fx: Effects;
+  private lamps = new Lanterns();
   private looks = new Map<number, Look>();
   private chainTime = 0;
   private settle = 0;
@@ -185,7 +187,7 @@ export class Director {
   }
   /** Musik des Viertels. Je mehr Häuser leuchten, desto voller klingt sie. */
   music(): void { muffle(this.mode === 'shop'); sfx.place(this.g.quarter, this.city / this.houses.length); }
-  set calm(v: boolean) { this.fx.calm = v; this.p.fxGlow.node.alpha = v ? 0.6 : 1; }
+  set calm(v: boolean) { this.fx.calm = this.lamps.calm = v; this.p.fxGlow.node.alpha = v ? 0.6 : 1; }
   get cityShown(): number { return this.city; }
 
   // ---------- Run ----------
@@ -204,6 +206,7 @@ export class Director {
     this.fresh = null;
     this.news = [];
     this.times.clear();
+    this.lamps.clear();
     // Wer eben schon alles vorgespult hat, braucht im nächsten Run nur noch einen Klick.
     this.skips = this.rush ? RUSH - 1 : 0;
     this.setRush(false);
@@ -515,6 +518,7 @@ export class Director {
   }
   private playPop(n: Node, arm: Combo[], jackpot: number): void {
     const { fx } = this;
+    const { X, Y } = fx;
     const { style } = this.p;
     const { q } = n;
     const i = ++this.counter;
@@ -528,6 +532,8 @@ export class Director {
     const small = fx.crowded && !this.main.has(n);
     fx.burst(q.x, q.y, c, q.gold && this.gold.n < 2 ? 24 : small ? 5 : heavy ? 14 : 9, 0.8 + 0.4 * warm);
     fx.lamp(q.x, q.y, small ? 44 : 52 + 30 * warm, 0.5);
+    // Der Strom läuft in die Straße: Die Laternen ringsum gehen an und bleiben es bis zur Auszahlung.
+    this.lamps.spark(X(q.x) / PIXEL, Y(q.y) / PIXEL, small ? 16 : 24 + 14 * warm, 30);
     if (!small) fx.pops.push({ x: q.x, y: q.y, t: 0, d: heavy ? 0.3 : 0.22, size: heavy ? 26 : 17 + 5 * warm, color: c, heavy });
     if (q.from.source === 'rocket') {
       const k = fx.blooms.length % 3;
@@ -695,6 +701,7 @@ export class Director {
     this.wireFade = 1;
     fx.shadeTo = 0;
     fx.holes = [];
+    this.lamps.drain(home.x / PIXEL, home.y / PIXEL, 0.9);
     fx.flow(this.p.city, c.popped.map((q) => ({ x: fx.X(q.x), y: fx.Y(q.y) })), home, Math.min(fx.calm ? 6 : 26, 4 + n), this.p.style.accent);
     this.cityTo = this.progress();
     for (const l of fx.lamps) if (l.hold) { l.hold = false; l.t = 0; l.d = 0.9 + Math.random() * 0.5; }
@@ -897,6 +904,9 @@ export class Director {
       if (this.settle > WIN_TIME) { if (this.left) this.toAim(); else this.toFlow(); }
     }
     this.lightCity(dt);
+    // Fließt Strom zum Haus, gehen die Laternen am Weg mit an.
+    for (const q of fx.pulses) if (q.t > 0) { const [x, y] = along(q.path, ease(q.t / q.d)); this.lamps.spark(x / PIXEL, y / PIXEL, 14, 0.35); }
+    this.lamps.update(dt);
     const pay = fx.payout;
     const was = pay?.t ?? 0;
     fx.update(dt, cd);
@@ -948,7 +958,15 @@ export class Director {
         if (all) this.winMoment();
       }
     }
-    this.reach.forEach((r, i) => { const to = this.city >= i + 1 - 1e-6 ? 1 : 0; this.reach[i] = to > r ? Math.min(1, r + dt * 1.6) : to; });
+    this.reach.forEach((r, i) => {
+      const to = this.city >= i + 1 - 1e-6 ? 1 : 0;
+      this.reach[i] = to > r ? Math.min(1, r + dt * 1.1) : to;
+      if (to <= r) return;
+      // Das Licht läuft vom Haus nach außen, und an seiner Front springt Laterne für Laterne an.
+      const { x, y } = this.p.city.spots[i]!;
+      const far = this.p.city.reach * 1.5;
+      this.lamps.ring(x, y, ease(r) * far, ease(this.reach[i]!) * far, 0.45);
+    });
     if (this.winT >= 0) this.winT += dt;
     this.checkEnding();
   }
@@ -988,9 +1006,12 @@ export class Director {
     p.windows(p.city.windows.map((w, i) => Math.floor(clamp(this.city - i, 0, 1) * w.length + 1e-6)));
     // Beim großen Moment leuchtet die Stadt kurz voll auf und bleibt dann gedimmt.
     p.keepAlpha = this.winT < 0 ? LIT + (0.85 - LIT) * clamp(1 - this.wake / WAKE, 0, 1) ** 2 : LIT + (1 - LIT) * clamp(this.winT * 1.5, 0, 1) * clamp((WIN_TIME - this.winT) / 1.2, 0, 1);
+    p.time = fx.calm ? 0 : now;
+    this.lamps.use(p.city);
+    this.lamps.draw(p);
     this.drawLife();
     this.drawCars();
-    p.look.life?.(p, { lit: this.city, now: fx.calm ? 0 : now });
+    p.look.life?.(p, { lit: this.city, now: fx.calm ? 0 : now, on: (x, y) => this.litAt(x, y) });
     this.drawKeepsakes();
     if (this.city < this.houses.length - 1e-6) this.drawTarget();
 

@@ -1,3 +1,4 @@
+import { loop, smoke, train } from '../../view/life';
 import type { ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
 import { clamp, ease, type Effects } from '../../view/effects';
 import { RIDE } from '../../view/replay';
@@ -65,6 +66,8 @@ export const look: QuarterLook = {
       // Züge: jeder Wagen mit Fenstern an beiden Seiten.
       const paint = [['#2c1614', '#e04a36'], ['#14222c', '#4fa8d8'], ['#2a2412', '#f0b83c'], ['#1c1f26', '#d9dde4']] as const;
       lines.forEach((dx, i) => {
+        // Auf den mittleren Gleisen fahren die Züge wirklich, siehe life.
+        if (i === 1 || i === 4) return;
         for (let y = -20 + ((r() * 90) | 0); y < h; y += 120 + ((r() * 110) | 0)) {
           const c = paint[(i + ((r() * 4) | 0)) % 4]!;
           const wagons = 2 + ((r() * 3) | 0);
@@ -86,6 +89,28 @@ export const look: QuarterLook = {
         draw(x + 1, y + 4, 1, 2, ['#12301c', '#59ff8a']);
       }
     },
+  },
+  life(p, { lit, now }) {
+    const { city } = p;
+    const left = Math.round(city.w * look.city.water.at);
+    const len = 4 * 23;
+    const runs = lit < 1 ? 0 : lit < 5 ? 1 : 2;
+    for (let k = 0; k < 2; k++) {
+      const dir = k ? -1 : 1;
+      const at = loop((now * (34 + k * 9) + 120 + k * 200) * dir, city.h, len + 30);
+      if (k < runs) train(p, { at, line: left + (k ? 77 : 21) + 1, vertical: true, dir, wagons: 4, size: [22, 10], body: k ? '#4fa8d8' : '#e04a36', roof: k ? '#6d8494' : '#94706a', lamp: 38 });
+      // Signale: grün, bis der Zug daran vorbei ist, dann rot.
+      if (k < runs) for (let y = 40; y < city.h; y += 70) {
+        if ((y % 140 ? 0 : 1) !== k) continue;
+        const gone = (at - y) * dir;
+        const go = gone < 0 || gone > len + 40;
+        const [x, yy, c] = [(left + (k ? 107 : 1) + 1) * 2, (y + (go ? 4 : 1)) * 2, go ? '#59ff8a' : '#ff4d3a'];
+        p.cars.rect(x, yy, 2, 4, c);
+        p.addHalo(p.glow, c, x + 1, yy + 2, 14, 0.7);
+      }
+    }
+    // Dampf über dem Lokschuppen und dem Kiosk.
+    for (const i of [0, 5, 9]) if (lit >= i + 1) smoke(p, city.spots[i]!.x + 14, city.spots[i]!.y - 8, now, i, '#dfe6f0', 1.2);
   },
   zone(p, { zone, x, y, r, scale, now }) {
     // Gleis im Feld: Schotter, Schwellen, zwei blanke Schienen, Signale an den Enden.

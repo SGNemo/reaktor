@@ -1,5 +1,6 @@
 import type { Blast } from '../../core/chain';
 import type { Zone } from '../types';
+import { loop, smoke, train } from '../../view/life';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
 import type { BlastLook, ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
@@ -43,6 +44,9 @@ const keepsakes: QuarterLook['keepsakes'] = [
   { rows: ['.ww........', '..www......', '...k...rrrr', '...k...rbbr', '.kkkkkkrbbr', 'krrrrrrrrrr', 'kryrrrrrrrr', '.kk.kk..kkk', '.kk.kk..kkk'], colors: { w: '#ffeadb', k: '#9a8a86', r: '#e0532f', b: '#ffe9a0', y: '#ffd23c' } },
   { rows: ['......wwww.', '....wwwww..', '....ww.....', '....rrr....', '....www....', '....rrr....', '....www....', '...rrrrr...', '..kkkkkkk..'], colors: { w: '#ffeadb', r: '#ff5a3c', k: '#8a6a60' } },
 ];
+
+/** Schlote und Werksgleis der zuletzt gebauten Stadt, damit Rauch und Loren wissen, wo sie hingehören. */
+const plant = { chimneys: [] as { x: number; y: number }[], track: 0 };
 
 export const look: QuarterLook = {
   keepsakes,
@@ -91,11 +95,13 @@ export const look: QuarterLook = {
         draw(from, y, len, 2, ['#33231f', '#d98a5c']);
         for (let x = from; x < from + len; x += 14) draw(x, y - 1, 2, 4, ['#45302a', '#ffc79a']);
       }
+      plant.chimneys = [];
       // Schlote: von oben ein Ring mit Glut, dazu ein langer Schatten.
       for (let k = 0; k < 26; k++) {
         const x = streetsX[(r() * streetsX.length) | 0]! - 12 + r() * 6;
         const y = streetsY[(r() * streetsY.length) | 0]! - 14 + r() * 6;
         if (!free(x, y, 24)) continue;
+        plant.chimneys.push({ x: Math.round(x) + 4, y: Math.round(y) + 4 });
         for (let j = 0; j < 12; j++) draw(x + 3 + j, y + 3 + j, 5, 2, ['#090404', '#6a261a']);
         draw(x + 1, y, 6, 8, ['#3c2622', '#e07a50']);
         draw(x, y + 1, 8, 6, ['#3c2622', '#e07a50']);
@@ -105,9 +111,26 @@ export const look: QuarterLook = {
       // Loren auf dem Werksgleis.
       const track = streetsY[Math.max(1, (streetsY.length * 0.6) | 0)]! + 1;
       for (let x = 0; x < w; x += 4) draw(x, track - 1, 1, 4, ['#1f1412', '#8a4a34']);
+      plant.track = track;
       draw(0, track, w, 1, ['#3a2a28', '#ffcf9a']);
       for (let x = 30; x < w; x += 70 + r() * 60) for (let i = 0; i < 3; i++) draw(x + i * 9, track - 2, 7, 5, i ? ['#2c1c1a', '#ff9a4a'] : ['#382420', '#fff0c8']);
     },
+  },
+  life(p, { lit, now, on }) {
+    const { city } = p;
+    // Schlote am Netz glühen auf und ab und ziehen Rauchfahnen über die Dächer.
+    plant.chimneys.forEach((c, i) => {
+      if (!on(c.x, c.y)) return;
+      const heat = 0.6 + 0.4 * Math.sin(now * 1.3 + i * 2.1);
+      smoke(p, c.x, c.y, now, i, '#c9a89a', 1.25, '#ff9a4a');
+      p.addHalo(p.glow, '#ff7a2e', c.x * 2, c.y * 2, 22 + 8 * heat, 0.35 + 0.35 * heat);
+      p.cars.rect(c.x * 2 - 2, c.y * 2 - 2, 4, 4, '#ffe9b0', heat);
+    });
+    // Loren mit glühender Ladung rollen über das Werksgleis und leuchten die Straße aus.
+    for (let k = 0; k < (lit < 1 ? 0 : lit < 7 ? 1 : 2); k++) {
+      const at = loop(now * 20 + 60 + k * (city.w / 2 + 40), city.w, 60);
+      train(p, { at, line: plant.track - 2, vertical: false, dir: 1, wagons: 4, size: [8, 5], body: '#5a3228', roof: '#ff9a4a', lamp: 22 });
+    }
   },
   zone: drawBoiler,
 };
