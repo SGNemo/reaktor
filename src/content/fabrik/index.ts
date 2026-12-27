@@ -1,7 +1,7 @@
-import { RULES, type FABRIK_SKILLS } from '../../data/balance';
+import { KIND_NUMBERS, RULES, type FABRIK_SKILLS } from '../../data/balance';
 import type { Chain, Popped } from '../../core/chain';
 import type { Labels } from '../labels';
-import { count, de, percent, plus } from '../format';
+import { count, de, like, percent } from '../format';
 import type { ChainRule, ComboInfo, KindInfo, QuarterInfo, SkillInfo, Zone } from '../types';
 
 /** Zustand eines Kessels. need und reach stehen dabei, damit ihn das Bild ohne die Werte zeichnen kann. */
@@ -151,7 +151,7 @@ export const labels: Labels = {
   boilerBlast: ['Knall der Kessel', percent],
   boilerNeed: ['Kessel voll bei', count],
   boilerStart: ['Ein Kessel startet gefüllt zu', percent],
-  steam: ['Strom je Kesselknall', (v) => count(v) + '\u00a0×\u00a0Kette'],
+  steam: ['Ein Kesselknall zählt wie', like(0)],
   chargeMax: ['Ladungen je Akku', count],
   chargeStart: ['Neue Akkus haben schon', count],
   debris: ['Trümmer je Brocken', count],
@@ -161,6 +161,6 @@ export const labels: Labels = {
   quake: ['Jede achte Explosion', (v) => '+' + percent(v)],
   focus: ['Erste Art der Mischung', (v) => de(v, 1) + '-mal so oft'],
   unfocus: ['Alle anderen Sonderarten', (v) => de(v, 2) + '-mal so oft'],
-  value_akku: ['Wert der Akkus', plus],
-  value_pfeil: ['Wert der Pfeile', plus],
+  value_akku: ['Ein Akku zählt wie', like(KIND_NUMBERS.akku.value)],
+  value_pfeil: ['Ein Pfeil zählt wie', like(KIND_NUMBERS.pfeil.value)],
 };
