@@ -1,7 +1,7 @@
-# Reaktor
+# Nightwatt (Arbeitstitel und Repo: Reaktor)
 
 Kleines Incremental für den PC-Browser: Funke setzen, Kettenreaktion ansehen, mit dem Strom eine dunkle Pixel-Stadt anschalten.
-Regeln: `docs/KONZEPT.md`. Ausbau: `docs/DESIGN.md`. Look: `docs/LOOK.md`. Neuen Inhalt bauen: `docs/TECHNIK.md`.
+Regeln: `docs/KONZEPT.md`. Ausbau: `docs/DESIGN.md`. Look: `docs/LOOK.md`. Neuen Inhalt bauen: `docs/TECHNIK.md`. Windows-Version und Demo: `docs/DESKTOP.md`.
 
 ## Arbeitsweise
 - Mit dem Besitzer auf Deutsch, locker, direkt und kurz. Er codet nicht: Technisches selbst entscheiden, nur Fragen zum Spiel stellen.
@@ -22,12 +22,14 @@ Regeln: `docs/KONZEPT.md`. Ausbau: `docs/DESIGN.md`. Look: `docs/LOOK.md`. Neuen
 - `npm run bot -- skills` zeigt Ladenhüter und Pflichtkäufe, `npm run bot -- schalter` vergleicht die Schalter, `npm run bot -- eichen` schlägt Grundwert, Häuser und Preise vor. Vorgehen: `docs/BALANCING.md`
 - `npm run klang` misst jeden Klang ohne Lautsprecher (Übersteuern, Lautheit, Stimmen), mit `-- wav` auch als Aufnahme. `npm run klangprobe` baut eine Seite zum Anhören.
 - `npm run single` baut alles in eine HTML-Datei (`dist-single/reaktor.html`).
+- `npm run desktop` baut die Windows-Version, `npm run desktop -- demo` die Demo.
 
 ## Feste Regeln
 - Die Vorschau ist immer das garantierte Minimum. Der Bot muss „Vorschau zu hoch 0“ melden.
 - Unbekannte Kombis nirgends im Spiel verraten, nur „+ ???“.
 - Zahl geändert: danach den Bot laufen lassen und vorher und nachher nennen.
 - Aufbau des Spielstands geändert: `SAVE_VERSION` hochzählen, Schritt in `MIGRATIONS` ergänzen, alten Stand als Test behalten.
+- Der Name steht nur in `src/data/name.ts`. Speicher-Schlüssel und das Präfix `REAKTOR:` bleiben für immer.
 - Keine geladenen Grafiken. Keine Geheimnisse und keine privaten Daten ins Repo, es ist öffentlich.
 - Nichts einbauen, was eine spätere Desktop-Version verhindert (Pfade bleiben relativ, kein Server).
 

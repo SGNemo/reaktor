@@ -1,5 +1,6 @@
 import './style.css';
 import { makeRng } from './core/rng';
+import { NAME } from './data/name';
 import { SKILLS } from './content';
 import { canBuy, collectIdle, type GameState } from './core/game';
 import { exportText, importText } from './core/save';
@@ -10,6 +11,8 @@ import { tick } from './view/music';
 import { click, hover, sample, welcomeGo } from './view/sfx';
 import { isAwake, rest, setVolume, voices, wake as wakeSound } from './view/sound';
 import { keepOld, loadGame, loadSettings, oldGame, saveGame, saveSettings } from './view/storage';
+import { DemoEnd } from './view/demoEnd';
+import { DEMO, DESKTOP } from './view/edition';
 import { ICONS } from './view/icons';
 import { FONT } from './view/style';
 import { iconImg } from './view/tree';
@@ -37,7 +40,7 @@ async function boot(): Promise<void> {
   let big = 1;
   let at = 1e9;
   const move = (e: PointerEvent) => { at = e.clientY / big; d.move(e.clientX / big, at); };
-  const ending = new Ending();
+  const ending = DEMO ? new DemoEnd() : new Ending();
   const resize = () => {
     // Auf großen Monitoren wird alles zusammen größer. Halbe Stufen, weil ein Stadtpixel zwei Punkte breit ist und so gerade bleibt.
     big = innerHeight < 1150 ? 1 : Math.max(1, Math.floor(Math.min(innerWidth / 1250, innerHeight / 600) * 2) / 2);
@@ -53,10 +56,10 @@ async function boot(): Promise<void> {
   // Beim allerersten Start steht der Name über der dunklen Stadt und zerspringt mit dem ersten Funken.
   const logo = $('logo');
   if (game.run === 1 && !game.total && !game.current) {
-    logo.setAttribute('aria-label', 'Reaktor');
-    logo.replaceChildren(...[...'Reaktor'].map((c, i) => {
+    logo.setAttribute('aria-label', NAME);
+    logo.replaceChildren(...[...NAME].map((c, i) => {
       const s = el('span', '', c);
-      s.style.cssText = `--x:${(i - 3) * 90}px;--y:${-60 + (i * 53) % 140}px;--r:${(i % 2 ? 1 : -1) * (40 + i * 25)}deg`;
+      s.style.cssText = `--x:${(i - (NAME.length - 1) / 2) * 90}px;--y:${-60 + (i * 53) % 140}px;--r:${(i % 2 ? 1 : -1) * (40 + i * 25)}deg`;
       return s;
     }));
     logo.hidden = false;
@@ -117,7 +120,7 @@ async function boot(): Promise<void> {
       if (e.key === 'Escape' || (e.key === ' ' && !(e.target instanceof HTMLButtonElement))) { e.preventDefault(); $('welcomeGo').click(); }
       return;
     }
-    if (e.key === 'Escape') { if (inMenu()) closeMenu(); else if (d.mode === 'shop') d.closeShop(); return; }
+    if (e.key === 'Escape') { if (inMenu()) closeMenu(); else if (d.mode === 'shop') d.closeShop(); else if (DESKTOP) $('bMenu').click(); return; }
     if (inMenu()) return;
     if (d.mode === 'shop') {
       if (e.key === ' ') { e.preventDefault(); wake(); if (!e.repeat && !d.deaf) d.closeShop(); }
@@ -178,11 +181,11 @@ async function boot(): Promise<void> {
     if (inMenu()) return closeMenu();
     text.hidden = true;
     say('');
-    full.checked = !!document.fullscreenElement;
+    full.checked = isFull();
     const old = oldGame();
     $('bOld').hidden = !old;
     if (old) $('bOld').textContent = `Vorigen Stand zurückholen (Run ${old.run})`;
-    $('bEnding').hidden = !d.g.seen.ende;
+    $('bEnding').hidden = !d.g.seen[DEMO ? 'demoende' : 'ende'];
     menu.classList.add('on');
   });
   button('menuClose', closeMenu);
@@ -193,9 +196,20 @@ async function boot(): Promise<void> {
   document.body.classList.toggle('calm', settings.calm);
   calm.onchange = () => { settings.calm = d.calm = calm.checked; document.body.classList.toggle('calm', settings.calm); saveSettings(settings); };
   const full = $<HTMLInputElement>('full');
-  $('fullRow').hidden = !document.fullscreenEnabled;
-  full.onchange = () => { (full.checked ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => { full.checked = !!document.fullscreenElement; }); };
-  document.addEventListener('fullscreenchange', () => { full.checked = !!document.fullscreenElement; });
+  const isFull = () => DESKTOP?.isFullscreen() ?? !!document.fullscreenElement;
+  $('fullRow').hidden = !DESKTOP && !document.fullscreenEnabled;
+  full.onchange = () => {
+    if (DESKTOP) return DESKTOP.setFullscreen(full.checked);
+    (full.checked ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => { full.checked = isFull(); });
+  };
+  document.addEventListener('fullscreenchange', () => { full.checked = isFull(); });
+  if (DESKTOP) {
+    DESKTOP.onFullscreen((on) => { full.checked = on; });
+    $('saveWhere').textContent = 'Er speichert sich von selbst auf diesem PC. Als Text kannst du ihn sichern oder einen aus dem Browser laden.';
+    $('bQuit').hidden = false;
+    button('bQuit', () => DESKTOP!.quit());
+  }
+  if (DEMO) $('bEnding').textContent = 'Ende der Demo ansehen';
   button('bExport', () => {
     const copy = exportText(d.g);
     text.hidden = true;
@@ -271,5 +285,5 @@ async function boot(): Promise<void> {
 
 boot().catch((e: unknown) => {
   console.error(e);
-  tip('Reaktor startet nicht', 'Dein Browser braucht WebGL 2. Schalte die Hardware-Beschleunigung ein oder nimm einen aktuellen Chrome, Edge oder Firefox.', 1e9);
+  tip(`${NAME} startet nicht`, DESKTOP ? 'Das Spiel braucht eine Grafikkarte mit WebGL 2. Oft hilft ein neuer Grafiktreiber.' : 'Dein Browser braucht WebGL 2. Schalte die Hardware-Beschleunigung ein oder nimm einen aktuellen Chrome, Edge oder Firefox.', 1e9);
 });

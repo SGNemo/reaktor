@@ -1,0 +1,10 @@
+{
+  "name": "desktop",
+  "description": "Hülle für die Windows-Version. Eigene Pakete, damit die Browser-Version nichts davon laden muss.",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2"
+  }
+}

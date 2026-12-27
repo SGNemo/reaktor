@@ -42,3 +42,10 @@ it('läuft auch mit kaputtem Text und gesperrtem Speicher', () => {
   expect(loadGame().run).toBe(1);
   expect(() => saveGame(newGame())).not.toThrow();
 });
+it('ohne eigenen Stand geht es mit dem der Demo weiter, sonst nicht', () => {
+  box.set('reaktor-demo-spielstand', serialize(game(800, 14)));
+  expect(loadGame().run).toBe(14);
+  saveGame(game(30, 2));
+  expect(loadGame().run).toBe(2);
+  expect(box.has('reaktor-demo-spielstand')).toBe(true);
+});
