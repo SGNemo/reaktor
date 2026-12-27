@@ -20,7 +20,7 @@ interface Bit extends Timed, Point { vx: number; vy: number; color: string; coin
 interface Streak extends Timed { a: Point; b: Point; color: string; rocket: boolean }
 interface Float extends Timed, Point { text: string; color: string; size: number; screen: boolean }
 interface Lamp extends Timed, Point { r: number; a: number; hold: boolean }
-interface Bloom extends Timed, Point { kind: number; color: string; core: string; r: number; turn: number }
+interface Bloom extends Timed, Point { kind: number; color: string; core: string; r: number; turn: number; glow: number }
 interface Shock extends Timed, Point { r: number; w: number; screen: boolean }
 interface Pulse extends Timed { path: [number, number][] }
 /** d = so lange läuft der Strom, bis er ankommt. hold = so lange bleibt die Leitung danach. */
@@ -91,6 +91,7 @@ export class Effects {
     this.called.clear();
     this.banner = this.payout = null;
     this.shake = this.flash = this.shade = this.shadeTo = this.zoom = this.punch = this.freeze = 0;
+    this.seen = { flash: 0, shade: 0 };
   }
   /** Neuer Name groß, der alte rutscht klein darunter, damit man jeden lesen kann. */
   name(text: string, sub: string, d: number, color: string): void {
@@ -112,7 +113,27 @@ export class Effects {
     if (n > 1) this.again(text, n, color); else this.name(text, '', d, color);
   }
   kick(n: number): void { if (!this.calm) this.shake = Math.min(22, Math.max(this.shake, n)); }
-  blink(v: number, color = '#ffffff'): void { this.flash = Math.max(this.flash, this.calm ? v * 0.2 : v); this.flashColor = color; }
+  blink(v: number, color = '#ffffff'): void {
+    v *= this.beat() * (this.calm ? 0.2 : 1);
+    if (v > this.flash) this.flashColor = color;
+    this.flash = Math.max(this.flash, v);
+  }
+  /**
+   * Große helle Momente sind gezählt, damit das Bild nie flackert: höchstens drei pro Sekunde, im ruhigen Modus einer.
+   * 1 = er darf voll leuchten, sonst bleibt nur ein Schimmer. Was gleichzeitig kommt, zählt als einer.
+   */
+  private beat(): number {
+    const now = this.clock;
+    this.beats = this.beats.filter((t) => now - t < 1.05);
+    if (this.beats.some((t) => now - t < 0.09)) return 1;
+    if (this.beats.length >= (this.calm ? 1 : 3)) return 0.15;
+    this.beats.push(now);
+    return 1;
+  }
+  private beats: number[] = [];
+  private clock = 0;
+  /** Was die Kamera zeigt. Im ruhigen Modus blenden Licht und Dunkel weich über, statt zu springen. */
+  seen = { flash: 0, shade: 0 };
   stop(s: number): void { if (!this.calm) this.freeze = Math.max(this.freeze, s); }
   lamp(x: number, y: number, r: number, d: number, a = 1, hold = false): void {
     this.lamps.push({ x, y, r, d, a, hold, t: 0 });
@@ -136,7 +157,7 @@ export class Effects {
     this.streaks.push({ a, b: { x: b.x, y: b.y }, t: -wait, d, color, rocket });
   }
   bloom(x: number, y: number, color: string, core: string): void {
-    this.blooms.push({ x, y, t: 0, d: 1.5, kind: this.blooms.length % 3, color, core, r: 185 + 60 * rnd(), turn: rnd() * 9 });
+    this.blooms.push({ x, y, t: 0, d: 1.5, glow: this.beat(), kind: this.blooms.length % 3, color, core, r: 185 + 60 * rnd(), turn: rnd() * 9 });
   }
   /** Strom fließt über die Straßen zum Haus: ein paar Zuleitungen, eine gemeinsame Leitung, viele Funken. Ziel in Bildschirmpixeln. */
   flow(city: City, from: { x: number; y: number }[], to: Point, n: number, color: string): void {
@@ -217,12 +238,16 @@ export class Effects {
     this.zoom *= Math.pow(0.004, dt);
     this.shade += (this.shadeTo - this.shade) * Math.min(1, dt * 7);
     this.freeze = Math.max(0, this.freeze - dt);
+    this.clock += dt;
+    if (this.calm) this.zoom = 0;
+    const to = (from: number, goal: number, speed: number) => (this.calm ? from + clamp(goal - from, -speed * dt, speed * dt) : goal);
+    this.seen = { flash: to(this.seen.flash, this.flash, 0.4), shade: to(this.seen.shade, this.shade, 0.9) };
   }
 
   drawLights(): void {
     for (const l of this.lamps) {
       const k = l.hold ? 1 : 1 - l.t / l.d;
-      this.p.light(this.X(l.x), this.Y(l.y), l.r * this.view.s * (l.r > 70 ? ease(l.t * 7) : 1) * l.a * Math.sqrt(Math.max(0, k)));
+      this.p.light(this.X(l.x), this.Y(l.y), l.r * this.view.s * (l.r > 70 ? ease(l.t * (this.calm ? 2.5 : 7)) : 1) * l.a * Math.sqrt(Math.max(0, k)));
     }
     // Der laufende Strom beleuchtet die Straße.
     for (const w of this.wires) if (w.t < w.d) this.p.light(...along(w.path, w.t / w.d), 34);
@@ -314,7 +339,7 @@ export class Effects {
       const x = s.screen ? s.x : X(s.x);
       const y = s.screen ? s.y : Y(s.y);
       const r = s.r * ease(k);
-      for (let i = 0; i < 3; i++) p.ring(p.fxGlow, x, y, Math.max(1, r - i * s.w * (1 - k)), Math.max(4, s.w * (1 - k)), '#ffffff', (1 - k) * (0.9 - i * 0.25));
+      for (let i = 0; i < 3; i++) p.ring(p.fxGlow, x, y, Math.max(1, r - i * s.w * (1 - k)), Math.max(4, s.w * (1 - k)), '#ffffff', (this.calm ? 0.4 : 1) * (1 - k) * (0.9 - i * 0.25));
     }
     for (const q of this.pulses) {
       if (q.t < 0) continue;
@@ -337,7 +362,7 @@ export class Effects {
     const willow = b.kind === 2;
     const r = b.r * Math.max(0.6, this.view.s) * (willow ? 1.1 : 1);
     const a = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
-    p.addHalo(p.fxGlow, b.color, x, y, r * 1.5, (1 - k) * 0.7);
+    p.addHalo(p.fxGlow, b.color, x, y, r * 1.5, (1 - k) * 0.7 * b.glow);
     const n = willow ? 22 : 30;
     for (let i = 0; i < n; i++) {
       const t = (i / n) * TAU + b.turn;

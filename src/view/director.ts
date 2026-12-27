@@ -162,7 +162,7 @@ export class Director {
 
   constructor(private p: Painter, public g: GameState, private rng: Rng, calm: boolean) {
     this.fx = new Effects(p);
-    this.fx.calm = calm;
+    this.calm = calm;
     this.st = stats(g);
     this.tree = new TreeView({ buy: (id) => this.buySkill(id), travel: (id) => this.goTo(id) });
     this.kasten = new BoxView({
@@ -184,7 +184,7 @@ export class Director {
   }
   /** Musik des Viertels. Je mehr Häuser leuchten, desto voller klingt sie. */
   music(): void { muffle(this.mode === 'shop'); sfx.place(this.g.quarter, this.city / this.houses.length); }
-  set calm(v: boolean) { this.fx.calm = v; }
+  set calm(v: boolean) { this.fx.calm = v; this.p.fxGlow.node.alpha = v ? 0.6 : 1; }
   get cityShown(): number { return this.city; }
 
   // ---------- Run ----------
@@ -1060,7 +1060,7 @@ export class Director {
     const sh = fx.shake;
     p.end({
       x: sh ? (Math.random() - 0.5) * sh : 0, y: sh ? (Math.random() - 0.5) * sh : 0,
-      zoom: 1 + fx.zoom + sh * 0.0012 + (fx.calm ? 0 : 0.35 * (1 - ease(land * 1.4))), shade: Math.max(fx.shade, this.dusk, 1 - land * 4, land < 1 && this.arrival.first ? 0.35 : 0), flash: Math.min(0.62, fx.flash), flashColor: fx.flashColor,
+      zoom: 1 + fx.zoom + sh * 0.0012 + (fx.calm ? 0 : 0.35 * (1 - ease(land * 1.4))), shade: Math.max(fx.seen.shade, this.dusk, 1 - land * 4, land < 1 && this.arrival.first ? 0.35 : 0), flash: Math.min(0.62, fx.seen.flash), flashColor: fx.flashColor,
     });
   }
   /** Neues Haus: Licht läuft Reihe für Reihe das Haus hinauf, der Block ist kurz taghell, daneben steht der Name. */

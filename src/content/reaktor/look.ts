@@ -20,8 +20,8 @@ const dice = (n: number) => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5453; r
 export const kinds = {
   spalt: {
     color: '#9dffcf',
-    // Eine Kugel mit glühendem Riss, die nur noch lose zusammenhält.
-    rows: ['....aaaka....', '..aabbbkcca..', '.abwwbkkccca.', '.abwbbkbccca.', 'abbbbbkkbbcca', 'abbbbbbkkbbca', 'abbbbbkkbbbca', 'abbbbkkbbbbca', 'abbbbbkkbbcca', '.abbbbbkbbca.', '.abbbbkkbcca.', '..aabbkbcaa..', '....akaaa....'],
+    // Eine Kugel mit glühendem Riss, die nur noch lose zusammenhält. Der dunkle Rand macht ihn auch ohne Farbe sichtbar.
+    rows: ['....aaaka....', '..aabbbkaca..', '.abwwbkaccca.', '.abwbbkaccca.', 'abbbbbkabbcca', 'abbbbbbkabbca', 'abbbbbkabbbca', 'abbbbkabbbbca', 'abbbbbkabbcca', '.abbbbbkabca.', '.abbbbkabcca.', '..aabbkacaa..', '....akaaa....'],
     colors: { a: '#0b4a2f', b: '#9dffcf', c: '#3fbf88', w: '#ffffff', k: '#f4ff8a' },
     // Der Riss glüht.
     mark(p, { q, x, y, size, alpha, now }) {

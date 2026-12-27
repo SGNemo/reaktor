@@ -93,7 +93,7 @@ export const combos = {
       fx.burst(c.x, c.y, '#ff8fd8', 30, 0.9);
     },
     length: 4,
-    draw(p, { x, y, scale, t, now, said }) {
+    draw(p, { x, y, scale, t, now, said, fx }) {
       const paint = ['#ff6ac8', '#fff3c4', '#ff4f5e'];
       const rings = (said[0]?.data ?? []) as { r: number; wait: number }[];
       const end = Math.max(0, ...rings.map((g) => g.wait)) + KARU.round;
@@ -118,15 +118,17 @@ export const combos = {
           const color = paint[j % 3]!;
           // Kette vom Dach zum Licht.
           for (let d = 34 * scale; d < R - 10; d += 14) p.fx.dot(x + Math.cos(at) * d, y + Math.sin(at) * d, 3, '#ffd9f1', 0.4 * gone);
+          // Ruhig: ein gleichmäßiger Ring, auf dem kleine Lichter wandern. Sonst blinkt jede Stelle, an der sie vorbeikommen.
+          const [thick, white, halo, glow] = fx.calm ? [7, 0, 20, 0.5] : [13, 2, 38, 0.75];
           // Schweif bis dorthin, wo das Licht davor gestartet ist.
           const tail = Math.min(k, 1 / KARU.lights) * Math.PI * 2;
           for (let i = 0; i < 22; i++) {
             const a = at - (tail * i) / 22;
-            p.fxGlow.dot(x + Math.cos(a) * R, y + Math.sin(a) * R, 13 - i * 0.45, i < 2 ? '#ffffff' : color, (1 - i / 22) * gone);
+            p.fxGlow.dot(x + Math.cos(a) * R, y + Math.sin(a) * R, fx.calm ? thick : thick - i * 0.45, i < white ? '#ffffff' : fx.calm ? paint[0]! : color, (fx.calm ? 0.5 : 1 - i / 22) * gone);
           }
           const lx = x + Math.cos(at) * R;
           const ly = y + Math.sin(at) * R;
-          p.addHalo(p.fxGlow, color, lx, ly, 44 * (0.9 + 0.1 * Math.sin(now * 30 + j)), 0.95 * gone);
+          p.addHalo(p.fxGlow, color, lx, ly, halo * (fx.calm ? 1 : 0.9 + 0.1 * Math.sin(now * 30 + j)), glow * gone);
           p.light(lx, ly, 60 * scale * gone);
         }
       }

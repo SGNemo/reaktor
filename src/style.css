@@ -104,6 +104,8 @@ body.low #menu textarea { height: 62px }
   #wish { left: 10px; right: auto; bottom: 46px }
   #tip { left: 10px; bottom: 100px; max-width: 80vw }
 }
+/* Ruhiger Modus aus dem Menü. */
+body.calm, body.calm * { transition: none !important; animation: none !important }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
 
 /* Das große Ende */

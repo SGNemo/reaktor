@@ -132,7 +132,7 @@ export class Ending {
     });
     if (!this.done && this.t >= this.allOn) {
       this.done = true;
-      this.flash = this.calm ? 0.25 : 0.8;
+      this.flash = this.calm ? 0.08 : 0.8;
       $('ending').classList.add('done');
       $('endingGo').focus({ preventScroll: true });
       sfx.cityFull();
