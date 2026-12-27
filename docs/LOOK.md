@@ -24,7 +24,7 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Geht mit dem letzten Funken ein Haus ans Netz, wartet der Baum, bis der Auftritt 1,3 Sekunden zu sehen war. Beim letzten Haus eines Viertels steht nur das große Banner.
 - Ankunft: Beim ersten Mal sinkt die Kamera auf das Viertel, ein Licht läuft einmal über die dunkle Stadt, Name und Regel stehen groß da, und die Zonen der Feldregel blitzen auf. 2,6 Sekunden, ein Klick überspringt es. Spätere Besuche dauern 0,7 Sekunden.
 - Zünden mehrere Kombis dicht hintereinander, steht die neueste groß da und die älteren rutschen klein darunter.
-- Pro Run bekommt jede Kombi einmal den großen Auftritt. Danach bleibt die Explosion, aber der Name kommt klein mit Zähler (×3). Holt sie deutlich mehr als je zuvor, ist sie wieder groß.
+- Pro Run bekommt jede Kombi einmal den großen Auftritt. Danach bleibt die Explosion, aber der Name kommt klein mit Zähler (×3). Holt sie deutlich mehr als je zuvor, ist sie wieder groß. Für Geräte im Viertel, die ihren Namen zeigen (der Kern), gilt dasselbe: `fx.call` statt `fx.banner`.
 - Wer drei lange Ketten hintereinander vorspult, sieht den Rest des Runs schneller. Ein Schild neben den Funken zeigt es an und schaltet es aus. Neue Kombis laufen immer in voller Länge.
 - Wechselt die Mischung, steht am Anfang des Runs oben, welche Arten neu dabei sind, und ihre Teilchen blinken so lange.
 - Ein Klick zündet genau das, was gerade angezeigt ist.
