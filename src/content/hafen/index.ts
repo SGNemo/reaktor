@@ -2,7 +2,7 @@ import { KIND_NUMBERS, RULES, type HAFEN_SKILLS } from '../../data/balance';
 import type { Chain } from '../../core/chain';
 import type { Particle } from '../../core/field';
 import type { Labels } from '../labels';
-import { count, percent, plus } from '../format';
+import { count, like, percent } from '../format';
 import type { ChainRule, ComboInfo, KindInfo, QuarterInfo, SkillInfo, Zone } from '../types';
 
 const inside = (z: Zone, p: { x: number; y: number }) => Math.hypot(z.x - p.x, z.y - p.y) <= z.r;
@@ -136,8 +136,8 @@ export const skills: Record<keyof typeof HAFEN_SKILLS, SkillInfo> = {
 export const labels: Labels = {
   waterHits: ['Jedes Becken leitet', (v) => count(v) + '-mal'],
   eelJumps: ['Sprünge vom Zitteraal', count],
-  value_aal: ['Wert der Zitteraale', plus],
-  value_zwil: ['Wert der Zwillinge', plus],
+  value_aal: ['Ein Zitteraal zählt wie', like(KIND_NUMBERS.aal.value)],
+  value_zwil: ['Ein Zwilling zählt wie', like(KIND_NUMBERS.zwil.value)],
   floodHeight: ['Breite der Flutwelle', count],
   echoCount: ['Explosionen im Echo', count],
   echoSize: ['Größe im Echo', percent],
