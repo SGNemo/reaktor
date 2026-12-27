@@ -56,6 +56,9 @@ Eine Leiterplatte: Skills sind Chips mit Pixelbild und Beinchen, Leitungen knick
 - Alltag: Was in jedem Run kommt, bleibt weich und kurz und klingt nie zweimal gleich. Jeder Funke eines Runs steht auf einer anderen Stufe (PATH in sfx.ts), so wird der Run eine kleine Melodie. Die Summe kommt nach Hause.
 - Jeder Knopf antwortet: Knöpfe klicken, Käufe haben Körper, „geht nicht“ klopft nur dumpf.
 - Musik ist ruhig, entsteht aus Code und wiederholt sich nicht starr. Jedes Viertel hat eine eigene Stimmung, und mit jedem Haus spielt mehr mit. Nach rund sechs Minuten ist kurz nur das Geräusch des Viertels zu hören, dann geht es in anderer Tonart weiter. Das große Ende hat eigene Musik.
+- Große helle Momente laufen immer über `fx.blink` oder `fx.bloom`. Dort zählt eine Bremse mit: höchstens drei pro Sekunde, was darüber kommt, schimmert nur. Nie selbst eine Fläche aufblitzen lassen.
+- Ruhiger Modus (Schalter „Weniger Wackeln und Blitzen“, bei „weniger Bewegung“ im System von Anfang an): kein Wackeln, kein Zoom, kein Zeitstopp, Hell und Dunkel blenden weich über, höchstens ein Schimmer pro Sekunde. Auftritte bleiben erkennbar, nur ohne wandernde grelle Lichter.
+- Jede Teilchenart muss auch in Graustufen an der Form zu erkennen sein.
 - Eine neu entdeckte Kombi bekommt Zeitstopp, Dunkelheit und Zeitlupe. Danach reicht ein kurzer Stopp, und Kombis laufen auch übereinander.
 - Eine Kombi, die nichts mehr trifft, ist nur ein Blitz mit Namen.
 - Eine Kette dauert typisch höchstens 8, längstens 12 Sekunden. Lange Ketten laufen als Ganzes schneller (`paceOf` in `replay.ts`).
