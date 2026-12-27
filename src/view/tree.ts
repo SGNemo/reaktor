@@ -6,7 +6,8 @@ import { KIND_LOOKS } from '../content/looks';
 import { canBuy, cityProgress, costOf, idleRate, isOpen, isQuarterDone, isQuarterOpen, isReady, isVisible, level, maxLevel, nextGoal, quarterTotal, shownStats, type GameState, type Stats } from '../core/game';
 import { fmt, sentence } from '../core/format';
 import type { Stat } from '../data/balance';
-import { celebrate, purse, say } from './buyFx';
+import { num, t } from '../lang';
+import { celebrate, purse } from './buyFx';
 import { $, el } from './dom';
 import { ICONS, iconUrl } from './icons';
 import { layoutTree } from './treeLayout';
@@ -120,7 +121,7 @@ export class TreeView {
     const earlier = hit ? { ...g, own: { ...g.own, [hit]: level(g, hit) - 1 } } : null;
     $('shopTitle').textContent = info.title;
     $('shopSub').textContent = info.sub;
-    $('go').textContent = info.midRun ? 'Zurück' : info.move ? `Weiter: ${QUARTERS[info.move].name}` : 'Nächster Run';
+    $('go').textContent = info.midRun ? t.back : info.move ? t.onTo(QUARTERS[info.move].name) : t.page.nextRun;
     this.purse(earlier ? costOf(earlier, hit!) : 0);
     let can = 0;
     for (const [id, b] of this.nodes) {
@@ -139,7 +140,7 @@ export class TreeView {
       b.querySelectorAll('.pips i').forEach((p, i) => p.classList.toggle('on', i < lv));
       const price = lv < max && isReady(g, id) ? fmt(costOf(g, id)) : '';
       b.querySelector('em')!.textContent = dark ? '' : price;
-      b.setAttribute('aria-label', dark ? 'Noch verborgen' : `${s.name}, Stufe ${lv} von ${max}${price ? ', ' + price : ''}`);
+      b.setAttribute('aria-label', dark ? t.hidden : `${s.name}, ${t.level(lv, max)}${price ? ', ' + price : ''}`);
     }
     for (const { from, to, path } of this.lines) {
       const s = SKILLS[to]!;
@@ -154,13 +155,13 @@ export class TreeView {
       line.setAttribute('class', open ? 'on' : '');
       const { name: title, after } = QUARTERS[quarter];
       // Der innerste Ring ist die Mitte selbst und braucht keinen Namen.
-      name.textContent = !after ? '' : open ? title : next ? `${title} ${QUARTERS[quarter].many ? 'öffnen' : 'öffnet'}, wenn „${QUARTERS[after].name}“ ganz ${QUARTERS[after].many ? 'leuchten' : 'leuchtet'}` : '';
+      name.textContent = !after ? '' : open ? title : next ? t.opensWhen(title, !!QUARTERS[quarter].many, QUARTERS[after].name, !!QUARTERS[after].many) : '';
       name.classList.toggle('dark', !open);
       if (!open) next = false;
     }
     $('go').classList.toggle('call', !can || !!info.move);
     const find = $<HTMLButtonElement>('treeFind');
-    find.textContent = can ? `${can} kaufbar` : Object.keys(SKILLS).some((id) => isOpen(g, id)) ? 'nichts kaufbar' : 'alles gekauft';
+    find.textContent = can ? t.buyable(can) : Object.keys(SKILLS).some((id) => isOpen(g, id)) ? t.noneBuyable : t.allBought;
     find.classList.toggle('none', !can);
     this.labelKey = '';
     this.labels();
@@ -175,16 +176,16 @@ export class TreeView {
     const s = SKILLS[id]!;
     const at = LAYOUT.spots.get(id)!;
     const { x, y, k } = this.cam;
-    const gain = changes(earlier, id).filter(([, now, then]) => now !== then).slice(0, 2).map(([name, now, then]) => (now ? say(name) + then : `${then} ${name}`));
+    const gain = changes(earlier, id).filter(([, now, then]) => now !== then).slice(0, 2).map(([name, now, then]) => (now ? t.value(name, then) : t.gain(then, name)));
     const top = level(this.g, id) >= maxLevel(id);
-    const lines = s.unlocks ? [`Neu: ${KINDS[s.unlocks].name}`] : s.switch ? ['Liegt im Schaltkasten'] : gain.length ? gain : [s.name];
+    const lines = s.unlocks ? [t.isNew(KINDS[s.unlocks].name)] : s.switch ? [t.inBox] : gain.length ? gain : [s.name];
     celebrate(this.width / 2 + (at.x - x) * k, this.view.clientHeight / 2 + (at.y - y) * k, lines, BRANCHES[s.branch].color, top || !!s.unlocks, this.width);
   }
   private reach: SkillId[] = [];
   purse(spent = 0): void {
     const rate = idleRate(this.g);
     purse(this.g.strom, spent);
-    $('idle').textContent = rate ? `+${rate < 100 ? rate.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : fmt(rate)} kW pro Sekunde` : 'zum Ausgeben';
+    $('idle').textContent = rate ? t.perSecond(rate < 100 ? num(rate, 1) : fmt(rate)) : t.toSpend;
   }
   private placesKey = '';
   /** Wechsel zwischen den Vierteln. Erst da, wenn es etwas zu wechseln gibt. */
@@ -202,10 +203,10 @@ export class TreeView {
       const b = el('button', 'place' + (id === g.quarter ? ' here' : '') + (id === goal ? ' call' : ''));
       const lit = Math.floor(cityProgress(quarterTotal(g, id), id) + 1e-6);
       b.id = 'q-' + id;
-      b.append(el('b', '', name), el('span', '', isQuarterDone(g, id) ? QUARTERS[id].many ? 'leuchten' : 'leuchtet' : id === goal ? 'hier geht es weiter' : `${lit} von ${houses.length} Häusern`));
+      b.append(el('b', '', name), el('span', '', isQuarterDone(g, id) ? t.shine(!!QUARTERS[id].many) : id === goal ? t.goesOnHere : t.houses(lit, houses.length)));
       b.setAttribute('aria-pressed', String(id === g.quarter));
       b.disabled = midRun && id !== g.quarter;
-      b.title = b.disabled ? 'Wechseln geht nach dem Run.' : QUARTERS[id].rule ?? '';
+      b.title = b.disabled ? t.noSwitch : QUARTERS[id].rule ?? '';
       b.onclick = () => { if (id !== g.quarter) this.act.travel(id); };
       return b;
     }));
@@ -230,13 +231,13 @@ export class TreeView {
     }
     const cost = costOf(g, id);
     const foot = el('p', 'foot');
-    if (lv >= max) foot.textContent = !s.switch ? 'Alles gekauft' : g.plugged.includes(id) ? 'Steckt im Schaltkasten' : 'Liegt im Schaltkasten, nicht eingesteckt';
-    else if (!isReady(g, id)) foot.textContent = 'Braucht ' + missing(g, id);
-    else if (g.strom >= cost) { foot.className = 'foot can'; foot.textContent = `${fmt(cost)} kW, klicken zum Kaufen`; }
-    else foot.textContent = `${fmt(cost)} kW, es fehlen ${fmt(Math.ceil(cost - g.strom))}`;
+    if (lv >= max) foot.textContent = !s.switch ? t.cardMax : g.plugged.includes(id) ? t.plugged : t.unplugged;
+    else if (!isReady(g, id)) foot.textContent = t.needs(missing(g, id));
+    else if (g.strom >= cost) { foot.className = 'foot can'; foot.textContent = t.clickBuy(fmt(cost)); }
+    else foot.textContent = t.lacks(fmt(cost), fmt(Math.ceil(cost - g.strom)));
     card.style.setProperty('--c', BRANCHES[s.branch].color);
     card.replaceChildren(
-      el('h3', '', s.name), ...(max > 1 ? [el('small', '', `Stufe ${lv} von ${max}`)] : s.switch ? [el('small', '', 'Schalter, wirkt nur eingesteckt')] : []),
+      el('h3', '', s.name), ...(max > 1 ? [el('small', '', t.level(lv, max))] : s.switch ? [el('small', '', t.switchOnly)] : []),
       el('p', '', s.unlocks ? `${s.text} ${sentence(KINDS[s.unlocks].hint)}` : s.text), ...(rows.childElementCount ? [rows] : []), foot,
     );
     card.classList.add('on');
@@ -547,11 +548,11 @@ export function changes(g: GameState, id: SkillId): [string, string, string][] {
 /** Was für einen Skill noch fehlt, in Worten. */
 export function missing(g: GameState, id: SkillId): string {
   const s = SKILLS[id]!;
-  const name = ([n, lv]: [string, number]) => `„${SKILLS[n]!.name}“${maxLevel(n) > 1 ? ` Stufe ${lv}` : ''}`;
+  const name = ([n, lv]: [string, number]) => t.needLevel(SKILLS[n]!.name, lv, maxLevel(n) > 1);
   const lack = ([n, lv]: [string, number]) => level(g, n) < lv;
   const any = Object.entries(s.needAny ?? {});
   return [
     ...Object.entries(s.need ?? {}).filter(lack).map(name),
-    ...(any.length && any.every(lack) ? [any.map(name).join(' oder ')] : []),
-  ].join(' und ');
+    ...(any.length && any.every(lack) ? [any.map(name).join(t.or)] : []),
+  ].join(t.and);
 }

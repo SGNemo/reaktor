@@ -4,6 +4,7 @@ import { COMBO_LOOKS, KIND_LOOKS, QUARTER_LOOKS } from '../content/looks';
 import { isQuarterOpen, stats, type GameState } from '../core/game';
 import { $, el } from './dom';
 import { iconImg } from './tree';
+import { t } from '../lang';
 
 /** Das Merkheft: Regeln der offenen Viertel und schon entdeckte Kombis. Von unentdeckten verrät es nichts, auch keine Anzahl. */
 export function renderBook(g: GameState): void {
@@ -26,12 +27,13 @@ export function renderBook(g: GameState): void {
   };
   const rules = QUARTER_IDS.filter((id) => QUARTERS[id].rule && isQuarterOpen(g, id))
     .sort((a, b) => Number(b === g.quarter) - Number(a === g.quarter))
-    .map((id) => note(QUARTERS[id].name, QUARTERS[id].rule!, QUARTER_LOOKS[id].style.accent, [], id === g.quarter ? 'hier bist du' : ''));
+    .map((id) => note(QUARTERS[id].name, QUARTERS[id].rule!, QUARTER_LOOKS[id].style.accent, [], id === g.quarter ? t.youAreHere : ''));
+  const b = t.basics;
   const basics = [
-    note('Kette', 'Jedes Teilchen zählt so oft, wie die Kette gerade lang ist. Was spät platzt, bringt am meisten.', '#5fe3ff'),
-    note('Gold', 'Ab und zu wird ein Teilchen beim Platzen zu Gold und bringt viel mehr Strom.', '#ffd23f'),
-    note('Jackpot', `Mindestens ${st.jackpotAt} Gold in einer Kette und etwas Glück. Höchstens einmal pro Run.`, '#ffd23f'),
-    note('Leeres Feld', `Platzt alles, bringt die Kette ${percent(st.clearBonus)} mehr.`, '#7dff9a'),
+    note(b.chain, b.chainInfo, '#5fe3ff'),
+    note(b.gold, b.goldInfo, '#ffd23f'),
+    note(b.jackpot, b.jackpotInfo(st.jackpotAt), '#ffd23f'),
+    note(b.clear, b.clearInfo(percent(st.clearBonus)), '#7dff9a'),
   ];
   const combos = g.found.map((id) => {
     const { name, text, parts, combos: both } = COMBOS[id];
@@ -44,8 +46,8 @@ export function renderBook(g: GameState): void {
   });
   const cols = el('div', 'cols');
   const left = el('div', 'stack');
-  if (rules.length) left.append(part('Viertel', rules));
-  left.append(part('Gut zu wissen', basics));
-  cols.append(left, part('Entdeckte Kombis', combos, 'Noch keine. Steht beim Zielen „+ ???“ dabei, liegt eine in der Luft.'));
+  if (rules.length) left.append(part(t.page.quarters, rules));
+  left.append(part(t.goodToKnow, basics));
+  cols.append(left, part(t.foundCombos, combos, t.noCombos));
   $('book').replaceChildren(cols);
 }

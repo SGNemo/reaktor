@@ -1,7 +1,7 @@
 import { BRANCHES, KINDS, SKILLS, type SkillId } from '../content';
 import { fmt, sentence } from '../core/format';
 import { canBuy, costOf, isOpen, isQuarterDone, level, maxLevel, type GameState } from '../core/game';
-import { say } from './buyFx';
+import { t } from '../lang';
 import { $, el } from './dom';
 import { changes } from './tree';
 
@@ -57,9 +57,9 @@ export class TreeList {
     const top = this.box.scrollTop;
     const was = new Map([...this.box.querySelectorAll<HTMLElement>('.offer')].map((b) => [b.id, b.offsetTop]));
     this.box.replaceChildren(
-      el('h3', '', now.some((id) => canBuy(g, id)) ? 'Das kannst du kaufen' : soon.length ? 'Weiter sparen' : 'Alles gekauft'),
-      ...(ids.length ? [] : [el('p', '', isQuarterDone(g, g.quarter) ? 'Mehr gibt es hier gerade nicht.' : 'Jetzt nur noch leuchten: Jeder Run bringt das nächste Haus näher.')]), ...now.map((id) => this.row(g, id, canBuy(g, id))),
-      ...(soon.length ? [el('h3', 'soon', 'Als Nächstes'), ...soon.map((id) => this.row(g, id, canBuy(g, id)))] : []),
+      el('h3', '', now.some((id) => canBuy(g, id)) ? t.listCan : soon.length ? t.listSave : t.listAll),
+      ...(ids.length ? [] : [el('p', '', isQuarterDone(g, g.quarter) ? t.listMore : t.listShine)]), ...now.map((id) => this.row(g, id, canBuy(g, id))),
+      ...(soon.length ? [el('h3', 'soon', t.listNext), ...soon.map((id) => this.row(g, id, canBuy(g, id)))] : []),
     );
     this.box.scrollTop = top;
     // Beim Kauf rutschen die Zeilen an ihren Platz, statt zu springen.
@@ -82,9 +82,9 @@ export class TreeList {
     if (max > 1) name.append(el('small', '', `${level(g, id)}/${max}`));
     const [first] = full || s.unlocks || s.switch ? [] : changes(g, id).filter(([, now, then]) => now !== then);
     // Was danach gilt, ist grün, wie in der Karte.
-    const what = el('span', '', first ? first[1] ? `${say(first[0])}${first[1]} → ` : '' : s.unlocks ? sentence(KINDS[s.unlocks].hint) : s.text);
-    if (first) what.append(el('strong', '', first[2]), first[1] ? '' : ` ${first[0]}`);
-    b.append(this.act.icon(id), name, el('em', '', full ? 'gekauft' : fmt(costOf(g, id))), what);
+    const what = el('span', '', first ? first[1] ? `${t.value(first[0], first[1])} → ` : '' : s.unlocks ? sentence(KINDS[s.unlocks].hint) : s.text);
+    if (first) what.append(el('strong', '', first[2]), first[1] ? '' : t.gain('', first[0]));
+    b.append(this.act.icon(id), name, el('em', '', full ? t.bought : fmt(costOf(g, id))), what);
     if (full) b.classList.add('full');
     b.onclick = () => {
       if (full) return;

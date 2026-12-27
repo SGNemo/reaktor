@@ -5,6 +5,7 @@ import { buildCity, makeCanvas, type City } from './city';
 import { $, el } from './dom';
 import * as sfx from './sfx';
 import { fmt } from './ui';
+import { t as txt } from '../lang';
 
 /** Ein Viertel auf der großen Karte, Orte in Kartenpixeln. */
 interface Part { id: QuarterId; x: number; y: number; w: number; h: number; city: City; tiles: { x: number; y: number; at: number }[]; next: number; path: [number, number][]; label: HTMLElement; on: boolean }
@@ -58,7 +59,7 @@ export class Ending {
     box.classList.add('on');
     const found = COMBO_IDS.filter((id) => g.found.includes(id)).length;
     $('endingFacts').replaceChildren(...([
-      [fmt(g.run), 'Runs'], [fmt(g.total) + ' kW', 'erspielt'], [fmt(g.best) + ' kW', 'bester Run'], [`${found} von ${COMBO_IDS.length}`, 'Kombis entdeckt'],
+      [fmt(g.run), txt.factRuns], [fmt(g.total) + ' kW', txt.factTotal], [fmt(g.best) + ' kW', txt.factBest], [txt.of(found, COMBO_IDS.length), txt.factCombos],
     ] as const).map(([n, name]) => { const d = el('div'); d.append(el('b', '', n), name); return d; }));
     this.layout();
     box.onclick = (e) => { if (!this.done && !(e.target instanceof HTMLButtonElement)) this.skip(); };

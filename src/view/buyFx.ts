@@ -4,9 +4,6 @@ import { $, el } from './dom';
 /** Kleine Auftritte im Baumfenster: Funken aus dem Chip, was der Kauf bringt, und die Kasse zählt herunter. */
 const calm = () => document.body.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** „Reichweite: “, aber „Ein Pfeil zählt wie “. */
-export const say = (name: string) => name + (name.endsWith(' wie') ? '\u00a0' : ': ');
-
 let last: HTMLElement | null = null;
 /** Schild über einem gekauften Skill. x und y im Baumfenster, width = Platz links neben der Kaufliste. */
 export function celebrate(x: number, y: number, lines: string[], color: string, big: boolean, width: number): void {

@@ -5,6 +5,7 @@ import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
 import { PIXEL, type BlastLook, type ComboLooks, type KindLook, type QuarterLook, type SpecialLook } from '../../view/style';
 import type { Ignition, Split, Storm } from './index';
+import { say } from '../../lang';
 
 const TAU = Math.PI * 2;
 const CORE = '#5dff8f';
@@ -209,7 +210,7 @@ export const specials: Record<string, SpecialLook> = {
     play(fx, { x, y }: Ignition) {
       fx.shadeTo = 0.88;
       fx.lamp(x, y, 160, 1.3);
-      fx.call('Kernzündung', 1.7, CORE);
+      fx.call(say({ de: 'Kernzündung', en: 'Core ignition' }), 1.7, CORE);
     },
     draw(p, fx, { x, y, r }: Ignition, q) {
       const k = clamp(q / 0.62);

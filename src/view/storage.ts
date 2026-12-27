@@ -1,4 +1,5 @@
 import { newGame, type GameState } from '../core/game';
+import { isLang, type Lang } from '../lang';
 import { deserialize, serialize } from '../core/save';
 
 const KEY = 'reaktor-spielstand';
@@ -6,7 +7,7 @@ const LOST = KEY + '-alt';
 const OLD = KEY + '-vorher';
 const SETTINGS = 'reaktor-einstellungen';
 /** music und effects sind Lautstärken von 0 bis 1. */
-export interface Settings { sound: boolean; calm: boolean; music: number; effects: number }
+export interface Settings { sound: boolean; calm: boolean; music: number; effects: number; /** Fehlt, solange niemand gewählt hat. */ lang?: Lang }
 
 function read(key: string): string | null {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -39,6 +40,7 @@ export function loadSettings(): Settings {
   const s: Settings = { sound: true, calm, music: 0.7, effects: 0.8 };
   try { Object.assign(s, JSON.parse(read(SETTINGS) ?? '{}')); } catch { /* kaputte Einstellungen: Standard nehmen */ }
   for (const k of ['music', 'effects'] as const) s[k] = Number.isFinite(s[k]) ? Math.min(1, Math.max(0, s[k])) : 0.7;
+  if (!isLang(s.lang)) delete s.lang;
   return s;
 }
 export const saveSettings = (s: Settings): void => write(SETTINGS, JSON.stringify(s));

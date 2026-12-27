@@ -1,8 +1,11 @@
 import { KIND_NUMBERS, RULES, type FABRIK_SKILLS } from '../../data/balance';
 import type { Chain, Popped } from '../../core/chain';
 import type { Labels } from '../labels';
-import { count, de, like, percent } from '../format';
+import { count, like, percent } from '../format';
 import type { ChainRule, ComboInfo, KindInfo, QuarterInfo, SkillInfo, Zone } from '../types';
+import { num, t } from '../../lang';
+
+export { en } from './en';
 
 /** Zustand eines Kessels. need und reach stehen dabei, damit ihn das Bild ohne die Werte zeichnen kann. */
 type Boiler = Zone & { data: { druck: number; need: number; knall: number; reach: number } };
@@ -159,8 +162,8 @@ export const labels: Labels = {
   shortCount: ['Kurzschluss trifft', count],
   rush: ['Mehr Strom je Kombi', percent],
   quake: ['Jede achte Explosion', (v) => '+' + percent(v)],
-  focus: ['Erste Art der Mischung', (v) => de(v, 1) + '-mal so oft'],
-  unfocus: ['Alle anderen Sonderarten', (v) => de(v, 2) + '-mal so oft'],
+  focus: ['Erste Art der Mischung', (v) => t.asOften(num(v, 1))],
+  unfocus: ['Alle anderen Sonderarten', (v) => t.asOften(num(v, 2))],
   value_akku: ['Ein Akku zählt wie', like(KIND_NUMBERS.akku.value)],
   value_pfeil: ['Ein Pfeil zählt wie', like(KIND_NUMBERS.pfeil.value)],
 };

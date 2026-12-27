@@ -4,6 +4,9 @@ import type { Particle } from '../../core/field';
 import type { Labels } from '../labels';
 import { count, like, percent } from '../format';
 import type { ChainRule, ComboInfo, KindInfo, QuarterInfo, SkillInfo, Zone } from '../types';
+import { t } from '../../lang';
+
+export { en } from './en';
 
 const inside = (z: Zone, p: { x: number; y: number }) => Math.hypot(z.x - p.x, z.y - p.y) <= z.r;
 /** Becken, in denen diese Kette etwas platzen ließ. */
@@ -134,7 +137,7 @@ export const skills: Record<keyof typeof HAFEN_SKILLS, SkillInfo> = {
 
 /** So heißen die Werte dieses Viertels im Baum. */
 export const labels: Labels = {
-  waterHits: ['Jedes Becken leitet', (v) => count(v) + '-mal'],
+  waterHits: ['Jedes Becken leitet', (v) => t.often(count(v))],
   eelJumps: ['Sprünge vom Zitteraal', count],
   value_aal: ['Ein Zitteraal zählt wie', like(KIND_NUMBERS.aal.value)],
   value_zwil: ['Ein Zwilling zählt wie', like(KIND_NUMBERS.zwil.value)],
