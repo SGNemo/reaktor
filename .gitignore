@@ -6,3 +6,8 @@ playwright-report
 shots
 dist-klang
 dist-klangprobe
+desktop/app
+desktop/app-demo
+desktop/out
+desktop/icon.ico
+dist-demo

@@ -1,0 +1,10 @@
+/* Ende der Demo: gleiche Bauart wie das Fenster nach einer Pause. */
+#demoEnd { position: absolute; inset: 0; z-index: 6; display: none; place-items: center; background: #0b0818c0 }
+#demoEnd.on { display: grid; animation: rise .6s ease-out }
+#demoEnd .in { max-width: 600px; background: #17122a; border: 3px solid var(--line); padding: 26px 30px 28px; text-align: center; box-shadow: 0 12px 60px #000c }
+#demoEnd h2 { font: 400 50px/1 var(--f); margin: 0; color: var(--hot); text-shadow: 0 0 34px #ff9d2e }
+#demoEnd p { margin: 14px 0 0; color: var(--ink) }
+#demoEndFacts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 30px; margin: 20px 0 6px; color: var(--dim) }
+#demoEndFacts b { display: block; font: 400 34px/1 var(--f); color: var(--ink) }
+#demoEnd .ends { display: flex; gap: 10px; justify-content: center; margin-top: 22px }
+#demoEnd .ends .flat { min-height: 52px; padding: 0 20px; font: 400 25px var(--f) }

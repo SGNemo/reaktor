@@ -1,0 +1,28 @@
+name: Windows-Version bauen
+# Baut und spielt die Windows-Fassungen auf einem echten Windows an. Die fertigen Ordner liegen danach 14 Tage am Lauf.
+on:
+  pull_request:
+    paths: ['desktop/**', 'tools/demo.ts', 'src/view/edition.ts', 'src/view/storage.ts', 'src/data/name.ts', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci
+      - run: npm run desktop
+      - run: npm run desktop -- demo
+      - run: npx tsx desktop/test.ts
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: bilder, path: desktop/out/shots, retention-days: 14 }
+      - uses: actions/upload-artifact@v7
+        with: { name: windows, path: 'desktop/out/*-win32-x64', retention-days: 14 }

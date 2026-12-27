@@ -56,6 +56,7 @@ export const de = {
     doClose: 'schließen',
     ending: 'Die ganze Stadt leuchtet',
     playOn: 'Weiterspielen',
+    quit: 'Spiel beenden',
   },
 
   // ---------- Menü und Start ----------
@@ -75,6 +76,8 @@ export const de = {
   sure: 'Wirklich alles löschen?',
   purse: (kw: string, skills: number) => `${kw} kW zum Ausgeben` + (skills ? `, ${skills === 1 ? '1 Skill' : `${skills} Skills`} kaufbar` : ''),
   noStart: (name: string) => `${name} startet nicht`,
+  noStartPc: 'Das Spiel braucht eine Grafikkarte mit WebGL 2. Oft hilft ein neuer Grafiktreiber.',
+  savePc: 'Er speichert sich von selbst auf diesem PC. Als Text kannst du ihn sichern oder einen aus dem Browser laden.',
   noStartInfo: 'Dein Browser braucht WebGL 2. Schalte die Hardware-Beschleunigung ein oder nimm einen aktuellen Chrome, Edge oder Firefox.',
 
   // ---------- Im Feld ----------
@@ -217,6 +220,14 @@ export const de = {
   skillTodo: (kw: string) => `Nächster Skill, noch ${kw} kW`,
 
   // ---------- Das große Ende ----------
+  demo: {
+    end: 'Ende der Demo',
+    show: 'Ende der Demo ansehen',
+    done: 'Die Demo ist geschafft',
+    title: 'Altstadt und Hafen leuchten',
+    rest: 'Hier endet die Demo. Der Rest der Stadt liegt noch im Dunkeln und wartet in der Vollversion, mit neuen Teilchen, Kombis und Regeln.',
+    keep: 'Dein Spielstand kommt mit: Du machst dort genau hier weiter.',
+  },
   factRuns: 'Runs',
   factTotal: 'erspielt',
   factBest: 'bester Run',
