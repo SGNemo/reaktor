@@ -30,6 +30,7 @@ const keepsakes: QuarterLook['keepsakes'] = [
 
 export const look: QuarterLook = {
   keepsakes,
+  pools: true,
   style: {
     night: '#06101a', street: '#2f9c96', accent: '#6ff0dc', ink: '#e8fff6', outline: '#040a10', gold: '#ffd23c', unknown: '#ff7ae0',
   },
@@ -107,28 +108,13 @@ export const look: QuarterLook = {
     }
     p.addHalo(p.glow, '#fff3c4', cx, cy, 60 + 8 * Math.sin(now * 3), 0.7);
   },
-  zone(p, { zone, x, y, r, now }) {
-    // Hafenbecken: tiefes Wasser mit Wellen, außen herum eine Kaimauer aus Steinblöcken.
+  zone(p, { x, y, r, power }) {
+    // Hafenbecken: Das Wasser selbst kommt aus view/water.ts, außen herum eine Kaimauer aus Steinblöcken.
     const edge = (step: number, size: number, color: string, a: number, rr: number) => {
       const n = Math.ceil((TAU * rr) / step);
       for (let i = 0; i < n; i++) { const t = (i / n) * TAU; p.ground.dot(x + Math.cos(t) * rr, y + Math.sin(t) * rr, size, color, a); }
     };
-    p.addDisc(p.ground, '#05243c', x, y, r, 0.74);
-    p.addDisc(p.ground, '#0b4a72', x, y, r - 8, 0.5);
-    p.addDisc(p.ground, '#1468a0', x, y, r * 0.62, 0.22);
-    const rows = Math.max(5, Math.round(r / 17));
-    for (let i = 0; i < rows; i++) {
-      const yy = y - r + ((i + 0.7) * 2 * r) / rows;
-      const half = Math.sqrt(Math.max(0, (r - 16) ** 2 - (yy - y) ** 2));
-      const len = 10 + ((i * 7) % 4) * 6;
-      const gap = 74 + ((i * 13) % 5) * 8;
-      const slide = mod(now * (i % 2 ? 11 : -8) + zone.id * 40 + i * 37, gap);
-      for (let xx = -half + slide; xx < half - len; xx += gap) {
-        const [rx, ry] = [Math.round((x + xx) / 2) * 2, Math.round(yy / 2) * 2];
-        p.ground.rect(rx, ry, len, 2, '#5cd3ee', 0.55);
-        p.ground.rect(rx + 4, ry + 2, len - 6, 2, '#1c7fa8', 0.6);
-      }
-    }
+    p.water.pool(x, y, r, power ?? 0.15);
     edge(9, 12, '#0a1c28', 0.95, r + 6);
     edge(16, 8, '#4d7a8a', 1, r + 6);
     edge(9, 4, '#8ff5e2', 0.85, r - 2);
@@ -155,7 +141,8 @@ function cable(p: Painter, x1: number, y1: number, x2: number, y2: number, now: 
 /** Meldungen aus der Kette. */
 export const specials: Record<string, SpecialLook> = {
   water: {
-    play(fx, { from, to }: { from: { x: number; y: number }; to: { x: number; y: number } }) {
+    play(fx, { from, to, zone }: { from: { x: number; y: number }; to: { x: number; y: number }; zone: { x: number; y: number; r: number } }) {
+      fx.bolt(from, to, zone);
       fx.ring(from.x, from.y, 70, 0.5, '#5cd3ee', 4);
       fx.ring(to.x, to.y, 46, 0.7, '#aef3ff', 4);
       fx.burst(to.x, to.y, '#5cd3ee', 8, 0.6);

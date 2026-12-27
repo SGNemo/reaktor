@@ -10,6 +10,8 @@ export interface City {
   h: number;
   dark: HTMLCanvasElement;
   lit: HTMLCanvasElement;
+  /** Wo Wasser ist: rot = Wasser, grün = Abstand zum Spiegelbild am Ufer (+128), blau = Abstand zum Ufer. */
+  wet: HTMLCanvasElement;
   /** Straßenmitten. Auf ihnen läuft der Strom. */
   streetsX: number[];
   streetsY: number[];
@@ -184,6 +186,25 @@ export function buildCity(w: number, h: number, style: QuarterStyle, plan: CityP
 
   plan.decorate?.(draw, { w, h, spots, streetsX: cols.map((c) => c.at + c.size + 3), streetsY: rows.map((c) => c.at + c.size + 3), waterAt: river }, r);
 
+  // Wasser ist, was nach Brücken, Kränen und Schiffen noch Wasserfarbe hat.
+  const wet = makeCanvas(w, h);
+  if (!water.dry) {
+    const m = wet.getContext('2d')!;
+    const [da, li] = [a.getImageData(0, 0, dark.width, dark.height).data, l.getImageData(0, 0, dark.width, dark.height).data];
+    const mask = m.createImageData(dark.width, dark.height);
+    const same = (i: number, c: Pair) => [1, 3, 5].every((k, j) => da[i + j] === parseInt(c[0].slice(k, k + 2), 16) && li[i + j] === parseInt(c[1].slice(k, k + 2), 16));
+    for (let y = 0; y < dark.height; y++) {
+      const x0 = river(y) | 0;
+      for (let x = Math.max(0, x0); x < Math.min(dark.width, x0 + water.width); x++) {
+        const i = (y * dark.width + x) * 4;
+        if (!same(i, water.color) && !same(i, water.glint)) continue;
+        const [left, right] = [x - x0, x0 + water.width - 1 - x];
+        mask.data.set([255, 128 + (left < right ? -(2 * left + 4) : 2 * right + 4), Math.min(left, right), 255], i);
+      }
+    }
+    m.putImageData(mask, 0, 0);
+  }
+
   // Erst gehen die Fenster im Haus selbst an, dann die der Nachbarn, von innen nach außen.
   const around: (Light & { d: number })[][] = spots.map(() => []);
   for (const q of windowsOf) {
@@ -203,7 +224,7 @@ export function buildCity(w: number, h: number, style: QuarterStyle, plan: CityP
     return { vertical, line: k.at + k.size + (i % 2 ? 1 : 4), phase: r() * 1000, speed: (i % 2 ? 1 : -1) * (9 + r() * 14) };
   });
   return {
-    w, h, dark, lit, spots, keepsakes, windows, reach, cars,
+    w, h, dark, lit, wet, spots, keepsakes, windows, reach, cars,
     streetsX: cols.map((c) => c.at + c.size + 3),
     streetsY: rows.map((c) => c.at + c.size + 3),
   };
