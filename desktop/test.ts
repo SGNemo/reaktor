@@ -87,18 +87,22 @@ assert.equal(won, 19e6 - 1);
 await until('Zielen im Hafen', async () => { await page.evaluate(() => (window as any).reaktor.step(1)); return (await game(page)).mode === 'aim'; });
 await page.evaluate(() => { const { d } = (window as any).reaktor; const v = d.fx.view; const p = d.field.ps[0]; d.move(v.ox + p.x * v.s, v.oy + p.y * v.s); d.press(); });
 await until('Ende der Demo', async () => { await page.evaluate(() => { const r = (window as any).reaktor; if (!r.ending.open) r.step(0.5); }); return page.locator('#demoEnd.on').count(); }, 60_000);
-await new Promise((r) => setTimeout(r, 900));
+await new Promise((r) => setTimeout(r, 5000));
 await page.screenshot({ path: join(shots, 'demo-ende.png') });
-await page.locator('#demoEnd .go').click();
+await page.locator('#demoGo').click();
 assert.equal(await page.locator('#demoEnd.on').count(), 0);
-await quit(app, page);
 step('Ende der Demo nach dem Hafen');
 
-// 3. Vollversion: macht beim ersten Start mit dem Stand der Demo weiter, nimmt einen Text aus dem Browser an.
+// 3. Vollversion: startet, während die Demo noch offen ist, schließt sie und macht mit ihrem Stand weiter.
+const total = (await game(page)).total;
+const demoClosed = app.waitForEvent('close');
 ({ app, page } = await start(NAME));
-assert.ok((await game(page)).total >= 30e6);
+await demoClosed;
+assert.ok(total >= 30e6);
+assert.equal((await game(page)).total, total);
+assert.ok(existsSync(join(exe(NAME), '../LIZENZEN.txt')));
 await page.screenshot({ path: join(shots, 'voll-start.png') });
-step('Vollversion macht mit dem Stand der Demo weiter');
+step('Vollversion schließt die offene Demo und macht mit dem Stand der Demo weiter');
 const text = 'REAKTOR:' + Buffer.from(JSON.stringify({ v: 3, game: { run: 321, strom: 5, total: 777, quarter: 'altstadt', quarters: { altstadt: { total: 777, wonAt: 0, lit: 2 } } } })).toString('base64');
 if (!(await page.locator('#menu.on').count())) await page.locator('#bMenu').click();
 await page.locator('#bImport').click();
