@@ -24,7 +24,7 @@ import * as ui from './ui';
 type Mode = 'arrive' | 'aim' | 'chain' | 'win' | 'flow' | 'shop';
 interface Aim { x: number; y: number; /** Zeiger und Feld, für die das gilt. */ at: { x: number; y: number; id: number }; chain: Chain; hits: Set<number>; paths: Path[] }
 /** Was nur die Grafik über ein Teilchen wissen muss. */
-interface Look { born: number; phase: number; /** Beim Zielen auf vollen Feldern tritt zurück, was nicht getroffen wird. 1 = ganz. */ back?: number; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number } }
+interface Look { born: number; phase: number; /** Beim Zielen auf vollen Feldern tritt zurück, was nicht getroffen wird. 1 = ganz. */ back?: number; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number }; /** Fällt von oben ein. Beim Aufkommen wird es false. */ drop?: boolean; /** Seit wann der Funke es treffen würde. */ hitAt?: number }
 
 /** So viele Stellen rund um den Zeiger prüft die Zielhilfe. */
 const HELPERS = 10;
@@ -42,11 +42,22 @@ const WIN_TIME = 6;
 const LIGHTS_OUT = 0.45;
 /** So lange leuchtet die Stadt beim Start eines Runs auf. */
 const WAKE = 0.9;
+/** Breite einer Zeile in der Spielschrift, in Schriftgrößen. */
+const textWidth = (s: string) => [...s].reduce((w, c) => w + (c === ' ' ? 0.3 : 'il.!'.includes(c) ? 0.24 : 'mwMW'.includes(c) ? 0.62 : 0.44), 0);
+/** So lange fällt ein Teilchen ein. */
+const FALL = 0.26;
+/** Abstand zwischen zwei Teilchen vom Nachschub. Auch viel davon ist nach einer halben Sekunde unterwegs. */
+const gapOf = (n: number) => Math.min(0.02, 0.4 / Math.max(1, n));
 /** Erste Ankunft in einem Viertel, und wie lange ein späterer Besuch dauert. */
 const ARRIVE = 2.6;
 const VISIT = 0.7;
 /** Der Klick hat den Schluss übersprungen. */
 const SKIP = 99;
+/** So viele vorgespulte Ketten in Folge, dann bleibt es für den Run dabei. Kurze Ketten (Sekunden) zählen nicht. */
+const RUSH = 3;
+const LONG = 2;
+/** So lange steht am Anfang des Runs, welche Arten diesmal neu dabei sind. */
+const LINEUP = 3.4;
 /** So lange muss ein neues Haus zu sehen sein, bevor der Baum kommt. */
 const FEST = 1.3;
 
@@ -89,6 +100,13 @@ export class Director {
   private chainTime = 0;
   private settle = 0;
   private fast = false;
+  /** So viele lange Ketten hintereinander hat ein Klick vorgespult. Ab RUSH läuft der Rest des Runs von selbst schneller. */
+  private skips = 0;
+  private rush = false;
+  /** Wie oft jede Kombi in diesem Run schon dran war. Den großen Auftritt gibt es einmal pro Run. */
+  private times = new Map<ComboId, number>();
+  /** So viel hat jede Kombi höchstens geholt, seit das Spiel offen ist. Mehr davon ist wieder ein großer Auftritt. */
+  private feats = new Map<ComboId, number>();
   /** Eine Kombi zündet zum allerersten Mal: Sie bekommt Zeitlupe, alles andere läuft im Takt des Ablaufs. */
   private debut: { id: ComboId; act: number } | null = null;
   /** Nummer der letzten Kombi mit vollem Auftritt. */
@@ -102,8 +120,12 @@ export class Director {
   private aimX = 0;
   private aimY = 0;
   private bestAim = 0;
+  /** Die Zahl beim Zielen zuckt, wenn sie steigt. */
+  private gain = { sure: 0, t: 9 };
   private pointer = { on: false, x: 0, y: 0 };
   private fresh: Kind | null = null;
+  /** Arten, die im Run davor nicht in der Mischung waren. */
+  private joined: Kind[] = [];
   private counter = 0;
   /** Was die Stadt gerade zeigt und wohin sie will. */
   private city = 0;
@@ -173,6 +195,12 @@ export class Director {
     this.shown = this.sum;
     this.fresh = null;
     this.news = [];
+    this.times.clear();
+    // Wer eben schon alles vorgespult hat, braucht im nächsten Run nur noch einen Klick.
+    this.skips = this.rush ? RUSH - 1 : 0;
+    this.setRush(false);
+    const before = moved || this.g.run < 2 ? null : activeKinds({ ...this.g, run: this.g.run - 1 });
+    this.joined = before ? activeKinds(this.g).filter((k) => !before.includes(k) && this.g.seen[k]) : [];
     this.out = 0;
     this.wake = 0;
     this.newField();
@@ -228,7 +256,7 @@ export class Director {
   private appear(ps: Particle[], step: number): void {
     // Seltene Arten stehen nicht in der Mischung und stellen sich vor, wenn die erste auftaucht.
     for (const { kind } of ps) if (KINDS[kind].chance && !this.g.seen[kind]) { this.g.seen[kind] = 1; this.fresh = kind; ui.introduce(kind); }
-    ps.forEach((p, i) => this.looks.set(p.id, { born: this.now + i * step, phase: Math.random() * 7 }));
+    ps.forEach((p, i) => this.looks.set(p.id, { born: this.now + i * step, phase: Math.random() * 7, drop: !this.fx.calm }));
   }
   fit(): void {
     if (!this.field) return;
@@ -316,11 +344,23 @@ export class Director {
   /** Ein Klick: zündet beim Zielen, spult sonst vor. */
   press(): void {
     if (this.mode === 'aim') return this.deaf ? undefined : this.ignite();
-    if (this.mode === 'chain' && this.chainTime > 0.3) { if (!this.fast) sfx.skip(); this.fast = true; this.fx.freeze = 0; }
+    if (this.mode === 'chain' && this.chainTime > 0.3) this.hurry();
     else if (this.mode === 'flow' && this.settle > 0.25) { this.fx.payout = null; this.out = 1; this.settle = SKIP; }
     else if (this.mode === 'arrive' && this.arrival.t > 0.3) { this.arrival.t = this.arrival.d; this.deafUntil = performance.now() + 400; sfx.arriveCut(); }
     else if (this.mode === 'win' && this.settle > 2) { this.settle = WIN_TIME; this.deafUntil = performance.now() + 400; }
   }
+  private hurry(): void {
+    // Eine neue Kombi läuft immer in voller Länge.
+    if (this.fast || this.debut) return;
+    this.fast = true;
+    this.fx.freeze = 0;
+    sfx.skip();
+    if (!this.long || this.rush || ++this.skips < RUSH) return;
+    this.setRush(true);
+  }
+  /** Der Rest des Runs läuft schneller, oder eben wieder nicht. */
+  private setRush(on: boolean): void { this.rush = on; ui.rush(on, () => { this.skips = 0; this.fast = false; this.setRush(false); }); }
+  private get long(): boolean { return !!this.replay && this.replay.end / this.replay.pace > LONG; }
   private ignite(): void {
     // Gezündet wird, was eben zu sehen war. Nur wenn dort noch nichts stand, sucht die Zielhilfe jetzt.
     const seen = this.pointer.on && this.aim?.chain.length && this.aim.at.id === this.field.nextId
@@ -357,6 +397,7 @@ export class Director {
     this.closing = -1;
     this.byId.clear();
     for (const n of this.replay.nodes) { const all = this.byId.get(n.q.p.id); if (all) all.push(n); else this.byId.set(n.q.p.id, [n]); }
+    this.fast = this.rush && this.long;
     this.layCircuit();
     ui.hideTip();
     sfx.ignite(clamp(a.chain.length / 60, 0, 1));
@@ -472,8 +513,13 @@ export class Director {
     if (!q.stays) this.gone.add(q.p.id);
     this.earned += n.gain;
     fx.punch = 1;
-    fx.burst(q.x, q.y, c, q.gold && this.gold.n < 2 ? 24 : 6, 0.7);
-    fx.lamp(q.x, q.y, 44, 0.5);
+    // Mit jedem Glied etwas heller, damit auch eine Kette aus sechs sich steigert.
+    const warm = Math.min(1, i / 16);
+    const heavy = q.p.kind === 'b' || q.gold;
+    const small = fx.crowded && !this.main.has(n);
+    fx.burst(q.x, q.y, c, q.gold && this.gold.n < 2 ? 24 : small ? 5 : heavy ? 14 : 9, 0.8 + 0.4 * warm);
+    fx.lamp(q.x, q.y, small ? 44 : 52 + 30 * warm, 0.5);
+    if (!small) fx.pops.push({ x: q.x, y: q.y, t: 0, d: heavy ? 0.3 : 0.22, size: heavy ? 26 : 17 + 5 * warm, color: c, heavy });
     if (q.from.source === 'rocket') {
       const k = fx.blooms.length % 3;
       const color = [style.gold, style.kinds.s, style.kinds.n][k]!;
@@ -484,7 +530,9 @@ export class Director {
       fx.blink(k ? 0.05 : 0.16);
       fx.stop(0.03);
     } else if (q.p.kind === 'b') {
-      fx.kick(3);
+      fx.kick(4);
+    } else if (!fx.crowded) {
+      fx.kick(1 + warm);
     }
     if (q.gold) {
       this.gold.n++;
@@ -521,19 +569,30 @@ export class Director {
     // Trifft sie nichts mehr, reicht ein Blitz mit Namen.
     if (c.dry) return this.playDry(c);
     this.star = m.act;
-    if (isNew) this.debut = { id: c.id, act: m.act };
+    if (isNew) { this.debut = { id: c.id, act: m.act }; this.fast = false; }
+    const again = this.again(c);
     fx.stop(isNew ? look.stop[0] : look.stop[1] / this.replay!.pace);
     fx.shadeTo = look.shade;
     look.play(fx, c, m.t, m.rockets);
-    sfx.combo(c.id, isNew, this.counter, Math.max(0, fx.freeze), this.rate(), m.rockets, this.boomsOf(m));
+    sfx.combo(c.id, isNew, this.counter, Math.max(0, fx.freeze), this.rate(), m.rockets, this.boomsOf(m), again);
     if (look.draw) this.solos.push({ c, start: m.t, said: m.said });
     // Jede Kombi schlägt erst einmal ein, dann beginnt ihr eigener Auftritt.
     fx.shocks.push({ x: c.x, y: c.y, t: 0, d: 0.5, r: (isNew ? 420 : 280) * fx.view.s, w: 18, screen: false });
-    fx.blink(isNew ? 0.4 : 0.16, look.color);
+    fx.blink(isNew ? 0.4 : again ? 0.08 : 0.16, look.color);
     fx.burst(c.x, c.y, look.color, 26, 1.6);
-    fx.kick(11);
-    fx.name(COMBOS[c.id].name, isNew ? 'Neue Kombi entdeckt!' : '', isNew ? 2.6 : 1.1, look.color);
+    fx.kick(again ? 8 : 11);
+    if (again) fx.again(COMBOS[c.id].name, again + 1, look.color);
+    else fx.name(COMBOS[c.id].name, isNew ? 'Neue Kombi entdeckt!' : '', isNew ? 2.6 : 1.1, look.color);
     if (isNew) ui.tip('Geheime Kombi', COMBOS[c.id].text + ' Im Baum ist ein Skill aufgetaucht.', 7000);
+  }
+  /** 0 = großer Auftritt: das erste Mal im Run, oder sie holt deutlich mehr als je zuvor. Sonst das wievielte Mal danach. */
+  private again(c: Combo): number {
+    const n = this.times.get(c.id) ?? 0;
+    this.times.set(c.id, n + 1);
+    const hits = this.replay!.chain.acts.find((a) => a.combo === c)?.hits ?? 0;
+    const best = this.feats.get(c.id) ?? 0;
+    this.feats.set(c.id, Math.max(best, hits));
+    return n && hits <= best * 1.15 ? n : 0;
   }
   private playDry(c: Combo): void {
     const { fx } = this;
@@ -554,9 +613,12 @@ export class Director {
     const late = t - (lastAct?.t ?? t);
     look.play(fx, c, t, rockets);
     fx.kick(9);
-    fx.name(COMBOS[c.id].name, 'Noch einmal!', 1.7, look.color);
+    const again = this.times.get(c.id) ?? 0;
+    this.times.set(c.id, again + 1);
+    if (again > 1) fx.again(COMBOS[c.id].name, again + 1, look.color);
+    else fx.name(COMBOS[c.id].name, 'Noch einmal!', 1.7, look.color);
     if (look.draw) this.solos.push({ c, start: t, said: (lastAct?.said ?? []).filter((s) => s.at >= late - 1e-6).map((s) => ({ ...s, at: s.at - late })) });
-    sfx.combo(c.id, false, this.counter, Math.max(0, fx.freeze), this.rate(), rockets, lastAct ? this.boomsOf(lastAct).map((b) => b - late) : []);
+    sfx.combo(c.id, false, this.counter, Math.max(0, fx.freeze), this.rate(), rockets, lastAct ? this.boomsOf(lastAct).map((b) => b - late) : [], again > 1 ? again : 0);
   }
   /** Wann die Explosionen dieses Finales kommen, in Sekunden der Kette nach dem Zünden. */
   private boomsOf(m: Extract<Moment, { kind: 'finale' }>): number[] {
@@ -618,6 +680,7 @@ export class Director {
     sfx.payout(n);
     fx.kick(3 + 9 * big);
     if (n > 14) fx.blink(0.18 * big, this.p.style.accent);
+    if (this.long && !this.fast) this.skips = 0;
     this.replay = null;
     this.debut = null;
     this.wireFade = 1;
@@ -640,8 +703,9 @@ export class Director {
       const fresh = refill(this.field, this.st, this.rng);
       const keep = new Set(this.field.ps.map((p) => p.id));
       for (const id of this.looks.keys()) if (!keep.has(id)) this.looks.delete(id);
-      this.appear(fresh, 0.02);
-      sfx.refill(fresh.length);
+      this.appear(fresh, gapOf(fresh.length));
+      // Der Klang sitzt auf dem Aufschlag.
+      if (fx.calm) sfx.refill(fresh.length); else sfx.refill(fresh.length, gapOf(fresh.length), FALL);
       this.g.current = { left: this.left, sum: this.sum };
       if (this.mode !== 'win') this.toAim();
     } else {
@@ -915,6 +979,7 @@ export class Director {
     p.windows(p.city.windows.map((w, i) => Math.floor(clamp(this.city - i, 0, 1) * w.length + 1e-6)));
     // Beim großen Moment leuchtet die Stadt kurz voll auf und bleibt dann gedimmt.
     p.keepAlpha = this.winT < 0 ? LIT + (0.85 - LIT) * clamp(1 - this.wake / WAKE, 0, 1) ** 2 : LIT + (1 - LIT) * clamp(this.winT * 1.5, 0, 1) * clamp((WIN_TIME - this.winT) / 1.2, 0, 1);
+    this.drawLife();
     this.drawCars();
     p.look.life?.(p, { lit: this.city, now: fx.calm ? 0 : now });
     this.drawKeepsakes();
@@ -935,7 +1000,19 @@ export class Director {
       this.aimY += (y - this.aimY) * k;
       p.light(this.aimX, this.aimY, sparkRadius(this.field, this.st) * view.s * 1.1);
       // Erst fließt der Strom der letzten Kette ab, dann kommen die blassen Leitungen der Vorschau.
-      if (!fx.payout || fx.payout.t > 0.6) for (const path of a.paths) p.wire(path, 1, [[6, style.outline, 0.4], [2, style.ink, 0.65]]);
+      if (!fx.payout || fx.payout.t > 0.6) {
+        for (const path of a.paths) p.wire(path, 1, [[6, style.outline, 0.4], [2, style.ink, 0.65]]);
+        // Kleine Funken laufen die Leitungen ab, erst die erste Welle, dann die zweite. So sieht man, was was auslöst.
+        const beat = (now * 1.1) % 1;
+        if (!fx.calm) for (const path of a.paths) {
+          const [x0, y0] = path[0]!;
+          const k = beat * 2 - (Math.hypot(x0 - x, y0 - y) < 4 ? 0 : 1);
+          if (k <= 0 || k >= 1) continue;
+          const at = along(path, k);
+          p.addHalo(p.fxGlow, style.accent, at[0], at[1], 14, 0.8);
+          p.fxGlow.dot(at[0], at[1], 6, '#ffffff', 1);
+        }
+      }
       if (this.deep.aim !== a) {
         const early = new Set(this.early(a.chain));
         this.deep = { aim: a, at: new Set(f.ps.length > CROWD ? a.chain.popped.filter((q) => !early.has(q)).map((q) => q.x + '|' + q.y) : []) };
@@ -969,6 +1046,7 @@ export class Director {
     this.drawPayout(u);
     if (this.mode === 'arrive' && this.arrival.first) this.drawArrival(u);
     this.drawBanner(u);
+    this.drawLineup(u);
     // Eine große Zahl nach der anderen: Erst wenn die Auszahlung wegfliegt, kommt die neue Vorschau.
     if (a) this.drawAim(a, u, !fx.payout || fx.payout.t > fx.payout.fly);
 
@@ -1019,6 +1097,43 @@ export class Director {
       this.p.cars.put(tex, Math.round(at.x * PIXEL - w / 2), Math.round(at.y * PIXEL - h / 2), w, h);
     });
   }
+  /** Helle Stadtteile leben: In den Fenstern geht Licht aus und an, und ab und zu läuft Strom durch die Straßen. */
+  private drawLife(): void {
+    const { p, now } = this;
+    const { city, cars } = p;
+    this.reach.forEach((r, i) => {
+      if (r < 1) return;
+      const all = city.windows[i]!;
+      for (let j = 0; j < 9; j++) {
+        // Jeder Platz sucht sich alle paar Sekunden ein anderes Fenster.
+        const turn = now / (2.6 + j * 0.45) + i * 0.37 + j * 0.61;
+        const w = all[(Math.floor(turn) * 7919 + i * 131 + j * 977) % all.length];
+        if (!w) continue;
+        const k = turn % 1;
+        if (j % 3) cars.rect(w.x * PIXEL, w.y * PIXEL, 2 * PIXEL, 2 * PIXEL, '#160d26', k < 0.75 ? 0.9 : 0);
+        else if (k < 0.5) cars.rect(w.x * PIXEL, w.y * PIXEL, 2 * PIXEL, 2 * PIXEL, '#fff6d8', 1);
+      }
+    });
+    if (this.fx.calm) return;
+    for (let i = 0; i < 9; i++) {
+      const vertical = i % 2 === 0;
+      const lanes = vertical ? city.streetsX : city.streetsY;
+      const len = (vertical ? city.h : city.w) + 60;
+      const run = now * (70 + i * 7) + i * 331;
+      const line = lanes[(Math.floor(run / len) * 5 + i * 3) % lanes.length]!;
+      const head = (run % len) * (i % 3 ? 1 : -1) + (i % 3 ? 0 : len) - 30;
+      for (let j = 0; j < 12; j++) {
+        const q = head - j * 2 * (i % 3 ? 1 : -1);
+        const [x, y] = vertical ? [line, q] : [q, line];
+        if (this.litAt(x, y)) cars.rect(Math.round(x) * PIXEL, Math.round(y) * PIXEL, j < 2 ? 2 * PIXEL : PIXEL, j < 2 ? 2 * PIXEL : PIXEL, j < 2 ? '#ffffff' : p.style.ink, 0.9 - j * 0.07);
+      }
+    }
+  }
+  /** Liegt dieser Stadtpixel im Licht eines fertigen Hauses? */
+  private litAt(x: number, y: number): boolean {
+    const { city } = this.p;
+    return city.spots.some((s, i) => this.reach[i]! > 0.9 && Math.hypot(s.x - x, s.y - y) < city.reach * 0.75);
+  }
   private drawCars(): void {
     const { city, cars } = this.p;
     if (this.city < 0.9) return;
@@ -1027,7 +1142,7 @@ export class Director {
       const q = ((((c.phase + this.now * c.speed) % len) + len) % len) - 10;
       const x = c.vertical ? c.line : q;
       const y = c.vertical ? q : c.line;
-      if (!city.spots.some((s, i) => this.reach[i]! > 0.9 && Math.hypot(s.x - x, s.y - y) < city.reach * 0.75)) continue;
+      if (!this.litAt(x, y)) continue;
       cars.rect((x | 0) * PIXEL, (y | 0) * PIXEL, c.vertical ? PIXEL : PIXEL * 2, c.vertical ? PIXEL * 2 : PIXEL, c.speed > 0 ? '#fff6d8' : '#ff5a4a');
     }
   }
@@ -1087,9 +1202,17 @@ export class Director {
   private drawParticle(q: Particle, a: Aim | null, ps: readonly Particle[]): void {
     const { fx, p, now } = this;
     const look = this.looks.get(q.id)!;
-    const age = (now - look.born) / 0.26;
+    const age = (now - look.born) / FALL;
     if (age <= 0) return;
-    let grow = age >= 1 ? 1 : 1 + Math.sin(age * Math.PI) * 0.35 - (1 - age) ** 2;
+    // Nachschub fällt von oben in die Stadt: erst groß und hoch, dann schlägt er auf.
+    const high = look.drop && age < 1 ? 1 - age * age : 0;
+    let grow = look.drop ? 1 + high * 0.9 : age >= 1 ? 1 : 1 + Math.sin(age * Math.PI) * 0.35 - (1 - age) ** 2;
+    if (look.drop && age >= 1) {
+      look.drop = false;
+      look.hitAt = undefined;
+      fx.lamp(q.x, q.y, 46, 0.4);
+      if (ps.length <= CROWD) fx.ring(q.x, q.y, 20, 0.22, p.style.kinds[q.kind], 3);
+    }
     if (this.out > 0) {
       const home = this.home();
       const far = Math.hypot(fx.X(q.x) - home.x, fx.Y(q.y) - home.y) / Math.hypot(p.w, p.h);
@@ -1121,22 +1244,29 @@ export class Director {
         y = node.q.y + (dx * Math.sin(w) + dy * Math.cos(w)) * (1 - e);
       }
     }
+    // Was neu ins Ziel kommt, springt kurz auf. Danach läuft ein ruhiger Puls vom Funken nach außen.
+    if (!hit || !a) look.hitAt = undefined;
+    else look.hitAt ??= now;
+    const since = look.hitAt === undefined ? 9 : now - look.hitAt;
+    const beat = !a || !hit || fx.calm ? 0 : 0.35 * Math.max(0, 1 - since / 0.16) + 0.09 * Math.max(0, Math.sin(now * 5.5 - Math.hypot(q.x - a.x, q.y - a.y) * 0.014)) ** 4;
     // Volle Felder: Nur was der Funke trifft, bleibt hell.
     const back = a && !hit && ps.length > CROWD ? 0.3 : 1;
     look.back = (look.back ?? 1) + (back - (look.back ?? 1)) * 0.25;
     const dim = playing ? look.back : 0.32;
     const sx = fx.X(x);
-    const sy = fx.Y(y);
+    const ground = fx.Y(y);
+    const sy = ground - high * 74 * Math.max(0.6, fx.view.s);
     const tex = p.sprites[q.kind];
     const color = p.style.kinds[q.kind];
     const px = (fx.view.s > 0.78 ? 3 : 2) * (p.w < 640 && fx.view.s < 0.5 ? 0.75 : 1);
-    const e = grow * px * (hit ? 1.25 : 1);
-    if (playing) p.light(sx, sy, (hit ? 42 : 20) * Math.max(0.6, fx.view.s));
-    p.addDisc(p.yards, '#06040f', sx, sy, tex.width * e * 0.66, 0.72 * dim);
+    const e = grow * px * ((hit ? 1.25 : 1) + beat);
+    if (playing && !high) p.light(sx, sy, (hit ? 42 : 20) * Math.max(0.6, fx.view.s));
+    p.addDisc(p.yards, '#06040f', sx, ground, tex.width * e * 0.66 * (1 - 0.6 * high), 0.72 * dim);
     p.addHalo(p.glow, color, sx, sy, tex.width * e * (hit ? 1.7 : 1.15), (hit ? 1 : 0.6) * dim * dim);
     p.bodies.put(tex, sx - (tex.width * e) / 2, sy - (tex.height * e) / 2, tex.width * e, tex.height * e, 0xffffff, dim);
     KIND_LOOKS[q.kind].mark?.(p, { q, x: sx, y: sy, size: tex.width * e, px: e, alpha: dim, now: fx.calm ? 0 : now, fx, ps });
-    if (this.fresh === q.kind && this.mode === 'aim') {
+    const joined = this.wake < LINEUP && this.joined.includes(q.kind);
+    if ((this.fresh === q.kind || joined) && this.mode === 'aim') {
       const k = (now * 1.2) % 1;
       p.ring(p.fx, sx, sy, 20 + 12 * k, 4, color, 1 - k);
     }
@@ -1195,17 +1325,48 @@ export class Director {
     for (const word of (rule ?? '').split(' ')) { const last = lines.at(-1); if (last && (last + ' ' + word).length <= wide) lines[lines.length - 1] = last + ' ' + word; else lines.push(word); }
     lines.forEach((line, i) => p.text.put(line, p.w / 2, y + 100 * u + i * 38 * u, 36 * u, p.style.ink, a * clamp((t - 0.6 - i * 0.08) / 0.2, 0, 1)));
   }
+  /** Welche Arten diesmal neu in der Mischung sind. Ihre Teilchen im Feld blinken so lange mit. */
+  private drawLineup(u: number): void {
+    const { p, wake, joined } = this;
+    const a = this.mode === 'aim' ? clamp((wake - 0.35) / 0.15, 0, 1) * clamp((LINEUP - wake) / 0.4, 0, 1) : 0;
+    if (!a || !joined.length) return;
+    const size = 34 * u;
+    const icon = 26 * u;
+    const parts = joined.map((k) => ({ k, w: textWidth(KINDS[k].name) * size + icon + 10 * u }));
+    const lead = 'Diesmal dabei';
+    const leadW = textWidth(lead) * size;
+    const gap = 22 * u;
+    const whole = leadW + parts.reduce((w, q) => w + q.w + gap, 0);
+    const y = this.box().y + 20 * u;
+    let x = p.w / 2 - whole / 2;
+    p.over.rect(x - 14 * u, y - 20 * u, whole + 28 * u, 40 * u, p.style.outline, 0.8 * a);
+    p.text.put(lead, x + leadW / 2, y, size, p.style.ink, a);
+    x += leadW + gap;
+    parts.forEach(({ k, w }, i) => {
+      const pop = this.fx.calm ? 1 : 1 + 0.5 * clamp(1 - (wake - 0.45 - i * 0.12) / 0.18, 0, 1);
+      const tex = p.sprites[k];
+      const z = (icon * pop) / Math.max(tex.width, tex.height);
+      p.over.put(tex, x + icon / 2 - (tex.width * z) / 2, y - (tex.height * z) / 2, tex.width * z, tex.height * z, 0xffffff, a);
+      p.text.put(KINDS[k].name, x + icon + 10 * u + (w - icon - 10 * u) / 2, y, size, p.style.kinds[k], a);
+      x += w + gap;
+    });
+  }
   private drawBanner(u: number): void {
     const { p, fx, now } = this;
     const b = fx.banner;
-    if (!b) return;
+    if (!b && !fx.past.length) return;
     // Der Name weicht aus, wenn die Kombi oben zündet, sonst verdeckt er ihren Auftritt.
     const solo = this.solos.at(-1);
     const low = solo && fx.Y(solo.c.y) < p.h * 0.5;
     const y = this.box().y + this.box().h * (low ? 0.74 : 0.22);
+    const width = textWidth;
+    const size = Math.min(p.w * 0.17, 116 * u, b ? (p.w - 40) / width(b.text) : 1e9);
+    fx.past.forEach((o, i) => {
+      const jump = o.n && !fx.calm ? 1 + 0.45 * clamp(1 - o.t / 0.14, 0, 1) : 1;
+      p.text.put(o.text + (o.n ? ` ×${o.n}` : ''), p.w / 2, y + size * 0.72 + (b?.sub ? 40 * u : 0) + i * 36 * u, 38 * u * jump, o.color, clamp((o.d - o.t) * 3, 0, 1));
+    });
+    if (!b) return;
     const alpha = clamp((b.d - b.t) * 3.5, 0, 1);
-    const width = (s: string) => [...s].reduce((w, c) => w + (c === ' ' ? 0.3 : 'il.!'.includes(c) ? 0.24 : 'mwMW'.includes(c) ? 0.62 : 0.44), 0);
-    const size = Math.min(p.w * 0.17, 116 * u, (p.w - 40) / width(b.text));
     let x = p.w / 2 - (width(b.text) * size) / 2;
     [...b.text].forEach((c, i) => {
       const w = width(c) * size;
@@ -1216,7 +1377,6 @@ export class Director {
       }
       x += w;
     });
-    fx.past.forEach((o, i) => p.text.put(o.text, p.w / 2, y + size * 0.72 + (b.sub ? 40 * u : 0) + i * 36 * u, 38 * u, o.color, clamp((o.d - o.t) * 3, 0, 1)));
     if (b.sub && b.t > 0.25) p.text.put(b.sub, p.w / 2, y + size * 0.75, 38 * u, p.style.ink, alpha);
   }
   private drawAim(a: Aim, u: number, words: boolean): void {
@@ -1234,6 +1394,8 @@ export class Director {
     if (c.hasUnknown) lines.push(['+ ???', style.unknown]);
     const known = [...new Set(c.fired.filter((id) => this.g.found.includes(id)))];
     if (c.cleared) lines.push(['räumt alles ab', style.gold]);
+    if (c.sure > this.gain.sure * 1.05) this.gain.t = now;
+    this.gain.sure = c.sure;
     const size = (34 + 28 * Math.min(1, c.length / 24)) * u * (top ? 1.12 : 1);
     const step = 23 * u;
     const need = size * 0.5 + size * 0.68 + (lines.length + (known.length ? 1.3 : 0)) * step;
@@ -1243,7 +1405,7 @@ export class Director {
     const half = Math.max(90, (known.length * chip) / 2 + 10);
     const near = clamp(x0, half, p.w - half);
     const y = up ? y0 - r - size * 0.75 : y0 + r + size * 0.8;
-    const sum = p.text.put(ui.fmt(c.sure) + ' kW', near, y, size, top ? style.accent : '#ffffff');
+    const sum = p.text.put(ui.fmt(c.sure) + ' kW', near, y, size * (1 + (fx.calm ? 0 : 0.16 * clamp(1 - (now - this.gain.t) / 0.14, 0, 1))), top ? style.accent : '#ffffff');
     p.inside(sum);
     const { x } = sum;
     lines.forEach(([text, color], i) => p.inside(p.text.put(text, x, y + (up ? -1 : 1) * (size * 0.68 + i * step), (i ? 27 : 24) * u, color)));

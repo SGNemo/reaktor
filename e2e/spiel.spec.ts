@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { COMBOS, type ComboId } from '../src/content';
 import { SKILL_NUMBERS } from '../src/data/balance';
 
 /** Bildschirmpunkte der Teilchen, die als Ziel am meisten bringen. */
@@ -62,11 +63,14 @@ test('Spielstand als Text sichern und laden', async ({ page }) => {
   await expect(page.locator('body.ready')).toBeVisible();
   await page.evaluate(() => { const g = (window as any).reaktor.d.g; g.total = 700; g.quarters.altstadt = { total: 700, wonAt: 0 }; g.strom = 300; g.run = 4; });
   await page.locator('#bMenu').click();
-  const text = await page.locator('#saveText').inputValue();
+  const text = await page.evaluate(() => (window as any).reaktor.exportText());
   await page.locator('#bReset').click();
   await page.locator('#bReset').click();
   expect((await state(page)).total).toBe(0);
   await page.locator('#bMenu').click();
+  // Das Feld zum Einfügen kommt erst beim ersten Druck auf den Knopf.
+  await expect(page.locator('#saveText')).toBeHidden();
+  await page.locator('#bImport').click();
   await page.locator('#saveText').fill('Unsinn');
   await page.locator('#bImport').click();
   await expect(page.locator('#menuNote')).toContainText('kein gültiger');
@@ -310,6 +314,32 @@ test('Klick zündet genau das Angezeigte, der Baum wartet auf ein neues Haus, An
   expect(modes).toEqual({ first: ['arrive', true], skipped: 'aim', again: 'aim' });
 });
 
+test('Dreimal vorgespult: Der Rest vom Run läuft von selbst schneller, das Schild schaltet es aus', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  const seen = await page.evaluate(() => {
+    const { d, hold } = (window as any).reaktor;
+    hold(true);
+    // Ein frisches Spiel hat nur kurze Ketten, hier sollen sie als lang zählen.
+    Object.defineProperty(d, 'long', { get: () => true });
+    const fast: boolean[] = [];
+    for (let i = 0; i < 4; i++) {
+      const v = d.fx.view;
+      const q = d.field.ps[0];
+      d.move(v.ox + q.x * v.s, v.oy + q.y * v.s);
+      d.press();
+      fast.push(d.fast);
+      d.chainTime = Math.max(d.chainTime, 0.31);
+      d.press();
+      for (let k = 0; k < 3000 && d.mode === 'chain'; k++) d.update(1 / 60);
+    }
+    return fast;
+  });
+  expect(seen).toEqual([false, false, false, true]);
+  await page.locator('#rush').click();
+  await expect(page.locator('#rush')).toBeHidden();
+});
+
 test('Großer Monitor: alles größer, der Zeiger trifft trotzdem, der Name zerspringt', async ({ page }) => {
   await page.setViewportSize({ width: 2560, height: 1210 });
   await page.goto('/?seed=7&test');
@@ -372,4 +402,56 @@ test('Geladener Stand: Der Schriftzug vom ersten Start verschwindet', async ({ p
   await expect(page.locator('#logo')).toBeVisible();
   await page.evaluate(() => { const { reaktor } = window as any; reaktor.d.g.total = 500; reaktor.d.g.run = 4; reaktor.load(reaktor.exportText()); });
   await expect(page.locator('#logo')).toBeHidden();
+});
+
+test('Doppelklick in der Kaufliste kauft nie zwei verschiedene Skills', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  await page.evaluate(() => {
+    const { d } = (window as any).reaktor;
+    Object.assign(d.g, { strom: 1e9, run: 40, hist: [900, 1200], quarters: { altstadt: { total: 1e12, wonAt: 1 } } });
+    d.start();
+    d.openShop();
+  });
+  const rows = () => page.locator('#treeList .offer').evaluateAll((a) => a.map((e) => e.id));
+  await expect(page.locator('#treeList')).toBeVisible();
+  // Einmalig kaufbar: Nach dem ersten Klick ist die Zeile fertig, der zweite darf nichts mehr tun.
+  const id = await page.evaluate(() => [...document.querySelectorAll('#treeList .offer.can')].find((e) => !/\d\/\d/.test(e.textContent!))!.id);
+  const before = await rows();
+  const own = (await state(page)).own;
+  // Echte Maus statt locator.dblclick(): Der sucht die Zeile nach dem ersten Klick neu und zieht die Maus dabei manchmal aus der Liste.
+  const box = (await page.locator('#' + id).boundingBox())!;
+  await page.mouse.move(box.x + 90, box.y + box.height / 2);
+  await page.mouse.dblclick(box.x + 90, box.y + box.height / 2);
+  const now = (await state(page)).own;
+  expect(Object.keys(now).filter((k) => now[k] !== (own[k] ?? 0))).toEqual([id.slice(2)]);
+  // Solange die Maus auf der Liste steht, bleibt alles an seinem Platz. Neues kommt unten dazu.
+  await expect(page.locator('#' + id)).toContainText('gekauft');
+  expect((await rows()).slice(0, before.indexOf(id) + 1)).toEqual(before.slice(0, before.indexOf(id) + 1));
+  await page.mouse.move(300, 400);
+  await expect(page.locator('#' + id)).toHaveCount(0);
+});
+
+test('Rückkehr nach einer Pause: Fenster mit Ertrag, der Knopf zeigt Kaufbares, das Merkheft nur Entdecktes', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  await page.evaluate(() => {
+    const { d, hold } = (window as any).reaktor;
+    hold(true);
+    Object.assign(d.g, { strom: 3000, total: 1e6, run: 40, hist: [900, 1200], found: ['feuer'], quarters: { altstadt: { total: 1e12, wonAt: 1 } }, idleAt: Date.now() - 3 * 3600e3 });
+    // Beim Verlassen der Seite wird gespeichert.
+  });
+  await page.reload();
+  await expect(page.locator('body.ready')).toBeVisible();
+  await expect(page.locator('#welcome')).toContainText('Du warst 3 Std. weg.');
+  await expect(page.locator('#welcomeGain')).toHaveText(/^\+[1-9]/);
+  await page.locator('#welcomeGo').click();
+  await expect(page.locator('#welcome')).toBeHidden();
+  await expect(page.locator('#canBuy')).toHaveText(/^[1-9]/);
+  await page.locator('#bTree').click();
+  await expect(page.locator('#canBuy')).toBeHidden();
+  await page.locator('#tabBook').click();
+  const book = await page.locator('#book').innerText();
+  for (const c of Object.keys(COMBOS) as ComboId[]) expect(book.includes(COMBOS[c].name)).toBe(c === 'feuer');
 });

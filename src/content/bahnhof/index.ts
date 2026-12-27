@@ -1,7 +1,7 @@
 import { KIND_NUMBERS, RULES, type BAHNHOF_SKILLS } from '../../data/balance';
 import type { Chain, Combo, Popped, Spot } from '../../core/chain';
 import type { Labels } from '../labels';
-import { count, plus } from '../format';
+import { count, like } from '../format';
 import type { ComboInfo, KindInfo, QuarterInfo, SkillInfo, Zone } from '../types';
 
 /** Meldungen an den Auftritt. path = gefahrene oder geflogene Strecke, der erste Punkt ist der Start. */
@@ -190,5 +190,5 @@ export const labels: Labels = {
   arrowRange: ['Flugweite der Pfeile', count],
   windRange: ['Länge der Strahlen', count],
   rollWidth: ['Breite der Walze', count],
-  value_pfeil: ['Wert der Pfeile', plus],
+  value_pfeil: ['Ein Pfeil zählt wie', like(KIND_NUMBERS.pfeil.value)],
 };

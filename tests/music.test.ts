@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COMBO_IDS, KIND_IDS, QUARTER_IDS } from '../src/content';
 import { ARM_SOUNDS, COMBO_SOUNDS, ENDING, KIND_SOUNDS, MOODS } from '../src/content/sounds';
 import { compose, hz, keyOf, songOf } from '../src/view/music';
-import { linkLevel, power, TIERS } from '../src/view/sfx';
+import { linkLevel, power, TIERS, worn } from '../src/view/sfx';
 import { setKey, step, tune } from '../src/view/sound';
 
 const all = { ...MOODS, ende: ENDING };
@@ -66,6 +66,12 @@ describe('Klänge', () => {
     const p = [1, 5, 10, 20, 40, 85, 130, 190].map(power);
     p.slice(1).forEach((x, i) => expect(x).toBeGreaterThan(p[i]!));
     expect(power(200)).toBe(1);
+  });
+  it('dieselbe Kombi im Run: erst voll, dann kleiner, nie stumm', () => {
+    expect(worn(0)).toBe(1);
+    expect(worn(1)).toBeLessThan(0.8);
+    expect(worn(2)).toBeLessThan(worn(1));
+    expect(worn(40)).toBe(0.5);
   });
   it('lange Ketten: einzelne Glieder werden leiser, große Akkorde kommen seltener', () => {
     expect(linkLevel(30)).toBe(1);

@@ -60,13 +60,15 @@ export class Effects {
   lamps: Lamp[] = [];
   blooms: Bloom[] = [];
   shocks: Shock[] = [];
+  /** Platzende Teilchen: greller Kern, dann fliegen vier Ecken auseinander. */
+  pops: (Timed & Point & { size: number; color: string; heavy: boolean })[] = [];
   strikes: (Timed & Point & { r: number; color: string })[] = [];
   pulses: Pulse[] = [];
   wires: Wire[] = [];
   holes: Hole[] = [];
   banner: (Timed & { text: string; sub: string; color: string }) | null = null;
   /** Namen von Kombis, die gerade von einer neueren abgelöst wurden. Sie bleiben klein darunter stehen. */
-  past: (Timed & { text: string; color: string })[] = [];
+  past: (Timed & { text: string; color: string; /** Zum wievielten Mal in diesem Run. */ n?: number })[] = [];
   payout: Payout | null = null;
   shake = 0;
   flash = 0;
@@ -84,7 +86,7 @@ export class Effects {
 
   clear(): void {
     this.rings = []; this.bits = []; this.streaks = []; this.floats = []; this.lamps = []; this.blooms = [];
-    this.shocks = []; this.strikes = []; this.pulses = []; this.wires = []; this.holes = [];
+    this.shocks = []; this.strikes = []; this.pops = []; this.pulses = []; this.wires = []; this.holes = [];
     this.past = [];
     this.banner = this.payout = null;
     this.shake = this.flash = this.shade = this.shadeTo = this.zoom = this.punch = this.freeze = 0;
@@ -94,6 +96,11 @@ export class Effects {
     const old = this.banner;
     if (old && old.t < old.d - 0.3) this.past = [{ text: old.text, color: old.color, t: 0, d: 1.5 }, ...this.past].slice(0, 4);
     this.banner = { text, sub, t: 0, d, color };
+  }
+  /** Dieselbe Kombi noch einmal im Run: nur klein, mit Zähler. */
+  again(text: string, n: number, color: string): void {
+    const old = this.past.find((o) => o.text === text);
+    if (old) { old.n = n; old.t = 0; old.d = 1.3; } else this.past = [{ text, color, n, t: 0, d: 1.3 }, ...this.past].slice(0, 4);
   }
   kick(n: number): void { if (!this.calm) this.shake = Math.min(22, Math.max(this.shake, n)); }
   blink(v: number, color = '#ffffff'): void { this.flash = Math.max(this.flash, this.calm ? v * 0.2 : v); this.flashColor = color; }
@@ -162,7 +169,7 @@ export class Effects {
   update(dt: number, chainDt: number): void {
     const slow = this.freeze > 0;
     const fd = slow ? dt * 0.2 : dt;
-    for (const list of [this.rings, this.bits, this.floats, this.blooms, this.lamps, this.shocks, this.strikes] as Timed[][]) for (const o of list) o.t += fd;
+    for (const list of [this.rings, this.bits, this.floats, this.blooms, this.lamps, this.shocks, this.strikes, this.pops] as Timed[][]) for (const o of list) o.t += fd;
     for (const h of this.holes) h.t += fd;
     for (const w of this.wires) {
       w.t += fd;
@@ -188,7 +195,7 @@ export class Effects {
     for (const f of this.floats) f.y -= (f.screen ? 9 : 30) * fd;
     const live = <T extends Timed>(a: T[], extra = 0) => a.filter((o) => o.t < o.d + extra);
     this.rings = live(this.rings); this.bits = live(this.bits); this.floats = live(this.floats); this.blooms = live(this.blooms);
-    this.lamps = this.lamps.filter((o) => o.hold || o.t < o.d); this.shocks = live(this.shocks); this.strikes = live(this.strikes); this.pulses = live(this.pulses); this.streaks = live(this.streaks, 0.15);
+    this.lamps = this.lamps.filter((o) => o.hold || o.t < o.d); this.shocks = live(this.shocks); this.strikes = live(this.strikes); this.pops = live(this.pops); this.pulses = live(this.pulses); this.streaks = live(this.streaks, 0.15);
     this.wires = this.wires.filter((w) => w.fade === null || w.fade > 0);
     if (this.banner && (this.banner.t += dt) > this.banner.d) this.banner = null;
     for (const o of this.past) o.t += dt;
@@ -244,6 +251,23 @@ export class Effects {
       if (r.t < 0) continue;
       const k = r.t / r.d;
       p.ring(p.fx, X(r.x), Y(r.y), r.r * view.s * ease(k), (k < 0.4 ? 6 : 4) * (r.w > 5 ? 1.35 : 1), r.color, 1 - k * 0.8);
+    }
+    for (const o of this.pops) {
+      const k = o.t / o.d;
+      const [x, y] = [X(o.x), Y(o.y)];
+      const z = o.size * Math.max(0.6, view.s);
+      p.addDisc(p.over, '#ffffff', x, y, z * 0.85 * (1 - k * 1.6));
+      p.addHalo(p.fxGlow, o.color, x, y, z * 2.2, (1 - k) * 0.9);
+      // Ein aufspringender Rahmen aus Pixeln. Schwere Arten bekommen einen zweiten.
+      for (let j = 0; j < (o.heavy ? 2 : 1); j++) {
+        const r = z * (0.5 + (1.3 + j * 0.9) * ease(k));
+        const long = Math.max(4, z * 0.5 * (1 - k));
+        const w = Math.max(2, Math.round(3 * (1 - k)) * 2);
+        for (const [i, q] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+          p.fx.rect(i > 0 ? x + r - long : x - r, y + q * r - w / 2, long, w, j ? '#ffffff' : o.color, 1 - k * k);
+          p.fx.rect(x + i * r - w / 2, q > 0 ? y + r - long : y - r, w, long, j ? '#ffffff' : o.color, 1 - k * k);
+        }
+      }
     }
     // Der Einschlag ist ein Kreuz aus Licht entlang der Straßen, wie alles auf dieser Platine.
     for (const o of this.strikes) {

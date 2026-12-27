@@ -1,7 +1,7 @@
-import type { RUMMEL_SKILLS } from '../../data/balance';
+import { KIND_NUMBERS, type RUMMEL_SKILLS } from '../../data/balance';
 import type { Chain, Popped } from '../../core/chain';
 import type { Labels } from '../labels';
-import { count, percent, plus } from '../format';
+import { count, like, percent } from '../format';
 import { COMBOS, KINDS } from '../index';
 import type { ChainRule, ComboInfo, Kind, KindInfo, QuarterInfo, SkillInfo, Zone } from '../types';
 
@@ -118,7 +118,7 @@ export const skills: Record<keyof typeof RUMMEL_SKILLS, SkillInfo> = {
   goldk: { name: 'Goldkugel', text: 'Nach einem Funken liegt manchmal eine Goldkugel im Feld.', branch: 'arten', quarter: 'rummel', need: { goldx: 1 }, unlocks: 'goldk' },
   mix6: { name: 'Sechste Kiste', icon: 'plus', text: 'Eine Sonderart mehr liegt gleichzeitig im Feld.', branch: 'arten', quarter: 'rummel', need: { mix5: 1 } },
   dirig: { name: 'Dirigent', icon: 'dirigent', text: 'Jede Kombi darf zweimal pro Kette zünden, und ihre Teile dürfen weiter auseinander liegen. Dafür bringt jedes Teilchen weniger Strom.', branch: 'kombis', quarter: 'rummel', need: { slot2: 1 }, switch: true },
-  jack: { name: 'Jackpot', icon: 'jackpot', text: 'Nach einem Jackpot liegt eine Goldkugel im Feld.', branch: 'strom', quarter: 'rummel', need: { goldk: 1 } },
+  jack: { name: 'Jackpot', icon: 'jackpot', text: 'Mehrere Gold in einer Kette können einen Jackpot auslösen. Danach liegt jetzt auch eine Goldkugel im Feld.', branch: 'strom', quarter: 'rummel', need: { goldk: 1 } },
   feld5: { name: 'Festwiese', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', quarter: 'rummel', need: { feld4: 2 } },
   konf: { name: 'Mehr Konfetti', icon: 'konfetti', text: 'Es regnen mehr neue Teilchen.', branch: 'kombis', quarter: 'rummel', combo: 'konf' },
   zug: { name: 'Laute Zugabe', icon: 'applaus', text: 'Die Zugabe wird größer als das Original.', branch: 'kombis', quarter: 'rummel', combo: 'zug' },
@@ -141,7 +141,7 @@ export const labels: Labels = {
   mirrorSpark: ['Größe des Spiegelfunkens', percent],
   mirrors: ['Spiegel im Feld', count],
   discoMoves: ['Nachgemachte Arten', count],
-  value_disco: ['Wert der Discokugeln', plus],
+  value_disco: ['Eine Discokugel zählt wie', like(KIND_NUMBERS.disco.value)],
   goldkChance: ['Chance auf eine Goldkugel', percent],
   comboReach: ['Abstand für Kombis', percent],
   jackpotShare: ['Jackpot bringt vom Kettenstrom', percent],

@@ -1,12 +1,13 @@
 import './style.css';
 import { makeRng } from './core/rng';
-import { collectIdle, type GameState } from './core/game';
+import { SKILLS } from './content';
+import { canBuy, collectIdle, type GameState } from './core/game';
 import { exportText, importText } from './core/save';
 import { Director } from './view/director';
 import { Ending } from './view/ending';
 import { Painter } from './view/painter';
 import { tick } from './view/music';
-import { click, hover, sample } from './view/sfx';
+import { click, hover, sample, welcomeGo } from './view/sfx';
 import { isAwake, rest, setVolume, voices, wake as wakeSound } from './view/sound';
 import { keepOld, loadGame, loadSettings, oldGame, saveGame, saveSettings } from './view/storage';
 import { ICONS } from './view/icons';
@@ -14,6 +15,7 @@ import { FONT } from './view/style';
 import { iconImg } from './view/tree';
 import { el } from './view/dom';
 import { $, fmt, tip } from './view/ui';
+import { AWAY, Welcome } from './view/welcome';
 
 async function boot(): Promise<void> {
   const stage = $('stage');
@@ -23,6 +25,7 @@ async function boot(): Promise<void> {
   const wake = () => { wakeSound(); tick(); };
   const game = loadGame();
   await document.fonts.load(`40px '${FONT}'`).catch(() => undefined);
+  const away = game.idleAt ? Date.now() - game.idleAt : 0;
   const idle = collectIdle(game, Date.now());
   const painter = new Painter(game.quarter);
   await painter.init(stage);
@@ -68,7 +71,9 @@ async function boot(): Promise<void> {
     logo.classList.add('off');
     setTimeout(() => { logo.hidden = true; }, settings.calm ? 200 : 700);
   };
-  if (idle >= 100) tip('Willkommen zurück', `Deine fertigen Viertel haben ${fmt(idle)} kW geliefert.`, 7000);
+  const welcome = new Welcome();
+  if (away >= AWAY && game.total) welcome.show(game, away, idle, settings.calm);
+  else if (idle >= 100) tip('Willkommen zurück', `Deine fertigen Viertel haben ${fmt(idle)} kW geliefert.`, 7000);
   else if (game.run > 1 || game.current) tip('Weiter geht’s', `Run ${game.run}`, 2500);
   // Idle-Strom mitsichern, wenn das Fenster zugeht.
   addEventListener('pagehide', () => { if (d.mode !== 'chain') saveGame(d.g); });
@@ -101,10 +106,15 @@ async function boot(): Promise<void> {
   const showEnding = () => { menu.classList.remove('on'); ending.calm = settings.calm; ending.show(d.g, () => { d.music(); stage.focus({ preventScroll: true }); }); };
   d.onEnding = () => { showEnding(); saveGame(d.g); };
   const inMenu = () => menu.classList.contains('on');
+  const closeWelcome = () => { welcome.close(); stage.focus({ preventScroll: true }); };
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (ending.open) {
       if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); wake(); if (!e.repeat) ending.press(); }
+      return;
+    }
+    if (welcome.open) {
+      if (e.key === 'Escape' || (e.key === ' ' && !(e.target instanceof HTMLButtonElement))) { e.preventDefault(); $('welcomeGo').click(); }
       return;
     }
     if (e.key === 'Escape') { if (inMenu()) closeMenu(); else if (d.mode === 'shop') d.closeShop(); return; }
@@ -121,7 +131,7 @@ async function boot(): Promise<void> {
   });
 
   // Knöpfe ohne eigenen Klang klicken, Skills und Angebote zupfen leise, wenn die Maus darüber geht.
-  const PLAIN = '#menu button, #menu .check, #bMenu, #tabs button, #treeTools button, #endingGo';
+  const PLAIN = '#rush, #menu button, #menu .check, #bMenu, #tabs button, #treeTools button, #endingGo';
   const under = (e: Event, what: string) => (e.target instanceof Element ? e.target.closest(what) : null);
   document.addEventListener('click', (e) => { if (under(e, PLAIN) && !(e.target instanceof HTMLInputElement)) { wake(); click(); } }, true);
   document.addEventListener('pointerover', (e) => {
@@ -132,6 +142,8 @@ async function boot(): Promise<void> {
   const button = (id: string, run: () => void) => { $(id).onclick = () => { wake(); run(); }; };
   const toStage = () => stage.focus({ preventScroll: true });
   button('go', () => { d.closeShop(); toStage(); });
+  button('welcomeGo', () => { closeWelcome(); welcomeGo(); });
+  button('welcomeTree', () => { closeWelcome(); d.openShop(); });
   button('bTree', () => { if (d.mode === 'shop') d.closeShop(); else d.openShop(); });
   const showSound = () => { $('bSound').replaceChildren(iconImg('ton' + settings.sound, ICONS[settings.sound ? 'ton' : 'stumm']!, settings.sound ? '#fff1d6' : '#8d7f9a')); $('bSound').setAttribute('aria-pressed', String(settings.sound)); };
   showSound();
@@ -139,13 +151,21 @@ async function boot(): Promise<void> {
   $('bSound').onclick = () => { settings.sound = !settings.sound; applySound(); if (settings.sound) sample(); };
   for (const [id, key] of [['volMusic', 'music'], ['volEffects', 'effects']] as const) {
     const slider = $<HTMLInputElement>(id);
-    const show = () => { $(id + 'Value').textContent = slider.value === '0' ? 'aus' : slider.value + ' %'; };
+    const show = () => { $(id + 'Value').textContent = slider.value === '0' ? 'aus' : slider.value + ' %'; slider.style.setProperty('--v', slider.value + '%'); };
     slider.value = String(Math.round(settings[key] * 100));
     show();
     slider.oninput = () => { settings[key] = Number(slider.value) / 100; settings.sound = true; show(); applySound(); if (key === 'effects') sample(); };
   }
   // Fenster verdeckt: Musik hält an und geht beim Zurückkommen weiter.
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { resting = isAwake(); rest(); } else if (resting) wake(); });
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); resting = isAwake(); rest(); return; }
+    if (resting) wake();
+    const gone = hiddenAt ? Date.now() - hiddenAt : 0;
+    hiddenAt = 0;
+    if (gone < AWAY || !d.g.total || ending.open || inMenu() || d.mode === 'chain') return;
+    welcome.show(d.g, gone, collectIdle(d.g, Date.now()), settings.calm);
+  });
   let resting = false;
 
   // ---------- Menü ----------
@@ -156,8 +176,9 @@ async function boot(): Promise<void> {
   function closeMenu(): void { menu.classList.remove('on'); calmReset(); toStage(); }
   button('bMenu', () => {
     if (inMenu()) return closeMenu();
-    text.value = exportText(d.g);
+    text.hidden = true;
     say('');
+    full.checked = !!document.fullscreenElement;
     const old = oldGame();
     $('bOld').hidden = !old;
     if (old) $('bOld').textContent = `Vorigen Stand zurückholen (Run ${old.run})`;
@@ -169,11 +190,18 @@ async function boot(): Promise<void> {
   button('bEnding', showEnding);
   const calm = $<HTMLInputElement>('calm');
   calm.checked = settings.calm;
-  calm.onchange = () => { settings.calm = d.calm = calm.checked; saveSettings(settings); };
+  document.body.classList.toggle('calm', settings.calm);
+  calm.onchange = () => { settings.calm = d.calm = calm.checked; document.body.classList.toggle('calm', settings.calm); saveSettings(settings); };
+  const full = $<HTMLInputElement>('full');
+  $('fullRow').hidden = !document.fullscreenEnabled;
+  full.onchange = () => { (full.checked ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => { full.checked = !!document.fullscreenElement; }); };
+  document.addEventListener('fullscreenchange', () => { full.checked = !!document.fullscreenElement; });
   button('bExport', () => {
-    text.value = exportText(d.g);
-    text.select();
-    navigator.clipboard.writeText(text.value).then(() => say('Kopiert.'), () => say('Der Text ist markiert, kopier ihn mit Strg+C.'));
+    const copy = exportText(d.g);
+    text.hidden = true;
+    const byHand = () => { text.value = copy; text.hidden = false; text.select(); say('Der Text ist markiert, kopier ihn mit Strg+C.'); };
+    // Ohne sichere Verbindung gibt es keine Zwischenablage.
+    if (navigator.clipboard) navigator.clipboard.writeText(copy).then(() => say('Kopiert. Heb den Text gut auf.'), byHand); else byHand();
   });
   const swap = (g: GameState) => {
     keepOld(d.g);
@@ -183,6 +211,8 @@ async function boot(): Promise<void> {
   };
   button('bImport', () => {
     if (d.mode === 'chain') return say('Warte kurz, bis die Kette durch ist.');
+    // Erst das Feld zum Einfügen zeigen, dann laden.
+    if (text.hidden || !text.value.trim()) { text.value = ''; text.hidden = false; text.focus(); return say('Füg den Text ein und drück noch einmal auf „Text laden“.'); }
     const g = importText(text.value);
     if (!g) return say('Das ist kein gültiger Spielstand. Dein aktueller bleibt, wie er ist.');
     swap(g);
@@ -200,6 +230,14 @@ async function boot(): Promise<void> {
   });
 
   // ---------- Bildtakt ----------
+  // Was in der Kasse liegt, sieht man beim Spielen nur hier: So viele Skills sind gerade kaufbar.
+  const badge = () => {
+    const n = Object.keys(SKILLS).filter((id) => canBuy(d.g, id)).length;
+    $('canBuy').textContent = d.mode !== 'shop' && n ? String(n) : '';
+    $('bTree').title = `${fmt(Math.floor(d.g.strom))} kW zum Ausgeben` + (n ? `, ${n === 1 ? '1 Skill' : n + ' Skills'} kaufbar` : '');
+  };
+  badge();
+  setInterval(badge, 500);
   let last = performance.now();
   let slow = 0;
   let idle4 = 0;
@@ -212,7 +250,7 @@ async function boot(): Promise<void> {
       if (!held) { ending.update(Math.min(0.05, Math.max(0, raw))); ending.draw(); }
     } else if (!held) {
       burst();
-      if (!inMenu()) d.update(Math.min(0.05, Math.max(0, raw)));
+      if (!inMenu() && !welcome.open) d.update(Math.min(0.05, Math.max(0, raw)));
       // Hinter dem Baum ist die Stadt kaum zu sehen, da reicht jedes vierte Bild.
       if (d.mode !== 'shop' || ++idle4 % 4 === 0) d.draw();
     }

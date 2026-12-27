@@ -1,0 +1,20 @@
+/* Willkommen zurück: was kam rein, was ist als Nächstes dran. */
+#welcome { inset: 0; z-index: 5; translate: none; background: #0b0818c0 }
+#welcome .in { max-width: 520px; background: #17122a; padding: 20px 24px 22px; text-align: center; box-shadow: 0 12px 60px #000c }
+#welcome h2 { font: 400 44px/1 var(--f); margin: 0; color: var(--hot) }
+#welcome p { margin: 4px 0 0; color: var(--dim) }
+#welcome p[hidden], #welcomeGain[hidden] { display: none }
+#welcomeGain { font: 400 60px/1 var(--f); margin-top: 18px; color: #7dff9a; font-variant-numeric: tabular-nums }
+#welcomeGain.land { animation: land .4s }
+@keyframes land { 0% { scale: 1.16; text-shadow: 0 0 40px #7dff9a } }
+#welcomeRows { display: grid; gap: 8px; margin: 20px 0 }
+.todo { display: grid; grid-template-columns: 1fr; gap: 1px; padding: 9px 12px 10px; text-align: left; background: #100c20; border: 2px solid var(--line) }
+.todo b { font: 400 25px/1 var(--f) }
+.todo span { color: var(--dim); font-size: 15px }
+.todo i { height: 6px; margin-top: 7px; background: linear-gradient(var(--hot) 0 0) 0 0 / calc(var(--p) * 100%) 100% no-repeat #2e2445 }
+.todo.can { border-color: #7d5a3a }
+.todo.can b { color: var(--hot) }
+.todo.can i { display: none }
+#welcome .ends { display: flex; gap: 10px; justify-content: center }
+#welcomeTree { min-height: 52px; padding: 0 20px; font: 400 25px var(--f) }
+#welcomeTree[hidden] { display: none }

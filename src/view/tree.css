@@ -125,3 +125,19 @@
   #treeList { width: auto; left: 0; bottom: 68px; border-left: 0 }
   #tree.list #treeTools { right: 12px; z-index: 4 }
 }
+
+/* Kaufen: Schild mit der Wirkung, Funken aus dem Chip, Kasse zählt herunter. */
+.pop { position: absolute; z-index: 5; display: grid; justify-items: center; padding: 5px 12px 6px; background: #0d0a1cf2; border: 2px solid var(--c); font: 400 24px/1.05 var(--f); color: #7dff9a; white-space: nowrap; pointer-events: none; transform: translate(-50%, -110%) }
+.pop.big { font-size: 32px; box-shadow: 0 0 40px var(--c) }
+.spark { position: absolute; z-index: 4; width: 7px; height: 7px; pointer-events: none }
+.offer strong { font-weight: 600; color: #7dff9a }
+.purse { position: relative }
+.minus { position: absolute; right: 0; top: 100%; font: 400 24px/1 var(--f); color: var(--hot); background: var(--panel); padding: 0 6px; white-space: nowrap; z-index: 6; pointer-events: none }
+/* Eben erreichbar geworden */
+.nd.fresh .chip { animation: fresh .55s .12s 2 }
+@keyframes fresh { 50% { box-shadow: 0 0 0 7px var(--c), 0 0 40px var(--c); filter: brightness(1.7) } }
+.offer.full { opacity: .75 }
+.offer.full em { color: var(--on) }
+/* Am Knopf „Baum“: so viele Skills sind gerade kaufbar */
+#bTree small { font: 600 14px 'Barlow', sans-serif; margin-left: 8px; padding: 1px 7px; background: var(--hot); color: var(--dark) }
+#bTree small:empty { display: none }

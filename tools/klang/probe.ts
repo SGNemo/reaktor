@@ -116,6 +116,8 @@ export const scenes: Record<string, () => Events> = {
   'Geht nicht': () => [[0.2, sfx.deny]],
   Knopf: () => [[0.2, sfx.click]],
   'Maus über Skill': () => [[0.2, sfx.hover], [0.4, sfx.hover]],
+  'Willkommen zurück': () => [[0.2, sfx.welcome]],
+  'Willkommen, weiter': () => [[0.2, sfx.welcomeGo]],
   'Run-Start': () => [[0.2, sfx.runStart]],
   'Run-Ende mit Rekord': () => [...paid(0.2, 30).slice(0, 2), [0.2 + TOTAL, () => sfx.count(COUNT, 5)], [0.2 + TOTAL + COUNT, () => sfx.total(true)], [1.65, () => sfx.lightsOut(0.45)], [2.1, () => sfx.land(1)]],
   'Kauf klein': () => [[0.2, () => sfx.buy(1, 5, false)]],
@@ -123,6 +125,7 @@ export const scenes: Record<string, () => Events> = {
   'Kaufen gehalten': () => Array.from({ length: 20 }, (_, i) => [0.2 + i * 0.13, () => sfx.buy(i + 1, 20, i === 19)]),
   Jackpot: () => [[0.2, sfx.jackpot]],
   ...Object.fromEntries(Object.keys(COMBO_SOUNDS).map((id) => ['Kombi ' + id, () => finale(id, 0.2, 20)])),
+  'Kombi, zehnmal im Run': () => Array.from({ length: 10 }, (_, i): Events[number] => [0.2 + i * 3, () => sfx.combo('feuer', false, 20, 0.3, 0.5, rockets, [], i)]),
   'Kombi ohne Eintrag': () => finale('gibt-es-nicht', 0.2, 20),
   'Alles auf einmal': () => {
     const c = chain(100, 0.2, 10);
