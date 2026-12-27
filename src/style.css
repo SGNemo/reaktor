@@ -61,14 +61,13 @@ textarea { width: 100%; background: #0b0818; color: var(--ink); border: 1px soli
 .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px }
 #menuNote:empty { display: none }
 .row:not(:has(> :not([hidden]))) { display: none }
-@media (max-height: 740px) {
-  #menu .in { padding: 10px 18px 6px }
-  #menu .head { margin-bottom: 6px }
-  #menu h3 { margin-top: 8px }
-  #menu .slide, #menu .slide input, #menu .check { min-height: 36px; height: 36px }
-  #menu textarea { height: 62px }
-  #menu .row { margin: 6px 0 8px }
-}
+/* Niedriges Fenster, main.ts zählt die Vergrößerung mit. */
+body.low #menu .in { padding: 10px 18px 6px }
+body.low #menu .head { margin-bottom: 6px }
+body.low #menu h3 { margin-top: 8px }
+body.low #menu .slide, body.low #menu .slide input, body.low #menu .check { min-height: 36px; height: 36px }
+body.low #menu textarea { height: 62px }
+body.low #menu .row { margin: 6px 0 8px }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px 22px; margin-bottom: 14px }
 .head h2 { font: 400 44px/1 var(--f); margin: 0; color: var(--hot) }
 .head p { margin: 2px 0 0; color: var(--dim); font-size: 15px }
