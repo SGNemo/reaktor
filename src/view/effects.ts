@@ -68,7 +68,7 @@ export class Effects {
   holes: Hole[] = [];
   banner: (Timed & { text: string; sub: string; color: string }) | null = null;
   /** Namen von Kombis, die gerade von einer neueren abgelöst wurden. Sie bleiben klein darunter stehen. */
-  past: (Timed & { text: string; color: string })[] = [];
+  past: (Timed & { text: string; color: string; /** Zum wievielten Mal in diesem Run. */ n?: number })[] = [];
   payout: Payout | null = null;
   shake = 0;
   flash = 0;
@@ -96,6 +96,11 @@ export class Effects {
     const old = this.banner;
     if (old && old.t < old.d - 0.3) this.past = [{ text: old.text, color: old.color, t: 0, d: 1.5 }, ...this.past].slice(0, 4);
     this.banner = { text, sub, t: 0, d, color };
+  }
+  /** Dieselbe Kombi noch einmal im Run: nur klein, mit Zähler. */
+  again(text: string, n: number, color: string): void {
+    const old = this.past.find((o) => o.text === text);
+    if (old) { old.n = n; old.t = 0; old.d = 1.3; } else this.past = [{ text, color, n, t: 0, d: 1.3 }, ...this.past].slice(0, 4);
   }
   kick(n: number): void { if (!this.calm) this.shake = Math.min(22, Math.max(this.shake, n)); }
   blink(v: number, color = '#ffffff'): void { this.flash = Math.max(this.flash, this.calm ? v * 0.2 : v); this.flashColor = color; }

@@ -314,6 +314,32 @@ test('Klick zündet genau das Angezeigte, der Baum wartet auf ein neues Haus, An
   expect(modes).toEqual({ first: ['arrive', true], skipped: 'aim', again: 'aim' });
 });
 
+test('Dreimal vorgespult: Der Rest vom Run läuft von selbst schneller, das Schild schaltet es aus', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  const seen = await page.evaluate(() => {
+    const { d, hold } = (window as any).reaktor;
+    hold(true);
+    // Ein frisches Spiel hat nur kurze Ketten, hier sollen sie als lang zählen.
+    Object.defineProperty(d, 'long', { get: () => true });
+    const fast: boolean[] = [];
+    for (let i = 0; i < 4; i++) {
+      const v = d.fx.view;
+      const q = d.field.ps[0];
+      d.move(v.ox + q.x * v.s, v.oy + q.y * v.s);
+      d.press();
+      fast.push(d.fast);
+      d.chainTime = Math.max(d.chainTime, 0.31);
+      d.press();
+      for (let k = 0; k < 3000 && d.mode === 'chain'; k++) d.update(1 / 60);
+    }
+    return fast;
+  });
+  expect(seen).toEqual([false, false, false, true]);
+  await page.locator('#rush').click();
+  await expect(page.locator('#rush')).toBeHidden();
+});
+
 test('Großer Monitor: alles größer, der Zeiger trifft trotzdem, der Name zerspringt', async ({ page }) => {
   await page.setViewportSize({ width: 2560, height: 1210 });
   await page.goto('/?seed=7&test');

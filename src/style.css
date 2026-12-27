@@ -24,6 +24,8 @@ body.between #hud { visibility: hidden }
 #sparks { display: flex; gap: 8px }
 #sparks i { width: 12px; height: 12px; background: var(--hot); box-shadow: 0 0 12px var(--hot); rotate: 45deg; transition: scale .2s, opacity .2s }
 #sparks i.off { scale: .45; opacity: .35; box-shadow: none }
+#rush { pointer-events: auto; border: 0; min-height: 32px; padding: 0 10px; background: var(--hot); color: var(--dark); font: 400 22px/1 var(--f); white-space: nowrap }
+#rush[hidden] { display: none }
 #tools { display: flex; gap: 6px; pointer-events: auto }
 .flat { background: var(--panel); border: 1px solid var(--line); min-height: 44px; padding: 0 14px; color: var(--ink); font-size: 15px; white-space: nowrap }
 .flat:hover { border-color: var(--on) }

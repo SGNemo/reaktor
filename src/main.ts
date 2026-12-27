@@ -131,7 +131,7 @@ async function boot(): Promise<void> {
   });
 
   // Knöpfe ohne eigenen Klang klicken, Skills und Angebote zupfen leise, wenn die Maus darüber geht.
-  const PLAIN = '#menu button, #menu .check, #bMenu, #tabs button, #treeTools button, #endingGo';
+  const PLAIN = '#rush, #menu button, #menu .check, #bMenu, #tabs button, #treeTools button, #endingGo';
   const under = (e: Event, what: string) => (e.target instanceof Element ? e.target.closest(what) : null);
   document.addEventListener('click', (e) => { if (under(e, PLAIN) && !(e.target instanceof HTMLInputElement)) { wake(); click(); } }, true);
   document.addEventListener('pointerover', (e) => {

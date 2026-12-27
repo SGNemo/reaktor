@@ -18,6 +18,7 @@ function fresh(): void { streak = 0; golds = 0; often.clear(); }
 /** Jeder Funke eines Runs steht auf einer anderen Stufe. So wird der Run eine kleine Melodie, die bei der Summe nach Hause kommt. */
 export const PATH = [0, 2, 1, 3, 2, 4, 1, 3];
 let spark = 0;
+function newRun(): void { spark = 0; }
 const place5 = () => PATH[Math.max(0, spark - 1) % PATH.length]!;
 
 // ---------- Viertel ----------
@@ -30,6 +31,7 @@ export const cityLevel = setLevel;
 
 /** Erste Ankunft in einem Viertel: Es wird hell, der Name schlägt ein, die Zonen blitzen auf, die Teilchen kommen. Zeiten wie arrive() in director.ts. */
 export function arrive(zones: number): void {
+  newRun();
   humOff();
   hush();
   duck(0.35, 2.4);
@@ -50,7 +52,7 @@ export const arriveCut = () => hush(0.15);
 // ---------- Zielen und zünden ----------
 /** Run beginnt: Die Stadt leuchtet auf, das Feld geht von innen nach außen an. */
 export function runStart(): void {
-  spark = 0;
+  newRun();
   humOff();
   hush();
   tone('sine', 90, 220, 0.12, 0.3);
@@ -152,17 +154,24 @@ export function jackpot(): void {
 export const arm = (id: string) => (ARM_SOUNDS[id] ?? ARM_DEFAULT)();
 /** Kombi ohne Ziel: nur ein Blitz mit Namen. */
 export const dry = (_id: string) => { if (rare('leer', 0.15)) { hiss(4200, 1500, 0.07, 0.12, 0, 2); bell(step(7), 0.05, 0.3, 0.02, 2, 0.8); } };
-/** Finale. freeze = so lange steht die Zeit noch, rate = Tempo danach. */
-export function combo(id: string, isNew: boolean, len: number, freeze: number, rate: number, rockets: Shot['rockets'], booms: readonly number[] = []): void {
-  duck(0.2, freeze + 1.6 / rate);
+/** Lautstärke einer Kombi, die in diesem Run schon n-mal lief. */
+export const worn = (n: number) => (n ? Math.max(0.5, 0.78 - 0.05 * n) : 1);
+/**
+ * Finale. freeze = so lange steht die Zeit noch, rate = Tempo danach.
+ * again = so oft lief sie in diesem Run schon, 0 = voller Auftritt. Danach bleibt der Schlag, und der Rest wird kleiner und wechselt die Lage.
+ */
+export function combo(id: string, isNew: boolean, len: number, freeze: number, rate: number, rockets: Shot['rockets'], booms: readonly number[] = [], again = 0): void {
+  const size = isNew ? 1 : worn(again);
+  duck(size < 1 ? 0.4 : 0.2, freeze + (1.6 * size) / rate);
   // Kombis laufen auch übereinander: Die alte klingt aus, statt abzubrechen.
   hush(0.4);
   // Jede weitere Kombi in derselben Kette schlägt höher und härter ein.
   const n = streak++;
-  dip(0.32, freeze + 0.35);
-  boom(0.5 + Math.min(0.2, n * 0.05), 190 + n * 15, 0.5);
-  hiss(6000, 900, 0.12, 0.14, 0, 0.7);
-  onStage(COMBO_LEVEL[id] ?? 1, () => lifted(n ? Math.min(6, n) : Math.floor(Math.random() * 3) - 1, () => (COMBO_SOUNDS[id] ?? COMBO_DEFAULT)({ len, rockets, at: (t) => freeze + t / rate, boom: (i, t) => freeze + (booms[i] ?? t) / rate, booms: booms.length })));
+  dip(size < 1 ? 0.5 : 0.32, freeze + 0.35 * size);
+  boom((0.5 + Math.min(0.2, n * 0.05)) * (0.4 + 0.6 * size), 190 + n * 15, 0.25 + 0.25 * size);
+  hiss(6000, 900, 0.12 * size, 0.14, 0, 0.7);
+  const lift = (n ? Math.min(6, n) : Math.floor(Math.random() * 3) - 1) + (size < 1 ? (again * 2) % 5 - 1 : 0);
+  onStage((COMBO_LEVEL[id] ?? 1) * size, () => lifted(lift, () => (COMBO_SOUNDS[id] ?? COMBO_DEFAULT)({ len, rockets, at: (t) => freeze + t / rate, boom: (i, t) => freeze + (booms[i] ?? t) / rate, booms: booms.length })));
   // Neu entdeckt: eine kleine Fanfare obendrauf.
   if (isNew) [5, 7, 9, 10].forEach((n, k) => bell(step(n + 3), 0.08, k === 3 ? 1.4 : 0.35, 0.1 + k * 0.1, 2, 0.8));
 }

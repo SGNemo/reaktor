@@ -57,3 +57,10 @@ export function wish(g: GameState): void {
   }
   wishKey = key;
 }
+/** Das Schild neben den Funken, solange der Run von selbst schneller läuft. Ein Klick darauf schaltet es wieder aus. */
+export function rush(on: boolean, off: () => void): void {
+  const e = $('rush');
+  if (on && e.hidden) tip('Vorspulen bleibt an', 'Bis zum Ende dieses Runs. Neue Kombis siehst du trotzdem in Ruhe.', 5000);
+  e.hidden = !on;
+  e.onclick = () => { e.blur(); off(); };
+}
