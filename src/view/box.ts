@@ -4,6 +4,7 @@ import { KIND_LOOKS } from '../content/looks';
 import { activeKinds, favorite, level, stats, unlockedKinds, type GameState } from '../core/game';
 import { de } from '../content/format';
 import { sentence } from '../core/format';
+import { renderBook } from './book';
 import { $, el } from './dom';
 import { iconImg } from './tree';
 
@@ -15,27 +16,34 @@ export interface BoxActions {
   icon(id: SkillId): HTMLImageElement;
 }
 
+type Tab = 'tree' | 'box' | 'book';
+const TABS = [['tabTree', 'tree'], ['tabBox', 'box'], ['tabBook', 'book']] as const;
+
 /** Der zweite Reiter: Schalter umstecken und Sonderarten mischen. Kennt keine Regeln, fragt nur core/game. */
 export class BoxView {
-  private tab: 'tree' | 'box' = 'tree';
+  private tab: Tab = 'tree';
+  private g?: GameState;
   private was: SkillId[] = [];
   private key = '';
 
   constructor(private act: BoxActions, private onTree: () => void) {
     $('tabTree').onclick = () => { this.show('tree'); this.onTree(); };
     $('tabBox').onclick = () => this.show('box');
+    $('tabBook').onclick = () => this.show('book');
     $('tabs').addEventListener('keydown', (e) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      const next = $(this.tab === 'tree' ? 'tabBox' : 'tabTree');
+      const open = TABS.filter(([id]) => !$(id).hidden);
+      const at = open.findIndex(([, t]) => t === this.tab) + (e.key === 'ArrowRight' ? 1 : -1);
+      const next = $(open[(at + open.length) % open.length]![0]);
       next.click();
       next.focus();
     });
   }
-  show(tab: 'tree' | 'box'): void {
+  show(tab: Tab): void {
     this.tab = tab;
-    $('tree').hidden = tab !== 'tree';
-    $('box').hidden = tab !== 'box';
-    for (const [id, t] of [['tabTree', 'tree'], ['tabBox', 'box']] as const) {
+    if (tab === 'book' && this.g) renderBook(this.g);
+    for (const [id, t] of TABS) {
+      $(t).hidden = tab !== t;
       $(id).setAttribute('aria-selected', String(tab === t));
       $(id).tabIndex = tab === t ? 0 : -1;
     }
@@ -43,7 +51,11 @@ export class BoxView {
 
   /** ready = Der Schaltkasten ist schon ein Thema, also der Hafen offen. */
   render(g: GameState, ready: boolean, midRun: boolean): void {
-    $('bar').hidden = !ready;
+    // Das Merkheft gibt es ab der ersten Kombi, den Schaltkasten erst ab dem Hafen.
+    this.g = g;
+    $('bar').hidden = !ready && !g.found.length;
+    $('tabBox').hidden = !ready;
+    $('places').hidden = !ready;
     if (!ready && this.tab === 'box') this.show('tree');
     const st = stats(g);
     // Nur neu bauen, wenn sich etwas ändert. Der Idle-Strom ruft jede Sekunde an und würde sonst Klicks verschlucken.

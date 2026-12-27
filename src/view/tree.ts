@@ -6,6 +6,7 @@ import { KIND_LOOKS } from '../content/looks';
 import { canBuy, cityProgress, costOf, idleRate, isOpen, isQuarterDone, isQuarterOpen, isReady, isVisible, level, maxLevel, nextGoal, quarterTotal, shownStats, type GameState, type Stats } from '../core/game';
 import { fmt, sentence } from '../core/format';
 import type { Stat } from '../data/balance';
+import { celebrate, purse, say } from './buyFx';
 import { $, el } from './dom';
 import { ICONS, iconUrl } from './icons';
 import { layoutTree } from './treeLayout';
@@ -113,10 +114,14 @@ export class TreeView {
   /** Zeigt den Stand. hit = gerade gekauft. */
   render(g: GameState, info: TreeInfo, hit: SkillId | null = null): void {
     this.g = g;
+    const before = new Set(hit ? this.reach : []);
+    this.reach = Object.keys(SKILLS).filter((id) => isOpen(g, id));
+    const fresh = hit ? this.reach.filter((id) => !before.has(id) && !level(g, id)) : [];
+    const earlier = hit ? { ...g, own: { ...g.own, [hit]: level(g, hit) - 1 } } : null;
     $('shopTitle').textContent = info.title;
     $('shopSub').textContent = info.sub;
     $('go').textContent = info.midRun ? 'Zurück' : info.move ? `Weiter: ${QUARTERS[info.move].name}` : 'Nächster Run';
-    this.purse();
+    this.purse(earlier ? costOf(earlier, hit!) : 0);
     let can = 0;
     for (const [id, b] of this.nodes) {
       const s = SKILLS[id]!;
@@ -127,7 +132,7 @@ export class TreeView {
       if (buyable) can++;
       b.className = ['nd', s.unlocks && 'new', s.switch && 'switch', g.plugged.includes(id) && 'plugged', dark ? 'dark' : [
         lv >= max ? 'max' : buyable ? 'can' : isOpen(g, id) ? 'open' : 'lock', lv > 0 && 'own',
-      ].filter(Boolean).join(' '), id === hit && 'hit', id === this.pointed && 'look'].filter(Boolean).join(' ');
+      ].filter(Boolean).join(' '), id === hit && 'hit', fresh.includes(id) && 'fresh', id === this.pointed && 'look'].filter(Boolean).join(' ');
       b.hidden = !isVisible(g, id);
       b.disabled = dark;
       if (buyable) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true');
@@ -162,11 +167,23 @@ export class TreeView {
     this.showList();
     this.places(info.midRun);
     if (this.shown) this.showCard(this.shown);
+    if (earlier) this.bought(earlier, hit!);
   }
   /** Nur die Kasse, für den laufenden Idle-Strom. */
-  purse(): void {
+  private bought(earlier: GameState, id: SkillId): void {
+    if (!this.inView(id)) return;
+    const s = SKILLS[id]!;
+    const at = LAYOUT.spots.get(id)!;
+    const { x, y, k } = this.cam;
+    const gain = changes(earlier, id).filter(([, now, then]) => now !== then).slice(0, 2).map(([name, now, then]) => (now ? say(name) + then : `${then} ${name}`));
+    const top = level(this.g, id) >= maxLevel(id);
+    const lines = s.unlocks ? [`Neu: ${KINDS[s.unlocks].name}`] : s.switch ? ['Liegt im Schaltkasten'] : gain.length ? gain : [s.name];
+    celebrate(this.width / 2 + (at.x - x) * k, this.view.clientHeight / 2 + (at.y - y) * k, lines, BRANCHES[s.branch].color, top || !!s.unlocks, this.width);
+  }
+  private reach: SkillId[] = [];
+  purse(spent = 0): void {
     const rate = idleRate(this.g);
-    $('purse').textContent = fmt(Math.floor(this.g.strom)) + ' kW';
+    purse(this.g.strom, spent);
     $('idle').textContent = rate ? `+${rate < 100 ? rate.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : fmt(rate)} kW pro Sekunde` : 'zum Ausgeben';
   }
   private placesKey = '';

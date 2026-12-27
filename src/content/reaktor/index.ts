@@ -2,7 +2,7 @@ import { KIND_NUMBERS, REAKTOR, RULES, type REAKTOR_SKILLS } from '../../data/ba
 import type { Chain, Popped } from '../../core/chain';
 import type { Particle } from '../../core/field';
 import type { Labels } from '../labels';
-import { count, percent, plus } from '../format';
+import { count, like, percent } from '../format';
 import { COMBOS } from '../index';
 import type { ChainRule, ComboInfo, KindInfo, QuarterInfo, SkillInfo, Zone } from '../types';
 
@@ -230,11 +230,11 @@ export const skills: Record<keyof typeof REAKTOR_SKILLS, SkillInfo> = {
 export const labels: Labels = {
   coreNeed: ['Der Kern zündet bei', count],
   coreBlast: ['Reichweite des Kerns', count],
-  coreGain: ['Strom je Kernzündung', (v) => count(v) + '\u00a0×\u00a0Kette'],
+  coreGain: ['Eine Kernzündung zählt wie', like(0)],
   coreTimes: ['Kernzündungen je Kette', count],
   fission: ['Neue Teilchen je Spalter', count],
   grand: ['Enkel je Teilchen', count],
-  value_spalt: ['Wert der Spalter', plus],
+  value_spalt: ['Ein Spalter zählt wie', like(KIND_NUMBERS.spalt.value)],
   breathLast: ['Mehr Strom ab Glied 60', percent],
   pure: ['Normale Teilchen zählen', (v) => count(v) + '-fach'],
   critical: ['Mehr Strom ab Glied 80', (v) => percent(v - 1)],

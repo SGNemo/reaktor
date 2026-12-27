@@ -209,5 +209,5 @@ export const labels: Labels = {
   bangRockets: ['Raketen nach dem Urknall', count],
   partners: ['Partner je Zwilling', count],
   eelFork: ['Sprünge je Zweig', count],
-  collapse: ['Letztes Stockwerk', () => 'wie ein Brocken'],
+  collapse: ['Letztes Stockwerk', (v) => (v ? 'platzt wie ein Brocken' : 'platzt normal')],
 };

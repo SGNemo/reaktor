@@ -1,6 +1,6 @@
 import { KIND_NUMBERS, KARU, RULES, type ALTSTADT_SKILLS } from '../../data/balance';
 import type { Labels } from '../labels';
-import { count, percent, plus } from '../format';
+import { count, like, percent } from '../format';
 import type { ComboInfo, KindInfo, QuarterInfo, SkillInfo } from '../types';
 
 
@@ -93,7 +93,7 @@ export const labels: Labels = {
   holeCount: ['Loch saugt höchstens', count],
   holeRadius: ['Reichweite des Lochs', count],
   karuRings: ['Ringe am Karussell', count],
-  value_b: ['Wert der Brocken', plus],
-  value_s: ['Wert der Splitter', plus],
-  value_m: ['Wert der Magnete', plus],
+  value_b: ['Ein Brocken zählt wie', like(KIND_NUMBERS.b.value)],
+  value_s: ['Ein Splitter zählt wie', like(KIND_NUMBERS.s.value)],
+  value_m: ['Ein Magnet zählt wie', like(KIND_NUMBERS.m.value)],
 };
