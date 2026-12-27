@@ -37,7 +37,7 @@ export interface Payout {
   /** Hier kommt die Zahl an, in Bildschirmpixeln. */
   to: Point;
   /** Summe des ganzen Runs, nur nach dem letzten Funken. */
-  run: { sum: number; label: string; note: string } | null;
+  run: { sum: number; label: string; note: string; /** Reicht der Strom für nichts, zeigt ein Balken den Weg zum nächsten Skill. Anteile von 0 bis 1. */ goal: { text: string; from: number; to: number } | null } | null;
   /** Ab dann fliegt sie. */
   fly: number;
 }
@@ -65,6 +65,8 @@ export class Effects {
   wires: Wire[] = [];
   holes: Hole[] = [];
   banner: (Timed & { text: string; sub: string; color: string }) | null = null;
+  /** Namen von Kombis, die gerade von einer neueren abgelöst wurden. Sie bleiben klein darunter stehen. */
+  past: (Timed & { text: string; color: string })[] = [];
   payout: Payout | null = null;
   shake = 0;
   flash = 0;
@@ -83,8 +85,15 @@ export class Effects {
   clear(): void {
     this.rings = []; this.bits = []; this.streaks = []; this.floats = []; this.lamps = []; this.blooms = [];
     this.shocks = []; this.strikes = []; this.pulses = []; this.wires = []; this.holes = [];
+    this.past = [];
     this.banner = this.payout = null;
     this.shake = this.flash = this.shade = this.shadeTo = this.zoom = this.punch = this.freeze = 0;
+  }
+  /** Neuer Name groß, der alte rutscht klein darunter, damit man jeden lesen kann. */
+  name(text: string, sub: string, d: number, color: string): void {
+    const old = this.banner;
+    if (old && old.t < old.d - 0.3) this.past = [{ text: old.text, color: old.color, t: 0, d: 1.5 }, ...this.past].slice(0, 4);
+    this.banner = { text, sub, t: 0, d, color };
   }
   kick(n: number): void { if (!this.calm) this.shake = Math.min(22, Math.max(this.shake, n)); }
   blink(v: number, color = '#ffffff'): void { this.flash = Math.max(this.flash, this.calm ? v * 0.2 : v); this.flashColor = color; }
@@ -182,6 +191,8 @@ export class Effects {
     this.lamps = this.lamps.filter((o) => o.hold || o.t < o.d); this.shocks = live(this.shocks); this.strikes = live(this.strikes); this.pulses = live(this.pulses); this.streaks = live(this.streaks, 0.15);
     this.wires = this.wires.filter((w) => w.fade === null || w.fade > 0);
     if (this.banner && (this.banner.t += dt) > this.banner.d) this.banner = null;
+    for (const o of this.past) o.t += dt;
+    this.past = this.past.filter((o) => o.t < o.d);
     if (this.payout && (this.payout.t += dt) > this.payout.fly + FLY) { this.land(this.payout); this.payout = null; }
     this.shake *= Math.pow(0.0012, dt);
     if (this.shake < 0.25) this.shake = 0;
@@ -230,6 +241,7 @@ export class Effects {
   draw(now: number, u: number, chainTime: number, holeDelay: number): void {
     const { p, X, Y, view } = this;
     for (const r of this.rings) {
+      if (r.t < 0) continue;
       const k = r.t / r.d;
       p.ring(p.fx, X(r.x), Y(r.y), r.r * view.s * ease(k), (k < 0.4 ? 6 : 4) * (r.w > 5 ? 1.35 : 1), r.color, 1 - k * 0.8);
     }
