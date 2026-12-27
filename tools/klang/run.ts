@@ -35,6 +35,7 @@ const jobs: Job[] = [
   // Acht Takte und mehr, damit jede Stimmung einmal ihre Akkorde durchläuft.
   ...names.moods.flatMap((m): Job[] => [[null, m, 0, normal, 40], [null, m, 1, normal, 40]]),
   ['Kette 100', 'altstadt', 1, full],
+  ['Echte Kette reaktor', 'reaktor', 1, full],
   ['Alles auf einmal', 'reaktor', 1, full],
 ];
 const rows: Result[] = [];
