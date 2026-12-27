@@ -4,6 +4,8 @@ import type { Labels } from '../labels';
 import { count, percent } from '../format';
 import type { ChainRule, SkillInfo } from '../types';
 
+export { en } from './en';
+
 /**
  * Schaltkasten und die ersten Schalter. Muster für jeden weiteren: Der Skill bekommt `switch: true` und setzt einen Wert,
  * die Regel fragt nur diesen Wert ab. Ausgesteckt bleibt er auf dem Grundwert, dann tut sie nichts.

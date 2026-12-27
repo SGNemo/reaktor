@@ -67,6 +67,10 @@ body:has(#shop.on) #bTree, body:has(#menu.on) #bMenu { border-color: var(--hot);
 .slide:hover input::-webkit-slider-thumb { background: #fff }
 .check { display: flex; gap: 12px; align-items: center; justify-content: space-between; min-height: 40px; cursor: pointer }
 .check[hidden] { display: none }
+#langRow { cursor: default }
+#langs { display: flex; gap: 6px }
+#langs button { min-height: 0; padding: 4px 12px }
+#langs button[aria-pressed=true] { border-color: var(--hot); color: var(--hot) }
 /* Schalter in Pixeln: links aus, rechts an. */
 .check input { appearance: none; flex: none; width: 56px; height: 28px; margin: 0; cursor: pointer; border: 3px solid var(--line); background: linear-gradient(var(--dim) 0 0) 4px center / 18px 14px no-repeat #0b0818 }
 .check input:checked { border-color: var(--hot); background: linear-gradient(var(--hot) 0 0) 28px center / 18px 14px no-repeat #3a2524 }

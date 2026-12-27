@@ -4,6 +4,7 @@ import { fmt } from '../../core/format';
 import { PIXEL, type ComboLooks, type KindLook, type QuarterLook, type SpecialLook } from '../../view/style';
 import type { Kind } from '../types';
 import { APPLAUSE, CONFETTI_BOOM, CONFETTI_RAIN } from './index';
+import { say } from '../../lang';
 
 type Spot = { x: number; y: number };
 const TAU = Math.PI * 2;
@@ -307,7 +308,7 @@ export const specials: Record<string, SpecialLook> = {
       fx.burst(x, y, GOLD, 70, 1.8);
       fx.burst(x, y, '#ffffff', 30, 1.3);
       fx.shocks.push({ x, y, t: 0, d: 0.5, r: 190 * fx.view.s, w: 14, screen: false });
-      fx.float(`Goldkugel +${fmt(strom)}`, x, y - 40, 34, GOLD, 1.5);
+      fx.float(`${say({ de: 'Goldkugel', en: 'Gold Ball' })} +${fmt(strom)}`, x, y - 40, 34, GOLD, 1.5);
     },
   },
 };

@@ -370,6 +370,9 @@ describe('Mischung und Schalter', () => {
     const own = { s: 1, m: 1, aal: 1, zwil: 1, pfeil: 1 };
     const volt = (mix: Kind[], more = {}) => stats({ own: { ...own, ...more }, quarter: 'fabrik', mix }).volt;
     expect(volt(['zwil', 's'])).toBeCloseTo(volt(['b', 's']) * QUARTERS.fabrik.guest!.zwil!);
+    // Mehrere schwache Arten zusammen zählen gedämpft statt voll mal.
+    const hoch = (mix: Kind[]) => stats({ own, quarter: 'hochhaus', mix }).volt;
+    expect(hoch(['zwil', 'pfeil'])).toBeCloseTo(hoch(['zwil', 's']) * QUARTERS.hochhaus.guest!.pfeil! ** RULES.guestMore);
     // Im Hafen und wenn alles hineinpasst, gibt es nichts auszugleichen.
     expect(stats({ own, quarter: 'hafen', mix: ['zwil'] }).volt).toBe(stats({ own, quarter: 'hafen', mix: ['b'] }).volt);
   });

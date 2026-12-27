@@ -5,6 +5,9 @@ import type { Labels } from '../labels';
 import { count, like, percent } from '../format';
 import { COMBOS } from '../index';
 import type { ChainRule, ComboInfo, KindInfo, QuarterInfo, SkillInfo, Zone } from '../types';
+import { t } from '../../lang';
+
+export { en } from './en';
 
 interface Spot { x: number; y: number }
 /** Zustand des Kerns: Ladung, wie viel er braucht, wie weit er zündet. Alles dabei, damit ihn das Bild ohne die Werte zeichnen kann. */
@@ -236,7 +239,7 @@ export const labels: Labels = {
   grand: ['Enkel je Teilchen', count],
   value_spalt: ['Ein Spalter zählt wie', like(KIND_NUMBERS.spalt.value)],
   breathLast: ['Mehr Strom ab Glied 60', percent],
-  pure: ['Normale Teilchen zählen', (v) => count(v) + '-fach'],
+  pure: ['Normale Teilchen zählen', (v) => t.times(count(v))],
   critical: ['Mehr Strom ab Glied 80', (v) => percent(v - 1)],
   splitCount: ['So viele teilen sich', count],
   sunBlast: ['Größe der Sonne', count],

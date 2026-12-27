@@ -4,6 +4,8 @@ import type { Labels } from '../labels';
 import { count, like } from '../format';
 import type { ComboInfo, KindInfo, QuarterInfo, SkillInfo, Zone } from '../types';
 
+export { en } from './en';
+
 /** Meldungen an den Auftritt. path = gefahrene oder geflogene Strecke, der erste Punkt ist der Start. */
 export interface Tram { from: Spot; paths: Spot[][] }
 export interface Flight { from: Spot; path: Spot[] }

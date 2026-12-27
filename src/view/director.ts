@@ -1,4 +1,4 @@
-import { COMBOS, KINDS, QUARTER_IDS, QUARTERS, quarterSays, SKILLS, type ComboId, type QuarterId, type Zone } from '../content';
+import { COMBOS, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type QuarterId, type Zone } from '../content';
 import { BLAST_LOOKS, COMBO_LOOKS, KIND_LOOKS, SPECIAL_LOOKS } from '../content/looks';
 import { predict, type Chain, type Combo, type Popped } from '../core/chain';
 import { fieldSize, makeField, refill, sparkBack, sparkRadius, type Field, type Kind, type Particle } from '../core/field';
@@ -20,6 +20,10 @@ import { saveGame } from './storage';
 import { BoxView } from './box';
 import { TreeView } from './tree';
 import * as ui from './ui';
+import { num, t as txt } from '../lang';
+
+/** Satz über ein Viertel: says('hafen', txt.nowOpen). */
+const says = (id: QuarterId, how: (name: string, many: boolean) => string): string => how(QUARTERS[id].name, !!QUARTERS[id].many);
 
 type Mode = 'arrive' | 'aim' | 'chain' | 'win' | 'flow' | 'shop';
 interface Aim { x: number; y: number; /** Zeiger und Feld, für die das gilt. */ at: { x: number; y: number; id: number }; chain: Chain; hits: Set<number>; paths: Path[] }
@@ -211,7 +215,7 @@ export class Director {
     if (moved || first) this.arrive(first);
     if (first) sfx.arrive(Math.min(6, this.field.zones.length));
     else sfx.runStart();
-    if (this.g.run === 1 && this.g.total === 0) ui.tip('Die Stadt ist dunkel', 'Zielen und klicken, die Zahl zeigt, was dein Funke mindestens bringt. Du hast 5 Funken pro Run, und ihr Strom macht Haus für Haus wieder hell.', 9000);
+    if (this.g.run === 1 && this.g.total === 0) ui.tip(txt.firstTip, txt.firstTipInfo(this.left), 9000);
     for (const k of activeKinds(this.g)) {
       // Brocken gibt es von Anfang an, sie brauchen keine Vorstellung.
       if (k !== 'b' && !this.g.seen[k]) { this.g.seen[k] = 1; this.fresh = k; ui.introduce(k); }
@@ -369,7 +373,7 @@ export class Director {
     if (!a || !this.left) return;
     if (!a.chain.length) {
       sfx.miss();
-      this.fx.float('trifft nichts', this.pointer.x, this.pointer.y - 26, 20, '#ffffff', 0.6, true);
+      this.fx.float(txt.misses, this.pointer.x, this.pointer.y - 26, 20, '#ffffff', 0.6, true);
       return;
     }
     this.left--;
@@ -406,7 +410,7 @@ export class Director {
     this.fx.shadeTo = DARK;
     if (this.replay.end / this.replay.pace > 5 && !this.g.seen['tempo']) {
       this.g.seen['tempo'] = 1;
-      ui.tip('Lange Kette', 'Klick: schneller', 4000);
+      ui.tip(txt.longChain, txt.longChainInfo, 4000);
     }
   }
   private layCircuit(): void {
@@ -501,7 +505,7 @@ export class Director {
     fx.lamp(x, y, r * 1.1, 0.7);
     fx.burst(x, y, this.p.style.accent, 22, 1.3);
     fx.kick(6);
-    fx.float('Nachzünder', x, y - r - 16, 26, this.p.style.accent, 1);
+    fx.float(txt.relight, x, y - r - 16, 26, this.p.style.accent, 1);
     sfx.relight();
   }
   private playPop(n: Node, arm: Combo[], jackpot: number): void {
@@ -537,7 +541,7 @@ export class Director {
     if (q.gold) {
       this.gold.n++;
       this.gold.sum += q.strom;
-      if (this.gold.n < 3) fx.float('Gold +' + ui.fmt(q.strom), q.x, q.y - 10, 28, style.gold, 1.2);
+      if (this.gold.n < 3) fx.float(txt.gold(ui.fmt(q.strom)), q.x, q.y - 10, 28, style.gold, 1.2);
       this.gold.t = 0;
     }
     sfx.pop({ i, kind: q.p.kind, source: q.from.source, pulled: q.from.pulled, gold: q.gold, pan: (q.x / this.field.w) * 2 - 1 });
@@ -582,8 +586,8 @@ export class Director {
     fx.burst(c.x, c.y, look.color, 26, 1.6);
     fx.kick(again ? 8 : 11);
     if (again) fx.again(COMBOS[c.id].name, again + 1, look.color);
-    else fx.name(COMBOS[c.id].name, isNew ? 'Neue Kombi entdeckt!' : '', isNew ? 2.6 : 1.1, look.color);
-    if (isNew) ui.tip('Geheime Kombi', COMBOS[c.id].text + ' Im Baum ist ein Skill aufgetaucht.', 7000);
+    else fx.name(COMBOS[c.id].name, isNew ? txt.newCombo : '', isNew ? 2.6 : 1.1, look.color);
+    if (isNew) ui.tip(txt.secretCombo, `${COMBOS[c.id].text} ${txt.comboSkill}`, 7000);
   }
   /** 0 = großer Auftritt: das erste Mal im Run, oder sie holt deutlich mehr als je zuvor. Sonst das wievielte Mal danach. */
   private again(c: Combo): number {
@@ -616,7 +620,7 @@ export class Director {
     const again = this.times.get(c.id) ?? 0;
     this.times.set(c.id, again + 1);
     if (again > 1) fx.again(COMBOS[c.id].name, again + 1, look.color);
-    else fx.name(COMBOS[c.id].name, 'Noch einmal!', 1.7, look.color);
+    else fx.name(COMBOS[c.id].name, txt.again, 1.7, look.color);
     if (look.draw) this.solos.push({ c, start: t, said: (lastAct?.said ?? []).filter((s) => s.at >= late - 1e-6).map((s) => ({ ...s, at: s.at - late })) });
     sfx.combo(c.id, false, this.counter, Math.max(0, fx.freeze), this.rate(), rockets, lastAct ? this.boomsOf(lastAct).map((b) => b - late) : [], again > 1 ? again : 0);
   }
@@ -638,7 +642,7 @@ export class Director {
     const { style } = this.p;
     fx.blink(0.5, style.gold);
     fx.kick(16);
-    fx.banner = { text: 'Jackpot', sub: `+${ui.fmt(strom)} kW`, t: 0, d: JACKPOT + 0.7, color: style.gold };
+    fx.banner = { text: txt.jackpot, sub: `+${ui.fmt(strom)} kW`, t: 0, d: JACKPOT + 0.7, color: style.gold };
     fx.coins(this.field.w, this.field.h, [style.gold, style.ink]);
     for (const q of this.replay!.nodes) if (q.q.gold) fx.lamp(q.q.x, q.q.y, 160, 1.4);
     sfx.jackpot();
@@ -664,17 +668,17 @@ export class Director {
     const wish = bank(this.g, c);
     for (const h of newHouses(quarter, total, quarterTotal(this.g, quarter))) {
       const gift = giftOf(quarter, h);
-      if (gift) this.news.push(`${QUARTERS[quarter].houses[h - 1]} schenkt dir: ${gift}.`);
+      if (gift) this.news.push(txt.giftNews(QUARTERS[quarter].houses[h - 1]!, gift));
     }
     if (wish) {
-      this.news.push(`Wunsch erfüllt: ${wish.text}, +${ui.fmt(wish.reward)} kW.`);
+      this.news.push(txt.wishNews(wish.text, ui.fmt(wish.reward)));
       this.playWish(wish.text, wish.reward);
     }
     fx.banner = null;
     fx.past = [];
     const home = this.home();
     fx.payout = {
-      got, n, t: 0, big, low: this.pointer.on && this.pointer.y < this.p.h * 0.55, top: c.cleared ? `Feld leer! +${Math.round(this.st.clearBonus * 100)} %` : '',
+      got, n, t: 0, big, low: this.pointer.on && this.pointer.y < this.p.h * 0.55, top: c.cleared ? txt.cleared(Math.round(this.st.clearBonus * 100)) : '',
       to: home, run: null, fly: 0.7,
     };
     sfx.payout(n);
@@ -696,7 +700,7 @@ export class Director {
     }
     if (sparkBack(this.field, this.st, c.cleared)) {
       this.left++;
-      fx.float('Freifahrt! Der Funke ist zurück', this.field.w / 2, this.field.h * 0.6, 38, this.p.style.gold, 2.2);
+      fx.float(txt.freeRide, this.field.w / 2, this.field.h * 0.6, 38, this.p.style.gold, 2.2);
       sfx.back();
     }
     if (this.left) {
@@ -712,7 +716,7 @@ export class Director {
       this.wasRecord = this.g.best;
       finishRun(this.g, this.sum);
       // Nach dem letzten Funken zählt die Zahl weiter zur Summe des Runs.
-      fx.payout.run = { sum: this.sum, label: `Run ${this.g.run - 1}`, note: this.wasRecord && this.sum > this.wasRecord ? 'Neuer Rekord!' : '', goal: this.goal() };
+      fx.payout.run = { sum: this.sum, label: txt.run(this.g.run - 1), note: this.wasRecord && this.sum > this.wasRecord ? txt.newRecord : '', goal: this.goal() };
       fx.payout.fly = 1.6;
       // Niemand zielt mehr, also steht sie dort, wo das nächste Haus ihr nicht in die Quere kommt.
       fx.payout.low = home.y < this.p.h / 2;
@@ -729,12 +733,12 @@ export class Director {
   private playWish(text: string, reward: number): void {
     const { fx, p } = this;
     const at = p.city.keepsakes[wishesDone(this.g) - 1];
-    ui.tip('Wunsch erfüllt', `${text}. Dafür gibt es ${ui.fmt(reward)} kW.`, 6000);
+    ui.tip(txt.wishDone, txt.wishDoneInfo(text, ui.fmt(reward)), 6000);
     sfx.wish();
     if (!at) return;
     const [x, y] = [at.x * PIXEL, at.y * PIXEL];
     fx.shocks.push({ x, y, t: 0, d: 0.7, r: 120, w: 8, screen: true });
-    fx.float('Danke!', x, y - 30, 30, p.style.gold, 2.2, true);
+    fx.float(txt.thanks, x, y - 30, 30, p.style.gold, 2.2, true);
     this.wishT = 0;
   }
   private toFlow(): void {
@@ -754,7 +758,7 @@ export class Director {
     const next = this.cheapest();
     if (!next) return null;
     const cost = costOf(g, next);
-    return { text: `noch ${ui.fmt(cost - g.strom)} kW bis ${SKILLS[next]!.name}`, from: clamp((g.strom - this.sum) / cost, 0, 1), to: clamp(g.strom / cost, 0, 1) };
+    return { text: txt.toSkill(ui.fmt(cost - g.strom), SKILLS[next]!.name), from: clamp((g.strom - this.sum) / cost, 0, 1), to: clamp(g.strom / cost, 0, 1) };
   }
   private cheapest(): string | undefined {
     return Object.keys(SKILLS).filter((id) => isOpen(this.g, id)).sort((a, b) => costOf(this.g, a) - costOf(this.g, b))[0];
@@ -767,8 +771,8 @@ export class Director {
     const news = this.news.join(' ');
     const next = this.cheapest();
     this.start();
-    if (news) return ui.tip('Gute Nachrichten', news, 7000);
-    ui.tip(`Run ${this.g.run}`, `Eben ${ui.fmt(last)} kW${last > this.wasRecord ? ', neuer Rekord' : ''}.` + (next ? ` Für „${SKILLS[next]!.name}“ fehlen noch ${ui.fmt(costOf(this.g, next) - this.g.strom)} kW.` : ''), 4500);
+    if (news) return ui.tip(txt.goodNews, news, 7000);
+    ui.tip(txt.run(this.g.run), txt.lastRun(ui.fmt(last), last > this.wasRecord) + (next ? ' ' + txt.missingFor(SKILLS[next]!.name, ui.fmt(costOf(this.g, next) - this.g.strom)) : ''), 4500);
   }
 
   // ---------- Baum ----------
@@ -797,12 +801,12 @@ export class Director {
     const previous = g.hist[g.hist.length - 2] ?? 0;
     const move = this.heading();
     const news = midRun ? '' : this.news.join(' ');
-    const sub = news ? news + (move ? ` ${quarterSays(move, 'ist', 'sind')} jetzt offen.` : '') : move ? `${quarterSays(this.g.quarter, 'leuchtet', 'leuchten')}. ${quarterSays(move, 'ist', 'sind')} jetzt offen.`
-      : midRun ? 'Neues gilt ab dem nächsten Run.'
-        : !previous ? 'Dein erster Strom. Kauf was dafür.'
-          : last > this.wasRecord ? (last >= 1.5 * previous ? `Neuer Rekord, ${(last / previous).toLocaleString('de-DE', { maximumFractionDigits: 1 })}-mal so viel wie eben` : 'Neuer Rekord')
-            : `Rekord: ${ui.fmt(g.best)} kW`;
-    this.tree.render(g, { title: midRun || !g.hist.length ? 'Baum' : ui.fmt(last) + ' kW', sub, midRun, ...(move ? { move } : {}) }, hit);
+    const sub = news ? news + (move ? ` ${says(move, txt.nowOpen)}.` : '') : move ? `${says(this.g.quarter, txt.shines)}. ${says(move, txt.nowOpen)}.`
+      : midRun ? txt.nextRunOnly
+        : !previous ? txt.firstPower
+          : last > this.wasRecord ? (last >= 1.5 * previous ? txt.recordTimes(num(last / previous, 1)) : txt.record)
+            : txt.best(ui.fmt(g.best));
+    this.tree.render(g, { title: midRun || !g.hist.length ? txt.page.tree : ui.fmt(last) + ' kW', sub, midRun, ...(move ? { move } : {}) }, hit);
     this.kasten.render(g, QUARTER_IDS.some((id) => QUARTERS[id].after && isQuarterOpen(g, id)), midRun);
   }
   private buySkill(id: string): boolean {
@@ -935,7 +939,7 @@ export class Director {
         fx.shocks.push({ x, y, t: 0, d: 0.45, r: 90, w: 8, screen: true }, { x, y, t: -0.1, d: 1, r: Math.hypot(p.w, p.h) * 0.8, w: 18, screen: true });
         if (this.mode !== 'chain') fx.kick(5);
         const gift = giftOf(this.g.quarter, i + 1);
-        if (gift && this.mode !== 'shop') ui.tip('Geschenk: ' + this.houses[i]!, gift + '. Ab dem nächsten Run.', 6000);
+        if (gift && this.mode !== 'shop') ui.tip(txt.gift(this.houses[i]!), txt.giftInfo(gift), 6000);
         if (all) this.winMoment();
       }
     }
@@ -960,7 +964,7 @@ export class Director {
     fx.floats = [];
     fx.blink(0.5, p.style.accent);
     fx.kick(18);
-    fx.banner = { text: quarterSays(this.g.quarter, 'leuchtet', 'leuchten'), sub: next ? `${quarterSays(next, 'ist', 'sind')} jetzt offen` : 'Die ganze Stadt ist am Netz', t: 0, d: WIN_TIME - 0.6, color: p.style.gold };
+    fx.banner = { text: says(this.g.quarter, txt.shines), sub: next ? says(next, txt.nowOpen) : txt.allOnline, t: 0, d: WIN_TIME - 0.6, color: p.style.gold };
     sfx.win();
     for (let i = 0; i < 9; i++)
       fx.shocks.push({ x: p.w / 2, y: p.h / 2, t: -i * 0.22, d: 1.1, r: Math.max(p.w, p.h) * 0.75, w: 14, screen: true });
@@ -1042,7 +1046,7 @@ export class Director {
     fx.draw(now, u, this.chainTime, RULES.holeDelay);
     // Der Zähler sitzt oben am Rand und verdeckt keine Leitung.
     if (this.replay && this.counter > 1) p.text.put(String(this.counter), p.w / 2, 46 * u, (56 + Math.min(24, this.counter)) * u * (1 + fx.punch * 0.12), style.accent);
-    if (this.replay && this.gold.n > 2) p.text.put(`Gold x${this.gold.n}  +${ui.fmt(this.gold.sum)}`, p.w / 2, 104 * u, 30 * u * (1 + 0.35 * clamp(1 - this.gold.t * 6, 0, 1)), style.gold, 1);
+    if (this.replay && this.gold.n > 2) p.text.put(txt.goldRow(this.gold.n, ui.fmt(this.gold.sum)), p.w / 2, 104 * u, 30 * u * (1 + 0.35 * clamp(1 - this.gold.t * 6, 0, 1)), style.gold, 1);
     this.drawPayout(u);
     if (this.mode === 'arrive' && this.arrival.first) this.drawArrival(u);
     this.drawBanner(u);
@@ -1085,7 +1089,7 @@ export class Director {
     const label = p.text.put(this.houses[i]!, x, at, size, p.style.accent, (2 - t) / 0.4);
     label.x = x + (x < p.w / 2 ? 1 : -1) * (label.width / 2 + 56);
     p.inside(label);
-    p.inside(p.text.put('am Netz', label.x, at + size * 0.62, 26 * u, p.style.ink, (2 - t) / 0.4));
+    p.inside(p.text.put(txt.online, label.x, at + size * 0.62, 26 * u, p.style.ink, (2 - t) / 0.4));
   }
   private drawKeepsakes(): void {
     const n = wishesDone(this.g);
@@ -1309,7 +1313,7 @@ export class Director {
       return;
     }
     if (pay.top) p.text.put(pay.top, p.w / 2, y0 - size * 0.5 - 22 * u, 40 * u, p.style.gold, a);
-    if (pay.n > 1) p.text.put(`Kette ${pay.n}`, p.w / 2, y0 + size * 0.72, size * 0.45, p.style.ink, a);
+    if (pay.n > 1) p.text.put(txt.chain(pay.n), p.w / 2, y0 + size * 0.72, size * 0.45, p.style.ink, a);
   }
   private drawArrival(u: number): void {
     const { p, arrival: { t, d } } = this;
@@ -1333,7 +1337,7 @@ export class Director {
     const size = 34 * u;
     const icon = 26 * u;
     const parts = joined.map((k) => ({ k, w: textWidth(KINDS[k].name) * size + icon + 10 * u }));
-    const lead = 'Diesmal dabei';
+    const lead = txt.lineup;
     const leadW = textWidth(lead) * size;
     const gap = 22 * u;
     const whole = leadW + parts.reduce((w, q) => w + q.w + gap, 0);
@@ -1390,10 +1394,10 @@ export class Director {
     p.over.dot(x0, y0, 7, '#ffffff');
     if (!c.length || !words) return;
     const top = c.length >= this.bestAim && this.bestAim > 2;
-    const lines: [string, string][] = [[`Kette ${c.length}`, '#ffffff']];
+    const lines: [string, string][] = [[txt.chain(c.length), '#ffffff']];
     if (c.hasUnknown) lines.push(['+ ???', style.unknown]);
     const known = [...new Set(c.fired.filter((id) => this.g.found.includes(id)))];
-    if (c.cleared) lines.push(['räumt alles ab', style.gold]);
+    if (c.cleared) lines.push([txt.clearsAll, style.gold]);
     if (c.sure > this.gain.sure * 1.05) this.gain.t = now;
     this.gain.sure = c.sure;
     const size = (34 + 28 * Math.min(1, c.length / 24)) * u * (top ? 1.12 : 1);

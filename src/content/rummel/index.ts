@@ -4,6 +4,9 @@ import type { Labels } from '../labels';
 import { count, like, percent } from '../format';
 import { COMBOS, KINDS } from '../index';
 import type { ChainRule, ComboInfo, Kind, KindInfo, QuarterInfo, SkillInfo, Zone } from '../types';
+import { t } from '../../lang';
+
+export { en } from './en';
 
 /** Spiegelt einen Ort an einer senkrechten oder waagerechten Linie. */
 const reflect = (z: Zone, at: { x: number; y: number }) => (z.x === z.x2 ? { x: 2 * z.x - at.x, y: at.y } : { x: at.x, y: 2 * z.y - at.y });
@@ -146,7 +149,7 @@ export const labels: Labels = {
   comboReach: ['Abstand für Kombis', percent],
   jackpotShare: ['Jackpot bringt vom Kettenstrom', percent],
   jackpotBall: ['Goldkugeln nach einem Jackpot', count],
-  goldRush: ['Goldchance nach einem Gold', (v) => count(v) + '-fach'],
+  goldRush: ['Goldchance nach einem Gold', (v) => t.times(count(v))],
   confetti: ['Neue Teilchen im Konfetti', count],
   encoreSize: ['Stärke der Zugabe', percent],
   gather: ['Gezogene bringen zusätzlich', percent],

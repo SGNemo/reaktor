@@ -2,67 +2,68 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Reaktor</title>
-<meta name="claude:search" content="Reaktor ist ein kleines Incremental-Spiel mit Kettenreaktionen. Man setzt einen Funken in ein Feld leuchtender Teilchen über einer dunklen Pixel-Stadt von oben, kauft Verstärkungen in einem Baum und bringt die Altstadt Haus für Haus wieder ans Netz.">
+<title>Nightwatt</title>
+<meta name="claude:search" content="Nightwatt ist ein kleines Incremental-Spiel mit Kettenreaktionen. Man setzt einen Funken in ein Feld leuchtender Teilchen über einer dunklen Pixel-Stadt von oben, kauft Verstärkungen in einem Baum und bringt die Altstadt Haus für Haus wieder ans Netz.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Ein Funke, eine Kettenreaktion, und eine dunkle Pixel-Stadt geht Fenster für Fenster wieder an.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Crect width='8' height='8' fill='%230b0818'/%3E%3Cpath d='M4 1h1v2h1v1H5v1H4v2H3V5H2V4h1V3h1z' fill='%23ffb255'/%3E%3C/svg%3E">
 </head>
 <body>
-<div id="stage" tabindex="0" role="application" aria-label="Spielfeld mit leuchtenden Teilchen über einer dunklen Stadt. Klicken setzt einen Funken. Pfeiltasten zielen, Leertaste zündet."></div>
+<div id="stage" tabindex="0" role="application" data-label="stage"></div>
 <header>
-  <div id="hud"><div id="sum">0 <small>kW</small></div><div id="sparks" role="img" aria-label="Funken"></div><button id="rush" title="Wieder normal zuschauen" hidden>Vorspulen an <span aria-hidden="true">×</span></button></div>
+  <div id="hud"><div id="sum">0 <small>kW</small></div><div id="sparks" role="img" data-label="sparks"></div><button id="rush" data-tip="rushOff" hidden><span data-t="rush"></span> <span aria-hidden="true">×</span></button></div>
   <div id="tools">
-    <button class="flat" id="bTree">Baum<small id="canBuy"></small></button>
-    <button class="flat" id="bSound" aria-pressed="true" aria-label="Ton" title="Ton"></button>
-    <button class="flat" id="bMenu">Menü</button>
+    <button class="flat" id="bTree"><span data-t="tree"></span><small id="canBuy"></small></button>
+    <button class="flat" id="bSound" aria-pressed="true" data-label="sound" data-tip="sound"></button>
+    <button class="flat" id="bMenu" data-t="menu"></button>
   </div>
 </header>
 <div id="tip" aria-live="polite"></div>
-<section id="shop" aria-label="Skilltree">
-  <div class="head"><div><h2 id="shopTitle"></h2><p id="shopSub"></p></div><div class="purse"><b id="purse">0</b><span id="idle"></span></div><button class="go" id="go">Nächster Run</button></div>
-  <div id="bar" hidden><div id="tabs" role="tablist" aria-label="Ansicht"><button role="tab" id="tabTree" aria-controls="tree">Baum</button><button role="tab" id="tabBox" aria-controls="box">Schaltkasten</button><button role="tab" id="tabBook" aria-controls="book">Merkheft</button></div><nav id="places" aria-label="Viertel"></nav></div>
-  <div id="box" role="tabpanel" aria-label="Schaltkasten" hidden></div>
-  <div id="book" role="tabpanel" aria-label="Merkheft" hidden></div>
+<section id="shop" data-label="shop">
+  <div class="head"><div><h2 id="shopTitle"></h2><p id="shopSub"></p></div><div class="purse"><b id="purse">0</b><span id="idle"></span></div><button class="go" id="go" data-t="nextRun"></button></div>
+  <div id="bar" hidden><div id="tabs" role="tablist" data-label="view"><button role="tab" id="tabTree" aria-controls="tree" data-t="tree"></button><button role="tab" id="tabBox" aria-controls="box" data-t="box"></button><button role="tab" id="tabBook" aria-controls="book" data-t="book"></button></div><nav id="places" data-label="quarters"></nav></div>
+  <div id="box" role="tabpanel" data-label="box" hidden></div>
+  <div id="book" role="tabpanel" data-label="book" hidden></div>
   <div id="tree">
     <div id="board"></div>
     <div id="card" role="status"></div>
-    <div id="treeList" aria-label="Kaufbare Skills" hidden></div>
-    <div id="treeTools"><button class="flat" id="treeFind"></button><button class="flat" id="treeOut" aria-label="Verkleinern">−</button><button class="flat" id="treeIn" aria-label="Vergrößern">+</button><button class="flat" id="treeAll">Alles</button></div>
+    <div id="treeList" data-label="offers" hidden></div>
+    <div id="treeTools"><button class="flat" id="treeFind"></button><button class="flat" id="treeOut" data-label="zoomOut">−</button><button class="flat" id="treeIn" data-label="zoomIn">+</button><button class="flat" id="treeAll" data-t="all"></button></div>
   </div>
 </section>
-<section id="welcome" role="dialog" aria-label="Willkommen zurück"><div class="in">
-  <h2>Willkommen zurück</h2>
+<section id="welcome" role="dialog" data-label="welcome"><div class="in">
+  <h2 data-t="welcome"></h2>
   <p id="welcomeAway"></p>
   <div id="welcomeGain"></div>
   <p id="welcomeFrom"></p>
   <div id="welcomeRows"></div>
-  <div class="ends"><button class="flat" id="welcomeTree">Zum Baum</button><button class="go" id="welcomeGo">Weiter</button></div>
+  <div class="ends"><button class="flat" id="welcomeTree" data-t="toTree"></button><button class="go" id="welcomeGo" data-t="go"></button></div>
 </div></section>
-<section id="menu" role="dialog" aria-label="Menü"><div class="in">
-  <div class="head"><h2>Menü</h2><button class="go" id="menuClose">Weiter</button></div>
-  <div class="group"><h3>Ton</h3>
-    <label class="slide"><span>Musik</span><input type="range" id="volMusic" min="0" max="100" step="5"><output id="volMusicValue"></output></label>
-    <label class="slide"><span>Effekte</span><input type="range" id="volEffects" min="0" max="100" step="5"><output id="volEffectsValue"></output></label>
+<section id="menu" role="dialog" data-label="menu"><div class="in">
+  <div class="head"><h2 data-t="menu"></h2><button class="go" id="menuClose" data-t="go"></button></div>
+  <div class="group"><h3 data-t="sound"></h3>
+    <label class="slide"><span data-t="music"></span><input type="range" id="volMusic" min="0" max="100" step="5"><output id="volMusicValue"></output></label>
+    <label class="slide"><span data-t="effects"></span><input type="range" id="volEffects" min="0" max="100" step="5"><output id="volEffectsValue"></output></label>
   </div>
-  <div class="group"><h3>Bild</h3>
-    <label class="check"><span>Weniger Wackeln und Blitzen</span><input type="checkbox" role="switch" id="calm"></label>
-    <label class="check" id="fullRow"><span>Vollbild</span><input type="checkbox" role="switch" id="full"></label>
+  <div class="group"><h3 data-t="picture"></h3>
+    <label class="check"><span data-t="calm"></span><input type="checkbox" role="switch" id="calm"></label>
+    <label class="check" id="fullRow"><span data-t="full"></span><input type="checkbox" role="switch" id="full"></label>
+    <div class="check" id="langRow"><span data-t="language"></span><span id="langs" role="group" data-label="language"></span></div>
   </div>
-  <div class="group"><h3>Spielstand</h3>
-    <p>Er speichert sich von selbst in diesem Browser. Als Text kannst du ihn sichern oder woanders weiterspielen.</p>
-    <textarea id="saveText" rows="3" spellcheck="false" aria-label="Spielstand als Text" hidden></textarea>
-    <div class="row"><button class="flat" id="bExport">Als Text kopieren</button><button class="flat" id="bImport">Text laden</button><button class="flat" id="bOld" hidden></button><button class="flat" id="bReset">Ganz von vorn</button></div>
+  <div class="group"><h3 data-t="save"></h3>
+    <p data-t="saveInfo"></p>
+    <textarea id="saveText" rows="3" spellcheck="false" data-label="saveText" hidden></textarea>
+    <div class="row"><button class="flat" id="bExport" data-t="copy"></button><button class="flat" id="bImport" data-t="load"></button><button class="flat" id="bOld" hidden></button><button class="flat" id="bReset" data-t="reset"></button></div>
     <p id="menuNote" aria-live="polite"></p>
   </div>
-  <div class="row"><button class="flat" id="bEnding" hidden>Die ganze Stadt ansehen</button></div>
-  <p class="keys"><kbd>Leertaste</kbd> zünden <kbd>Pfeile</kbd> zielen <kbd>Esc</kbd> schließen</p>
+  <div class="row"><button class="flat" id="bEnding" hidden data-t="showEnding"></button></div>
+  <p class="keys"><kbd data-t="keySpace"></kbd> <span data-t="doFire"></span> <kbd data-t="keyArrows"></kbd> <span data-t="doAim"></span> <kbd>Esc</kbd> <span data-t="doClose"></span></p>
 </div></section>
-<section id="ending" aria-label="Die ganze Stadt leuchtet">
+<section id="ending" data-label="ending">
   <div id="endingMap" aria-hidden="true"></div>
-  <div id="endingText"><h2>Die ganze Stadt leuchtet</h2><div id="endingFacts"></div><button class="go" id="endingGo">Weiterspielen</button></div>
+  <div id="endingText"><h2 data-t="ending"></h2><div id="endingFacts"></div><button class="go" id="endingGo" data-t="playOn"></button></div>
 </section>
-<h1 id="logo" hidden>Reaktor</h1>
+<h1 id="logo" hidden></h1>
 <div id="next"></div>
 <div id="wish" hidden></div>
 <script type="module" src="/src/main.ts"></script>

@@ -455,3 +455,63 @@ test('Rückkehr nach einer Pause: Fenster mit Ertrag, der Knopf zeigt Kaufbares,
   const book = await page.locator('#book').innerText();
   for (const c of Object.keys(COMBOS) as ComboId[]) expect(book.includes(COMBOS[c].name)).toBe(c === 'feuer');
 });
+
+test('Rückkehr mitten in der Kette oder im Menü: Das Fenster wartet, bis Ruhe ist', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  // Drei Stunden im Hintergrund, ohne wirklich zu warten.
+  await page.evaluate(() => {
+    const { d, hold } = (window as any).reaktor;
+    hold(true);
+    Object.assign(d.g, { total: 1e6, run: 40, quarters: { altstadt: { total: 1e12, wonAt: 1 } } });
+    const now = Date.now;
+    let off = 0;
+    let hid = false;
+    Date.now = () => now.call(Date) + off;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hid });
+    (window as any).pause = () => {
+      hid = true; document.dispatchEvent(new Event('visibilitychange'));
+      off += 3 * 3600e3;
+      hid = false; document.dispatchEvent(new Event('visibilitychange'));
+    };
+  });
+  const box = page.locator('#welcome');
+  const t = await target(page);
+  await page.evaluate((at) => { const { d } = (window as any).reaktor; d.move(at.x, at.y); d.press(); (window as any).pause(); }, t);
+  expect((await state(page)).mode).toBe('chain');
+  await expect(box).toBeHidden();
+  await page.evaluate(() => { const r = (window as any).reaktor; for (let i = 0; i < 60 && r.d.mode === 'chain'; i++) r.step(1); r.hold(false); });
+  await expect(box).toContainText('Du warst 3 Std. weg.');
+  await expect(page.locator('#welcomeGain')).toHaveText(/^\+[1-9]/);
+  await page.locator('#welcomeGo').click();
+
+  await page.locator('#bMenu').click();
+  await page.evaluate(() => (window as any).pause());
+  await expect(box).toBeHidden();
+  await page.locator('#menuClose').click();
+  await expect(box).toBeVisible();
+});
+
+test.describe('Englischer Browser', () => {
+  test.use({ locale: 'en-GB' });
+  test('startet auf Englisch, der Umschalter im Menü wechselt und behält den Stand', async ({ page }) => {
+    await page.goto('/?seed=7&test');
+    await expect(page.locator('body.ready')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#bTree')).toContainText('Skills');
+    await expect(page.locator('#tip')).toContainText('The city is dark');
+    await page.evaluate(() => { const g = (window as any).reaktor.d.g; g.total = 700; g.quarters.altstadt = { total: 700, wonAt: 0 }; g.strom = 300; g.run = 4; });
+    await page.locator('#bMenu').click();
+    await page.locator('#lang-de').click();
+    // Die Seite lädt neu, und das Menü ist wieder offen.
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+    await expect(page.locator('#menu h2')).toHaveText('Menü');
+    await expect(page.locator('#menu')).toBeVisible();
+    await expect(page.locator('#lang-de')).toHaveAttribute('aria-pressed', 'true');
+    expect(await state(page)).toMatchObject({ total: 700, strom: 300, run: 4 });
+    // Die Wahl gilt auch beim nächsten Mal, egal was der Browser spricht.
+    await page.reload();
+    await expect(page.locator('#bTree')).toContainText('Baum');
+    await expect(page.locator('#menu')).toBeHidden();
+  });
+});
