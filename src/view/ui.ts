@@ -12,9 +12,17 @@ let tipTimer = 0;
 export function tip(title: string, text = '', ms = 4200): void {
   const e = $('tip');
   e.replaceChildren(el('b', '', title), text);
+  e.classList.remove('near');
   e.classList.add('on');
   clearTimeout(tipTimer);
   tipTimer = window.setTimeout(() => e.classList.remove('on'), ms);
+}
+/** Der Hinweis wird durchsichtig, wenn dort gezielt wird. */
+export function dodge(x: number, y: number): void {
+  const e = $('tip');
+  if (!e.classList.contains('on')) return;
+  const gap = 70;
+  e.classList.toggle('near', x < e.offsetLeft + e.offsetWidth + gap && y > e.offsetTop - gap);
 }
 export const hideTip = () => $('tip').classList.remove('on');
 export const introduce = (kind: Kind) => tip(t.isNew(KINDS[kind].name), sentence(KINDS[kind].hint), 5000);

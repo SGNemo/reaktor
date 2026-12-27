@@ -5,6 +5,8 @@ import { PIXEL, type ComboLooks, type KindLook, type QuarterLook, type SpecialLo
 import type { Kind } from '../types';
 import { APPLAUSE, CONFETTI_BOOM, CONFETTI_RAIN } from './index';
 import { say } from '../../lang';
+/** Weich an, weich aus. */
+const ease = (v: number) => { const k = Math.min(1, Math.max(0, v)); return k * k * (3 - 2 * k); };
 
 type Spot = { x: number; y: number };
 const TAU = Math.PI * 2;
@@ -377,16 +379,16 @@ export const combos = {
       fx.kick(6);
       fx.blink(0.12, '#ff4d6a');
     },
-    draw(p, { x, y, scale, t, now }) {
-      // Der Vorhang fällt zu, alle klatschen, dann geht er für die Zugabe wieder auf.
-      const shut = t < APPLAUSE ? 1 - (1 - clamp(t / 0.28, 0, 1)) ** 3 : 1 - clamp((t - APPLAUSE) / 0.4, 0, 1) ** 2;
-      const half = p.w * 0.36 * shut;
+    draw(p, { x, y, scale, t, now, fx }) {
+      // Der Vorhang fällt zu, alle klatschen, dann geht er für die Zugabe wieder auf. Ruhig bleibt er schmal am Rand und gleitet.
+      const shut = fx.calm ? ease(t / 0.8) * (1 - ease((t - APPLAUSE) / 0.6)) : t < APPLAUSE ? 1 - (1 - clamp(t / 0.28, 0, 1)) ** 3 : 1 - clamp((t - APPLAUSE) / 0.4, 0, 1) ** 2;
+      const half = p.w * (fx.calm ? 0.13 : 0.36) * shut;
       const fold = 26;
       for (const s of [-1, 1]) for (let i = 0; i * fold < half; i++) {
         const inner = half - i * fold;
         const left = s < 0 ? inner - fold : p.w - inner;
         const sway = Math.sin(now * 5 + i) * 2;
-        p.over.rect(left + sway, -20, fold / 2, p.h + 40, i ? '#c41e44' : '#ff5a78', 0.97);
+        p.over.rect(left + sway, -20, fold / 2, p.h + 40, i || fx.calm ? '#c41e44' : '#ff5a78', 0.97);
         p.over.rect(left + fold / 2 + sway, -20, fold / 2 + 2, p.h + 40, '#7a0f2c', 0.97);
         p.over.rect(left + sway, p.h - 26, fold, 6, GOLD, 0.97);
       }
