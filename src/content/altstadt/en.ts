@@ -5,7 +5,7 @@ export const en: Words = {
     name: 'Old Town',
     houses: ['Bakery', 'Apartments', 'Newsstand', 'Cinema', 'Brownstone', 'Hotel', 'Hospital', 'Arcade', 'Office Block', 'Town Hall', 'High-Rise', 'Radio Tower'],
     gifts: { 12: 'Jackpots need one gold less' },
-    wishes: ['Pop 30 particles in one run', 'Pop 3 chunks in one chain', 'Hit gold 5 times', 'Hit 10 particles with shards', 'Clear the whole field once'],
+    wishes: ['Pop 30 particles in one run', 'Pop 3 Chunks in one chain', 'Hit gold 5 times', 'Hit 10 particles with Shards', 'Clear the whole field once'],
   },
   kinds: {
     n: { name: 'Particle', hint: 'pops and takes its neighbors along' },

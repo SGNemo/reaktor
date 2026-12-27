@@ -70,3 +70,6 @@ export function speak(lang: Lang): void {
 }
 /** Nur für den Test: die Texte, wie sie gerade gelten. */
 export const spoken = pack;
+
+/** Beginnt der Text mit dem Namen einer Art oder Kombi? Die bleiben im Englischen auch mitten im Satz groß. */
+export const isNamed = (text: string): boolean => [...Object.entries(KINDS), ...Object.entries(COMBOS)].some(([id, { name }]) => id !== 'n' && (text.startsWith(name) || (name.endsWith('y') && text.startsWith(name.slice(0, -1) + 'ies'))));

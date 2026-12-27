@@ -2,6 +2,7 @@ import './tree.css';
 import { percent } from '../content/format';
 import { BRANCHES, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type BranchId, type QuarterId, type SkillId } from '../content';
 import { LABELS, type Label } from '../content/labels';
+import { isNamed } from '../content/words';
 import { KIND_LOOKS } from '../content/looks';
 import { canBuy, cityProgress, costOf, idleRate, isOpen, isQuarterDone, isQuarterOpen, isReady, isVisible, level, maxLevel, nextGoal, quarterTotal, shownStats, type GameState, type Stats } from '../core/game';
 import { fmt, sentence } from '../core/format';
@@ -176,7 +177,7 @@ export class TreeView {
     const s = SKILLS[id]!;
     const at = LAYOUT.spots.get(id)!;
     const { x, y, k } = this.cam;
-    const gain = changes(earlier, id).filter(([, now, then]) => now !== then).slice(0, 2).map(([name, now, then]) => (now ? t.value(name, then) : t.gain(then, name)));
+    const gain = changes(earlier, id).filter(([, now, then]) => now !== then).slice(0, 2).map(([name, now, then]) => (now ? t.value(name, then) : t.gain(then, name, isNamed(name))));
     const top = level(this.g, id) >= maxLevel(id);
     const lines = s.unlocks ? [t.isNew(KINDS[s.unlocks].name)] : s.switch ? [t.inBox] : gain.length ? gain : [s.name];
     celebrate(this.width / 2 + (at.x - x) * k, this.view.clientHeight / 2 + (at.y - y) * k, lines, BRANCHES[s.branch].color, top || !!s.unlocks, this.width);

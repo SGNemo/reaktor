@@ -40,6 +40,7 @@ export const de = {
     effects: 'Effekte',
     picture: 'Bild',
     calm: 'Weniger Wackeln und Blitzen',
+    large: 'Große Schrift',
     full: 'Vollbild',
     language: 'Sprache',
     save: 'Spielstand',
@@ -149,7 +150,8 @@ export const de = {
   /** „Reichweite: 420“, aber „Ein Pfeil zählt wie 6 Teilchen“. */
   value: (name: string, v: string) => name + (name.endsWith(' wie') ? '\u00a0' : ': ') + v,
   /** „+8 % Strom pro Teilchen“ */
-  gain: (v: string, name: string) => `${v} ${name}`,
+  /** named: Der Text beginnt mit dem Namen einer Art oder Kombi. */
+  gain: (v: string, name: string, _named: boolean) => `${v} ${name}`,
   inBox: 'Liegt im Schaltkasten',
   perSecond: (kw: string) => `+${kw} kW pro Sekunde`,
   toSpend: 'zum Ausgeben',

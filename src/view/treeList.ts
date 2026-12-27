@@ -1,4 +1,5 @@
 import { BRANCHES, KINDS, SKILLS, type SkillId } from '../content';
+import { isNamed } from '../content/words';
 import { fmt, sentence } from '../core/format';
 import { canBuy, costOf, isOpen, isQuarterDone, level, maxLevel, type GameState } from '../core/game';
 import { t } from '../lang';
@@ -83,7 +84,7 @@ export class TreeList {
     const [first] = full || s.unlocks || s.switch ? [] : changes(g, id).filter(([, now, then]) => now !== then);
     // Was danach gilt, ist grün, wie in der Karte.
     const what = el('span', '', first ? first[1] ? `${t.value(first[0], first[1])} → ` : '' : s.unlocks ? sentence(KINDS[s.unlocks].hint) : s.text);
-    if (first) what.append(el('strong', '', first[2]), first[1] ? '' : t.gain('', first[0]));
+    if (first) what.append(el('strong', '', first[2]), first[1] ? '' : t.gain('', first[0], isNamed(first[0])));
     b.append(this.act.icon(id), name, el('em', '', full ? t.bought : fmt(costOf(g, id))), what);
     if (full) b.classList.add('full');
     b.onclick = () => {

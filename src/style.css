@@ -83,6 +83,8 @@ body.low #menu .in { padding: 10px 16px; gap: 6px }
 body.low #menu .group { padding: 7px 12px }
 body.low :is(.slide, .slide input, .check) { min-height: 32px; height: 32px }
 body.low #menu textarea { height: 62px }
+body.low #menu .in { max-width: 700px }
+body.low #checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px 22px; margin-bottom: 14px }
 .head h2 { font: 400 44px/1 var(--f); margin: 0; color: var(--hot) }
 .head p { margin: 2px 0 0; color: var(--dim); font-size: 15px }

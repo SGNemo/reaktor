@@ -492,6 +492,40 @@ test('Rückkehr mitten in der Kette oder im Menü: Das Fenster wartet, bis Ruhe 
   await expect(box).toBeVisible();
 });
 
+test('Ton hält an, sobald ein anderes Fenster vorne ist, und kommt mit dem Spiel zurück', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  const sound = () => page.evaluate(() => (window as any).reaktor.sound().state);
+  await page.locator('#bMenu').click();
+  await expect.poll(sound).toBe('running');
+  // Wechsel zu einem anderen Programm: Das Fenster bleibt sichtbar, hat aber den Fokus nicht mehr.
+  await page.evaluate(() => { document.hasFocus = () => false; dispatchEvent(new Event('blur')); });
+  await expect.poll(sound).toBe('suspended');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForTimeout(300);
+  expect(await sound()).toBe('suspended');
+  await page.evaluate(() => { document.hasFocus = () => true; dispatchEvent(new Event('focus')); });
+  await expect.poll(sound).toBe('running');
+});
+
+test('Große Schrift vergrößert alles, passt ins Fenster und bleibt gemerkt', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  const height = async (id: string) => (await page.locator(id).boundingBox())!.height;
+  const before = await height('#bMenu');
+  await page.locator('#bMenu').click();
+  await page.locator('#large').click();
+  await expect.poll(() => height('#bMenu')).toBeCloseTo(before * 1.25, 0);
+  expect(await page.evaluate(() => { const m = document.getElementById('menu')!; return m.scrollHeight - m.clientHeight; })).toBeLessThanOrEqual(0);
+  await page.reload();
+  await expect(page.locator('body.ready')).toBeVisible();
+  expect(await height('#bMenu')).toBeCloseTo(before * 1.25, 0);
+  // Zielen trifft auch vergrößert die richtige Stelle.
+  await page.mouse.move(500, 400);
+  expect(await page.evaluate(() => { const { x, y } = (window as any).reaktor.d.pointer; return [Math.round(x), Math.round(y)]; })).toEqual([400, 320]);
+});
+
 test.describe('Englischer Browser', () => {
   test.use({ locale: 'en-GB' });
   test('startet auf Englisch, der Umschalter im Menü wechselt und behält den Stand', async ({ page }) => {
