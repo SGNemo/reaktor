@@ -51,6 +51,8 @@ export const RULES = {
   growHand: 0.4,
   /** So viel mehr Strom bringt alles, wenn das Viertel hell ist. Gleicht aus, dass Ketten auf dem größeren Feld kürzer werden. */
   growVolt: 1.5,
+  /** Liegen mehrere ausgeglichene Arten (`guest`) im Feld, zählt der größte Ausgleich ganz, jeder weitere hoch dieser Zahl. */
+  guestMore: 0.5,
 };
 
 /** Grundwerte eines Runs. Skills und Viertel verändern sie. */

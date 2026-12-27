@@ -209,7 +209,7 @@ export class Painter {
     host.append(this.app.canvas);
     BitmapFont.install({
       name: 'reaktor',
-      chars: [['a', 'z'], ['A', 'Z'], ['0', '9'], 'äöüÄÖÜß +-.,!?%:„“’/×'],
+      chars: [['a', 'z'], ['A', 'Z'], ['0', '9'], 'äöüÄÖÜßé +-.,!?%:„“”’/×'],
       resolution: 1,
       padding: 8,
       style: { fontFamily: FONT, fontSize: 96, fill: '#ffffff', stroke: { color: this.style.outline, width: 12, join: 'round' } },

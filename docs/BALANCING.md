@@ -43,7 +43,7 @@ Eine Strecke gilt als Fehler, wenn mehr als 6 Runs lang nichts kaufbar ist, das 
 
 **Glück.** Gold samt Jackpot bringt höchstens rund die Hälfte vom Strom, sonst zählt die Vorschau beim Zielen kaum. Stromwerte gehören in feste Werte. `npm run bot -- kurz` nennt Goldanteil, Jackpots pro Run und Kombis pro Kette.
 
-**Mischungen.** Haben nicht alle Arten Platz, wechselt die Automatik jeden Run. Ohne Ausgleich bringt die schwächste nur ein Fünftel der besten. `guest` im Viertel hebt darum die schwächeren Arten an, für die eigene Wahl genauso. Ziel: Der übliche Run der schwächsten Mischung bringt mindestens zwei Drittel der besten.
+**Mischungen.** Haben nicht alle Arten Platz, wechselt die Automatik jeden Run. Ohne Ausgleich bringt die schwächste nur ein Fünftel der besten. `guest` im Viertel hebt darum die schwächeren Arten an, für die eigene Wahl genauso. Liegen mehrere davon im Feld, zählt der größte Ausgleich ganz und jeder weitere nur als Wurzel (`RULES.guestMore`). Ziel: Der übliche Run der schwächsten Mischung bringt mindestens zwei Drittel der besten.
 
 **Kombis der Heimart.** Ist das Feld weit, finden sich Paare selten. `partner` im Viertel legt die Heimart so oft neben eine Art, mit der sie eine Kombi bildet.
 

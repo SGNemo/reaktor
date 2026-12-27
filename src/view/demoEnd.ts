@@ -1,5 +1,6 @@
 import './demoEnd.css';
 import type { GameState } from '../core/game';
+import { t } from '../lang';
 import { el } from './dom';
 import { DESKTOP } from './edition';
 import * as sfx from './sfx';
@@ -10,13 +11,13 @@ export class DemoEnd {
   open = false;
   calm = false;
   private box = el('section');
-  private go = el('button', 'go', 'Weiterspielen');
+  private go = el('button', 'go', t.page.playOn);
   private onClose = () => {};
 
   constructor() {
     this.box.id = 'demoEnd';
     this.box.setAttribute('role', 'dialog');
-    this.box.setAttribute('aria-label', 'Ende der Demo');
+    this.box.setAttribute('aria-label', t.demo.end);
     document.body.append(this.box);
     this.go.onclick = () => this.close();
   }
@@ -25,16 +26,16 @@ export class DemoEnd {
     this.open = true;
     const facts = el('div');
     facts.id = 'demoEndFacts';
-    facts.append(...([[fmt(g.run), 'Runs'], [fmt(g.total) + ' kW', 'erspielt'], [fmt(g.best) + ' kW', 'bester Run'], [String(g.found.length), 'Kombis entdeckt']] as const)
+    facts.append(...([[fmt(g.run), t.factRuns], [fmt(g.total) + ' kW', t.factTotal], [fmt(g.best) + ' kW', t.factBest], [String(g.found.length), t.factCombos]] as const)
       .map(([n, name]) => { const d = el('div'); d.append(el('b', '', n), name); return d; }));
     const ends = el('div', 'ends');
-    if (DESKTOP) { const quit = el('button', 'flat', 'Spiel beenden'); quit.onclick = () => DESKTOP!.quit(); ends.append(quit); }
+    if (DESKTOP) { const quit = el('button', 'flat', t.page.quit); quit.onclick = () => DESKTOP!.quit(); ends.append(quit); }
     ends.append(this.go);
     const box = el('div', 'in');
     box.append(
-      el('h2', '', 'Altstadt und Hafen leuchten'), facts,
-      el('p', '', 'Hier endet die Demo. Der Rest der Stadt liegt noch im Dunkeln und wartet in der Vollversion, mit neuen Teilchen, Kombis und Regeln.'),
-      el('p', '', 'Dein Spielstand kommt mit: Du machst dort genau hier weiter.'), ends,
+      el('h2', '', t.demo.title), facts,
+      el('p', '', t.demo.rest),
+      el('p', '', t.demo.keep), ends,
     );
     this.box.replaceChildren(box);
     this.box.classList.add('on');

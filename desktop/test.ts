@@ -41,6 +41,7 @@ const step = (s: string) => console.log('ok:', s);
 // 1. Demo: startet im Vollbild, spielt, beendet sich über das Menü, Stand liegt auf der Platte.
 let { app, page } = await start(`${NAME} Demo`);
 assert.equal(await page.title(), NAME);
+assert.equal(await page.locator('#bQuit').textContent(), await page.evaluate(() => navigator.language.startsWith('de')) ? 'Spiel beenden' : 'Quit game');
 await until('Vollbild beim ersten Start', () => full(app));
 // Playwright schickt Tasten an der Hülle vorbei, darum hier wie von der Tastatur.
 await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'F11' }));

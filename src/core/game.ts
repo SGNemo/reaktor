@@ -56,8 +56,11 @@ export function stats(g: Build): Stats {
   for (const k of SPECIAL) if (!active.has(k)) st[shareOf(k)] = 0;
   const first = favorite(g, [...active]);
   for (const k of active) st[shareOf(k)] *= k === first ? st.focus : st.unfocus;
-  // Ist nicht für alle Arten Platz, gleicht das Viertel aus, was die schwächeren Mischungen weniger bringen.
-  if (unlockedKinds(g, all).some((k) => !active.has(k))) for (const k of active) st.volt *= q.guest?.[k] ?? 1;
+  // Ist nicht für alle Arten Platz, gleicht das Viertel aus, was die schwächeren Mischungen weniger bringen. Der größte Ausgleich zählt ganz, jeder weitere gedämpft.
+  if (unlockedKinds(g, all).some((k) => !active.has(k))) {
+    const guests = [...active].map((k) => q.guest?.[k] ?? 1).sort((a, b) => b - a);
+    guests.forEach((v, i) => { st.volt *= i ? v ** RULES.guestMore : v; });
+  }
   if (q.home) st[shareOf(q.home)] = Math.max(st[shareOf(q.home)], q.homeShare ?? 0);
   return st;
 }

@@ -3,6 +3,8 @@ import type { Labels } from '../labels';
 import { count, like, percent } from '../format';
 import type { ComboInfo, KindInfo, QuarterInfo, SkillInfo } from '../types';
 
+export { en } from './en';
+
 
 export const quarter: QuarterInfo = {
   name: 'Altstadt',

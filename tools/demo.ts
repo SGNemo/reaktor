@@ -1,6 +1,8 @@
 import type { Plugin } from 'vite';
 import * as balance from '../src/data/balance';
 import { BRANCHES, COMBOS, KINDS, QUARTERS, SKILLS } from '../src/content';
+import { speak } from '../src/content/words';
+import { LANGS } from '../src/lang';
 import { readFileSync } from 'node:fs';
 
 /**
@@ -46,12 +48,14 @@ const dropped = new Set([...late, ...kinds, ...combos]);
 const HARMLESS = ['Freifahrt'];
 /** Texte, die in der Demo nirgends stehen dürfen: Namen und Erklärungen später Inhalte. */
 export function secrets(): string[] {
+  // In jeder Sprache einmal nachsehen.
+  const perLang = (get: () => string[]) => { const out = LANGS.flatMap(({ id }) => { speak(id); return get(); }); speak('de'); return out; };
   const names = (o: Record<string, object>, ids: Iterable<string>) => [...ids].flatMap((id) => Object.values(o[id] ?? {}).filter((v): v is string => typeof v === 'string' && /[A-ZÄÖÜ ]/.test(v)));
-  const all = [...names(KINDS, kinds), ...names(COMBOS, combos), ...names(SKILLS, skills), ...names(QUARTERS, late)];
-  const kept = [
+  const all = perLang(() => [...names(KINDS, kinds), ...names(COMBOS, combos), ...names(SKILLS, skills), ...names(QUARTERS, late)]);
+  const kept = perLang(() => [
     ...names(KINDS, Object.keys(KINDS).filter((k) => !kinds.has(k))), ...names(COMBOS, Object.keys(COMBOS).filter((k) => !combos.has(k))),
     ...names(SKILLS, Object.keys(SKILLS).filter((k) => !skills.has(k))), ...names(QUARTERS, ['altstadt', 'hafen']),
-  ].join('\n');
+  ]).join('\n');
   // Kurze Wörter kommen auch sonst vor („Turm“, „Sonne“), aussagekräftig sind die längeren.
   return [...new Set(all)].filter((t) => t.length > 7 && !kept.includes(t) && !HARMLESS.includes(t));
 }
@@ -116,7 +120,7 @@ export function demo(): Plugin {
       // Unverkleinert (nur im Test) stehen noch Kommentare darin.
       if (!minified) return;
       const text = chunks.map((c) => (c.type === 'chunk' ? c.code : typeof c.source === 'string' ? c.source : '')).join('\n');
-      const found = secrets().filter((s) => text.includes(s));
+      const found = secrets().filter((s) => new RegExp(`(?<![\\p{L}\\d])${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d])`, 'u').test(text));
       if (found.length) this.error(`Diese Texte verraten spätere Viertel: ${found.join(' | ')}`);
     },
   };

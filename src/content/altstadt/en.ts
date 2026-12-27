@@ -1,0 +1,52 @@
+import type { Words } from '../words';
+
+export const en: Words = {
+  quarter: {
+    name: 'Old Town',
+    houses: ['Bakery', 'Apartments', 'Newsstand', 'Cinema', 'Brownstone', 'Hotel', 'Hospital', 'Arcade', 'Office Block', 'Town Hall', 'High-Rise', 'Radio Tower'],
+    gifts: { 12: 'Jackpots need one gold less' },
+    wishes: ['Pop 30 particles in one run', 'Pop 3 chunks in one chain', 'Hit gold 5 times', 'Hit 10 particles with shards', 'Clear the whole field once'],
+  },
+  kinds: {
+    n: { name: 'Particle', hint: 'pops and takes its neighbors along' },
+    b: { name: 'Chunk', hint: 'explodes twice as big and counts double' },
+    s: { name: 'Shard', hint: 'shoots splinters at particles beyond its blast' },
+    m: { name: 'Magnet', hint: 'pulls in neighbors from far away' },
+  },
+  combos: {
+    feuer: { name: 'Fireworks', text: 'Chunk next to Shard: rockets take off for the finale.' },
+    loch: { name: 'Black Hole', text: 'Chunk next to Magnet: the finale sucks in everything nearby.' },
+    karu: { name: 'Carousel', text: 'Shard next to Magnet: lights circle in the finale and hit everything on their ring.' },
+  },
+  skills: {
+    kerze: { name: 'Spark Plug', text: 'Your spark reaches farther.' },
+    druck: { name: 'Shockwave', text: 'All explosions get bigger.' },
+    wert1: { name: 'Copper Wire', text: 'Every particle makes more power.' },
+    s: { name: 'Shard', text: 'New in the field.' },
+    s_n: { name: 'More Splinters', text: 'Shards shoot more often.' },
+    feld: { name: 'Bigger Field', text: 'More particles, more room.' },
+    funke: { name: 'Sixth Spark', text: 'One more spark per run.' },
+    feuer: { name: 'Fireworks XL', text: 'More rockets.' },
+    m: { name: 'Magnet', text: 'New in the field.' },
+    m_n: { name: 'Strong Magnet', text: 'Magnets pull more neighbors from farther away.' },
+    brock: { name: 'Heavy Chunks', text: 'Chunks explode bigger.' },
+    gold: { name: 'Gold Vein', text: 'Gold shows up more often.' },
+    loch: { name: 'Bigger Hole', text: 'The Black Hole pulls more particles from farther away.' },
+    karu: { name: 'Fast Carousel', text: 'One more ring, farther out.' },
+    volt: { name: 'High Voltage', text: 'Every particle makes a lot more power.' },
+    voll: { name: 'Full House', text: 'Clearing the field pays a bigger bonus.' },
+  },
+  labels: {
+    brock: 'Chunk explosion size',
+    shards: 'Splinters per Shard',
+    magnetCount: 'Magnet pulls up to',
+    magnetRadius: 'Magnet range',
+    rockets: 'Rockets',
+    holeCount: 'Black Hole pulls up to',
+    holeRadius: 'Black Hole range',
+    karuRings: 'Carousel rings',
+    value_b: 'A Chunk counts as',
+    value_s: 'A Shard counts as',
+    value_m: 'A Magnet counts as',
+  },
+};

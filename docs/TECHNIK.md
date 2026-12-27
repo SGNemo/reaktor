@@ -6,6 +6,7 @@ Ein Viertel ist ein Ordner: `src/content/<viertel>/`. Darin liegt alles, was daz
 |---|---|
 | `src/data/balance.ts`, eigener Abschnitt | alle Zahlen: `_BASE` (neue Werte), `_KINDS`, `_COMBOS`, `_SKILLS`, `_QUARTER` |
 | `index.ts` | Namen, Texte, Verhalten: `quarter`, `kinds`, `combos`, `skills`, `labels` (Namen der Werte im Baum), `rules` |
+| `en.ts` | Dieselben Texte auf Englisch, mit denselben Schlüsseln. Weitere Sprache: Datei daneben, Zeile in `src/content/words.ts` und `src/lang/index.ts` |
 | `look.ts` | Aussehen: Pixelbilder der Arten, Farben, Stadtplan, Zeichnung der Feldregel, Auftritt der Kombis |
 
 Eingetragen wird ein Viertel einmal unten in `balance.ts` und in `src/content/index.ts`, `labels.ts` und `looks.ts`. Fehlt etwas, meldet es `npm run check`.

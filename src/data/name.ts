@@ -1,2 +1,2 @@
-/** Name des Spiels, nur hier. Er steht auch im Fenstertitel, im Startbild und im Dateinamen der Windows-Version. Speicherorte und das Text-Präfix hängen nicht daran, sie bleiben für immer. */
+/** Name des Spiels, nur hier. Speicher-Schlüssel und das Präfix der Spielstände hängen nicht daran und bleiben, wie sie sind. */
 export const NAME = 'Nightwatt';

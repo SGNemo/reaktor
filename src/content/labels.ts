@@ -1,7 +1,8 @@
 import type { Effects, Stat } from '../data/balance';
 import * as altstadt from './altstadt';
 import * as bahnhof from './bahnhof';
-import { count, de, hours, percent } from './format';
+import { num, t } from '../lang';
+import { count, hours, percent } from './format';
 import * as fabrik from './fabrik';
 import { QUARTERS, type QuarterId } from './index';
 import * as hafen from './hafen';
@@ -16,12 +17,12 @@ export type Labels = Partial<Record<Stat, Label>>;
 
 const core: Labels = {
   sparks: ['Funken pro Run', count],
-  hand: ['Teilchen im Feld', (v) => de(Math.round(v))],
+  hand: ['Teilchen im Feld', (v) => num(Math.round(v))],
   spark: ['Größe des Funkens', percent],
   blast: ['Größe der Explosionen', percent],
   volt: ['Strom pro Teilchen', percent],
   gold: ['Chance auf Gold', percent],
-  goldExtra: ['Gold bringt zusätzlich', (v) => de(v, 1) + '-fach'],
+  goldExtra: ['Gold bringt zusätzlich', (v) => t.times(num(v, 1))],
   jackpotAt: ['Gold in einer Kette bis zum Jackpot', count],
   clearBonus: ['Extra für ein leeres Feld', percent],
   comboMax: ['Zündungen je Kombi', count],

@@ -33,7 +33,8 @@ function failed(e) {
   console.error(e);
   if (warned || !win) return;
   warned = true;
-  dialog.showMessageBox(win, { type: 'warning', title: name, message: 'Der Spielstand lässt sich nicht speichern.', detail: `Ist die Festplatte voll oder der Ordner gesperrt?\n${path.join(DATA, 'saves')}\n\n${e.message}` });
+  const de = app.getLocale().startsWith('de');
+  dialog.showMessageBox(win, { type: 'warning', title: name, message: de ? 'Der Spielstand lässt sich nicht speichern.' : 'Your game could not be saved.', detail: `${de ? 'Ist die Festplatte voll oder der Ordner gesperrt?' : 'Is the disk full or the folder locked?'}\n${path.join(DATA, 'saves')}\n\n${e.message}` });
 }
 
 function open() {

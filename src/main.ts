@@ -1,6 +1,5 @@
 import './style.css';
 import { makeRng } from './core/rng';
-import { NAME } from './data/name';
 import { SKILLS } from './content';
 import { canBuy, collectIdle, type GameState } from './core/game';
 import { exportText, importText } from './core/save';
@@ -17,12 +16,22 @@ import { ICONS } from './view/icons';
 import { FONT } from './view/style';
 import { iconImg } from './view/tree';
 import { el } from './view/dom';
+import { speak } from './content/words';
+import { NAME } from './data/name';
+import { guess, lang, LANGS, t } from './lang';
+import { dress } from './view/dress';
 import { $, fmt, tip } from './view/ui';
 import { AWAY, Welcome } from './view/welcome';
+
+/** Merkt über das Neuladen hinweg, dass das Menü offen war. */
+const REOPEN = 'reaktor-menue';
 
 async function boot(): Promise<void> {
   const stage = $('stage');
   const settings = loadSettings();
+  // Beim ersten Start entscheidet der Browser, danach das Menü.
+  speak(settings.lang ?? guess(navigator.languages ?? [navigator.language]));
+  dress();
   setVolume(settings);
   // Musik und Töne beginnen mit dem ersten Klick, vorher erlaubt es der Browser nicht.
   const wake = () => { wakeSound(); tick(); };
@@ -57,9 +66,9 @@ async function boot(): Promise<void> {
   const logo = $('logo');
   if (game.run === 1 && !game.total && !game.current) {
     logo.setAttribute('aria-label', NAME);
-    logo.replaceChildren(...[...NAME].map((c, i) => {
+    logo.replaceChildren(...[...NAME].map((c, i, all) => {
       const s = el('span', '', c);
-      s.style.cssText = `--x:${(i - (NAME.length - 1) / 2) * 90}px;--y:${-60 + (i * 53) % 140}px;--r:${(i % 2 ? 1 : -1) * (40 + i * 25)}deg`;
+      s.style.cssText = `--x:${(i - (all.length - 1) / 2) * 90}px;--y:${-60 + (i * 53) % 140}px;--r:${(i % 2 ? 1 : -1) * (40 + i * 25)}deg`;
       return s;
     }));
     logo.hidden = false;
@@ -76,8 +85,8 @@ async function boot(): Promise<void> {
   };
   const welcome = new Welcome();
   if (away >= AWAY && game.total) welcome.show(game, away, idle, settings.calm);
-  else if (idle >= 100) tip('Willkommen zurück', `Deine fertigen Viertel haben ${fmt(idle)} kW geliefert.`, 7000);
-  else if (game.run > 1 || game.current) tip('Weiter geht’s', `Run ${game.run}`, 2500);
+  else if (idle >= 100) tip(t.page.welcome, t.idleShort(fmt(idle)), 7000);
+  else if (game.run > 1 || game.current) tip(t.goesOn, t.run(game.run), 2500);
   // Idle-Strom mitsichern, wenn das Fenster zugeht.
   addEventListener('pagehide', () => { if (d.mode !== 'chain') saveGame(d.g); });
   addEventListener('resize', resize);
@@ -154,7 +163,7 @@ async function boot(): Promise<void> {
   $('bSound').onclick = () => { settings.sound = !settings.sound; applySound(); if (settings.sound) sample(); };
   for (const [id, key] of [['volMusic', 'music'], ['volEffects', 'effects']] as const) {
     const slider = $<HTMLInputElement>(id);
-    const show = () => { $(id + 'Value').textContent = slider.value === '0' ? 'aus' : slider.value + ' %'; slider.style.setProperty('--v', slider.value + '%'); };
+    const show = () => { $(id + 'Value').textContent = slider.value === '0' ? t.off : t.percent(slider.value); slider.style.setProperty('--v', slider.value + '%'); };
     slider.value = String(Math.round(settings[key] * 100));
     show();
     slider.oninput = () => { settings[key] = Number(slider.value) / 100; settings.sound = true; show(); applySound(); if (key === 'effects') sample(); };
@@ -166,16 +175,25 @@ async function boot(): Promise<void> {
     if (resting) wake();
     const gone = hiddenAt ? Date.now() - hiddenAt : 0;
     hiddenAt = 0;
-    if (gone < AWAY || !d.g.total || ending.open || inMenu() || d.mode === 'chain') return;
-    welcome.show(d.g, gone, collectIdle(d.g, Date.now()), settings.calm);
+    if (gone < AWAY || !d.g.total) return;
+    const got = collectIdle(d.g, Date.now());
+    back = back?.g === d.g ? { g: d.g, gone: back.gone + gone, got: back.got + got } : { g: d.g, gone, got };
+    greet();
   });
+  // Läuft noch eine Kette oder ist das Menü offen, wartet das Fenster, bis Ruhe ist.
+  let back: { g: GameState; gone: number; got: number } | null = null;
+  const greet = () => {
+    if (!back || ending.open || inMenu() || welcome.open || (d.mode !== 'aim' && d.mode !== 'shop')) return;
+    if (back.g === d.g) welcome.show(d.g, back.gone, back.got, settings.calm);
+    back = null;
+  };
   let resting = false;
 
   // ---------- Menü ----------
   const text = $<HTMLTextAreaElement>('saveText');
   const say = (s: string) => { $('menuNote').textContent = s; };
   let sure = 0;
-  const calmReset = () => { sure = 0; $('bReset').textContent = 'Ganz von vorn'; };
+  const calmReset = () => { sure = 0; $('bReset').textContent = t.page.reset; };
   function closeMenu(): void { menu.classList.remove('on'); calmReset(); toStage(); }
   button('bMenu', () => {
     if (inMenu()) return closeMenu();
@@ -184,7 +202,7 @@ async function boot(): Promise<void> {
     full.checked = isFull();
     const old = oldGame();
     $('bOld').hidden = !old;
-    if (old) $('bOld').textContent = `Vorigen Stand zurückholen (Run ${old.run})`;
+    if (old) $('bOld').textContent = t.old(old.run);
     $('bEnding').hidden = !d.g.seen[DEMO ? 'demoende' : 'ende'];
     menu.classList.add('on');
   });
@@ -195,6 +213,22 @@ async function boot(): Promise<void> {
   calm.checked = settings.calm;
   document.body.classList.toggle('calm', settings.calm);
   calm.onchange = () => { settings.calm = d.calm = calm.checked; document.body.classList.toggle('calm', settings.calm); saveSettings(settings); };
+  // Neu laden statt umbauen: So ist wirklich jede Stelle in der neuen Sprache. Das Menü geht danach von selbst wieder auf.
+  $('langs').replaceChildren(...LANGS.map(({ id, name }) => {
+    const b = el('button', 'flat', name);
+    b.lang = id;
+    b.id = 'lang-' + id;
+    b.setAttribute('aria-pressed', String(id === lang));
+    b.onclick = () => {
+      if (id === lang) return;
+      if (d.mode === 'chain') return say(t.waitChain);
+      saveGame(d.g);
+      saveSettings({ ...settings, lang: id });
+      try { sessionStorage.setItem(REOPEN, '1'); } catch { /* dann bleibt das Menü eben zu */ }
+      location.reload();
+    };
+    return b;
+  }));
   const full = $<HTMLInputElement>('full');
   const isFull = () => DESKTOP?.isFullscreen() ?? !!document.fullscreenElement;
   $('fullRow').hidden = !DESKTOP && !document.fullscreenEnabled;
@@ -205,39 +239,39 @@ async function boot(): Promise<void> {
   document.addEventListener('fullscreenchange', () => { full.checked = isFull(); });
   if (DESKTOP) {
     DESKTOP.onFullscreen((on) => { full.checked = on; });
-    $('saveWhere').textContent = 'Er speichert sich von selbst auf diesem PC. Als Text kannst du ihn sichern oder einen aus dem Browser laden.';
+    document.querySelector('[data-t=saveInfo]')!.textContent = t.savePc;
     $('bQuit').hidden = false;
     button('bQuit', () => DESKTOP!.quit());
   }
-  if (DEMO) $('bEnding').textContent = 'Ende der Demo ansehen';
+  if (DEMO) $('bEnding').textContent = t.demo.show;
   button('bExport', () => {
     const copy = exportText(d.g);
     text.hidden = true;
-    const byHand = () => { text.value = copy; text.hidden = false; text.select(); say('Der Text ist markiert, kopier ihn mit Strg+C.'); };
+    const byHand = () => { text.value = copy; text.hidden = false; text.select(); say(t.copyByHand); };
     // Ohne sichere Verbindung gibt es keine Zwischenablage.
-    if (navigator.clipboard) navigator.clipboard.writeText(copy).then(() => say('Kopiert. Heb den Text gut auf.'), byHand); else byHand();
+    if (navigator.clipboard) navigator.clipboard.writeText(copy).then(() => say(t.copied), byHand); else byHand();
   });
   const swap = (g: GameState) => {
     keepOld(d.g);
     d.replaceGame(g);
     closeMenu();
-    tip('Spielstand geladen', `Run ${g.run}. Den vorigen findest du noch im Menü.`);
+    tip(t.loaded, t.loadedInfo(g.run));
   };
   button('bImport', () => {
-    if (d.mode === 'chain') return say('Warte kurz, bis die Kette durch ist.');
+    if (d.mode === 'chain') return say(t.waitChain);
     // Erst das Feld zum Einfügen zeigen, dann laden.
-    if (text.hidden || !text.value.trim()) { text.value = ''; text.hidden = false; text.focus(); return say('Füg den Text ein und drück noch einmal auf „Text laden“.'); }
+    if (text.hidden || !text.value.trim()) { text.value = ''; text.hidden = false; text.focus(); return say(t.paste); }
     const g = importText(text.value);
-    if (!g) return say('Das ist kein gültiger Spielstand. Dein aktueller bleibt, wie er ist.');
+    if (!g) return say(t.badSave);
     swap(g);
   });
   button('bOld', () => {
-    if (d.mode === 'chain') return say('Warte kurz, bis die Kette durch ist.');
+    if (d.mode === 'chain') return say(t.waitChain);
     const g = oldGame();
     if (g) swap(g);
   });
   button('bReset', () => {
-    if (!sure) { sure = 1; $('bReset').textContent = 'Wirklich alles löschen?'; return; }
+    if (!sure) { sure = 1; $('bReset').textContent = t.sure; return; }
     keepOld(d.g);
     d.reset();
     closeMenu();
@@ -248,7 +282,7 @@ async function boot(): Promise<void> {
   const badge = () => {
     const n = Object.keys(SKILLS).filter((id) => canBuy(d.g, id)).length;
     $('canBuy').textContent = d.mode !== 'shop' && n ? String(n) : '';
-    $('bTree').title = `${fmt(Math.floor(d.g.strom))} kW zum Ausgeben` + (n ? `, ${n === 1 ? '1 Skill' : n + ' Skills'} kaufbar` : '');
+    $('bTree').title = t.purse(fmt(Math.floor(d.g.strom)), n);
   };
   badge();
   setInterval(badge, 500);
@@ -264,6 +298,7 @@ async function boot(): Promise<void> {
       if (!held) { ending.update(Math.min(0.05, Math.max(0, raw))); ending.draw(); }
     } else if (!held) {
       burst();
+      greet();
       if (!inMenu() && !welcome.open) d.update(Math.min(0.05, Math.max(0, raw)));
       // Hinter dem Baum ist die Stadt kaum zu sehen, da reicht jedes vierte Bild.
       if (d.mode !== 'shop' || ++idle4 % 4 === 0) d.draw();
@@ -281,9 +316,10 @@ async function boot(): Promise<void> {
     });
   requestAnimationFrame(frame);
   document.body.classList.add('ready');
+  try { if (sessionStorage.getItem(REOPEN)) { sessionStorage.removeItem(REOPEN); $('bMenu').click(); } } catch { /* kein Speicher, kein Menü */ }
 }
 
 boot().catch((e: unknown) => {
   console.error(e);
-  tip(`${NAME} startet nicht`, DESKTOP ? 'Das Spiel braucht eine Grafikkarte mit WebGL 2. Oft hilft ein neuer Grafiktreiber.' : 'Dein Browser braucht WebGL 2. Schalte die Hardware-Beschleunigung ein oder nimm einen aktuellen Chrome, Edge oder Firefox.', 1e9);
+  tip(t.noStart(NAME), DESKTOP ? t.noStartPc : t.noStartInfo, 1e9);
 });

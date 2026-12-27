@@ -1,10 +1,10 @@
 import { BASE } from '../../data/balance';
-import { de } from '../format';
 import type { Blast } from '../../core/chain';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
 import type { ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
 import type { Cell, Floor, Radio, Strike } from './index';
+import { num, say } from '../../lang';
 
 const TAU = Math.PI * 2;
 const ICE = '#dfeaff';
@@ -253,7 +253,7 @@ export const specials: Record<string, SpecialLook> = {
   },
   empfang: {
     play(fx, { x, y, factor }: { x: number; y: number; factor: number }) {
-      if (fx.floats.filter((f) => f.text[0] === '×').length < 5) fx.float('×' + de(factor, 1), x, y - 14 / fx.view.s, 21, MINT, 0.6);
+      if (fx.floats.filter((f) => f.text[0] === '×').length < 5) fx.float('×' + num(factor, 1), x, y - 14 / fx.view.s, 21, MINT, 0.6);
     },
   },
   ziel: {
@@ -281,7 +281,7 @@ export const specials: Record<string, SpecialLook> = {
     play(fx, { x, y }: Cell) {
       fx.burst(x, y, '#c9d0ff', 18, 1);
       fx.ring(x, y, 60, 0.5, '#c9d0ff', 6);
-      fx.float('Akku voll', x, y - 20 / fx.view.s, 26, '#c9d0ff', 1.2);
+      fx.float(say({ de: 'Akku voll', en: 'Battery full' }), x, y - 20 / fx.view.s, 26, '#c9d0ff', 1.2);
       fx.lamp(x, y, 90, 0.8);
     },
   },
