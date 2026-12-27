@@ -107,6 +107,7 @@ export const scenes: Record<string, () => Events> = {
   'Ende, ganze Stadt': () => [[0.2, sfx.cityFull]],
   'Ende, Feuerwerk': () => Array.from({ length: 30 }, (_, i) => [0.2 + i * 0.16, () => sfx.firework(true)]),
   'Kette, dann Jackpot': () => { const c = chain(60, 0.2, 10); const pay = c.splice(-3); return [...c, [pay[0]![0], sfx.jackpot], ...pay.map(([t, run]): Events[number] => [t + 1.1, run])]; },
+  'Ankunft im Viertel': () => [[0.2, () => sfx.arrive(4)]],
   'Run-Start': () => [[0.2, sfx.runStart]],
   'Run-Ende mit Rekord': () => [...paid(0.2, 30).slice(0, 2), [0.2 + TOTAL, () => sfx.count(COUNT, 5)], [0.2 + TOTAL + COUNT, () => sfx.total(true)], [1.65, () => sfx.lightsOut(0.45)], [2.1, () => sfx.land(1)]],
   'Kauf klein': () => [[0.2, () => sfx.buy(1, 5, false)]],
