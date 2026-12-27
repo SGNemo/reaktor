@@ -287,7 +287,7 @@ Beim Einbau geändert, weil gemessen: Türme sind eine eigene Art, stehen in kei
 | sonne | Hellere Sonne | kombis | m | Kombi sonne | 3 | add `sunBlast` 40 |
 | feld7 | Reaktorhof | feld | m | feld6 2 | 1 | add `hand` 5, Fläche passend |
 | akku_x | ★ Notstrom | arten | m | akku_n 3 | 1 | neue Akkus kommen mit 2 Ladungen |
-| rein | ◆ Reinform | strom | m | slot2 1 | 1 | nur 4 Sonderarten in der Mischung, normale Teilchen zählen 20-fach |
+| rein | ◆ Reinform | strom | m | slot2 1 | 1 | nur 4 Sonderarten in der Mischung, normale Teilchen zählen 80-fach |
 | masse | ◆ Kritische Masse | strom | m | slot3 1 | 1 | ab Glied 50 zählt jedes Teilchen doppelt |
 | ant_x | ★ Sendernetz | arten | s | ant_n 3 | 1 | mehrere Antennen verstärken sich gegenseitig, höchstens 3 |
 | spalt_x | ★ Enkel | arten | s | spalt_n 2 | 1 | die neuen Teilchen zerfallen selbst noch einmal in 2 |
