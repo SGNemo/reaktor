@@ -15,6 +15,10 @@ let golds = 0;
 let lastAim = 0;
 const often = new Map<string, number>();
 function fresh(): void { streak = 0; golds = 0; often.clear(); }
+/** Jeder Funke eines Runs steht auf einer anderen Stufe. So wird der Run eine kleine Melodie, die bei der Summe nach Hause kommt. */
+export const PATH = [0, 2, 1, 3, 2, 4, 1, 3];
+let spark = 0;
+const place5 = () => PATH[Math.max(0, spark - 1) % PATH.length]!;
 
 // ---------- Viertel ----------
 /** Musik und Tonart eines Viertels. progress = wie viele Häuser leuchten, 0 bis 1. */
@@ -46,28 +50,31 @@ export const arriveCut = () => hush(0.15);
 // ---------- Zielen und zünden ----------
 /** Run beginnt: Die Stadt leuchtet auf, das Feld geht von innen nach außen an. */
 export function runStart(): void {
+  spark = 0;
   humOff();
   hush();
   tone('sine', 90, 220, 0.12, 0.3);
   hiss(300, 2600, 0.05, 0.8, 0, 0.8, 0.25);
   [0, 2, 4, 5, 7].forEach((n, k) => bell(step(n), 0.075, 0.6, 0.1 + k * 0.1, 2, 0.6));
 }
-/** Tickt nur, wenn sich die Länge spürbar ändert. Sonst rattert es auf vollen Feldern bei jeder Mausbewegung. */
-export function aim(len: number, more: boolean): void {
+/** Zupft nur, wenn sich die Länge spürbar ändert. Sonst rattert es auf vollen Feldern bei jeder Mausbewegung. best = so lang war noch keine Kette auf diesem Feld. */
+export function aim(len: number, more: boolean, best = false): void {
   const n = Math.round(2.4 * Math.log2(len + 1));
   if (n === lastAim || !rare('aim', 0.045)) return;
   lastAim = n;
-  tone('triangle', note(n), 0, more ? 0.05 : 0.022, 0.04);
+  bell(note(n), more ? 0.045 : 0.018, more ? 0.09 : 0.05, 0, 2, 0.5, 0.002);
+  if (best && len > 4 && rare('beste', 0.12)) { bell(note(n + 5), 0.03, 0.22, 0.03, 2, 0.5); tone('sine', note(n - 5), 0, 0.05, 0.1); }
 }
-export const miss = () => tone('square', 110, 80, 0.05, 0.08, 0, 0.004, 900);
+export const miss = () => { if (rare('daneben', 0.12)) { tone('triangle', 150, 95, 0.12, 0.1); hiss(700, 300, 0.05, 0.07); } };
 /** Der Funke schlägt ein. w von 0 bis 1 ist die Kette, die die Vorschau versprochen hat. */
 export function ignite(w = 0.3): void {
   fresh();
+  spark++;
   duck(0.45, 2);
   hiss(5200, 500, 0.16 + 0.08 * w, 0.14 + 0.1 * w);
   boom(0.36 + 0.3 * w, 200, 0.3 + 0.4 * w);
   tone('sine', 70, 34, 0.12 + 0.16 * w, 0.35 + 0.35 * w);
-  bell(step(5), 0.05, 0.4, 0.01, 2.76, 1);
+  bell(step(5 + place5()), 0.05, 0.4, 0.01, 2.76, 1);
 }
 /** Der Nachzünder schlägt noch einmal ein. */
 export function relight(): void {
@@ -93,7 +100,9 @@ export function pop(p: PopSound): void {
   panned(p.pan * 0.7, level, () => {
     const wait = nextSlot();
     if (wait !== null) {
-      riseNote(i - 1, w, wait);
+      riseNote(i - 1 + place5(), w, wait);
+      // Die ersten Glieder bekommen Körper, damit auch eine kleine Kette satt klingt.
+      if (i <= 8) { bell(step(4 + i + place5() - (i > 5 ? 5 : 0)), 0.085 - i * 0.006, 0.4, wait, 2, 0.8); tone('sine', 150, 60, 0.15 - i * 0.012, 0.11, wait); }
       if (i % 4 === 1) tone('sine', 120 + 40 * w, 44, 0.22 + 0.2 * w, 0.15 + 0.1 * w, wait);
       if (i > 24 && i % 2) hiss(5200, 7500, 0.018 + 0.03 * w, 0.05, wait, 1);
     }
@@ -187,13 +196,22 @@ export function payout(len: number): void {
   boom(0.25 + 0.4 * w, 110 + 60 * w, 0.35 + 0.5 * w);
   count(0.32, 0);
 }
+/** Nachschub: n neue Teilchen landen im Feld. gap = Abstand zwischen zweien, fall = so lange braucht jedes bis zum Aufschlag. */
+export function refill(n: number, gap = 0.02, fall = 0.04): void {
+  const drops = Math.min(9, n);
+  for (let k = 0; k < drops; k++) {
+    const f = step(5 + Math.floor(Math.random() * 7));
+    const at = fall + Math.floor((k * n) / drops) * gap;
+    tone('sine', f * 0.7, f, 0.065, 0.07, at, 0.004);
+    if (k % 2 === 0) tone('sine', 150, 80, 0.06, 0.05, at);
+  }
+}
 /** Eine Zahl zählt hoch. */
 export const count = (length: number, from: number) => { for (let k = 0; k < 7; k++) tone('triangle', step(from + k), 0, 0.035 + k * 0.006, 0.05, (k * length) / 7); };
 /** Die Zahl rastet ein. */
 export function locked(len: number): void {
   const w = power(len);
-  // Nicht jede Auszahlung mit demselben Akkord.
-  const turn = [0, 2, 0, 1][len % 4]!;
+  const turn = place5();
   tone('square', 1500, 700, 0.03, 0.02, 0, 0.001, 5000);
   boom(0.16 + 0.3 * w, 150, 0.2 + 0.3 * w);
   if (len > 7) chord([0, 2, 4, 5, ...(len > 20 ? [7] : []), ...(len > 45 ? [9, 10] : [])].map((n) => step(n + turn)), 0.05 + 0.055 * w, 0.02, 0.5 + 0.5 * w);
@@ -205,9 +223,9 @@ export const land = (big: number) => { tone('sine', 190, 70, 0.1 + 0.12 * big, 0
 /** Summe des Runs, mit Fanfare beim Rekord. */
 export function total(best: boolean): void {
   boom(0.45, 150, 0.6);
-  // Kommt nach jedem Run, darum jedes Mal in einer etwas anderen Lage.
-  const turn = Math.floor(Math.random() * 3);
-  chord([-5, 0, 2, 5, 7].map((n) => step(n + turn)), 0.075, 0.015, 0.9);
+  // Kommt nach jedem Run, darum jedes Mal in einer etwas anderen Lage. Der Grundton unten bleibt.
+  const top = [[0, 2, 5, 7], [2, 4, 5, 9], [0, 4, 7, 10]][Math.floor(Math.random() * 3)]!;
+  chord([-5, ...top].map(step), 0.075, 0.015, 0.9);
   if (!best) return;
   duck(0.35, 1.5);
   [5, 7, 9, 10, 12].forEach((n, k) => { bell(step(n), 0.11, 0.8, 0.1 + k * 0.07, 3.01, 0.7); tone('triangle', step(n - 5), 0, 0.08, 0.4, 0.1 + k * 0.07); });
@@ -280,14 +298,21 @@ export function cityFull(): void {
 }
 
 // ---------- Baum ----------
-export const openTree = () => { tone('sine', step(2), step(4), 0.07, 0.16); };
-export const deny = () => { if (rare('nein', 0.12)) tone('square', 120, 70, 0.05, 0.09, 0, 0.004, 900); };
+export const openTree = () => { hiss(400, 1800, 0.05, 0.22, 0, 0.8, 0.05); [0, 2, 5].forEach((n, k) => bell(step(n), 0.06, 0.5, k * 0.05, 2, 0.6)); };
+export const closeTree = () => { hiss(1600, 350, 0.05, 0.18, 0, 0.8, 0.02); [5, 0].forEach((n, k) => bell(step(n), 0.05, 0.35, k * 0.05, 2, 0.6)); };
+/** Geht nicht: zwei dumpfe Klopfer, kein Schimpfen. */
+export const deny = () => { if (rare('nein', 0.15)) [0, 0.075].forEach((w) => { tone('triangle', 165 - w * 400, 100, 0.11, 0.07, w); hiss(500, 250, 0.04, 0.05, w); }); };
+/** Maus über einem Skill oder Angebot. Muss man kaum merken. */
+export const hover = () => { if (rare('drüber', 0.06)) bell(step(10 + Math.floor(Math.random() * 3)), 0.032, 0.07, 0, 2, 0.4, 0.002); };
+/** Jeder Knopf ohne eigenen Klang. */
+export const click = () => { if (rare('knopf', 0.05)) { hiss(2400, 1300, 0.07, 0.025, 0, 1.5); tone('sine', 230, 120, 0.12, 0.06); bell(step(7), 0.03, 0.16, 0.01, 2, 0.6); } };
 /** Kauf. Jede Stufe klingt höher, die letzte und alles Neue bekommen einen vollen Akkord. */
 export function buy(level: number, max: number, big: boolean): void {
   const n = Math.min(10, Math.round((level / Math.max(1, max)) * 7));
   tone('square', 1800, 900, 0.03, 0.02, 0, 0.001, 5000);
-  boom(big ? 0.42 : 0.24, 150, big ? 0.4 : 0.2);
-  bell(step(n + 5), 0.1, 0.5, 0.02, 2, 0.8);
+  boom(big ? 0.46 : 0.32, 160, big ? 0.45 : 0.24);
+  tone('triangle', step(n - 5), 0, big ? 0.12 : 0.1, 0.3, 0.02);
+  bell(step(n + 5), 0.11, 0.5, 0.02, 2, 0.8);
   if (big) chord([0, 3, 5, 7, 10].map(step), 0.09, 0.045, 0.7, 0.04);
   else bell(step(n + 7), 0.07, 0.4, 0.07, 2, 0.8);
 }

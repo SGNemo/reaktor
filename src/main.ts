@@ -6,7 +6,7 @@ import { Director } from './view/director';
 import { Ending } from './view/ending';
 import { Painter } from './view/painter';
 import { tick } from './view/music';
-import { sample } from './view/sfx';
+import { click, hover, sample } from './view/sfx';
 import { isAwake, rest, setVolume, voices, wake as wakeSound } from './view/sound';
 import { keepOld, loadGame, loadSettings, oldGame, saveGame, saveSettings } from './view/storage';
 import { ICONS } from './view/icons';
@@ -120,6 +120,15 @@ async function boot(): Promise<void> {
     else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); wake(); if (!e.repeat) d.press(); }
   });
 
+  // Knöpfe ohne eigenen Klang klicken, Skills und Angebote zupfen leise, wenn die Maus darüber geht.
+  const PLAIN = '#menu button, #menu .check, #bMenu, #tabs button, #treeTools button, #endingGo';
+  const under = (e: Event, what: string) => (e.target instanceof Element ? e.target.closest(what) : null);
+  document.addEventListener('click', (e) => { if (under(e, PLAIN) && !(e.target instanceof HTMLInputElement)) { wake(); click(); } }, true);
+  document.addEventListener('pointerover', (e) => {
+    const b = under(e, '#tree .nd, #shop .offer');
+    if (e.pointerType === 'mouse' && b && !(e.relatedTarget instanceof Node && b.contains(e.relatedTarget))) hover();
+  });
+
   const button = (id: string, run: () => void) => { $(id).onclick = () => { wake(); run(); }; };
   const toStage = () => stage.focus({ preventScroll: true });
   button('go', () => { d.closeShop(); toStage(); });
@@ -127,7 +136,7 @@ async function boot(): Promise<void> {
   const showSound = () => { $('bSound').replaceChildren(iconImg('ton' + settings.sound, ICONS[settings.sound ? 'ton' : 'stumm']!, settings.sound ? '#fff1d6' : '#8d7f9a')); $('bSound').setAttribute('aria-pressed', String(settings.sound)); };
   showSound();
   const applySound = () => { setVolume(settings); showSound(); saveSettings(settings); wake(); };
-  $('bSound').onclick = () => { settings.sound = !settings.sound; applySound(); };
+  $('bSound').onclick = () => { settings.sound = !settings.sound; applySound(); if (settings.sound) sample(); };
   for (const [id, key] of [['volMusic', 'music'], ['volEffects', 'effects']] as const) {
     const slider = $<HTMLInputElement>(id);
     const show = () => { $(id + 'Value').textContent = slider.value === '0' ? 'aus' : slider.value + ' %'; };
