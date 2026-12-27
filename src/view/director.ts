@@ -9,7 +9,7 @@ import {
 import type { Rng } from '../core/rng';
 import { bank, wishesDone } from '../core/wishes';
 import { giftOf } from '../content/labels';
-import { along, clamp, ease, Effects } from './effects';
+import { along, clamp, COUNT, ease, Effects, FLY, TOTAL } from './effects';
 import type { Painter } from './painter';
 import { CROWD, linksOf, mainPath, record, type Moment, type Node, type Replay } from './replay';
 import { layWires, type Path } from './wiring';
@@ -38,6 +38,10 @@ const JACKPOT = 1.1;
 const TRACE = '#9a6a45';
 /** So lange dauert der große Moment, wenn das Viertel fertig ist. */
 const WIN_TIME = 6;
+/** Nach dem letzten Funken gehen die übrigen Teilchen in dieser Zeit aus, dann kommt der Baum. */
+const LIGHTS_OUT = 0.45;
+/** So lange leuchtet die Stadt beim Start eines Runs auf. */
+const WAKE = 0.9;
 
 /** Ablauf eines Runs, Regie der Ketten und Eingaben. Ändert nur Tempo und Bild, nie das Ergebnis. */
 export class Director {
@@ -99,6 +103,10 @@ export class Director {
   private cityTo = 0;
   private reach: number[] = [];
   private winT = -1;
+  /** 0 bis 1: Nach dem letzten Funken gehen die übrigen Teilchen aus, vom Rand zum Haus hin. */
+  private out = 0;
+  /** Sekunden seit dem Start des Runs. Die Stadt leuchtet dann kurz auf. */
+  private wake = 9;
   /** Gold dieser Kette. Ab dem dritten steht es zusammen unter dem Zähler, statt das Feld zu verdecken. t = Sekunden seit dem letzten. */
   private gold = { n: 0, sum: 0, t: 9 };
   /** Haus, das gerade ans Netz gegangen ist, und die Sekunden seitdem. */
@@ -155,6 +163,8 @@ export class Director {
     this.shown = this.sum;
     this.fresh = null;
     this.news = [];
+    this.out = 0;
+    this.wake = 0;
     this.newField();
     this.field.turn = Math.max(0, this.st.sparks - this.left);
     this.toAim();
@@ -186,7 +196,10 @@ export class Director {
     const { w, h } = fieldSize(clamp(b.w / b.h, 0.6, 2.6), this.st.area);
     this.field = makeField(this.st, w, h, this.rng, this.g.quarter);
     this.looks.clear();
-    this.appear(this.field.ps, 0.007);
+    this.appear(this.field.ps, 0);
+    // Das Feld geht in einer Welle an, von der Mitte nach außen.
+    const far = Math.hypot(w, h) / 2;
+    for (const q of this.field.ps) this.looks.get(q.id)!.born = this.now + 0.1 + (0.45 * Math.hypot(q.x - w / 2, q.y - h / 2)) / far;
     this.fit();
   }
   private appear(ps: Particle[], step: number): void {
@@ -278,7 +291,7 @@ export class Director {
   press(): void {
     if (this.mode === 'aim') return this.ignite();
     if (this.mode === 'chain' && this.chainTime > 0.3) { if (!this.fast) sfx.skip(); this.fast = true; this.fx.freeze = 0; }
-    else if (this.mode === 'flow' && this.settle > 0.25) this.settle = 9;
+    else if (this.mode === 'flow' && this.settle > 0.25) { this.fx.payout = null; this.out = 1; }
     else if (this.mode === 'win' && this.settle > 2) this.settle = WIN_TIME;
   }
   private ignite(): void {
@@ -318,8 +331,8 @@ export class Director {
     this.layCircuit();
     ui.hideTip();
     sfx.ignite();
-    this.fx.ring(a.x, a.y, sparkRadius(this.field, this.st), 0.4, this.p.style.ink, 6);
-    this.fx.lamp(a.x, a.y, 90, 0.5);
+    // Wucht nach dem, was die Vorschau versprochen hat. Mehr darf der Einschlag nicht verraten.
+    this.fx.strike(a.x, a.y, sparkRadius(this.field, this.st), clamp(a.chain.length / 60, 0, 1), this.p.style.accent);
     this.fx.shadeTo = DARK;
     if (this.replay.end / this.replay.pace > 5 && !this.g.seen['tempo']) {
       this.g.seen['tempo'] = 1;
@@ -484,7 +497,11 @@ export class Director {
     look.play(fx, c, m.t, m.rockets);
     sfx.combo(c.id, isNew, this.counter, Math.max(0, fx.freeze), this.rate(), m.rockets, this.boomsOf(m));
     if (look.draw) this.solos.push({ c, start: m.t, said: m.said });
-    fx.kick(7);
+    // Jede Kombi schlägt erst einmal ein, dann beginnt ihr eigener Auftritt.
+    fx.shocks.push({ x: c.x, y: c.y, t: 0, d: 0.5, r: (isNew ? 420 : 280) * fx.view.s, w: 18, screen: false });
+    fx.blink(isNew ? 0.4 : 0.16, look.color);
+    fx.burst(c.x, c.y, look.color, 26, 1.6);
+    fx.kick(11);
     fx.banner = { text: COMBOS[c.id].name, sub: isNew ? 'Neue Kombi entdeckt!' : '', t: 0, d: isNew ? 2.6 : 1.1, color: look.color };
     if (isNew) ui.tip('Geheime Kombi', COMBOS[c.id].text + ' Im Baum ist ein Skill aufgetaucht.', 7000);
   }
@@ -562,7 +579,11 @@ export class Director {
       this.playWish(wish.text, wish.reward);
     }
     fx.banner = null;
-    fx.payout = { text: `+${ui.fmt(got)} kW`, n, t: 0, big, low: this.pointer.on && this.pointer.y < this.p.h * 0.55, top: c.cleared ? `Feld leer! +${Math.round(this.st.clearBonus * 100)} %` : '' };
+    const home = this.home();
+    fx.payout = {
+      got, n, t: 0, big, low: this.pointer.on && this.pointer.y < this.p.h * 0.55, top: c.cleared ? `Feld leer! +${Math.round(this.st.clearBonus * 100)} %` : '',
+      to: home, run: null, fly: 0.7,
+    };
     sfx.payout(n);
     fx.kick(3 + 9 * big);
     if (n > 14) fx.blink(0.18 * big, this.p.style.accent);
@@ -571,8 +592,7 @@ export class Director {
     this.wireFade = 1;
     fx.shadeTo = 0;
     fx.holes = [];
-    const spot = this.p.city.spots[Math.min(this.houses.length - 1, Math.floor(this.city + 1e-6))]!;
-    fx.flow(this.p.city, c.popped.map((q) => ({ x: fx.X(q.x), y: fx.Y(q.y) })), { x: spot.x * PIXEL, y: spot.y * PIXEL }, Math.min(fx.calm ? 6 : 26, 4 + n), this.p.style.accent);
+    fx.flow(this.p.city, c.popped.map((q) => ({ x: fx.X(q.x), y: fx.Y(q.y) })), home, Math.min(fx.calm ? 6 : 26, 4 + n), this.p.style.accent);
     this.cityTo = this.progress();
     for (const l of fx.lamps) if (l.hold) { l.hold = false; l.t = 0; l.d = 0.9 + Math.random() * 0.5; }
     if (!before && isQuarterDone(this.g, this.g.quarter)) {
@@ -595,9 +615,19 @@ export class Director {
     } else {
       this.wasRecord = this.g.best;
       finishRun(this.g, this.sum);
+      // Nach dem letzten Funken zählt die Zahl weiter zur Summe des Runs.
+      fx.payout.run = { sum: this.sum, label: `Run ${this.g.run - 1}`, note: this.wasRecord && this.sum > this.wasRecord ? 'Neuer Rekord!' : '' };
+      fx.payout.fly = 1.6;
+      // Niemand zielt mehr, also steht sie dort, wo das nächste Haus ihr nicht in die Quere kommt.
+      fx.payout.low = home.y < this.p.h / 2;
       if (this.mode !== 'win') this.toFlow();
     }
     saveGame(this.g);
+  }
+  /** Das Haus, in das der Strom gerade fließt, in Bildschirmpixeln. */
+  private home(): { x: number; y: number } {
+    const s = this.p.city.spots[Math.min(this.houses.length - 1, Math.floor(this.city + 1e-6))]!;
+    return { x: s.x * PIXEL, y: s.y * PIXEL };
   }
   /** Wunsch erfüllt: Münzen, Melodie, und auf einer Kreuzung steht ein kleines Andenken. */
   private playWish(text: string, reward: number): void {
@@ -722,9 +752,10 @@ export class Director {
       this.wireFade -= dt * 3;
       if (this.wireFade <= 0) this.wires = [];
     }
-    else if (this.mode === 'flow') {
+    if (this.mode === 'flow') {
       this.settle += dt;
-      if (this.settle > 1.15) this.afterRun();
+      if (!fx.payout || fx.payout.t > fx.payout.fly + FLY - LIGHTS_OUT) this.out = Math.min(1, this.out + dt / LIGHTS_OUT);
+      if (!fx.payout && this.out >= 1) this.afterRun();
     } else if (this.mode === 'win') {
       this.settle += dt;
       if (this.settle > WIN_TIME) { if (this.left) this.toAim(); else this.toFlow(); }
@@ -736,6 +767,7 @@ export class Director {
     this.shown = target < this.shown ? target : target - this.shown < 1 ? target : this.shown + (target - this.shown) * Math.min(1, dt * 22);
     ui.hud(this.shown, this.left, this.st.sparks);
     ui.nextHouse(this.city, this.g);
+    this.wake += dt;
     this.wishT += dt;
     this.gold.t += dt;
     this.fest.t += dt;
@@ -761,7 +793,8 @@ export class Director {
         sfx.cityLevel(this.city / this.houses.length);
         // Ein Lichtstoß über den ganzen Block, der Name steht groß daneben.
         this.fest = { i, t: 0 };
-        fx.shocks.push({ x, y, t: 0, d: 0.45, r: 90, w: 8, screen: true }, { x, y, t: -0.12, d: 0.6, r: p.city.reach * PIXEL * 1.3, w: 14, screen: true });
+        if (!fx.calm) fx.strikes.push({ x: (x - fx.view.ox) / fx.view.s, y: (y - fx.view.oy) / fx.view.s, t: 0, d: 0.5, r: 260, color: p.style.accent });
+        fx.shocks.push({ x, y, t: 0, d: 0.45, r: 90, w: 8, screen: true }, { x, y, t: -0.1, d: 1, r: Math.hypot(p.w, p.h) * 0.8, w: 18, screen: true });
         if (this.mode !== 'chain') fx.kick(5);
         const gift = giftOf(this.g.quarter, i + 1);
         if (gift && this.mode !== 'shop') ui.tip('Geschenk: ' + this.houses[i]!, gift + '. Ab dem nächsten Run.', 6000);
@@ -807,7 +840,7 @@ export class Director {
     p.city.spots.forEach((s, i) => p.keep(s.x, s.y, this.reach[i]! ? 14 + ease(this.reach[i]!) * p.city.reach : 0));
     p.windows(p.city.windows.map((w, i) => Math.floor(clamp(this.city - i, 0, 1) * w.length + 1e-6)));
     // Beim großen Moment leuchtet die Stadt kurz voll auf und bleibt dann gedimmt.
-    p.keepAlpha = this.winT < 0 ? LIT : LIT + (1 - LIT) * clamp(this.winT * 1.5, 0, 1) * clamp((WIN_TIME - this.winT) / 1.2, 0, 1);
+    p.keepAlpha = this.winT < 0 ? LIT + (0.85 - LIT) * clamp(1 - this.wake / WAKE, 0, 1) ** 2 : LIT + (1 - LIT) * clamp(this.winT * 1.5, 0, 1) * clamp((WIN_TIME - this.winT) / 1.2, 0, 1);
     this.drawCars();
     p.look.life?.(p, { lit: this.city, now: fx.calm ? 0 : now });
     this.drawKeepsakes();
@@ -854,11 +887,12 @@ export class Director {
     }
     fx.draw(now, u, this.chainTime, RULES.holeDelay);
     // Der Zähler sitzt oben am Rand und verdeckt keine Leitung.
-    if (this.replay && this.counter > 1) p.text.put(String(this.counter), p.w / 2, 40, (62 + Math.min(34, this.counter)) * u * (1 + fx.punch * 0.12), style.accent);
-    if (this.replay && this.gold.n > 2) p.text.put(`Gold x${this.gold.n}  +${ui.fmt(this.gold.sum)}`, p.w / 2, 40 + 62 * u, 30 * u * (1 + 0.35 * clamp(1 - this.gold.t * 6, 0, 1)), style.gold, 1);
+    if (this.replay && this.counter > 1) p.text.put(String(this.counter), p.w / 2, 46 * u, (56 + Math.min(24, this.counter)) * u * (1 + fx.punch * 0.12), style.accent);
+    if (this.replay && this.gold.n > 2) p.text.put(`Gold x${this.gold.n}  +${ui.fmt(this.gold.sum)}`, p.w / 2, 104 * u, 30 * u * (1 + 0.35 * clamp(1 - this.gold.t * 6, 0, 1)), style.gold, 1);
     this.drawPayout(u);
     this.drawBanner(u);
-    if (a) this.drawAim(a, u);
+    // Eine große Zahl nach der anderen: Erst wenn die Auszahlung wegfliegt, kommt die neue Vorschau.
+    if (a) this.drawAim(a, u, !fx.payout || fx.payout.t > fx.payout.fly);
 
     const sh = fx.shake;
     p.end({
@@ -874,6 +908,11 @@ export class Director {
     const s = p.city.spots[i]!;
     const [x, y] = [s.x * PIXEL, s.y * PIXEL];
     if (t < 0.9) p.light(x, y, p.city.reach * PIXEL * 1.2 * ease(t / 0.18) * Math.sqrt(1 - t / 0.9));
+    // Die Welle läuft durch die Stadt, und jedes Haus am Netz antwortet kurz.
+    p.city.spots.forEach((q, j) => {
+      const k = (t - 0.12 - (Math.hypot(q.x - s.x, q.y - s.y) * PIXEL) / 1500) / 0.55;
+      if (j !== i && this.reach[j]! && k > 0 && k < 1) p.light(q.x * PIXEL, q.y * PIXEL, p.city.reach * PIXEL * 0.8 * ease(k * 5) * Math.sqrt(1 - k));
+    });
     const lights = p.city.windows[i]!.filter((w) => Math.hypot(w.x - s.x, w.y - s.y) < 26);
     const top = Math.min(...lights.map((w) => w.y));
     const high = Math.max(1, Math.max(...lights.map((w) => w.y)) - top);
@@ -882,11 +921,13 @@ export class Director {
       if (k > 0 && k < 0.7) p.fx.rect(w.x * PIXEL - 1, w.y * PIXEL - 1, 6, 6, '#ffffff', 1 - k / 0.7);
     }
     // Der Name steht auf der Seite, auf der mehr Platz ist.
-    const size = 54 * u * (t < 0.12 ? 1.6 - t * 5 : 1);
-    const label = p.text.put(this.houses[i]!, x, y, size, p.style.accent, (2 - t) / 0.4);
+    const size = 62 * u * (t < 0.12 ? 1.6 - t * 5 : 1);
+    // Unten links steht der Hinweis, darüber ist Platz.
+    const at = x < p.w * 0.35 ? Math.min(y, p.h * 0.69) : y;
+    const label = p.text.put(this.houses[i]!, x, at, size, p.style.accent, (2 - t) / 0.4);
     label.x = x + (x < p.w / 2 ? 1 : -1) * (label.width / 2 + 56);
     p.inside(label);
-    p.inside(p.text.put('am Netz', label.x, y + size * 0.62, 26 * u, p.style.ink, (2 - t) / 0.4));
+    p.inside(p.text.put('am Netz', label.x, at + size * 0.62, 26 * u, p.style.ink, (2 - t) / 0.4));
   }
   private drawKeepsakes(): void {
     const n = wishesDone(this.g);
@@ -968,8 +1009,13 @@ export class Director {
     const look = this.looks.get(q.id)!;
     const age = (now - look.born) / 0.26;
     if (age <= 0) return;
-    const grow = age >= 1 ? 1 : 1 + Math.sin(age * Math.PI) * 0.35 - (1 - age) ** 2;
-    if (grow <= 0) return;
+    let grow = age >= 1 ? 1 : 1 + Math.sin(age * Math.PI) * 0.35 - (1 - age) ** 2;
+    if (this.out > 0) {
+      const home = this.home();
+      const far = Math.hypot(fx.X(q.x) - home.x, fx.Y(q.y) - home.y) / Math.hypot(p.w, p.h);
+      grow *= 1 - ease(clamp((this.out - 0.7 * (1 - far)) / 0.3, 0, 1));
+    }
+    if (grow <= 0.02) return;
     let x = q.x;
     let y = q.y + (fx.calm ? 0 : Math.sin(now * 1.3 + look.phase) * 2);
     if (look.from && age < 1) {
@@ -1020,12 +1066,30 @@ export class Director {
     const pay = fx.payout;
     if (!pay) return;
     const b = this.box();
-    const size = (46 + 50 * pay.big) * u * (pay.t < 0.12 ? 1.7 - pay.t * 5.8 : 1);
-    const y = b.y + b.h * ((pay.low ? 0.78 : 0.2) - (this.mode === 'aim' ? 0.06 * ease(pay.t) : 0));
-    const a = pay.t < 0.75 ? 1 : 1 - (pay.t - 0.75) / 0.4;
-    p.text.put(pay.text, p.w / 2, y, size, p.style.accent, a);
-    if (pay.top) p.text.put(pay.top, p.w / 2, y - size * 0.5 - 22 * u, 40 * u, p.style.gold, a);
-    if (pay.n > 1) p.text.put(`Kette ${pay.n}`, p.w / 2, y + size * 0.72, size * 0.45, p.style.ink, a);
+    const { t, run } = pay;
+    // Hochzählen, stehen, beim letzten Funken weiter zur Summe des Runs, dann ins Haus.
+    const total = run ? ease((t - TOTAL) / COUNT) : 0;
+    const value = pay.got * ease(t / COUNT) + (run ? (run.sum - pay.got) * total : 0);
+    const since = run && t > TOTAL ? t - TOTAL - COUNT : t - COUNT;
+    const hit = since > 0 && since < 0.16 ? 1 + 0.28 * (1 - since / 0.16) : 1;
+    const away = clamp((t - pay.fly) / FLY, 0, 1);
+    const size = (46 + 50 * Math.max(pay.big, total * 0.7)) * u * hit * Math.min(1, 0.6 + t * 4);
+    const y0 = b.y + b.h * (pay.low ? 0.78 : 0.2);
+    // Mit Schwung: Die Zahl holt kurz aus und wird auf dem Weg kleiner.
+    const k = fx.calm ? 0 : away * away * (2.2 * away - 1.2);
+    const x = p.w / 2 + (pay.to.x - p.w / 2) * k;
+    const y = y0 + (pay.to.y - y0) * k;
+    const z = size * (fx.calm ? 1 : 1 - 0.8 * away * away);
+    p.text.put(`+${ui.fmt(Math.round(value))} kW`, x, y, z, away > 0.6 ? '#ffffff' : p.style.accent, fx.calm ? 1 - away : 1);
+    const a = clamp(1 - away * 3, 0, 1);
+    if (!a) return;
+    if (run && t > TOTAL) {
+      p.text.put(run.label, p.w / 2, y0 + size * 0.72, size * 0.45, p.style.ink, a);
+      if (run.note && t > TOTAL + COUNT) p.text.put(run.note, p.w / 2, y0 - size * 0.5 - 22 * u, 40 * u * hit, p.style.gold, a);
+      return;
+    }
+    if (pay.top) p.text.put(pay.top, p.w / 2, y0 - size * 0.5 - 22 * u, 40 * u, p.style.gold, a);
+    if (pay.n > 1) p.text.put(`Kette ${pay.n}`, p.w / 2, y0 + size * 0.72, size * 0.45, p.style.ink, a);
   }
   private drawBanner(u: number): void {
     const { p, fx, now } = this;
@@ -1041,7 +1105,7 @@ export class Director {
     let x = p.w / 2 - (width(b.text) * size) / 2;
     [...b.text].forEach((c, i) => {
       const w = width(c) * size;
-      const q = clamp((b.t - i * 0.028) / 0.13, 0, 1);
+      const q = clamp((b.t - i * Math.min(0.028, 0.13 / b.text.length)) / 0.12, 0, 1);
       if (q > 0 && c !== ' ') {
         p.addHalo(p.fxGlow, b.color, x + w / 2, y, size * 0.8, 0.35 * alpha);
         p.text.put(c, x + w / 2, y + (b.t > 0.3 && !fx.calm ? Math.sin(now * 7 + i * 0.6) * 3 : 0), size * (2.4 - 1.4 * ease(q)), q < 0.9 ? '#ffffff' : b.color, alpha * q);
@@ -1050,7 +1114,7 @@ export class Director {
     });
     if (b.sub && b.t > 0.25) p.text.put(b.sub, p.w / 2, y + size * 0.75, 38 * u, p.style.ink, alpha);
   }
-  private drawAim(a: Aim, u: number): void {
+  private drawAim(a: Aim, u: number, words: boolean): void {
     const { p, fx, now } = this;
     const { style } = p;
     const { aimX: x0, aimY: y0 } = this;
@@ -1059,7 +1123,7 @@ export class Director {
     for (let i = 0; i < 16; i++) { const t = (i / 16) * Math.PI * 2 + (fx.calm ? 0 : now * 0.9); p.over.dot(x0 + Math.cos(t) * r, y0 + Math.sin(t) * r, 5, '#ffffff', 0.95); }
     p.addHalo(p.fxGlow, style.accent, x0, y0, 18, 1);
     p.over.dot(x0, y0, 7, '#ffffff');
-    if (!c.length) return;
+    if (!c.length || !words) return;
     const top = c.length >= this.bestAim && this.bestAim > 2;
     const lines: [string, string][] = [[`Kette ${c.length}`, '#ffffff']];
     if (c.hasUnknown) lines.push(['+ ???', style.unknown]);

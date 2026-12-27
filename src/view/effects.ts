@@ -25,6 +25,27 @@ interface Shock extends Timed, Point { r: number; w: number; screen: boolean }
 interface Pulse extends Timed { path: [number, number][] }
 /** d = so lange läuft der Strom, bis er ankommt. hold = so lange bleibt die Leitung danach. */
 export interface Wire extends Timed { path: [number, number][]; color: string; hold: number; fade: number | null }
+/** Die Zahl nach einer Kette: Sie zählt hoch, steht kurz und fliegt dann ins Haus. Beim letzten Funken zählt sie vorher weiter zur Summe des Runs. */
+export interface Payout {
+  got: number;
+  n: number;
+  t: number;
+  big: number;
+  low: boolean;
+  /** Steht über der Zahl. */
+  top: string;
+  /** Hier kommt die Zahl an, in Bildschirmpixeln. */
+  to: Point;
+  /** Summe des ganzen Runs, nur nach dem letzten Funken. */
+  run: { sum: number; label: string; note: string } | null;
+  /** Ab dann fliegt sie. */
+  fly: number;
+}
+/** So lange zählt eine Zahl hoch, und so lange fliegt sie ins Haus. */
+export const COUNT = 0.32;
+export const FLY = 0.3;
+/** Ab hier zählt die Zahl der letzten Kette weiter zur Summe des Runs. */
+export const TOTAL = 0.75;
 export interface Hole extends Point { id: ComboId; armed: boolean; t: number; start: number }
 
 /** Alle laufenden Effekte. Zeitangaben in Sekunden, Orte in Feldeinheiten, außer screen = true. */
@@ -39,11 +60,12 @@ export class Effects {
   lamps: Lamp[] = [];
   blooms: Bloom[] = [];
   shocks: Shock[] = [];
+  strikes: (Timed & Point & { r: number; color: string })[] = [];
   pulses: Pulse[] = [];
   wires: Wire[] = [];
   holes: Hole[] = [];
   banner: (Timed & { text: string; sub: string; color: string }) | null = null;
-  payout: { text: string; n: number; t: number; big: number; low: boolean; /** Steht über der Zahl. */ top: string } | null = null;
+  payout: Payout | null = null;
   shake = 0;
   flash = 0;
   flashColor = '#ffffff';
@@ -60,7 +82,7 @@ export class Effects {
 
   clear(): void {
     this.rings = []; this.bits = []; this.streaks = []; this.floats = []; this.lamps = []; this.blooms = [];
-    this.shocks = []; this.pulses = []; this.wires = []; this.holes = [];
+    this.shocks = []; this.strikes = []; this.pulses = []; this.wires = []; this.holes = [];
     this.banner = this.payout = null;
     this.shake = this.flash = this.shade = this.shadeTo = this.zoom = this.punch = this.freeze = 0;
   }
@@ -101,11 +123,37 @@ export class Effects {
     for (let k = 0; k < n; k++) this.pulses.push({ path: paths[k % paths.length]!, t: -k * 0.015, d: FLOW });
   }
 
+  /** Zündung: Der Funke schlägt ein. power von 0 bis 1 ist die versprochene Kette. */
+  strike(x: number, y: number, r: number, power: number, color: string): void {
+    const z = this.view.s;
+    this.stop(0.05 + 0.03 * power);
+    this.kick(5 + 7 * power);
+    this.blink(0.06 + 0.06 * power, color);
+    this.zoom = this.calm ? 0 : 0.02 + 0.03 * power;
+    this.ring(x, y, r, 0.36, '#ffffff', 8);
+    this.ring(x, y, r * 0.6, 0.24, color, 6);
+    this.shocks.push({ x, y, t: 0, d: 0.42, r: r * z * (1.7 + 1.3 * power), w: 16 + 10 * power, screen: false });
+    this.lamp(x, y, r * (2 + power), 0.75);
+    this.burst(x, y, '#ffffff', 10 + Math.round(10 * power), 1.5);
+    this.burst(x, y, color, 14 + Math.round(16 * power), 1.1);
+    this.strikes.push({ x, y, t: 0, d: 0.34, r: r * z * (1.5 + power), color });
+  }
+  /** Die Zahl ist im Haus angekommen. */
+  private land(pay: Payout): void {
+    if (this.calm) return;
+    const { x, y } = pay.to;
+    const [fx, fy] = [(x - this.view.ox) / this.view.s, (y - this.view.oy) / this.view.s];
+    this.shocks.push({ x, y, t: 0, d: 0.35, r: 50 + 40 * pay.big, w: 9, screen: true });
+    this.lamp(fx, fy, (110 + 90 * pay.big) / this.view.s, 0.7);
+    this.burst(fx, fy, this.p.style.accent, 10 + Math.round(14 * pay.big), 0.8);
+    this.kick(2 + 3 * pay.big);
+  }
+
   /** dt = echte Zeit, chainDt = Zeit der Kette (Zeitlupe). */
   update(dt: number, chainDt: number): void {
     const slow = this.freeze > 0;
     const fd = slow ? dt * 0.2 : dt;
-    for (const list of [this.rings, this.bits, this.floats, this.blooms, this.lamps, this.shocks] as Timed[][]) for (const o of list) o.t += fd;
+    for (const list of [this.rings, this.bits, this.floats, this.blooms, this.lamps, this.shocks, this.strikes] as Timed[][]) for (const o of list) o.t += fd;
     for (const h of this.holes) h.t += fd;
     for (const w of this.wires) {
       w.t += fd;
@@ -131,10 +179,10 @@ export class Effects {
     for (const f of this.floats) f.y -= (f.screen ? 9 : 30) * fd;
     const live = <T extends Timed>(a: T[], extra = 0) => a.filter((o) => o.t < o.d + extra);
     this.rings = live(this.rings); this.bits = live(this.bits); this.floats = live(this.floats); this.blooms = live(this.blooms);
-    this.lamps = this.lamps.filter((o) => o.hold || o.t < o.d); this.shocks = live(this.shocks); this.pulses = live(this.pulses); this.streaks = live(this.streaks, 0.15);
+    this.lamps = this.lamps.filter((o) => o.hold || o.t < o.d); this.shocks = live(this.shocks); this.strikes = live(this.strikes); this.pulses = live(this.pulses); this.streaks = live(this.streaks, 0.15);
     this.wires = this.wires.filter((w) => w.fade === null || w.fade > 0);
     if (this.banner && (this.banner.t += dt) > this.banner.d) this.banner = null;
-    if (this.payout && (this.payout.t += dt) > 1.15) this.payout = null;
+    if (this.payout && (this.payout.t += dt) > this.payout.fly + FLY) { this.land(this.payout); this.payout = null; }
     this.shake *= Math.pow(0.0012, dt);
     if (this.shake < 0.25) this.shake = 0;
     this.flash = Math.max(0, this.flash - dt * 2.6);
@@ -184,6 +232,17 @@ export class Effects {
     for (const r of this.rings) {
       const k = r.t / r.d;
       p.ring(p.fx, X(r.x), Y(r.y), r.r * view.s * ease(k), (k < 0.4 ? 6 : 4) * (r.w > 5 ? 1.35 : 1), r.color, 1 - k * 0.8);
+    }
+    // Der Einschlag ist ein Kreuz aus Licht entlang der Straßen, wie alles auf dieser Platine.
+    for (const o of this.strikes) {
+      const k = o.t / o.d;
+      const long = o.r * (0.5 + 0.5 * ease(k * 2)) * (1 - k * k);
+      const w = Math.max(2, Math.round(5 * (1 - k)) * 2);
+      const [x, y] = [X(o.x), Y(o.y)];
+      p.addHalo(p.fxGlow, o.color, x, y, o.r * 0.9, 0.9 * (1 - k));
+      p.fxGlow.rect(x - long, y - w / 2, long * 2, w, '#ffffff', 1 - k * 0.5);
+      p.fxGlow.rect(x - w / 2, y - long, w, long * 2, '#ffffff', 1 - k * 0.5);
+      p.addDisc(p.over, '#ffffff', x, y, 15 * (1 - k));
     }
     for (const o of this.streaks) {
       if (o.t < 0) continue;
