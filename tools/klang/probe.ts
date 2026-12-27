@@ -1,5 +1,13 @@
 /** Läuft im Browser: spielt Szenen in einem OfflineAudioContext und misst sie. Nicht Teil des Spiels. */
-import { COMBO_SOUNDS, MOODS } from '../../src/content/sounds';
+import { COMBO_IDS, COMBOS, QUARTER_IDS, SKILLS, type QuarterId } from '../../src/content';
+import { SPECIAL_LOOKS } from '../../src/content/looks';
+import { COMBO_SOUNDS, ENDING, MOODS } from '../../src/content/sounds';
+import { predict } from '../../src/core/chain';
+import { fieldSize, makeField } from '../../src/core/field';
+import { maxLevel, newGame, stats } from '../../src/core/game';
+import { makeRng } from '../../src/core/rng';
+import { record, type Replay } from '../../src/view/replay';
+import { COUNT, FLY, TOTAL } from '../../src/view/effects';
 import { setLevel, setMood, tick } from '../../src/view/music';
 import * as sfx from '../../src/view/sfx';
 import { at, measureIn, setVolume, voices } from '../../src/view/sound';
@@ -8,9 +16,11 @@ const RATE = 48000;
 type Events = [t: number, run: () => void][];
 export interface Volumes { music: number; effects: number }
 
+/** Auszahlung wie im Spiel: zählen, einrasten, im Haus ankommen. */
+const paid = (t: number, n: number): Events => [[t, () => sfx.payout(n)], [t + COUNT, () => sfx.locked(n)], [t + 0.7 + FLY, () => sfx.land(Math.min(1, n / 30))]];
 /** Kette mit n Gliedern im Takt des Spiels: kleine Wellen am Anfang, große in der Mitte. */
 export function chain(n: number, start = 0.2, golds = 0): Events {
-  const out: Events = [[start, sfx.ignite]];
+  const out: Events = [[start, () => sfx.ignite(Math.min(1, n / 60))]];
   const kinds = ['n', 'n', 'n', 'b', 'n', 's', 'n', 'm', 'aal', 'n', 'pfeil', 'akku', 'n', 'zwil', 'disco', 'ant', 'spalt'];
   let t = start + 0.1;
   let i = 0;
@@ -26,9 +36,61 @@ export function chain(n: number, start = 0.2, golds = 0): Events {
     }
     t += length;
   }
-  out.push([t + 0.1, () => sfx.circuit(n)], [t + 0.6, () => sfx.payout(n)]);
+  out.push([t + 0.1, () => sfx.circuit(n)], ...paid(t + 0.6, n));
   return out;
 }
+/** Echte Kette aus dem Spiel, alles bis zu diesem Viertel gekauft und jede Kombi bekannt. Bester von 30 Zielpunkten. */
+export function shot(quarter: QuarterId, seed: number): Replay {
+  const until = QUARTER_IDS.indexOf(quarter);
+  const own = Object.fromEntries(Object.entries(SKILLS).filter(([, s]) => QUARTER_IDS.indexOf(s.quarter ?? 'altstadt') <= until).map(([id]) => [id, maxLevel(id)]));
+  const st = stats({ ...newGame(), quarter, own });
+  const rng = makeRng(seed);
+  const { w, h } = fieldSize(1.7, st.area);
+  const field = makeField(st, w, h, rng, quarter);
+  const known = [...COMBO_IDS];
+  const best = Array.from({ length: 30 }, () => ({ x: rng() * w, y: rng() * h })).map((a) => ({ ...a, v: predict(field, st, known, a.x, a.y).sure })).sort((a, b) => b.v - a.v)[0]!;
+  return record({ field, stats: st, known, x: best.x, y: best.y, rng }, (n) => SPECIAL_LOOKS[n]?.time ?? 0);
+}
+/** Dieselben Klänge, die director.ts zu diesem Ablauf spielt. */
+export function heard(r: Replay, quarter: string, start = 0.2): Events {
+  const out: Events = [[start, () => sfx.ignite(Math.min(1, r.nodes.length / 60))]];
+  let i = 0;
+  let stopped = 0;
+  for (const m of r.moments) {
+    const t = start + stopped + m.t / r.pace;
+    const add = (run: () => void) => out.push([t, run]);
+    if (m.kind === 'wave') { if (!(m.cause && 'blast' in m.cause)) add(() => sfx.wave(m.wave, m.length)); }
+    else if (m.kind === 'spawn') add(() => sfx.rule('spawn'));
+    else if (m.kind === 'special') add(() => sfx.rule(m.name));
+    else if (m.kind === 'relay') add(() => sfx.relay(m.blast.source, quarter));
+    else if (m.kind === 'boom') { const n = i; if (m.blast.source === 'hole') add(() => sfx.blast(n)); }
+    else if (m.kind === 'clear') add(sfx.cleared);
+    else if (m.kind === 'finale') {
+      const n = i;
+      const booms = r.moments.flatMap((q) => (q.kind === 'boom' && q.act === m.act ? [q.t - m.t] : []));
+      if (m.combo.dry) add(() => sfx.dry(m.combo.id));
+      else { add(() => sfx.combo(m.combo.id, false, n, 0.12 / r.pace, r.pace, m.rockets, booms)); stopped += 0.12 / r.pace; }
+    } else if (m.kind === 'pop') {
+      const no = ++i;
+      const { q } = m.node;
+      add(() => sfx.pop({ i: no, kind: q.p.kind, source: q.from.source, pulled: q.from.pulled, gold: q.gold, pan: (q.x / 1200) * 2 - 1 }));
+      for (const a of m.arm) add(() => sfx.arm(a.id));
+    }
+  }
+  const end = start + stopped + r.end / r.pace + 0.1;
+  out.push([end, () => sfx.circuit(i)], ...paid(end + Math.min(0.6, 0.3 + i * 0.012) + 0.12, i));
+  return out;
+}
+/** Was in echten Ketten passiert, ohne Ton. */
+export function census(quarter: QuarterId, n: number): string {
+  const list = Array.from({ length: n }, (_, k) => shot(quarter, k + 1));
+  const avg = (f: (r: Replay) => number) => (list.reduce((s, r) => s + f(r), 0) / n).toFixed(1);
+  const says: Record<string, number> = {};
+  for (const r of list) for (const m of r.moments) { const k = m.kind === 'special' ? m.name : m.kind === 'relay' ? 'R:' + m.blast.source : m.kind === 'finale' && !m.combo.dry ? 'K:' + m.combo.id : m.kind === 'pop' ? 'q:' + m.node.q.from.source : ''; if (k) says[k] = (says[k] ?? 0) + 1; }
+  return `${quarter}: Glieder ${avg((r) => r.nodes.length)}, Sekunden ${avg((r) => r.end / r.pace)}, Kombis ${avg((r) => r.moments.filter((m) => m.kind === 'finale').length)} davon leer ${avg((r) => r.moments.filter((m) => m.kind === 'finale' && m.combo.dry).length)}, Gold ${avg((r) => r.nodes.filter((x) => x.q.gold).length)}, Tempo ${avg((r) => r.pace)} ${Object.entries(says).map(([k, v]) => `${k} ${(v / n).toFixed(1)}`).join(', ')}`;
+}
+export const quarters = [...QUARTER_IDS];
+export const combos = COMBO_IDS.map((id) => COMBOS[id].name);
 const endOf = (e: Events) => Math.max(...e.map((x) => x[0]));
 const rockets = Array.from({ length: 8 }, (_, i) => ({ wait: 0.1 + i * 0.09, time: 0.5 }));
 const finale = (id: string, t: number, len: number): Events => [
@@ -37,11 +99,16 @@ const finale = (id: string, t: number, len: number): Events => [
 ];
 export const scenes: Record<string, () => Events> = {
   'Kette 5': () => chain(5), 'Kette 20': () => chain(20), 'Kette 50': () => chain(50), 'Kette 100': () => chain(100),
+  ...Object.fromEntries(QUARTER_IDS.map((q) => ['Echte Kette ' + q, () => heard(shot(q, 3), q)])),
   'Haus geht an': () => [[0.2, () => sfx.house(3, 12)]],
   Wunsch: () => [[0.2, sfx.wish]],
   'Viertel fertig': () => [[0.2, sfx.win]],
   'Ende, ein Viertel': () => [[0.2, () => sfx.cityOn(5, 7)]],
   'Ende, ganze Stadt': () => [[0.2, sfx.cityFull]],
+  'Ende, Feuerwerk': () => Array.from({ length: 30 }, (_, i) => [0.2 + i * 0.16, () => sfx.firework(true)]),
+  'Kette, dann Jackpot': () => { const c = chain(60, 0.2, 10); const pay = c.splice(-3); return [...c, [pay[0]![0], sfx.jackpot], ...pay.map(([t, run]): Events[number] => [t + 1.1, run])]; },
+  'Run-Start': () => [[0.2, sfx.runStart]],
+  'Run-Ende mit Rekord': () => [...paid(0.2, 30).slice(0, 2), [0.2 + TOTAL, () => sfx.count(COUNT, 5)], [0.2 + TOTAL + COUNT, () => sfx.total(true)], [1.65, () => sfx.lightsOut(0.45)], [2.1, () => sfx.land(1)]],
   'Kauf klein': () => [[0.2, () => sfx.buy(1, 5, false)]],
   'Kauf groß': () => [[0.2, () => sfx.buy(5, 5, true)]],
   'Kaufen gehalten': () => Array.from({ length: 20 }, (_, i) => [0.2 + i * 0.13, () => sfx.buy(i + 1, 20, i === 19)]),
@@ -64,7 +131,7 @@ export async function run(name: string, events: Events, mood: string | null, lev
   setLevel(level);
   // Musik läuft schon eine Weile, darum ohne Einblenden messen: Effekte beginnen später.
   const lead = mood && events.length ? 6 : 0;
-  if (mood) { setMood({ ...MOODS[mood]! }); tick(length + lead); }
+  if (mood) { setMood({ ...(MOODS[mood] ?? ENDING) }); tick(length + lead); }
   for (const [t, fn] of [...events].sort((a, b) => a[0] - b[0])) at(t, fn);
   const t0 = performance.now();
   const buffer = await ctx.startRendering();
@@ -103,7 +170,7 @@ function highShare(d: Float32Array): number {
   for (let i = 0; i < d.length; i++) { a += h[i]! ** 2; b += d[i]! ** 2; }
   return a / b;
 }
-export const moods = Object.keys(MOODS);
+export const moods = [...Object.keys(MOODS), 'ende'];
 /** WAV als Text, damit der Test im Browser es herausgeben kann. */
 export function wav(data: Float32Array[]): string {
   const n = data[0]!.length;

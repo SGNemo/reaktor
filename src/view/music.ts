@@ -37,12 +37,23 @@ const pitch = (m: Mood, degree: number) => m.root + m.scale[((degree % 7) + 7) %
 const fold = (midi: number, low: number) => low + ((((midi - low) % 12) + 12) % 12);
 const roll = (seed: number, ...n: number[]) => makeRng(n.reduce((h, x) => (Math.imul(h ^ (x + 1), 2654435761) >>> 0) % 2147483646, seed) + 1);
 
+/** Ein Stück hat zwölf Phrasen zu acht Takten, rund sechs Minuten. Danach wechseln Tonart und Instrumente. */
+const SONG = 12;
+export const songOf = (bar: number) => Math.floor(bar / 8 / SONG);
+const SHIFTS = [0, -3, 2, -5, 3];
+/** Dieselbe Stimmung im Stück Nummer n. */
+export const keyOf = (m: Mood, n: number): Mood => ({ ...m, root: m.root + SHIFTS[n % SHIFTS.length]!, ...(n % 2 ? { lead: m.arp.voice, arp: { ...m.arp, voice: m.lead } } : {}) });
+
 /** Ein Takt Musik. level 0 bis 1 = wie hell das Viertel ist. Gleiche Eingabe, gleiche Musik. */
 export function compose(m: Mood, bar: number, level: number, seed: number): Tone[] {
   const out: Tone[] = [];
   const phrase = Math.floor(bar / 8);
   const inPhrase = bar % 8;
-  const song = m.chords[phrase % 4 === 2 ? 1 : 0];
+  const n = songOf(bar);
+  // Nach jedem Stück ist eine halbe Minute nur das Geräusch des Viertels zu hören.
+  if (phrase % SONG === SONG - 1) return out;
+  m = keyOf(m, n);
+  const song = m.chords[(phrase % 4 === 2) === (n % 2 === 0) ? 1 : 0];
   const degree = song[Math.floor(inPhrase / 2) % song.length]!;
   const mood = roll(seed, phrase, 1);
   // Jede sechste Phrase atmet die Musik durch, damit sie nach Stunden nicht nervt.
@@ -50,7 +61,7 @@ export function compose(m: Mood, bar: number, level: number, seed: number): Tone
   const plays = { bass: level >= 0.12 && !breath, arp: level >= 0.25 && !breath && mood() < 0.7, lead: mood() < (breath ? 0.4 : 0.65), beat: level >= 0.55 && !breath && mood() < 0.75 };
 
   if (bar % 2 === 0) [0, 2, 4, 6].forEach((d, i) => out.push({ part: 'pad', t: 0, len: m.beats * 2, midi: fold(pitch(m, degree + d), m.root - 3), gain: i === 3 ? 0.6 : 1 }));
-  if (plays.bass) m.bass.forEach((t, i) => out.push({ part: 'bass', t, len: (m.bass[i + 1] ?? m.beats) - t, midi: fold(pitch(m, degree + (i % 3 === 2 ? 4 : 0)), m.root - 24), gain: i ? 0.75 : 1 }));
+  if (plays.bass) m.bass.forEach((t, i) => out.push({ part: 'bass', t, len: (m.bass[i + 1] ?? m.beats) - t, midi: fold(pitch(m, degree + (i % 3 === 2 ? 4 : 0)), Math.max(33, m.root - 24)), gain: i ? 0.75 : 1 }));
   if (plays.arp) {
     const r = roll(seed, bar, 2);
     const shape = roll(seed, phrase, 3)() < 0.5 ? [0, 2, 4, 7, 4, 2] : [0, 4, 2, 6, 4, 7];
@@ -84,11 +95,12 @@ let timer = 0;
 
 /** Wählt die Stimmung. Läuft schon eine andere, blendet sie über. */
 export function setMood(m: Mood): void {
+  if (m !== wanted) tuneTo(m);
   wanted = m;
-  // Töne der Ketten liegen immer um 220 Hz, egal wie tief die Musik ist.
-  setKey(hz(fold(m.root, 50)), m.five);
   tick();
 }
+/** Töne der Ketten liegen immer um 220 Hz, egal wie tief die Musik ist. */
+const tuneTo = (m: Mood) => setKey(hz(fold(m.root, 50)), m.five);
 /** Wie viel vom Viertel schon leuchtet, 0 bis 1. */
 export function setLevel(v: number): void { level = v; }
 
@@ -106,6 +118,8 @@ export function tick(ahead = 1.5): void {
   if (p.next < now()) p.next = now() + 0.08;
   while (p.next < now() + ahead) {
     const beat = 60 / p.mood.bpm;
+    // In der Pause vor dem neuen Stück gehen auch die Ketten in die neue Tonart.
+    if (p.bar && p.bar % (8 * SONG) === 8 * SONG - 4) tuneTo(keyOf(p.mood, songOf(p.bar) + 1));
     for (const t of compose(p.mood, p.bar, level, p.seed)) sound(p, t, p.next + t.t * beat, t.len * beat);
     p.next += p.mood.beats * beat;
     p.bar++;
@@ -144,7 +158,7 @@ const VOICES: Record<Voice, (f: number, g: number, wait: number) => void> = {
 };
 function sound(p: Set, n: Tone, t: number, len: number): void {
   const { ctx, noise } = audio();
-  const { mood } = p;
+  const mood = keyOf(p.mood, songOf(p.bar));
   const f = hz(n.midi);
   const wait = t - now();
   if (n.part === 'arp') return into(p.out, () => VOICES[mood.arp.voice](f, 0.03 * n.gain, wait));
