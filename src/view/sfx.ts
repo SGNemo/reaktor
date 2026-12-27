@@ -196,10 +196,15 @@ export function payout(len: number): void {
   boom(0.25 + 0.4 * w, 110 + 60 * w, 0.35 + 0.5 * w);
   count(0.32, 0);
 }
-/** Nachschub: n neue Teilchen tropfen ins Feld. */
-export function refill(n: number): void {
+/** Nachschub: n neue Teilchen landen im Feld. gap = Abstand zwischen zweien, fall = so lange braucht jedes bis zum Aufschlag. */
+export function refill(n: number, gap = 0.02, fall = 0.04): void {
   const drops = Math.min(9, n);
-  for (let k = 0; k < drops; k++) { const f = step(5 + Math.floor(Math.random() * 7)); tone('sine', f * 0.7, f, 0.065, 0.07, 0.04 + (k * Math.min(0.8, n * 0.02)) / drops, 0.006); }
+  for (let k = 0; k < drops; k++) {
+    const f = step(5 + Math.floor(Math.random() * 7));
+    const at = fall + Math.floor((k * n) / drops) * gap;
+    tone('sine', f * 0.7, f, 0.065, 0.07, at, 0.004);
+    if (k % 2 === 0) tone('sine', 150, 80, 0.06, 0.05, at);
+  }
 }
 /** Eine Zahl zählt hoch. */
 export const count = (length: number, from: number) => { for (let k = 0; k < 7; k++) tone('triangle', step(from + k), 0, 0.035 + k * 0.006, 0.05, (k * length) / 7); };

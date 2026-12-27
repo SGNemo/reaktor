@@ -110,7 +110,7 @@ export const scenes: Record<string, () => Events> = {
   'Ankunft im Viertel': () => [[0.2, () => sfx.arrive(4)]],
   Zielen: () => [3, 5, 8, 13, 21, 34, 20, 9, 14, 30, 45].map((n, i, a): Events[number] => [0.2 + i * 0.12, () => sfx.aim(n, n > (a[i - 1] ?? 0), n > Math.max(0, ...a.slice(0, i)))]),
   Daneben: () => [[0.2, sfx.miss]],
-  Nachschub: () => [[0.2, () => sfx.refill(24)]],
+  Nachschub: () => [[0.2, () => sfx.refill(24, 0.4 / 24, 0.26)]],
   'Ganzer Run': () => [8, 14, 6, 22, 11].flatMap((n, i, a): Events => { const t = 0.4 + a.slice(0, i).length * 4.5; return [...(i ? [] : [[0.1, sfx.runStart] as Events[number]]), ...chain(n, t)]; }),
   'Baum auf und zu': () => [[0.2, sfx.openTree], [1, sfx.closeTree]],
   'Geht nicht': () => [[0.2, sfx.deny]],
