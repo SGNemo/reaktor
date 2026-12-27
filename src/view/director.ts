@@ -338,12 +338,13 @@ export class Director {
   private inField(x: number, y: number): boolean {
     return y > 0 && x > 0 && x < this.p.w && y < this.p.h;
   }
-  move(x: number, y: number, visible = true): void { this.pointer = { on: visible && this.inField(x, y), x, y }; }
+  move(x: number, y: number, visible = true): void { this.pointer = { on: visible && this.inField(x, y), x, y }; ui.dodge(x, y); }
   leave(): void { this.pointer.on = false; }
   nudge(dx: number, dy: number): void {
     if (!this.pointer.on) this.pointer = { on: true, x: this.p.w / 2, y: this.p.h / 2 };
     this.pointer.x = clamp(this.pointer.x + dx, 1, this.p.w - 1);
     this.pointer.y = clamp(this.pointer.y + dy, 1, this.p.h - 1);
+    ui.dodge(this.pointer.x, this.pointer.y);
   }
   private deafUntil = 0;
   /** Kurz nach dem Run-Ende zählen Klicks nicht. Sie galten noch dem alten Bild. */
