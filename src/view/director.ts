@@ -44,6 +44,8 @@ const LIGHTS_OUT = 0.45;
 const WAKE = 0.9;
 /** So lange fällt ein Teilchen ein. */
 const FALL = 0.26;
+/** Abstand zwischen zwei Teilchen vom Nachschub. Auch viel davon ist nach einer halben Sekunde unterwegs. */
+const gapOf = (n: number) => Math.min(0.02, 0.4 / Math.max(1, n));
 /** Erste Ankunft in einem Viertel, und wie lange ein späterer Besuch dauert. */
 const ARRIVE = 2.6;
 const VISIT = 0.7;
@@ -232,8 +234,6 @@ export class Director {
   private appear(ps: Particle[], step: number): void {
     // Seltene Arten stehen nicht in der Mischung und stellen sich vor, wenn die erste auftaucht.
     for (const { kind } of ps) if (KINDS[kind].chance && !this.g.seen[kind]) { this.g.seen[kind] = 1; this.fresh = kind; ui.introduce(kind); }
-    // Auch viel Nachschub ist nach einer halben Sekunde da.
-    step = Math.min(step, 0.4 / Math.max(1, ps.length));
     ps.forEach((p, i) => this.looks.set(p.id, { born: this.now + i * step, phase: Math.random() * 7, drop: !this.fx.calm }));
   }
   fit(): void {
@@ -653,8 +653,9 @@ export class Director {
       const fresh = refill(this.field, this.st, this.rng);
       const keep = new Set(this.field.ps.map((p) => p.id));
       for (const id of this.looks.keys()) if (!keep.has(id)) this.looks.delete(id);
-      this.appear(fresh, 0.02);
-      sfx.refill(fresh.length);
+      this.appear(fresh, gapOf(fresh.length));
+      // Der Klang sitzt auf dem Aufschlag.
+      if (fx.calm) sfx.refill(fresh.length); else sfx.refill(fresh.length, gapOf(fresh.length), FALL);
       this.g.current = { left: this.left, sum: this.sum };
       if (this.mode !== 'win') this.toAim();
     } else {
