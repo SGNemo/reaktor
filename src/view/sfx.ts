@@ -297,6 +297,24 @@ export function cityFull(): void {
   [0, 2, 4, 5, 7, 9, 10, 12, 14, 15].forEach((n, k) => bell(step(n), 0.1, 2.4, 1.5 + k * 0.09, 2, 0.8));
 }
 
+/** Willkommen zurück: Das Fenster geht auf, der gelieferte Strom zählt von 0,3 bis 1,2 s hoch und landet. Bleibt vor dem ersten Klick stumm. */
+export function welcome(): void {
+  hush();
+  onStage(1, () => {
+    hiss(300, 1800, 0.05, 0.4, 0, 0.8, 0.1);
+    [0, 2, 5].forEach((n, k) => bell(step(n), 0.08, 1, k * 0.09, 2, 0.6));
+    for (let k = 0; k < 12; k++) tone('triangle', step(k % 6 + (k > 5 ? 5 : 0)), 0, 0.03 + k * 0.003, 0.06, 0.3 + k * 0.075);
+    boom(0.34, 150, 0.4, 1.2);
+    chord([0, 2, 5, 7].map(step), 0.08, 0.02, 0.9, 1.2);
+  });
+}
+/** Knopf „Weiter“ im selben Fenster: Zählt es noch, klingt der Rest aus. Beim frischen Laden ist das der erste Ton. */
+export function welcomeGo(): void {
+  hush(0.1);
+  boom(0.3, 150, 0.3);
+  [0, 5, 7].forEach((n, k) => bell(step(n), 0.09, 0.8, k * 0.06, 2, 0.7));
+}
+
 // ---------- Baum ----------
 export const openTree = () => { hiss(400, 1800, 0.05, 0.22, 0, 0.8, 0.05); [0, 2, 5].forEach((n, k) => bell(step(n), 0.06, 0.5, k * 0.05, 2, 0.6)); };
 export const closeTree = () => { hiss(1600, 350, 0.05, 0.18, 0, 0.8, 0.02); [5, 0].forEach((n, k) => bell(step(n), 0.05, 0.35, k * 0.05, 2, 0.6)); };
