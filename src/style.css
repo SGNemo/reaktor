@@ -12,6 +12,8 @@ button { font: inherit; color: inherit; cursor: pointer }
 button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--on); outline-offset: 2px }
 #stage { position: absolute; inset: 0; touch-action: none; outline: 0; cursor: none }
 #stage canvas { display: block }
+/* Große Monitore: main.ts gibt die Stufe in --u vor. */
+body.big { width: calc(100% / var(--u)); height: calc(100% / var(--u)); transform: scale(var(--u)); transform-origin: 0 0 }
 body.wait #stage { cursor: default }
 header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 6px 22px; padding: 8px 16px; pointer-events: none; z-index: 3; background: linear-gradient(var(--bg), transparent) }
 #hud { flex: 1; display: flex; align-items: center; gap: 16px }
@@ -28,6 +30,12 @@ body.between #hud { visibility: hidden }
 #tip { position: absolute; left: 16px; bottom: 56px; z-index: 2; max-width: min(420px, 46vw); opacity: 0; transition: opacity .25s; pointer-events: none; background: #0d0a1ce6; border-left: 4px solid var(--hot); padding: 8px 14px 10px }
 #tip.on { opacity: 1 }
 #tip b { font: 400 26px/1.1 var(--f); color: var(--hot); display: block }
+#logo { position: absolute; left: 0; right: 0; top: 9%; z-index: 2; margin: 0; text-align: center; font: 400 clamp(80px, 12vw, 160px)/1 var(--f); color: var(--hot); text-shadow: 0 0 40px #ff9d2e88, 0 6px 0 #3a1a08; pointer-events: none; animation: logo .5s ease-out }
+#logo[hidden] { display: none }
+#logo span { display: inline-block; transition: opacity .2s }
+#logo.dim span { opacity: .22 }
+#logo.off span { translate: var(--x) var(--y); rotate: var(--r); scale: .4; opacity: 0; transition: translate .6s cubic-bezier(.1, .8, .4, 1), rotate .6s, scale .6s, opacity .5s .1s }
+@keyframes logo { from { opacity: 0; scale: 1.15 } }
 #next { position: absolute; left: 16px; bottom: 10px; z-index: 2; font-size: 15px; background: var(--panel); padding: 4px 10px; pointer-events: none }
 #next b { font: 400 22px var(--f); color: var(--hot) }
 #wish { position: absolute; right: 16px; bottom: 10px; z-index: 2; font-size: 15px; background: var(--panel); padding: 4px 10px; pointer-events: none; font-variant-numeric: tabular-nums }
@@ -37,8 +45,10 @@ body.between #hud { visibility: hidden }
 section { position: absolute; inset: 58px 0 0; z-index: 4; overflow: auto; padding: 6px 16px 16px; display: grid; visibility: hidden; pointer-events: none; opacity: 0; translate: 0 26px; transition: opacity .14s, translate .18s, visibility 0s .18s }
 section.on { visibility: visible; pointer-events: auto; opacity: 1; translate: 0 0; transition: opacity .14s, translate .24s cubic-bezier(.2, .9, .3, 1.15) }
 .in { width: 100%; max-width: 1060px; margin: auto; background: var(--panel); border: 2px solid var(--line); padding: 14px 18px 18px }
-#menu { z-index: 5 }
-#menu .in { max-width: 560px }
+#menu { z-index: 5; translate: none; background: #0b0818c0 }
+#menu .in { max-width: 560px; background: #17122a; box-shadow: 0 12px 60px #000c }
+/* Der Knopf zum offenen Fenster leuchtet, er schließt es auch wieder. */
+body:has(#shop.on) #bTree, body:has(#menu.on) #bMenu { border-color: var(--hot); color: var(--hot) }
 #menu p { margin: 0 0 10px; color: var(--dim) }
 #menu h3 { font: 400 26px/1 var(--f); margin: 20px 0 6px }
 .check { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer }
@@ -50,6 +60,15 @@ section.on { visibility: visible; pointer-events: auto; opacity: 1; translate: 0
 textarea { width: 100%; background: #0b0818; color: var(--ink); border: 1px solid var(--line); padding: 8px; font: 16px/1.3 monospace; resize: vertical; user-select: text; -webkit-user-select: text }
 .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px }
 #menuNote:empty { display: none }
+.row:not(:has(> :not([hidden]))) { display: none }
+@media (max-height: 740px) {
+  #menu .in { padding: 10px 18px 6px }
+  #menu .head { margin-bottom: 6px }
+  #menu h3 { margin-top: 8px }
+  #menu .slide, #menu .slide input, #menu .check { min-height: 36px; height: 36px }
+  #menu textarea { height: 62px }
+  #menu .row { margin: 6px 0 8px }
+}
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px 22px; margin-bottom: 14px }
 .head h2 { font: 400 44px/1 var(--f); margin: 0; color: var(--hot) }
 .head p { margin: 2px 0 0; color: var(--dim); font-size: 15px }

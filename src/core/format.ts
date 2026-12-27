@@ -14,3 +14,5 @@ export function fmt(n: number): string {
   const cut = Math.floor(q * 10 ** digits + 1e-9) / 10 ** digits;
   return cut.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + '\u00a0' + UNITS[k];
 }
+/** Macht aus einem Hinweis einen ganzen Satz. */
+export const sentence = (s: string): string => s[0]!.toUpperCase() + s.slice(1) + '.';

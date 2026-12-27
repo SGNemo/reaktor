@@ -22,6 +22,7 @@ const isSpecial = (kind: string) => kind !== 'n' && kind !== 'turm';
 
 export const quarter: QuarterInfo = {
   name: 'Hochhäuser',
+  many: true,
   after: 'rummel',
   rule: 'Stock für Stock: Türme platzen Stockwerk für Stockwerk, und jedes zählt als eigenes Kettenglied. Was stehen bleibt, wartet auf den nächsten Funken.',
   houses: ['Café', 'Bankfiliale', 'Tiefgarage', 'Verlag', 'Versicherung', 'Kaufhaus', 'Kongresshalle', 'Sender', 'Börse', 'Luxushotel', 'Zwillingsturm', 'Sternwarte'],
@@ -174,7 +175,7 @@ export const rules: readonly ChainRule[] = [
 
 const hier = { quarter: 'hochhaus' } as const;
 export const skills: Record<keyof typeof HOCHHAUS_SKILLS, SkillInfo> = {
-  ant: { ...hier, name: 'Antenne', text: 'Antennen stehen jetzt in jedem Viertel und verstärken alles um sich herum.', branch: 'arten', unlocks: 'ant' },
+  ant: { ...hier, name: 'Antenne', text: 'Antennen stehen jetzt in jedem Viertel.', branch: 'arten', unlocks: 'ant' },
   turm: { ...hier, name: 'Mehr Türme', icon: 'turm', text: 'Im Feld steht ein Turm mehr.', branch: 'feld' },
   sonder: { ...hier, name: 'Sonderzulage', icon: 'stern', text: 'Alle Sonderarten bringen mehr Strom.', branch: 'strom', needAny: { s_w: 3, aal_w: 3 } },
   ant_n: { ...hier, name: 'Weiter Empfang', icon: 'funk', text: 'Antennen verstärken in größerem Umkreis.', branch: 'arten', need: { ant: 1 } },

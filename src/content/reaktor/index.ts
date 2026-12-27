@@ -205,7 +205,7 @@ export const rules: readonly ChainRule[] = [
 ];
 
 export const skills: Record<keyof typeof REAKTOR_SKILLS, SkillInfo> = {
-  spalt: { name: 'Spalter', text: 'Spalter zerfallen jetzt in jedem Viertel in neue Teilchen.', branch: 'arten', quarter: 'reaktor', unlocks: 'spalt' },
+  spalt: { name: 'Spalter', text: 'Spalter liegen jetzt in jedem Viertel.', branch: 'arten', quarter: 'reaktor', unlocks: 'spalt' },
   spalt_n: { name: 'Mehr Splitterkerne', icon: 'zerfall', text: 'Ein Spalter zerfällt in mehr Teilchen.', branch: 'arten', quarter: 'reaktor', need: { spalt: 1 } },
   spalt_x: { name: 'Enkel', icon: 'enkel', text: 'Die neuen Teilchen zerfallen selbst noch einmal.', branch: 'arten', quarter: 'reaktor', need: { spalt_n: 2 } },
   akku_x: { name: 'Notstrom', icon: 'notstrom', text: 'Neue Akkus kommen schon geladen ins Feld.', branch: 'arten', quarter: 'reaktor', need: { akku_n: 3 } },
@@ -230,7 +230,7 @@ export const skills: Record<keyof typeof REAKTOR_SKILLS, SkillInfo> = {
 export const labels: Labels = {
   coreNeed: ['Der Kern zündet bei', count],
   coreBlast: ['Reichweite des Kerns', count],
-  coreGain: ['Strom je Kernzündung', (v) => count(v) + ' x Kette'],
+  coreGain: ['Strom je Kernzündung', (v) => count(v) + '\u00a0×\u00a0Kette'],
   coreTimes: ['Kernzündungen je Kette', count],
   fission: ['Neue Teilchen je Spalter', count],
   grand: ['Enkel je Teilchen', count],

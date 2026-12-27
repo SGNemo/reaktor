@@ -242,3 +242,17 @@ test('Die ganze Stadt leuchtet: Ende, weiterspielen, noch einmal ansehen', async
   await expect(page.locator('#ending')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Großer Monitor: alles größer, der Zeiger trifft trotzdem, der Name zerspringt', async ({ page }) => {
+  await page.setViewportSize({ width: 2560, height: 1300 });
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  await expect(page.locator('#logo')).toBeVisible();
+  expect((await page.locator('#bMenu').boundingBox())!.height).toBeGreaterThan(80);
+  const t = await target(page);
+  await page.mouse.move(t.x * 2, t.y * 2);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect.poll(async () => (await state(page)).left).toBe(4);
+  await expect(page.locator('#logo')).toBeHidden();
+});
