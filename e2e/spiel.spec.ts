@@ -12,6 +12,11 @@ const target = (page: Page) => page.evaluate(() => {
   }
   return best;
 });
+/** Die Ankunft im neuen Viertel von Hand weiterdrehen: Ohne Grafikkarte dauert sie sonst je nach Rechner beliebig lang. */
+const arrive = async (page: Page) => {
+  await expect.poll(async () => (await state(page)).mode).toBe('arrive');
+  await page.evaluate(() => (window as any).reaktor.step(3));
+};
 const state = (page: Page) => page.evaluate(() => { const { d } = (window as any).reaktor; return { mode: d.mode, left: d.left, run: d.g.run, total: d.g.total, strom: d.g.strom, own: { ...d.g.own } }; });
 
 test('Funken zünden, Run beenden, Knoten kaufen, Stand bleibt', async ({ page }) => {
@@ -101,6 +106,7 @@ test('Baum ziehen und zoomen, in den Hafen wechseln, alter Stand lädt', async (
 
   await page.locator('#treeAll').click();
   await page.locator('#q-hafen').click();
+  await arrive(page);
   await expect.poll(async () => (await state(page)).mode).toBe('aim');
   const field = await page.evaluate(() => { const { d } = (window as any).reaktor; return { q: d.field.quarter, zones: d.field.zones.length, eel: d.field.ps.some((p: any) => p.kind === 'aal') }; });
   expect(field).toEqual({ q: 'hafen', zones: 2, eel: true });
@@ -139,6 +145,7 @@ test('Fertiges Viertel: Der große Knopf führt ins neue, die Liste kauft', asyn
 
   await expect(page.locator('#go')).toHaveText('Weiter: Hafen');
   await page.locator('#go').click();
+  await arrive(page);
   await expect.poll(async () => (await state(page)).mode).toBe('aim');
   expect(await page.evaluate(() => (window as any).reaktor.d.g.quarter)).toBe('hafen');
   // Wer zum Farmen zurückgeht, wird nicht mehr weggeschickt.
@@ -173,6 +180,7 @@ test('Schaltkasten: umstecken und Arten mischen', async ({ page }) => {
   await page.locator('#mix-m').click();
   expect((await game()).mix).toEqual(['b', 's']);
   await page.locator('#go').click();
+  await arrive(page);
   await expect.poll(async () => page.evaluate(() => { const { d } = (window as any).reaktor; return d.mode === 'aim' && d.st.relight > 0 && !d.field.ps.some((p: any) => p.kind === 'm'); })).toBe(true);
 
   await page.locator('#bTree').click();
@@ -226,6 +234,7 @@ test('Die ganze Stadt leuchtet: Ende, weiterspielen, noch einmal ansehen', async
     Object.assign(d.g, { quarter: 'reaktor', run: 900 });
     d.start();
   });
+  await arrive(page);
   await expect(page.locator('#ending')).toHaveClass(/on/);
   await expect(page.locator('#endingMap span')).toHaveCount(7);
   await page.keyboard.press('Space');
