@@ -216,6 +216,8 @@ export function tone(type: OscillatorType, from: number, to: number, gain: numbe
   if (cut) { const f = ctx!.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; o.connect(f); f.connect(v); } else o.connect(v);
   o.start(t); o.stop(t + attack + time + 0.05);
 }
+/** Kein Schlag klingt genau wie der letzte. Nur für Geräusche und Schläge, Töne bleiben sauber gestimmt. */
+const about = (f: number) => f * (0.94 + 0.12 * Math.random());
 /** Rauschen, das von from nach to fährt: Zischen, Wind, Wasser. */
 export function hiss(from: number, to: number, gain: number, time: number, wait = 0, q = 0.8, attack = 0.004): void {
   const t = ready() ? now() + wait : 0;
@@ -224,7 +226,7 @@ export function hiss(from: number, to: number, gain: number, time: number, wait 
   const f = ctx!.createBiquadFilter();
   s.buffer = desk.noise; s.loop = true;
   f.type = 'bandpass'; f.Q.value = q;
-  f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + attack + time);
+  f.frequency.setValueAtTime(about(from), t); f.frequency.exponentialRampToValueAtTime(about(to), t + attack + time);
   s.connect(f); f.connect(envelope(gain, t, attack, time));
   s.start(t, Math.random() * 3); s.stop(t + attack + time + 0.05);
 }
@@ -245,7 +247,7 @@ export function bell(freq: number, gain: number, time: number, wait = 0, ratio =
 }
 /** Tiefer Schlag mit etwas Dreck. */
 export function boom(gain: number, from = 150, time = 0.4, wait = 0): void {
-  tone('sine', from, 34, gain, time, wait);
+  tone('sine', about(from), 34, gain, time, wait);
   hiss(900, 120, gain * 0.5, time * 0.7, wait, 0.5);
 }
 /** Mehrere Töne nacheinander, von selbst auf die Tonart des Viertels gestimmt. */
