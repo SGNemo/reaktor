@@ -56,6 +56,7 @@ export const en: Texts = {
     doClose: 'close',
     ending: 'The whole city is lit',
     playOn: 'Keep playing',
+    quit: 'Quit game',
   },
 
   off: 'off',
@@ -74,6 +75,8 @@ export const en: Texts = {
   sure: 'Really delete everything?',
   purse: (kw, skills) => `${kw} kW to spend` + (skills ? `, ${skills === 1 ? '1 skill' : `${skills} skills`} affordable` : ''),
   noStart: (name) => `${name} can’t start`,
+  noStartPc: 'The game needs a graphics card with WebGL 2. Updating your graphics driver often helps.',
+  savePc: 'The game saves itself on this PC. Copy your save as text to back it up, or load one from your browser.',
   noStartInfo: 'Your browser needs WebGL 2. Turn on hardware acceleration or use an up-to-date Chrome, Edge or Firefox.',
 
   firstTip: 'The city is dark',
@@ -205,6 +208,14 @@ export const en: Texts = {
   quarterTodo: 'This is where it continues',
   skillTodo: (kw) => `Next skill, ${kw} kW to go`,
 
+  demo: {
+    end: 'End of the demo',
+    show: 'See the end of the demo',
+    done: 'Demo complete',
+    title: 'Old Town and Harbor are lit',
+    rest: 'This is where the demo ends. The rest of the city is still dark and waiting in the full game, with new particles, combos and rules.',
+    keep: 'Your save comes along: you pick up right where you left off.',
+  },
   factRuns: 'runs',
   factTotal: 'generated',
   factBest: 'best run',

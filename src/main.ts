@@ -10,6 +10,8 @@ import { tick } from './view/music';
 import { click, hover, sample, welcomeGo } from './view/sfx';
 import { isAwake, rest, setVolume, voices, wake as wakeSound } from './view/sound';
 import { keepOld, loadGame, loadSettings, oldGame, saveGame, saveSettings } from './view/storage';
+import { DemoEnd } from './view/demoEnd';
+import { DEMO, DESKTOP } from './view/edition';
 import { ICONS } from './view/icons';
 import { FONT } from './view/style';
 import { iconImg } from './view/tree';
@@ -47,7 +49,7 @@ async function boot(): Promise<void> {
   let big = 1;
   let at = 1e9;
   const move = (e: PointerEvent) => { at = e.clientY / big; d.move(e.clientX / big, at); };
-  const ending = new Ending();
+  const ending = DEMO ? new DemoEnd() : new Ending();
   const resize = () => {
     // Auf großen Monitoren wird alles zusammen größer. Halbe Stufen, weil ein Stadtpixel zwei Punkte breit ist und so gerade bleibt.
     big = innerHeight < 1150 ? 1 : Math.max(1, Math.floor(Math.min(innerWidth / 1250, innerHeight / 600) * 2) / 2);
@@ -127,7 +129,7 @@ async function boot(): Promise<void> {
       if (e.key === 'Escape' || (e.key === ' ' && !(e.target instanceof HTMLButtonElement))) { e.preventDefault(); $('welcomeGo').click(); }
       return;
     }
-    if (e.key === 'Escape') { if (inMenu()) closeMenu(); else if (d.mode === 'shop') d.closeShop(); return; }
+    if (e.key === 'Escape') { if (inMenu()) closeMenu(); else if (d.mode === 'shop') d.closeShop(); else if (DESKTOP) $('bMenu').click(); return; }
     if (inMenu()) return;
     if (d.mode === 'shop') {
       if (e.key === ' ') { e.preventDefault(); wake(); if (!e.repeat && !d.deaf) d.closeShop(); }
@@ -197,11 +199,11 @@ async function boot(): Promise<void> {
     if (inMenu()) return closeMenu();
     text.hidden = true;
     say('');
-    full.checked = !!document.fullscreenElement;
+    full.checked = isFull();
     const old = oldGame();
     $('bOld').hidden = !old;
     if (old) $('bOld').textContent = t.old(old.run);
-    $('bEnding').hidden = !d.g.seen.ende;
+    $('bEnding').hidden = !d.g.seen[DEMO ? 'demoende' : 'ende'];
     menu.classList.add('on');
   });
   button('menuClose', closeMenu);
@@ -228,9 +230,20 @@ async function boot(): Promise<void> {
     return b;
   }));
   const full = $<HTMLInputElement>('full');
-  $('fullRow').hidden = !document.fullscreenEnabled;
-  full.onchange = () => { (full.checked ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => { full.checked = !!document.fullscreenElement; }); };
-  document.addEventListener('fullscreenchange', () => { full.checked = !!document.fullscreenElement; });
+  const isFull = () => DESKTOP?.isFullscreen() ?? !!document.fullscreenElement;
+  $('fullRow').hidden = !DESKTOP && !document.fullscreenEnabled;
+  full.onchange = () => {
+    if (DESKTOP) return DESKTOP.setFullscreen(full.checked);
+    (full.checked ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => { full.checked = isFull(); });
+  };
+  document.addEventListener('fullscreenchange', () => { full.checked = isFull(); });
+  if (DESKTOP) {
+    DESKTOP.onFullscreen((on) => { full.checked = on; });
+    document.querySelector('[data-t=saveInfo]')!.textContent = t.savePc;
+    $('bQuit').hidden = false;
+    button('bQuit', () => DESKTOP!.quit());
+  }
+  if (DEMO) $('bEnding').textContent = t.demo.show;
   button('bExport', () => {
     const copy = exportText(d.g);
     text.hidden = true;
@@ -308,5 +321,5 @@ async function boot(): Promise<void> {
 
 boot().catch((e: unknown) => {
   console.error(e);
-  tip(t.noStart(NAME), t.noStartInfo, 1e9);
+  tip(t.noStart(NAME), DESKTOP ? t.noStartPc : t.noStartInfo, 1e9);
 });

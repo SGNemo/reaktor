@@ -17,6 +17,7 @@ import { LIT, PIXEL } from './style';
 import { muffle } from './sound';
 import * as sfx from './sfx';
 import { saveGame } from './storage';
+import { DEMO } from './edition';
 import { BoxView } from './box';
 import { TreeView } from './tree';
 import * as ui from './ui';
@@ -64,6 +65,8 @@ const LONG = 2;
 const LINEUP = 3.4;
 /** So lange muss ein neues Haus zu sehen sein, bevor der Baum kommt. */
 const FEST = 1.3;
+/** Die Demo merkt sich ihr Ende getrennt, sonst fehlte in der Vollversion später das große Ende. */
+const END = DEMO ? 'demoende' : 'ende';
 
 /** Ablauf eines Runs, Regie der Ketten und Eingaben. Ändert nur Tempo und Bild, nie das Ergebnis. */
 export class Director {
@@ -950,9 +953,9 @@ export class Director {
   /** Alles leuchtet: einmal das große Ende zeigen, nach dem Jubel oder beim nächsten Start. */
   private checkEnding(): void {
     const { g, winT } = this;
-    if (g.seen.ende || nextQuarter(g.quarter) || this.city < this.houses.length || this.mode === 'chain') return;
+    if (g.seen[END] || nextQuarter(g.quarter) || this.city < this.houses.length || this.mode === 'chain') return;
     if (winT < 0 ? this.mode !== 'aim' : winT < 3.4) return;
-    g.seen.ende = 1;
+    g.seen[END] = 1;
     this.onEnding();
   }
   private winMoment(): void {
@@ -964,7 +967,7 @@ export class Director {
     fx.floats = [];
     fx.blink(0.5, p.style.accent);
     fx.kick(18);
-    fx.banner = { text: says(this.g.quarter, txt.shines), sub: next ? says(next, txt.nowOpen) : txt.allOnline, t: 0, d: WIN_TIME - 0.6, color: p.style.gold };
+    fx.banner = { text: says(this.g.quarter, txt.shines), sub: next ? says(next, txt.nowOpen) : DEMO ? txt.demo.done : txt.allOnline, t: 0, d: WIN_TIME - 0.6, color: p.style.gold };
     sfx.win();
     for (let i = 0; i < 9; i++)
       fx.shocks.push({ x: p.w / 2, y: p.h / 2, t: -i * 0.22, d: 1.1, r: Math.max(p.w, p.h) * 0.75, w: 14, screen: true });

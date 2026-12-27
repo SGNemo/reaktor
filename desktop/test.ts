@@ -1,0 +1,114 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import { _electron, type ElectronApplication, type Page } from '@playwright/test';
+import { NAME } from '../src/data/name';
+
+/** Startet die fertig gepackten Programme (Vollversion und Demo) wie ein Spieler und spielt sie an: `npx tsx desktop/test.ts`. Bilder in desktop/out/shots. */
+const here = fileURLToPath(new URL('.', import.meta.url));
+const os = process.platform === 'win32' ? 'win32' : 'linux';
+const shots = join(here, 'out/shots');
+mkdirSync(shots, { recursive: true });
+const data = mkdtempSync(join(tmpdir(), 'spiel-'));
+const saves = join(data, 'SGNemo/reaktor/saves');
+const exe = (title: string) => join(here, 'out', `${title}-${os}-x64`, title.replaceAll(' ', '-') + (os === 'win32' ? '.exe' : ''));
+const errors: string[] = [];
+
+async function start(title: string): Promise<{ app: ElectronApplication; page: Page }> {
+  const app = await _electron.launch({ executablePath: exe(title), args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], env: { ...process.env, SPIEL_DATEN: data } as Record<string, string>, timeout: 60_000 });
+  const page = await app.firstWindow();
+  page.setDefaultTimeout(15_000);
+  page.on('console', (m) => { if (m.type() === 'error') { console.error(m.text()); errors.push(m.text()); } });
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.waitForSelector('body.ready', { state: 'attached' });
+  await page.goto('app://spiel/index.html?test&seed=3');
+  await page.waitForSelector('body.ready', { state: 'attached' });
+  return { app, page };
+}
+const full = (app: ElectronApplication) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isFullScreen());
+const until = async (what: string, ok: () => Promise<unknown> | unknown, ms = 20_000) => { for (const end = Date.now() + ms; !(await ok());) { if (Date.now() > end) throw new Error('Warte vergeblich: ' + what); await new Promise((r) => setTimeout(r, 150)); } };
+const game = (page: Page) => page.evaluate(() => { const { d } = (window as any).reaktor; return { run: d.g.run, total: d.g.total, left: d.left, mode: d.mode, quarter: d.g.quarter }; });
+const quit = async (app: ElectronApplication, page: Page) => {
+  const closed = app.waitForEvent('close');
+  if (!(await page.locator('#menu').evaluate((e) => e.classList.contains('on')))) await page.keyboard.press('Escape');
+  await page.locator('#bQuit').click({ noWaitAfter: true });
+  await closed;
+};
+const step = (s: string) => console.log('ok:', s);
+
+// 1. Demo: startet im Vollbild, spielt, beendet sich über das Menü, Stand liegt auf der Platte.
+let { app, page } = await start(`${NAME} Demo`);
+assert.equal(await page.title(), NAME);
+assert.equal(await page.locator('#bQuit').textContent(), await page.evaluate(() => navigator.language.startsWith('de')) ? 'Spiel beenden' : 'Quit game');
+await until('Vollbild beim ersten Start', () => full(app));
+// Playwright schickt Tasten an der Hülle vorbei, darum hier wie von der Tastatur.
+await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'F11' }));
+await until('F11 schaltet auf Fenster', async () => !(await full(app)));
+step('Vollbild und F11');
+const gpu = await page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2')!; return g.getParameter(g.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? g.RENDERER) as string; });
+step(`WebGL 2: ${gpu}`);
+await until('Zielen', async () => { await page.evaluate(() => (window as any).reaktor.step(0.5)); return (await game(page)).mode === 'aim'; });
+await page.screenshot({ path: join(shots, 'demo-start.png') });
+const spot = await page.evaluate(() => { const { d } = (window as any).reaktor; const v = d.fx.view; const p = d.field.ps[0]; return { x: v.ox + p.x * v.s, y: v.oy + p.y * v.s }; });
+await page.mouse.move(spot.x, spot.y);
+await page.mouse.down();
+await page.mouse.up();
+await until('Kette fertig', async () => { await page.evaluate(() => (window as any).reaktor.step(1)); const s = await game(page); return s.left === 4 && s.mode === 'aim'; });
+const played = await game(page);
+assert.ok(played.total > 0);
+await page.keyboard.press('Escape');
+await page.locator('#menu.on').waitFor();
+await page.screenshot({ path: join(shots, 'demo-menue.png') });
+await quit(app, page);
+const demoFile = join(saves, 'reaktor-demo-spielstand.json');
+assert.equal(JSON.parse(readFileSync(demoFile, 'utf8')).game.total, played.total);
+assert.ok(!existsSync(join(saves, 'reaktor-spielstand.json')));
+step('Beenden im Menü, Stand der Demo liegt auf der Platte');
+
+// 2. Demo: Stand ist wieder da, eine kaputte Datei wird aus der Sicherung geholt, das Ende kommt nach dem Hafen.
+({ app, page } = await start(`${NAME} Demo`));
+assert.equal((await game(page)).total, played.total);
+await quit(app, page);
+writeFileSync(demoFile, '{"v":3,"ga');
+({ app, page } = await start(`${NAME} Demo`));
+assert.equal((await game(page)).total, played.total);
+step('kaputte Datei: Sicherung übernimmt');
+const won = await page.evaluate(() => {
+  const r = (window as any).reaktor;
+  const g = JSON.parse(atob(r.exportText().slice(8)));
+  Object.assign(g.game, { run: 90, total: 30e6, quarter: 'hafen', current: null, quarters: { altstadt: { total: 1e9, wonAt: 40 }, hafen: { total: 18.9e6, wonAt: 0 } } });
+  r.load('REAKTOR:' + btoa(JSON.stringify(g)));
+  r.d.g.quarters.hafen.total = 19e6 - 1;
+  return r.d.g.quarters.hafen.total as number;
+});
+assert.equal(won, 19e6 - 1);
+await until('Zielen im Hafen', async () => { await page.evaluate(() => (window as any).reaktor.step(1)); return (await game(page)).mode === 'aim'; });
+await page.evaluate(() => { const { d } = (window as any).reaktor; const v = d.fx.view; const p = d.field.ps[0]; d.move(v.ox + p.x * v.s, v.oy + p.y * v.s); d.press(); });
+await until('Ende der Demo', async () => { await page.evaluate(() => { const r = (window as any).reaktor; if (!r.ending.open) r.step(0.5); }); return page.locator('#demoEnd.on').count(); }, 60_000);
+await new Promise((r) => setTimeout(r, 900));
+await page.screenshot({ path: join(shots, 'demo-ende.png') });
+await page.locator('#demoEnd .go').click();
+assert.equal(await page.locator('#demoEnd.on').count(), 0);
+await quit(app, page);
+step('Ende der Demo nach dem Hafen');
+
+// 3. Vollversion: macht beim ersten Start mit dem Stand der Demo weiter, nimmt einen Text aus dem Browser an.
+({ app, page } = await start(NAME));
+assert.ok((await game(page)).total >= 30e6);
+await page.screenshot({ path: join(shots, 'voll-start.png') });
+step('Vollversion macht mit dem Stand der Demo weiter');
+const text = 'REAKTOR:' + Buffer.from(JSON.stringify({ v: 3, game: { run: 321, strom: 5, total: 777, quarter: 'altstadt', quarters: { altstadt: { total: 777, wonAt: 0, lit: 2 } } } })).toString('base64');
+if (!(await page.locator('#menu.on').count())) await page.locator('#bMenu').click();
+await page.locator('#bImport').click();
+await page.locator('#saveText').fill(text);
+await page.locator('#bImport').click();
+assert.equal((await game(page)).run, 321);
+await quit(app, page);
+({ app, page } = await start(NAME));
+assert.equal((await game(page)).run, 321);
+await quit(app, page);
+step('Text aus dem Browser geladen und behalten');
+assert.deepEqual(errors, []);
+console.log('Alles gut.');
