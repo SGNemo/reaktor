@@ -108,6 +108,8 @@ export interface FieldRule extends ChainRule {
 }
 export interface QuarterInfo {
   name: string;
+  /** Der Name ist Mehrzahl: Die Hochhäuser leuchten, der Hafen leuchtet. */
+  many?: boolean;
   /** Leuchtet dieses Viertel, öffnet das hier. */
   after?: QuarterId;
   /** Kurzer Satz zur Feldregel, erscheint beim ersten Besuch. */

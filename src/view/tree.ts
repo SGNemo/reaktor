@@ -4,7 +4,7 @@ import { BRANCHES, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type BranchId, type Qua
 import { LABELS, type Label } from '../content/labels';
 import { KIND_LOOKS } from '../content/looks';
 import { canBuy, cityProgress, costOf, idleRate, isOpen, isQuarterDone, isQuarterOpen, isReady, isVisible, level, maxLevel, nextGoal, quarterTotal, shownStats, type GameState, type Stats } from '../core/game';
-import { fmt } from '../core/format';
+import { fmt, sentence } from '../core/format';
 import type { Stat } from '../data/balance';
 import { $, el } from './dom';
 import { ICONS, iconUrl } from './icons';
@@ -149,7 +149,7 @@ export class TreeView {
       line.setAttribute('class', open ? 'on' : '');
       const { name: title, after } = QUARTERS[quarter];
       // Der innerste Ring ist die Mitte selbst und braucht keinen Namen.
-      name.textContent = !after ? '' : open ? title : next ? `${title} öffnet, wenn „${QUARTERS[after].name}“ ganz leuchtet` : '';
+      name.textContent = !after ? '' : open ? title : next ? `${title} ${QUARTERS[quarter].many ? 'öffnen' : 'öffnet'}, wenn „${QUARTERS[after].name}“ ganz ${QUARTERS[after].many ? 'leuchten' : 'leuchtet'}` : '';
       name.classList.toggle('dark', !open);
       if (!open) next = false;
     }
@@ -157,6 +157,8 @@ export class TreeView {
     const find = $<HTMLButtonElement>('treeFind');
     find.textContent = can ? `${can} kaufbar` : Object.keys(SKILLS).some((id) => isOpen(g, id)) ? 'nichts kaufbar' : 'alles gekauft';
     find.classList.toggle('none', !can);
+    this.labelKey = '';
+    this.labels();
     this.showList();
     this.places(info.midRun);
     if (this.shown) this.showCard(this.shown);
@@ -183,7 +185,7 @@ export class TreeView {
       const b = el('button', 'place' + (id === g.quarter ? ' here' : '') + (id === goal ? ' call' : ''));
       const lit = Math.floor(cityProgress(quarterTotal(g, id), id) + 1e-6);
       b.id = 'q-' + id;
-      b.append(el('b', '', name), el('span', '', isQuarterDone(g, id) ? 'leuchtet' : id === goal ? 'hier geht es weiter' : `${lit} von ${houses.length} Häusern`));
+      b.append(el('b', '', name), el('span', '', isQuarterDone(g, id) ? QUARTERS[id].many ? 'leuchten' : 'leuchtet' : id === goal ? 'hier geht es weiter' : `${lit} von ${houses.length} Häusern`));
       b.setAttribute('aria-pressed', String(id === g.quarter));
       b.disabled = midRun && id !== g.quarter;
       b.title = b.disabled ? 'Wechseln geht nach dem Run.' : '';
@@ -217,8 +219,8 @@ export class TreeView {
     else foot.textContent = `${fmt(cost)} kW, es fehlen ${fmt(Math.ceil(cost - g.strom))}`;
     card.style.setProperty('--c', BRANCHES[s.branch].color);
     card.replaceChildren(
-      el('h3', '', s.name), ...(max > 1 ? [el('small', '', `Stufe ${lv} von ${max}`)] : []),
-      el('p', '', s.unlocks ? `${s.text} ${upper(KINDS[s.unlocks].hint)}.` : s.text), ...(rows.childElementCount ? [rows] : []), foot,
+      el('h3', '', s.name), ...(max > 1 ? [el('small', '', `Stufe ${lv} von ${max}`)] : s.switch ? [el('small', '', 'Schalter, wirkt nur eingesteckt')] : []),
+      el('p', '', s.unlocks ? `${s.text} ${sentence(KINDS[s.unlocks].hint)}` : s.text), ...(rows.childElementCount ? [rows] : []), foot,
     );
     card.classList.add('on');
     this.placeCard();
@@ -250,7 +252,29 @@ export class TreeView {
     const { x, y, k } = this.cam;
     this.board.style.transform = `translate(${this.width / 2 - x * k}px, ${this.view.clientHeight / 2 - y * k}px) scale(${k})`;
     this.view.classList.toggle('far', k < FAR);
+    // Aus der Ferne bleiben die Namen der Kaufbaren lesbar, egal wie klein der Baum ist.
+    this.board.style.setProperty('--k', k.toFixed(3));
+    this.labels();
     this.placeCard();
+  }
+  private mouse: { x: number; y: number } | null = null;
+  private rest: { x: number; y: number } | null = null;
+  private labelKey = '';
+  /** Lägen zwei Schilder aus der Ferne übereinander, behält das billigere seins. */
+  private labels(): void {
+    const { k } = this.cam;
+    const ids = k < FAR ? this.affordable() : [];
+    const key = k.toFixed(3) + ids.join();
+    if (key === this.labelKey) return;
+    this.labelKey = key;
+    const kept: { x: number; y: number; w: number }[] = [];
+    for (const b of this.nodes.values()) b.classList.remove('mute');
+    for (const id of ids) {
+      const { x, y } = LAYOUT.spots.get(id)!;
+      const me = { x: x * k, y: y * k, w: SKILLS[id]!.name.length * 4.2 + 6 };
+      if (kept.some((o) => Math.abs(o.x - me.x) < o.w + me.w && Math.abs(o.y - me.y) < 34)) this.nodes.get(id)!.classList.add('mute');
+      else kept.push(me);
+    }
   }
   private bound(): void {
     const open = this.reachOpen();
@@ -310,13 +334,30 @@ export class TreeView {
   /** Fährt so nah heran, dass alle genannten Skills gerade noch ins Bild passen. */
   private frame(ids: SkillId[], max: number, quick: boolean, more: { x: number; y: number }[] = []): void {
     const ps = [...ids.map((id) => LAYOUT.spots.get(id)!), ...more];
-    const [x0, x1] = [Math.min(...ps.map((p) => p.x)) - 90, Math.max(...ps.map((p) => p.x)) + 90];
-    const [y0, y1] = [Math.min(...ps.map((p) => p.y)) - 100, Math.max(...ps.map((p) => p.y)) + 85];
-    const k = Math.min(this.width / (x1 - x0), this.view.clientHeight / (y1 - y0));
-    this.flyTo((x0 + x1) / 2, (y0 + y1) / 2, clamp(k, MIN, max), quick);
+    const xs = ps.map((p) => p.x);
+    const ys = ps.map((p) => p.y);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const high = this.view.clientHeight;
+    const fit = (foot: number) => {
+      const by = (side: number, top: number, bottom: number) => Math.min((this.width - side) / (x1 - x0), (high - foot - top - bottom) / (y1 - y0));
+      const near = Math.min(this.width / (x1 - x0 + 180), (high - foot) / (y1 - y0 + 185));
+      // Aus der Ferne sind die Schilder im Verhältnis größer als der Baum und brauchen festen Rand.
+      const k = clamp(near < FAR ? by(150, 34, 62) : near, MIN, max);
+      const down = near < FAR ? 14 / k : -8;
+      return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 + down + foot / 2 / k, k };
+    };
+    // Läge ein Skill unter den Knöpfen in der Ecke, bleibt unten ein Streifen frei.
+    let to = fit(0);
+    const tools = $('treeTools');
+    if (ids.some((id) => {
+      const at = LAYOUT.spots.get(id)!;
+      return (at.x - to.x + 60) * to.k > this.width / 2 - tools.offsetWidth - 12 && (at.y - to.y + 75) * to.k > high / 2 - tools.offsetHeight - 12;
+    })) to = fit(tools.offsetHeight + 18);
+    this.flyTo(to.x, to.y, to.k, quick);
   }
   /** Beim Öffnen: Übersicht, solange man sie lesen kann. Sonst dort, wo man war, oder so, dass alles Kaufbare im Bild ist. */
   opened(): void {
+    this.rest = this.mouse;
     this.hideCard();
     this.pointed = null;
     this.showList();
@@ -346,6 +387,13 @@ export class TreeView {
     this.flyTo(at.x, at.y, Math.max(this.cam.k, 0.85), quick);
   }
 
+  /** Stelle im Baumfenster. u = wie stark die Oberfläche auf großen Monitoren vergrößert ist. */
+  private at(e: { clientX: number; clientY: number }): { x: number; y: number; u: number } {
+    const box = this.view.getBoundingClientRect();
+    const u = box.width / this.view.offsetWidth || 1;
+    return { x: (e.clientX - box.left) / u, y: (e.clientY - box.top) / u, u };
+  }
+
   // ---------- Bedienung ----------
   private controls(): void {
     const { view, board } = this;
@@ -368,8 +416,9 @@ export class TreeView {
     view.addEventListener('pointermove', (e) => {
       const p = pointers.get(e.pointerId);
       if (!p) return;
-      const dx = e.clientX - p.x;
-      const dy = e.clientY - p.y;
+      const { u } = this.at(e);
+      const dx = (e.clientX - p.x) / u;
+      const dy = (e.clientY - p.y) / u;
       if (!dragging && from && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 6) return;
       if (!dragging) { dragging = true; clearTimeout(this.hold); view.setPointerCapture(e.pointerId); view.classList.add('drag'); }
       p.x = e.clientX;
@@ -377,8 +426,8 @@ export class TreeView {
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()] as [{ x: number; y: number }, { x: number; y: number }];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
-        const box = view.getBoundingClientRect();
-        if (pinch) this.zoom(d / pinch, (a.x + b.x) / 2 - box.left, (a.y + b.y) / 2 - box.top);
+        const mid = this.at({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 });
+        if (pinch) this.zoom(d / pinch, mid.x, mid.y);
         pinch = d;
         return;
       }
@@ -399,9 +448,9 @@ export class TreeView {
     view.addEventListener('pointercancel', end);
     view.addEventListener('wheel', (e) => {
       e.preventDefault();
-      const box = view.getBoundingClientRect();
+      const { x, y } = this.at(e);
       const lines = e.deltaMode === 1 ? 30 : 1;
-      this.zoom(Math.exp(clamp(-e.deltaY * lines, -160, 160) * 0.0016), e.clientX - box.left, e.clientY - box.top);
+      this.zoom(Math.exp(clamp(-e.deltaY * lines, -160, 160) * 0.0016), x, y);
     }, { passive: false });
 
     board.addEventListener('click', (e) => {
@@ -413,7 +462,16 @@ export class TreeView {
       this.showCard(id);
       if (!finger) this.act.buy(id);
     });
-    board.addEventListener('pointerover', (e) => { const id = nodeOf(e.target)?.dataset.id; if (id && e.pointerType === 'mouse' && !dragging) this.showCard(id); });
+    // Geht der Baum unter einer ruhenden Maus auf, kommt die Karte erst mit der ersten Bewegung.
+    addEventListener('pointermove', (e) => { this.mouse = { x: e.screenX, y: e.screenY }; }, { capture: true, passive: true });
+    const still = (e: PointerEvent) => {
+      if (this.rest?.x === e.screenX && this.rest.y === e.screenY) return true;
+      this.rest = null;
+      return false;
+    };
+    const look = (e: PointerEvent) => { const id = nodeOf(e.target)?.dataset.id; if (id && e.pointerType === 'mouse' && !dragging && !still(e)) this.showCard(id); };
+    board.addEventListener('pointerover', look);
+    board.addEventListener('pointermove', (e) => { if (this.rest) look(e); });
     board.addEventListener('pointerout', (e) => { if (e.pointerType === 'mouse' && nodeOf(e.target) && !nodeOf(e.relatedTarget)) this.hideCard(); });
     board.addEventListener('focusin', (e) => {
       const id = nodeOf(e.target)?.dataset.id;
@@ -441,7 +499,6 @@ export class TreeView {
   }
 }
 
-const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function iconImg(key: string, rows: readonly string[], colors: string | Record<string, string>): HTMLImageElement {
   const img = el('img');
   img.alt = '';

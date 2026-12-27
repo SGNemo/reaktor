@@ -73,3 +73,7 @@ Der Kern meldet, was passiert, das `look.ts` zeigt es zur richtigen Zeit. Am Erg
 
 ## Prüfen
 Der Zufallstest „verspricht nie zu viel“ nimmt jedes Viertel, jede Art und jeden Skill von selbst mit. Er muss grün sein, bevor etwas nach `main` geht.
+
+## Fenstergröße
+- `main.ts` vergrößert die ganze Seite auf großen Monitoren in ganzen Stufen (`--u`, ab rund 2500 x 1280). In der Ansicht darum immer mit `painter.w` und `painter.h` rechnen, nie mit `innerWidth` oder rohem `clientX`.
+- Namen von Vierteln mit Verb schreibt `quarterSays` aus `src/content/index.ts`, wegen „Hochhäuser leuchten“.
