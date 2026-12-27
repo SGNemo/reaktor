@@ -24,7 +24,7 @@ import * as ui from './ui';
 type Mode = 'arrive' | 'aim' | 'chain' | 'win' | 'flow' | 'shop';
 interface Aim { x: number; y: number; /** Zeiger und Feld, für die das gilt. */ at: { x: number; y: number; id: number }; chain: Chain; hits: Set<number>; paths: Path[] }
 /** Was nur die Grafik über ein Teilchen wissen muss. */
-interface Look { born: number; phase: number; /** Beim Zielen auf vollen Feldern tritt zurück, was nicht getroffen wird. 1 = ganz. */ back?: number; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number } }
+interface Look { born: number; phase: number; /** Beim Zielen auf vollen Feldern tritt zurück, was nicht getroffen wird. 1 = ganz. */ back?: number; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number }; /** Fällt von oben ein. Beim Aufkommen wird es false. */ drop?: boolean; /** Seit wann der Funke es treffen würde. */ hitAt?: number }
 
 /** So viele Stellen rund um den Zeiger prüft die Zielhilfe. */
 const HELPERS = 10;
@@ -42,6 +42,8 @@ const WIN_TIME = 6;
 const LIGHTS_OUT = 0.45;
 /** So lange leuchtet die Stadt beim Start eines Runs auf. */
 const WAKE = 0.9;
+/** So lange fällt ein Teilchen ein. */
+const FALL = 0.26;
 /** Erste Ankunft in einem Viertel, und wie lange ein späterer Besuch dauert. */
 const ARRIVE = 2.6;
 const VISIT = 0.7;
@@ -102,6 +104,8 @@ export class Director {
   private aimX = 0;
   private aimY = 0;
   private bestAim = 0;
+  /** Die Zahl beim Zielen zuckt, wenn sie steigt. */
+  private gain = { sure: 0, t: 9 };
   private pointer = { on: false, x: 0, y: 0 };
   private fresh: Kind | null = null;
   private counter = 0;
@@ -228,7 +232,9 @@ export class Director {
   private appear(ps: Particle[], step: number): void {
     // Seltene Arten stehen nicht in der Mischung und stellen sich vor, wenn die erste auftaucht.
     for (const { kind } of ps) if (KINDS[kind].chance && !this.g.seen[kind]) { this.g.seen[kind] = 1; this.fresh = kind; ui.introduce(kind); }
-    ps.forEach((p, i) => this.looks.set(p.id, { born: this.now + i * step, phase: Math.random() * 7 }));
+    // Auch viel Nachschub ist nach einer halben Sekunde da.
+    step = Math.min(step, 0.4 / Math.max(1, ps.length));
+    ps.forEach((p, i) => this.looks.set(p.id, { born: this.now + i * step, phase: Math.random() * 7, drop: !this.fx.calm }));
   }
   fit(): void {
     if (!this.field) return;
@@ -472,8 +478,13 @@ export class Director {
     if (!q.stays) this.gone.add(q.p.id);
     this.earned += n.gain;
     fx.punch = 1;
-    fx.burst(q.x, q.y, c, q.gold && this.gold.n < 2 ? 24 : 6, 0.7);
-    fx.lamp(q.x, q.y, 44, 0.5);
+    // Mit jedem Glied etwas heller, damit auch eine Kette aus sechs sich steigert.
+    const warm = Math.min(1, i / 16);
+    const heavy = q.p.kind === 'b' || q.gold;
+    const small = fx.crowded && !this.main.has(n);
+    fx.burst(q.x, q.y, c, q.gold && this.gold.n < 2 ? 24 : small ? 5 : heavy ? 14 : 9, 0.8 + 0.4 * warm);
+    fx.lamp(q.x, q.y, small ? 44 : 52 + 30 * warm, 0.5);
+    if (!small) fx.pops.push({ x: q.x, y: q.y, t: 0, d: heavy ? 0.3 : 0.22, size: heavy ? 26 : 17 + 5 * warm, color: c, heavy });
     if (q.from.source === 'rocket') {
       const k = fx.blooms.length % 3;
       const color = [style.gold, style.kinds.s, style.kinds.n][k]!;
@@ -484,7 +495,9 @@ export class Director {
       fx.blink(k ? 0.05 : 0.16);
       fx.stop(0.03);
     } else if (q.p.kind === 'b') {
-      fx.kick(3);
+      fx.kick(4);
+    } else if (!fx.crowded) {
+      fx.kick(1 + warm);
     }
     if (q.gold) {
       this.gold.n++;
@@ -914,6 +927,7 @@ export class Director {
     p.windows(p.city.windows.map((w, i) => Math.floor(clamp(this.city - i, 0, 1) * w.length + 1e-6)));
     // Beim großen Moment leuchtet die Stadt kurz voll auf und bleibt dann gedimmt.
     p.keepAlpha = this.winT < 0 ? LIT + (0.85 - LIT) * clamp(1 - this.wake / WAKE, 0, 1) ** 2 : LIT + (1 - LIT) * clamp(this.winT * 1.5, 0, 1) * clamp((WIN_TIME - this.winT) / 1.2, 0, 1);
+    this.drawLife();
     this.drawCars();
     p.look.life?.(p, { lit: this.city, now: fx.calm ? 0 : now });
     this.drawKeepsakes();
@@ -934,7 +948,19 @@ export class Director {
       this.aimY += (y - this.aimY) * k;
       p.light(this.aimX, this.aimY, sparkRadius(this.field, this.st) * view.s * 1.1);
       // Erst fließt der Strom der letzten Kette ab, dann kommen die blassen Leitungen der Vorschau.
-      if (!fx.payout || fx.payout.t > 0.6) for (const path of a.paths) p.wire(path, 1, [[6, style.outline, 0.4], [2, style.ink, 0.65]]);
+      if (!fx.payout || fx.payout.t > 0.6) {
+        for (const path of a.paths) p.wire(path, 1, [[6, style.outline, 0.4], [2, style.ink, 0.65]]);
+        // Kleine Funken laufen die Leitungen ab, erst die erste Welle, dann die zweite. So sieht man, was was auslöst.
+        const beat = (now * 1.1) % 1;
+        if (!fx.calm) for (const path of a.paths) {
+          const [x0, y0] = path[0]!;
+          const k = beat * 2 - (Math.hypot(x0 - x, y0 - y) < 4 ? 0 : 1);
+          if (k <= 0 || k >= 1) continue;
+          const at = along(path, k);
+          p.addHalo(p.fxGlow, style.accent, at[0], at[1], 14, 0.8);
+          p.fxGlow.dot(at[0], at[1], 6, '#ffffff', 1);
+        }
+      }
       if (this.deep.aim !== a) {
         const early = new Set(this.early(a.chain));
         this.deep = { aim: a, at: new Set(f.ps.length > CROWD ? a.chain.popped.filter((q) => !early.has(q)).map((q) => q.x + '|' + q.y) : []) };
@@ -1018,6 +1044,43 @@ export class Director {
       this.p.cars.put(tex, Math.round(at.x * PIXEL - w / 2), Math.round(at.y * PIXEL - h / 2), w, h);
     });
   }
+  /** Helle Stadtteile leben: In den Fenstern geht Licht aus und an, und ab und zu läuft Strom durch die Straßen. */
+  private drawLife(): void {
+    const { p, now } = this;
+    const { city, cars } = p;
+    this.reach.forEach((r, i) => {
+      if (r < 1) return;
+      const all = city.windows[i]!;
+      for (let j = 0; j < 9; j++) {
+        // Jeder Platz sucht sich alle paar Sekunden ein anderes Fenster.
+        const turn = now / (2.6 + j * 0.45) + i * 0.37 + j * 0.61;
+        const w = all[(Math.floor(turn) * 7919 + i * 131 + j * 977) % all.length];
+        if (!w) continue;
+        const k = turn % 1;
+        if (j % 3) cars.rect(w.x * PIXEL, w.y * PIXEL, 2 * PIXEL, 2 * PIXEL, '#160d26', k < 0.75 ? 0.9 : 0);
+        else if (k < 0.5) cars.rect(w.x * PIXEL, w.y * PIXEL, 2 * PIXEL, 2 * PIXEL, '#fff6d8', 1);
+      }
+    });
+    if (this.fx.calm) return;
+    for (let i = 0; i < 9; i++) {
+      const vertical = i % 2 === 0;
+      const lanes = vertical ? city.streetsX : city.streetsY;
+      const len = (vertical ? city.h : city.w) + 60;
+      const run = now * (70 + i * 7) + i * 331;
+      const line = lanes[(Math.floor(run / len) * 5 + i * 3) % lanes.length]!;
+      const head = (run % len) * (i % 3 ? 1 : -1) + (i % 3 ? 0 : len) - 30;
+      for (let j = 0; j < 12; j++) {
+        const q = head - j * 2 * (i % 3 ? 1 : -1);
+        const [x, y] = vertical ? [line, q] : [q, line];
+        if (this.litAt(x, y)) cars.rect(Math.round(x) * PIXEL, Math.round(y) * PIXEL, j < 2 ? 2 * PIXEL : PIXEL, j < 2 ? 2 * PIXEL : PIXEL, j < 2 ? '#ffffff' : p.style.ink, 0.9 - j * 0.07);
+      }
+    }
+  }
+  /** Liegt dieser Stadtpixel im Licht eines fertigen Hauses? */
+  private litAt(x: number, y: number): boolean {
+    const { city } = this.p;
+    return city.spots.some((s, i) => this.reach[i]! > 0.9 && Math.hypot(s.x - x, s.y - y) < city.reach * 0.75);
+  }
   private drawCars(): void {
     const { city, cars } = this.p;
     if (this.city < 0.9) return;
@@ -1026,7 +1089,7 @@ export class Director {
       const q = ((((c.phase + this.now * c.speed) % len) + len) % len) - 10;
       const x = c.vertical ? c.line : q;
       const y = c.vertical ? q : c.line;
-      if (!city.spots.some((s, i) => this.reach[i]! > 0.9 && Math.hypot(s.x - x, s.y - y) < city.reach * 0.75)) continue;
+      if (!this.litAt(x, y)) continue;
       cars.rect((x | 0) * PIXEL, (y | 0) * PIXEL, c.vertical ? PIXEL : PIXEL * 2, c.vertical ? PIXEL * 2 : PIXEL, c.speed > 0 ? '#fff6d8' : '#ff5a4a');
     }
   }
@@ -1086,9 +1149,17 @@ export class Director {
   private drawParticle(q: Particle, a: Aim | null, ps: readonly Particle[]): void {
     const { fx, p, now } = this;
     const look = this.looks.get(q.id)!;
-    const age = (now - look.born) / 0.26;
+    const age = (now - look.born) / FALL;
     if (age <= 0) return;
-    let grow = age >= 1 ? 1 : 1 + Math.sin(age * Math.PI) * 0.35 - (1 - age) ** 2;
+    // Nachschub fällt von oben in die Stadt: erst groß und hoch, dann schlägt er auf.
+    const high = look.drop && age < 1 ? 1 - age * age : 0;
+    let grow = look.drop ? 1 + high * 0.9 : age >= 1 ? 1 : 1 + Math.sin(age * Math.PI) * 0.35 - (1 - age) ** 2;
+    if (look.drop && age >= 1) {
+      look.drop = false;
+      look.hitAt = undefined;
+      fx.lamp(q.x, q.y, 46, 0.4);
+      if (ps.length <= CROWD) fx.ring(q.x, q.y, 20, 0.22, p.style.kinds[q.kind], 3);
+    }
     if (this.out > 0) {
       const home = this.home();
       const far = Math.hypot(fx.X(q.x) - home.x, fx.Y(q.y) - home.y) / Math.hypot(p.w, p.h);
@@ -1120,18 +1191,24 @@ export class Director {
         y = node.q.y + (dx * Math.sin(w) + dy * Math.cos(w)) * (1 - e);
       }
     }
+    // Was neu ins Ziel kommt, springt kurz auf. Danach läuft ein ruhiger Puls vom Funken nach außen.
+    if (!hit || !a) look.hitAt = undefined;
+    else look.hitAt ??= now;
+    const since = look.hitAt === undefined ? 9 : now - look.hitAt;
+    const beat = !a || !hit || fx.calm ? 0 : 0.35 * Math.max(0, 1 - since / 0.16) + 0.09 * Math.max(0, Math.sin(now * 5.5 - Math.hypot(q.x - a.x, q.y - a.y) * 0.014)) ** 4;
     // Volle Felder: Nur was der Funke trifft, bleibt hell.
     const back = a && !hit && ps.length > CROWD ? 0.3 : 1;
     look.back = (look.back ?? 1) + (back - (look.back ?? 1)) * 0.25;
     const dim = playing ? look.back : 0.32;
     const sx = fx.X(x);
-    const sy = fx.Y(y);
+    const ground = fx.Y(y);
+    const sy = ground - high * 74 * Math.max(0.6, fx.view.s);
     const tex = p.sprites[q.kind];
     const color = p.style.kinds[q.kind];
     const px = (fx.view.s > 0.78 ? 3 : 2) * (p.w < 640 && fx.view.s < 0.5 ? 0.75 : 1);
-    const e = grow * px * (hit ? 1.25 : 1);
-    if (playing) p.light(sx, sy, (hit ? 42 : 20) * Math.max(0.6, fx.view.s));
-    p.addDisc(p.yards, '#06040f', sx, sy, tex.width * e * 0.66, 0.72 * dim);
+    const e = grow * px * ((hit ? 1.25 : 1) + beat);
+    if (playing && !high) p.light(sx, sy, (hit ? 42 : 20) * Math.max(0.6, fx.view.s));
+    p.addDisc(p.yards, '#06040f', sx, ground, tex.width * e * 0.66 * (1 - 0.6 * high), 0.72 * dim);
     p.addHalo(p.glow, color, sx, sy, tex.width * e * (hit ? 1.7 : 1.15), (hit ? 1 : 0.6) * dim * dim);
     p.bodies.put(tex, sx - (tex.width * e) / 2, sy - (tex.height * e) / 2, tex.width * e, tex.height * e, 0xffffff, dim);
     KIND_LOOKS[q.kind].mark?.(p, { q, x: sx, y: sy, size: tex.width * e, px: e, alpha: dim, now: fx.calm ? 0 : now, fx, ps });
@@ -1233,6 +1310,8 @@ export class Director {
     if (c.hasUnknown) lines.push(['+ ???', style.unknown]);
     const known = [...new Set(c.fired.filter((id) => this.g.found.includes(id)))];
     if (c.cleared) lines.push(['räumt alles ab', style.gold]);
+    if (c.sure > this.gain.sure * 1.05) this.gain.t = now;
+    this.gain.sure = c.sure;
     const size = (34 + 28 * Math.min(1, c.length / 24)) * u * (top ? 1.12 : 1);
     const step = 23 * u;
     const need = size * 0.5 + size * 0.68 + (lines.length + (known.length ? 1.3 : 0)) * step;
@@ -1242,7 +1321,7 @@ export class Director {
     const half = Math.max(90, (known.length * chip) / 2 + 10);
     const near = clamp(x0, half, p.w - half);
     const y = up ? y0 - r - size * 0.75 : y0 + r + size * 0.8;
-    const sum = p.text.put(ui.fmt(c.sure) + ' kW', near, y, size, top ? style.accent : '#ffffff');
+    const sum = p.text.put(ui.fmt(c.sure) + ' kW', near, y, size * (1 + (fx.calm ? 0 : 0.16 * clamp(1 - (now - this.gain.t) / 0.14, 0, 1))), top ? style.accent : '#ffffff');
     p.inside(sum);
     const { x } = sum;
     lines.forEach(([text, color], i) => p.inside(p.text.put(text, x, y + (up ? -1 : 1) * (size * 0.68 + i * step), (i ? 27 : 24) * u, color)));
