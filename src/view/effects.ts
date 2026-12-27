@@ -88,6 +88,7 @@ export class Effects {
     this.rings = []; this.bits = []; this.streaks = []; this.floats = []; this.lamps = []; this.blooms = [];
     this.shocks = []; this.strikes = []; this.pops = []; this.pulses = []; this.wires = []; this.holes = [];
     this.past = [];
+    this.called.clear();
     this.banner = this.payout = null;
     this.shake = this.flash = this.shade = this.shadeTo = this.zoom = this.punch = this.freeze = 0;
   }
@@ -101,6 +102,14 @@ export class Effects {
   again(text: string, n: number, color: string): void {
     const old = this.past.find((o) => o.text === text);
     if (old) { old.n = n; old.t = 0; old.d = 1.3; } else this.past = [{ text, color, n, t: 0, d: 1.3 }, ...this.past].slice(0, 4);
+  }
+  /** Wie oft ein Gerät im Viertel in diesem Run schon mit Namen dran war. */
+  private called = new Map<string, number>();
+  /** Name für ein Gerät im Viertel: einmal pro Run groß, danach klein mit Zähler. */
+  call(text: string, d: number, color: string): void {
+    const n = (this.called.get(text) ?? 0) + 1;
+    this.called.set(text, n);
+    if (n > 1) this.again(text, n, color); else this.name(text, '', d, color);
   }
   kick(n: number): void { if (!this.calm) this.shake = Math.min(22, Math.max(this.shake, n)); }
   blink(v: number, color = '#ffffff'): void { this.flash = Math.max(this.flash, this.calm ? v * 0.2 : v); this.flashColor = color; }
