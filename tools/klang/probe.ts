@@ -7,6 +7,7 @@ import { fieldSize, makeField } from '../../src/core/field';
 import { maxLevel, newGame, stats } from '../../src/core/game';
 import { makeRng } from '../../src/core/rng';
 import { record, type Replay } from '../../src/view/replay';
+import { COUNT, FLY, TOTAL } from '../../src/view/effects';
 import { setLevel, setMood, tick } from '../../src/view/music';
 import * as sfx from '../../src/view/sfx';
 import { at, measureIn, setVolume, voices } from '../../src/view/sound';
@@ -15,9 +16,11 @@ const RATE = 48000;
 type Events = [t: number, run: () => void][];
 export interface Volumes { music: number; effects: number }
 
+/** Auszahlung wie im Spiel: zählen, einrasten, im Haus ankommen. */
+const paid = (t: number, n: number): Events => [[t, () => sfx.payout(n)], [t + COUNT, () => sfx.locked(n)], [t + 0.7 + FLY, () => sfx.land(Math.min(1, n / 30))]];
 /** Kette mit n Gliedern im Takt des Spiels: kleine Wellen am Anfang, große in der Mitte. */
 export function chain(n: number, start = 0.2, golds = 0): Events {
-  const out: Events = [[start, sfx.ignite]];
+  const out: Events = [[start, () => sfx.ignite(Math.min(1, n / 60))]];
   const kinds = ['n', 'n', 'n', 'b', 'n', 's', 'n', 'm', 'aal', 'n', 'pfeil', 'akku', 'n', 'zwil', 'disco', 'ant', 'spalt'];
   let t = start + 0.1;
   let i = 0;
@@ -33,7 +36,7 @@ export function chain(n: number, start = 0.2, golds = 0): Events {
     }
     t += length;
   }
-  out.push([t + 0.1, () => sfx.circuit(n)], [t + 0.6, () => sfx.payout(n)]);
+  out.push([t + 0.1, () => sfx.circuit(n)], ...paid(t + 0.6, n));
   return out;
 }
 /** Echte Kette aus dem Spiel, alles bis zu diesem Viertel gekauft und jede Kombi bekannt. Bester von 30 Zielpunkten. */
@@ -50,7 +53,7 @@ export function shot(quarter: QuarterId, seed: number): Replay {
 }
 /** Dieselben Klänge, die director.ts zu diesem Ablauf spielt. */
 export function heard(r: Replay, quarter: string, start = 0.2): Events {
-  const out: Events = [[start, sfx.ignite]];
+  const out: Events = [[start, () => sfx.ignite(Math.min(1, r.nodes.length / 60))]];
   let i = 0;
   let stopped = 0;
   for (const m of r.moments) {
@@ -75,7 +78,7 @@ export function heard(r: Replay, quarter: string, start = 0.2): Events {
     }
   }
   const end = start + stopped + r.end / r.pace + 0.1;
-  out.push([end, () => sfx.circuit(i)], [end + Math.min(0.6, 0.3 + i * 0.012) + 0.12, () => sfx.payout(i)]);
+  out.push([end, () => sfx.circuit(i)], ...paid(end + Math.min(0.6, 0.3 + i * 0.012) + 0.12, i));
   return out;
 }
 /** Was in echten Ketten passiert, ohne Ton. */
@@ -103,7 +106,9 @@ export const scenes: Record<string, () => Events> = {
   'Ende, ein Viertel': () => [[0.2, () => sfx.cityOn(5, 7)]],
   'Ende, ganze Stadt': () => [[0.2, sfx.cityFull]],
   'Ende, Feuerwerk': () => Array.from({ length: 30 }, (_, i) => [0.2 + i * 0.16, () => sfx.firework(true)]),
-  'Kette, dann Jackpot': () => { const c = chain(60, 0.2, 10); const pay = c.pop()!; return [...c, [pay[0], sfx.jackpot], [pay[0] + 1.1, pay[1]]]; },
+  'Kette, dann Jackpot': () => { const c = chain(60, 0.2, 10); const pay = c.splice(-3); return [...c, [pay[0]![0], sfx.jackpot], ...pay.map(([t, run]): Events[number] => [t + 1.1, run])]; },
+  'Run-Start': () => [[0.2, sfx.runStart]],
+  'Run-Ende mit Rekord': () => [...paid(0.2, 30).slice(0, 2), [0.2 + TOTAL, () => sfx.count(COUNT, 5)], [0.2 + TOTAL + COUNT, () => sfx.total(true)], [1.65, () => sfx.lightsOut(0.45)], [2.1, () => sfx.land(1)]],
   'Kauf klein': () => [[0.2, () => sfx.buy(1, 5, false)]],
   'Kauf groß': () => [[0.2, () => sfx.buy(5, 5, true)]],
   'Kaufen gehalten': () => Array.from({ length: 20 }, (_, i) => [0.2 + i * 0.13, () => sfx.buy(i + 1, 20, i === 19)]),

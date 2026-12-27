@@ -9,7 +9,7 @@ import {
 import type { Rng } from '../core/rng';
 import { bank, wishesDone } from '../core/wishes';
 import { giftOf } from '../content/labels';
-import { along, clamp, COUNT, ease, Effects, FLY, TOTAL } from './effects';
+import { along, clamp, COUNT, ease, Effects, FLY, TOTAL, type Payout } from './effects';
 import type { Painter } from './painter';
 import { CROWD, linksOf, mainPath, record, type Moment, type Node, type Replay } from './replay';
 import { layWires, type Path } from './wiring';
@@ -330,7 +330,7 @@ export class Director {
     for (const n of this.replay.nodes) { const all = this.byId.get(n.q.p.id); if (all) all.push(n); else this.byId.set(n.q.p.id, [n]); }
     this.layCircuit();
     ui.hideTip();
-    sfx.ignite();
+    sfx.ignite(clamp(a.chain.length / 60, 0, 1));
     // Wucht nach dem, was die Vorschau versprochen hat. Mehr darf der Einschlag nicht verraten.
     this.fx.strike(a.x, a.y, sparkRadius(this.field, this.st), clamp(a.chain.length / 60, 0, 1), this.p.style.accent);
     this.fx.shadeTo = DARK;
@@ -754,14 +754,20 @@ export class Director {
     }
     if (this.mode === 'flow') {
       this.settle += dt;
-      if (!fx.payout || fx.payout.t > fx.payout.fly + FLY - LIGHTS_OUT) this.out = Math.min(1, this.out + dt / LIGHTS_OUT);
+      if (!fx.payout || fx.payout.t > fx.payout.fly + FLY - LIGHTS_OUT) {
+        if (!this.out) sfx.lightsOut(LIGHTS_OUT);
+        this.out = Math.min(1, this.out + dt / LIGHTS_OUT);
+      }
       if (!fx.payout && this.out >= 1) this.afterRun();
     } else if (this.mode === 'win') {
       this.settle += dt;
       if (this.settle > WIN_TIME) { if (this.left) this.toAim(); else this.toFlow(); }
     }
     this.lightCity(dt);
+    const pay = fx.payout;
+    const was = pay?.t ?? 0;
     fx.update(dt, cd);
+    if (pay) this.hearPayout(pay, was);
     if (this.mode === 'aim' && this.counter && !this.wires.length && !fx.payout) this.counter = 0;
     const target = this.sum + (this.closing >= 0 && this.replay ? this.replay.chain.strom : this.replay ? this.earned : 0);
     this.shown = target < this.shown ? target : target - this.shown < 1 ? target : this.shown + (target - this.shown) * Math.min(1, dt * 22);
@@ -776,6 +782,14 @@ export class Director {
       this.idleTick = 0;
       if (collectIdle(this.g, Date.now()) && this.mode === 'shop') this.showTree();
     }
+  }
+  /** Klänge zur Zahl: Sie rastet ein, zählt nach dem letzten Funken weiter zur Summe und kommt im Haus an. */
+  private hearPayout(pay: Payout, was: number): void {
+    const now = (t: number) => was < t && pay.t >= t;
+    if (now(COUNT)) sfx.locked(pay.n);
+    if (pay.run && now(TOTAL)) sfx.count(COUNT, 5);
+    if (pay.run && now(TOTAL + COUNT)) sfx.total(!!pay.run.note);
+    if (now(pay.fly + FLY)) sfx.land(pay.big);
   }
   private lightCity(dt: number): void {
     const { fx, p } = this;

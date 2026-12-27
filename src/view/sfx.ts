@@ -25,7 +25,14 @@ export function place(id: string, progress: number): void {
 export const cityLevel = setLevel;
 
 // ---------- Zielen und zünden ----------
-export const runStart = () => { humOff(); hush(); tone('sine', 90, 220, 0.12, 0.25); };
+/** Run beginnt: Die Stadt leuchtet auf, das Feld geht von innen nach außen an. */
+export function runStart(): void {
+  humOff();
+  hush();
+  tone('sine', 90, 220, 0.12, 0.3);
+  hiss(300, 2600, 0.05, 0.8, 0, 0.8, 0.25);
+  [0, 2, 4, 5, 7].forEach((n, k) => bell(step(n), 0.075, 0.6, 0.1 + k * 0.1, 2, 0.6));
+}
 /** Tickt nur, wenn sich die Länge spürbar ändert. Sonst rattert es auf vollen Feldern bei jeder Mausbewegung. */
 export function aim(len: number, more: boolean): void {
   const n = Math.round(2.4 * Math.log2(len + 1));
@@ -34,11 +41,14 @@ export function aim(len: number, more: boolean): void {
   tone('triangle', note(n), 0, more ? 0.05 : 0.022, 0.04);
 }
 export const miss = () => tone('square', 110, 80, 0.05, 0.08, 0, 0.004, 900);
-export function ignite(): void {
+/** Der Funke schlägt ein. w von 0 bis 1 ist die Kette, die die Vorschau versprochen hat. */
+export function ignite(w = 0.3): void {
   fresh();
   duck(0.45, 2);
-  hiss(3000, 600, 0.16, 0.12);
-  tone('sine', 240, 60, 0.3, 0.16);
+  hiss(5200, 500, 0.16 + 0.08 * w, 0.14 + 0.1 * w);
+  boom(0.36 + 0.3 * w, 200, 0.3 + 0.4 * w);
+  tone('sine', 70, 34, 0.12 + 0.16 * w, 0.35 + 0.35 * w);
+  bell(step(5), 0.05, 0.4, 0.01, 2.76, 1);
 }
 /** Der Nachzünder schlägt noch einmal ein. */
 export function relight(): void {
@@ -152,14 +162,40 @@ export const cleared = () => { chord([392, 523, 659, 784, 1047], 0.1, 0.05, 0.9)
 export const circuit = (len: number) => { if (len > 3) chord([0, 3, 5, 7].map((n) => step(n + (len > 20 ? 2 : 0))), 0.06, 0.05, 0.6); };
 export function payout(len: number): void {
   const w = power(len);
-  // Nicht jede Auszahlung mit demselben Akkord.
-  const turn = [0, 2, 0, 1][len % 4]!;
   humOff();
   hush(0.2);
   duck(0.5, 0.9);
   boom(0.25 + 0.4 * w, 110 + 60 * w, 0.35 + 0.5 * w);
-  if (len > 7) chord([0, 2, 4, 5, ...(len > 20 ? [7] : []), ...(len > 45 ? [9, 10] : [])].map((n) => step(n + turn)), 0.05 + 0.055 * w, 0.03, 0.5 + 0.5 * w);
+  count(0.32, 0);
+}
+/** Eine Zahl zählt hoch. */
+export const count = (length: number, from: number) => { for (let k = 0; k < 7; k++) tone('triangle', step(from + k), 0, 0.035 + k * 0.006, 0.05, (k * length) / 7); };
+/** Die Zahl rastet ein. */
+export function locked(len: number): void {
+  const w = power(len);
+  // Nicht jede Auszahlung mit demselben Akkord.
+  const turn = [0, 2, 0, 1][len % 4]!;
+  tone('square', 1500, 700, 0.03, 0.02, 0, 0.001, 5000);
+  boom(0.16 + 0.3 * w, 150, 0.2 + 0.3 * w);
+  if (len > 7) chord([0, 2, 4, 5, ...(len > 20 ? [7] : []), ...(len > 45 ? [9, 10] : [])].map((n) => step(n + turn)), 0.05 + 0.055 * w, 0.02, 0.5 + 0.5 * w);
+  else bell(step(5 + turn), 0.06, 0.4, 0, 2, 0.7);
   if (len > 30) hiss(9000, 3500, 0.07 * w, 1.2, 0, 0.6);
+}
+/** Sie kommt im Haus an. */
+export const land = (big: number) => { tone('sine', 190, 70, 0.1 + 0.12 * big, 0.2); bell(step(10), 0.03 + 0.03 * big, 0.45, 0.02, 2, 0.7); hiss(1800, 5200, 0.03 + 0.03 * big, 0.18, 0, 1); };
+/** Summe des Runs, mit Fanfare beim Rekord. */
+export function total(best: boolean): void {
+  boom(0.45, 150, 0.6);
+  chord([-5, 0, 2, 5, 7].map(step), 0.085, 0.015, 0.9);
+  if (!best) return;
+  duck(0.35, 1.5);
+  [5, 7, 9, 10, 12].forEach((n, k) => { bell(step(n), 0.11, 0.8, 0.1 + k * 0.07, 3.01, 0.7); tone('triangle', step(n - 5), 0, 0.08, 0.4, 0.1 + k * 0.07); });
+}
+/** Die übrigen Teilchen gehen aus. */
+export function lightsOut(length: number): void {
+  tone('sine', step(3), step(-5), 0.09, length + 0.15, 0, 0.03);
+  hiss(2200, 300, 0.05, length, 0, 0.8);
+  [7, 5, 2, 0].forEach((n, k) => tone('triangle', step(n), 0, 0.035, 0.12, (k * length) / 4));
 }
 
 // ---------- Stadt ----------
@@ -169,7 +205,9 @@ export const windows = (n: number) => { if (rare('fenster', 0.045)) bell(step(8 
 export function house(i: number, of: number): void {
   const up = Math.floor((i / Math.max(1, of)) * 5);
   tone('square', 70, 70, 0.08, 0.05, 0, 0.002, 1200);
-  boom(0.3, 120, 0.4, 0.03);
+  boom(0.42, 130, 0.6, 0.03);
+  // Die Welle läuft durch die Stadt.
+  hiss(500, 3200, 0.06, 1, 0.1, 0.7, 0.3);
   [0, 2, 5].forEach((n, k) => { bell(step(n + up), 0.11, 1.1, 0.05 + k * 0.08, 2, 0.7); tone('triangle', step(n + up - 5), 0, 0.07, 0.7, 0.05 + k * 0.08); });
 }
 /** Ein Wunsch ist erfüllt: vier freundliche Glocken, etwas nach dem Kettenknall. */
