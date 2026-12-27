@@ -77,7 +77,7 @@ const CORE_BASE = {
   /** Verstärkt den Idle-Strom aller fertigen Viertel. */
   idle: 1,
   /** So viele Stunden sammelt sich Idle-Strom höchstens an, während das Spiel zu ist. */
-  idleHours: 8,
+  idleHours: 2,
   /** So viele Schalter wirken gleichzeitig. */
   slots: 0,
   /** So viele Sonderarten liegen gleichzeitig im Feld, die Heimart des Viertels kommt dazu. */
@@ -112,6 +112,8 @@ export interface QuarterNumbers {
   mul?: Partial<Record<Stat, number>>;
   /** Mindestanteil der Heimart. */
   homeShare?: number;
+  /** Ausgleich der Mischungen: Liegt diese Art im Feld, während andere keinen Platz haben, bringt alles so viel mal mehr Strom. */
+  guest?: Partial<Record<string, number>>;
   /** So oft kommt die Heimart neben ein Teilchen, mit dem sie eine Kombi bildet. */
   partner?: number;
   /** Geschenke: Leuchtet Haus Nummer x (ab 1), wirkt das dauerhaft und überall. */
@@ -215,7 +217,7 @@ const HAFEN_COMBOS = {
 export const HAFEN_SKILLS = {
   aal: { cost: 120000, set: { share_aal: [0.06] } },
   salz: { cost: 77000, grow: 2.2, max: 3, add: { waterHits: 1 } },
-  idle1: { cost: 12000, grow: 1.4, max: 4, mul: { idle: 1.4 } },
+  idle1: { cost: 9000, grow: 1.25, max: 4, mul: { idle: 1.25 } },
   b_w: { cost: 84000, grow: 1.75, max: 5, add: { value_b: 1.5 } },
   aal_n: { cost: 360000, grow: 1.8, max: 2, add: { eelJumps: 1 } },
   feld2: { cost: 230000, grow: 1.6, max: 3, add: { hand: 5, area: 46000 } },
@@ -292,7 +294,7 @@ const BAHNHOF_QUARTER = {
   houses: [0.7, 1.6, 4.5, 7.5, 13, 20, 28, 38, 50, 64, 81, 100].map((p) => p * 16500000),
   idle: 34000,
   homeShare: 0.06,
-  mul: { hand: 1, area: 4.3, volt: 37 },
+  mul: { hand: 1, area: 4.3, volt: 34 },
   gifts: { ...GIFTS, 12: { add: { overfill: 1 } } },
   wishes: [{ goal: 50 }, { goal: 2 }, { goal: 3 }, { goal: 45 }, { goal: 5 }],
 } satisfies QuarterNumbers;
@@ -376,15 +378,16 @@ export const FABRIK_SKILLS = {
   rausch: { cost: 810000000, grow: 1.22, max: 5, add: { rush: 0.1 } },
   beben: { cost: 2300000000, set: { quake: [1.4] } },
   dampf: { cost: 2000000000, set: { steam: [90] } },
-  idle3: { cost: 31000000, grow: 1.2, max: 4, mul: { idle: 1.15 } },
+  idle3: { cost: 30000000, grow: 1.1, max: 4, mul: { idle: 1.1 } },
 } satisfies Record<string, SkillNumbers>;
 const FABRIK_QUARTER = {
+  guest: { zwil: 2.2 },
   houses: [1, 2.5, 5.5, 7.5, 13, 20, 28, 38, 50, 64, 81, 100].map((p) => p * 550000000),
   idle: 1300000,
   gifts: { ...GIFTS, 12: { add: { boilerStart: 0.5 } } },
   wishes: [{ goal: 2 }, { goal: 40 }, { goal: 1 }, { goal: 10 }, { goal: 4 }],
   homeShare: 0.06,
-  mul: { hand: 0.85, area: 4.1, volt: 270 },
+  mul: { hand: 0.85, area: 4.8, volt: 150 },
 } satisfies QuarterNumbers;
 
 // ==================== Rummel ====================
@@ -455,12 +458,12 @@ export const RUMMEL_SKILLS = {
 } satisfies Record<string, SkillNumbers>;
 const RUMMEL_QUARTER = {
   houses: [1, 2.5, 5.5, 8, 13, 20, 28, 38, 50, 64, 81, 100].map((p) => p * 39000000000),
-  idle: 85000000,
+  idle: 42000000,
   gifts: { ...GIFTS, 12: { set: { goldkEvery: [10] } } },
   wishes: [{ goal: 5 }, { goal: 15 }, { goal: 3 }, { goal: 1 }, { goal: 55 }],
   homeShare: 0.1,
   partner: 0.5,
-  mul: { area: 11, hand: 0.95, volt: 3300 },
+  mul: { area: 14, hand: 0.95, volt: 2500 },
 } satisfies QuarterNumbers;
 
 // ==================== Hochhäuser ====================
@@ -533,15 +536,16 @@ export const HOCHHAUS_SKILLS = {
   kombo2: { cost: 2400000000000, grow: 1.22, max: 5, add: { comboBonus: 2.5 } },
   einsturz: { cost: 5300000000000, set: { collapse: [1] } },
   urknall: { cost: 3900000000000, grow: 1.5, max: 2, add: { bangRockets: 4 } },
-  idle5: { cost: 150e9, grow: 1.15, max: 4, mul: { idle: 1.1 } },
+  idle5: { cost: 75e9, grow: 1.1, max: 4, mul: { idle: 1.1 } },
 } satisfies Record<string, SkillNumbers>;
 const HOCHHAUS_QUARTER = {
+  guest: { pfeil: 1.8, zwil: 2.3 },
   houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 900000000000),
-  idle: 1300000000,
+  idle: 280000000,
   gifts: { ...GIFTS, 12: { add: { comboNear: 15 } } },
   wishes: [{ goal: 25 }, { goal: 10 }, { goal: 3 }, { goal: 6 }, { goal: 65 }],
   homeShare: 0.06,
-  mul: { area: 2.4, volt: 4500 },
+  mul: { area: 2.9, volt: 2700 },
 } satisfies QuarterNumbers;
 
 // ==================== Reaktor ====================
@@ -622,10 +626,11 @@ export const REAKTOR_SKILLS = {
   kern_x: { cost: 49000000000000, set: { coreTimes: [2] } },
 } satisfies Record<string, SkillNumbers>;
 const REAKTOR_QUARTER = {
+  guest: { pfeil: 1.85, zwil: 1.75, m: 1.2 },
   houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 7800000000000),
-  idle: 5000000000,
+  idle: 1500000000,
   homeShare: 0.06,
-  mul: { area: 2.15, volt: 7400 },
+  mul: { area: 2.7, volt: 5900 },
   gifts: { ...GIFTS },
   wishes: [{ goal: 5 }, { goal: 20 }, { goal: 2 }, { goal: 6 }, { goal: 90 }],
 } satisfies QuarterNumbers;
