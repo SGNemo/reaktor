@@ -12,7 +12,12 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - In der Kette bleiben die letzten zwei Wellen als Leitung stehen, ältere sinken auf ein Viertel. Beim Schlusslicht kommen alle zurück. Gold steht ab dem dritten Treffer zusammen unter dem Zähler.
 - Ab 100 Gliedern (`CROWD` in `replay.ts`) ist nur der Hauptweg dick: was selbst noch mindestens drei andere auslöst. Nebentreffer sind dünn und verschwinden mit ihrer Welle. Schräge Flüge zeigt der Pfeil selbst, die Leitung danach liegt auf der Straße. Liegen mehr als 100 Teilchen im Feld, wird beim Zielen die Stadt dunkler und alles Ungetroffene blass.
 - Der Jackpot kommt groß erst, wenn der Kreis geschlossen ist, und nur einmal pro Run. „Feld leer!“ steht über der Auszahlung.
-- Neues Haus: Licht läuft die Fensterreihen hinauf, der Block ist kurz taghell, der Name steht groß daneben. Alles unter einer Sekunde.
+- Zündung: Der Funke schlägt als Lichtkreuz entlang der Straßen ein, mit Druckwelle und kurzem Stillstand. Die Wucht richtet sich nach der Kette aus der Vorschau, nie nach dem echten Ergebnis, sonst wäre Glück vorher verraten.
+- Jede Kombi schlägt erst mit einer Welle ein, dann beginnt ihr eigener Auftritt. Der Name steht nach einer Viertelsekunde ganz da.
+- Auszahlung: Die Zahl zählt hoch, steht kurz und fliegt ins Haus, dort blitzt es. Solange sie steht, zeigt die neue Vorschau nur Kreis und Treffer, keine zweite Zahl.
+- Run-Ende: Die Zahl der letzten Kette zählt weiter zur Summe des Runs, die übrigen Teilchen gehen vom Rand zum Haus hin aus, dann kommt der Baum. Rund zwei Sekunden, ein Klick überspringt es.
+- Run-Start: Alle Häuser am Netz leuchten kurz auf, dann geht das Feld von der Mitte nach außen an.
+- Neues Haus: Licht läuft die Fensterreihen hinauf, der Block ist kurz taghell, der Name steht groß daneben. Eine Welle läuft durch die ganze Stadt, und jedes Haus am Netz antwortet mit einem Aufleuchten.
 - Die Stadt ist während der Kette fast aus (72 % dunkler). Teilchen, die nicht drankommen, sind blass. Was eine Kombi erst noch holt, ist auch blass, sonst wäre sie verraten.
 - Leitungen werden wie auf einer Platine verlegt (`src/view/wiring.ts`): möglichst ohne Kreuzung, nie aufeinander, nicht durch fremde Teilchen. Vorschau und Kette nehmen dieselben Wege.
 - Ein Ring zeigt einmal kurz, wie weit eine Explosion reicht. Der Zähler steht oben am Rand, nie über dem Feld.

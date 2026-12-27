@@ -180,12 +180,15 @@ export const blasts: Record<string, BlastLook> = {
     const { x, y, r, gain } = blast;
     fx.ring(x, y, r, 0.5, HOT, 9);
     fx.ring(x, y, r * 0.72, 0.42, RUST, 6);
-    fx.lamp(x, y, r * 1.35, 1);
-    fx.shocks.push({ x, y, t: 0, d: 0.42, r: r * fx.view.s * 1.05, w: 16, screen: false });
+    fx.lamp(x, y, r * 2.2, 1);
+    fx.shocks.push({ x, y, t: 0, d: 0.55, r: r * fx.view.s * 2.2, w: 22, screen: false });
+    // Der volle Kessel ist der Lohn fürs Füllen und schlägt ein wie eine kleine Kombi.
+    fx.strikes.push({ x, y, t: 0, d: 0.45, r: r * fx.view.s * 2.6, color: HOT });
+    fx.burst(x, y, HOT, 34, 1.9);
     blowout(fx, blast, RUST);
     fx.stop(0.09);
-    fx.blink(0.2, HOT);
-    fx.kick(12);
+    fx.blink(0.26, HOT);
+    fx.kick(16);
     if (gain) fx.float(`Dampf +${gain.toLocaleString('de-DE')}`, x, y - 34, 26, HOT, 1.2);
   },
 };
