@@ -39,8 +39,9 @@ Eine Leiterplatte: Skills sind Chips mit Pixelbild und Beinchen, Leitungen knick
 
 ## Spielgefühl
 - Ketten starten langsam und ziehen an. Töne liegen auf festem Takt und steigen.
-- Klang wächst mit: Der Ton steigt endlos, alle zehn Glieder kommt ein größerer Akkord, darunter brummt der Strom immer offener. Die Musik geht währenddessen zurück.
-- Musik ist ruhig, entsteht aus Code und wiederholt sich nicht starr. Jedes Viertel hat eine eigene Stimmung, und mit jedem Haus spielt mehr mit.
+- Klang wächst mit: Der Ton steigt endlos, an festen Marken (10, 20, 30, 45, 65 …) kommt ein größerer Akkord, darunter brummt der Strom immer offener. Die Musik geht währenddessen zurück. In sehr langen Ketten werden die einzelnen Glieder leiser und die Akkorde seltener: Wucht kommt aus den großen Momenten, nicht aus Dauerfeuer.
+- Kombis schlagen ein: Die Kette tritt kurz zurück, jede weitere Kombi derselben Kette klingt höher und härter. Am lautesten ist der Jackpot.
+- Musik ist ruhig, entsteht aus Code und wiederholt sich nicht starr. Jedes Viertel hat eine eigene Stimmung, und mit jedem Haus spielt mehr mit. Nach rund sechs Minuten ist kurz nur das Geräusch des Viertels zu hören, dann geht es in anderer Tonart weiter. Das große Ende hat eigene Musik.
 - Eine neu entdeckte Kombi bekommt Zeitstopp, Dunkelheit und Zeitlupe. Danach reicht ein kurzer Stopp, und Kombis laufen auch übereinander.
 - Eine Kombi, die nichts mehr trifft, ist nur ein Blitz mit Namen.
 - Eine Kette dauert typisch höchstens 8, längstens 12 Sekunden. Lange Ketten laufen als Ganzes schneller (`paceOf` in `replay.ts`).

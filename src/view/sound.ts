@@ -12,7 +12,7 @@ export interface Volume { sound: boolean; music: number; effects: number }
 
 let ctx: BaseAudioContext | null = null;
 let desk: Desk;
-interface Desk { fx: GainNode; stage: GainNode; music: GainNode; tone: BiquadFilterNode; duck: GainNode; fxVol: GainNode; musicVol: GainNode; master: GainNode; noise: AudioBuffer }
+interface Desk { fx: GainNode; /** Glieder der Kette, Kombis drücken sie kurz weg. */ links: GainNode; stage: GainNode; music: GainNode; tone: BiquadFilterNode; duck: GainNode; fxVol: GainNode; musicVol: GainNode; master: GainNode; noise: AudioBuffer }
 let vol: Volume = { sound: true, music: 0.7, effects: 0.8 };
 /** Wohin neue Stimmen gehen. */
 let dest: AudioNode;
@@ -66,7 +66,7 @@ export function build(c: BaseAudioContext): void {
   const duck = gain(1, musicVol);
   const tone = c.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 9000; tone.Q.value = 0.3; tone.connect(duck);
   const fx = gain(1, fxVol);
-  desk = { fx, stage: gain(1, fx), music: gain(1, tone), tone, duck, fxVol, musicVol, master, noise: noiseBuffer(c, 4, 1, () => 1) };
+  desk = { fx, links: gain(1, fx), stage: gain(1, fx), music: gain(1, tone), tone, duck, fxVol, musicVol, master, noise: noiseBuffer(c, 4, 1, () => 1) };
   ctx = c;
   dest = fx;
   offset = 0; slot = 0; ends = []; peak = 0; dropped = 0; humming = null; last.clear();
@@ -109,13 +109,27 @@ export const audio = () => ({ ctx: ctx!, music: desk.music, noise: desk.noise })
 /** Alles in fn klingt über diesen Weg statt direkt ins Effekt-Pult. */
 export function into(node: AudioNode, fn: () => void): void { const was = dest; dest = node; try { fn(); } finally { dest = was; } }
 /** Einzelnes Glied einer Kette: klingt von links (-1) bis rechts (1). */
-export function panned(pan: number, fn: () => void): void {
+export function panned(pan: number, level: number, fn: () => void): void {
   if (!ready()) return;
+  const g = ctx!.createGain();
+  g.gain.value = level;
+  g.connect(desk.links);
   const p = ctx!.createStereoPanner();
   p.pan.value = Math.max(-1, Math.min(1, pan));
-  p.connect(dest);
+  p.connect(g);
   small = true;
   try { into(p, fn); } finally { small = false; }
+}
+/** Akkorde und Schläge, die zur Kette gehören. */
+export function inChain(fn: () => void): void { if (ready()) into(desk.links, fn); }
+/** Die Kette tritt kurz zurück, damit eine Kombi einschlägt statt unterzugehen. */
+export function dip(to: number, hold: number): void {
+  if (!ready()) return;
+  const g = desk.links.gain;
+  const t = now();
+  g.cancelScheduledValues(t);
+  g.setTargetAtTime(to, t, 0.02);
+  g.setTargetAtTime(1, t + hold, 0.18);
 }
 /** Finale einer Kombi. hush() blendet es aus, wenn es schon weitergeht. */
 export function onStage(level: number, fn: () => void): void { if (ready()) { desk.stage.gain.value = level; into(desk.stage, fn); } }
@@ -166,7 +180,10 @@ let five: readonly number[] = [0, 3, 5, 7, 10];
 /** Fünf Töne, die zur Musik des Viertels passen. Alles, was klingelt, nimmt sie. */
 export function setKey(hz: number, scale: readonly number[]): void { root = hz; five = scale; }
 /** Stufe i der Fünftonleiter, 0 = Grundton (um 220 Hz), 5 = eine Oktave höher. */
-export const step = (i: number) => root * Math.pow(2, (five[((i % 5) + 5) % 5]! + 12 * Math.floor(i / 5)) / 12);
+export const step = (i: number) => { const n = i + lift; return root * Math.pow(2, (five[((n % 5) + 5) % 5]! + 12 * Math.floor(n / 5)) / 12); };
+/** Alles in fn klingt um so viele Stufen höher. So klingt dasselbe Ereignis nicht jedes Mal gleich. */
+let lift = 0;
+export function lifted(by: number, fn: () => void): void { const was = lift; lift += by; try { fn(); } finally { lift = was; } }
 /** Wie step, bleibt aber in angenehmer Höhe. */
 export const note = (i: number) => step(Math.min(i, 16));
 /** Nächster Ton, der zur Musik passt. */
@@ -174,8 +191,8 @@ export function tune(f: number): number {
   const s = 12 * Math.log2(f / root);
   const oct = Math.floor(s / 12);
   let best = 0;
-  for (const d of [...five, five[0]! + 12]) if (Math.abs(s - oct * 12 - d) < Math.abs(s - oct * 12 - best)) best = d;
-  return root * Math.pow(2, (best + 12 * oct) / 12);
+  for (let i = 1; i <= 5; i++) { const d = i < 5 ? five[i]! : 12; if (Math.abs(s - oct * 12 - d) < Math.abs(s - oct * 12 - (five[best] ?? 12))) best = i; }
+  return step(best + 5 * oct);
 }
 
 // ---------- Bausteine ----------
@@ -267,7 +284,7 @@ export function hum(power: number): void {
   if (!ready()) return;
   const t = now();
   if (!humming || t > humming.until) {
-    const g = ctx!.createGain(); g.gain.value = 0; g.connect(desk.fx);
+    const g = ctx!.createGain(); g.gain.value = 0; g.connect(desk.links);
     const f = ctx!.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 90; f.Q.value = 3; f.connect(g);
     const nodes = [-7, 7].map((d) => { const o = ctx!.createOscillator(); o.type = 'sawtooth'; o.frequency.value = step(-10); o.detune.value = d; o.connect(f); o.start(t); return o; });
     humming = { gain: g.gain, cut: f.frequency, pitch: nodes.map((o) => o.frequency), until: 0, nodes };

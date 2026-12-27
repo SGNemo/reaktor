@@ -145,7 +145,7 @@ export class Director {
     this.music();
   }
   /** Musik des Viertels. Je mehr Häuser leuchten, desto voller klingt sie. */
-  private music(): void { sfx.place(this.g.quarter, this.city / this.houses.length); }
+  music(): void { muffle(this.mode === 'shop'); sfx.place(this.g.quarter, this.city / this.houses.length); }
   set calm(v: boolean) { this.fx.calm = v; }
   get cityShown(): number { return this.city; }
 
@@ -513,7 +513,7 @@ export class Director {
     fx.burst(c.x, c.y, color, 16, 1);
     fx.float(COMBOS[c.id].name, c.x, c.y - 20, 34, color, 0.8);
     fx.kick(3);
-    sfx.arm(c.id);
+    sfx.dry(c.id);
   }
   /** Zugabe: Der Auftritt einer Kombi läuft noch einmal, an einem neuen Ort. */
   private playEncore(c: Combo, t: number, data: unknown): void {
