@@ -20,7 +20,7 @@ const late = LATE as readonly string[];
 type Numbers = Record<string, object>;
 const raw = balance as unknown as { KIND_NUMBERS: Numbers; COMBO_NUMBERS: Numbers; SKILL_NUMBERS: Numbers; BASE: Record<string, number> };
 /** Liest, welche Arten, Kombis und Skills aus einem Ordner kommen. */
-const source = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+const source = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 const section = (what: string): Set<string> => {
   const out = new Set<string>();
   for (const q of late) {

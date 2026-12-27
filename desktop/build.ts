@@ -1,7 +1,7 @@
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { build } from 'vite';
 import { NAME } from '../src/data/name';
@@ -29,14 +29,13 @@ writeFileSync(join(app, 'package.json'), JSON.stringify({ name: demo ? 'spiel-de
 
 const need = createRequire(join(here, 'package.json'));
 const { version: electronVersion } = need('electron/package.json') as { version: string };
-const { packager } = (await import(need.resolve('@electron/packager'))) as { packager: (o: object) => Promise<string[]> };
+const { packager } = (await import(pathToFileURL(need.resolve('@electron/packager')).href)) as { packager: (o: object) => Promise<string[]> };
 const [out] = await packager({
   dir: app, out: join(here, 'out'), overwrite: true, platform, arch: 'x64', electronVersion, asar: true, prune: false,
   name: title, executableName: title.replaceAll(' ', '-'), icon: join(here, 'icon.ico'), appCopyright: 'SGNemo',
   win32metadata: { CompanyName: 'SGNemo', FileDescription: title, ProductName: title },
 });
 // Electron bringt über 50 Sprachen für seine eigenen Menüs mit. Zwei reichen.
-const { readdirSync } = await import('node:fs');
 for (const f of readdirSync(join(out!, 'locales'))) if (!/^(de|en-US)\.pak$/.test(f)) rmSync(join(out!, 'locales', f));
 console.log(out);
 if (process.argv.includes('zip')) execFileSync('zip', ['-qr9', `${out}.zip`, '.'], { cwd: out! });
