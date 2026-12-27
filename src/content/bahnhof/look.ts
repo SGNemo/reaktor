@@ -48,7 +48,7 @@ export const look: QuarterLook = {
     nodeCore: ['#0b0d12', '#c8962f'],
     windows: ['#cfe6ff', '#ffe9a8', '#ffc648'],
     // Statt eines Flusses liegt hier das Gleisvorfeld: Schotter von oben nach unten.
-    water: { at: 0.55, width: 112, sway: [0, 0], bridges: false, color: ['#12110e', '#4a3e2a'], shore: ['#2a271f', '#c09a55'], glint: ['#1a1813', '#5e4f36'] },
+    water: { dry: true, at: 0.55, width: 112, sway: [0, 0], bridges: false, color: ['#12110e', '#4a3e2a'], shore: ['#2a271f', '#c09a55'], glint: ['#1a1813', '#5e4f36'] },
     decorate(draw, { h, waterAt }, r) {
       const left = Math.round(waterAt(0));
       const lines = [5, 21, 37, 61, 77, 93];
