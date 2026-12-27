@@ -24,7 +24,7 @@ for (const [id, name] of Object.entries(MOOD_NAMES)) button('moods', name, (b) =
   sfx.place(id, progress());
 });
 for (const n of [5, 20, 50, 100]) button('chains', `${n} Glieder`, () => play(chain(n)));
-const moments: Record<string, string> = { 'Haus geht an': 'Haus geht an', 'Ganzes Viertel leuchtet': 'Viertel fertig', 'Kleiner Kauf': 'Kauf klein', 'Großer Kauf': 'Kauf groß', Jackpot: 'Kette, dann Jackpot', 'Run-Ende mit Rekord': 'Run-Ende mit Rekord', 'Großes Ende': 'Ende, ganze Stadt', Feuerwerk: 'Kombi feuer', 'Schwarzes Loch': 'Kombi loch' };
+const moments: Record<string, string> = { 'Haus geht an': 'Haus geht an', 'Ganzes Viertel leuchtet': 'Viertel fertig', 'Kleiner Kauf': 'Kauf klein', 'Großer Kauf': 'Kauf groß', Jackpot: 'Kette, dann Jackpot', 'Neues Viertel': 'Ankunft im Viertel', 'Run-Ende mit Rekord': 'Run-Ende mit Rekord', 'Großes Ende': 'Ende, ganze Stadt', Feuerwerk: 'Kombi feuer', 'Schwarzes Loch': 'Kombi loch' };
 for (const [name, scene] of Object.entries(moments)) button('moments', name, () => play(scenes[scene]!()));
 button('moments', 'Gold', () => play([[0, () => sfx.pop({ i: 3, kind: 'n', source: 'n', pulled: false, gold: true, pan: 0 })]]));
 level.oninput = () => setLevel(progress());

@@ -181,7 +181,8 @@ export class Director {
     const first = !!rule && !this.g.seen['viertel:' + this.g.quarter];
     this.toAim();
     if (moved || first) this.arrive(first);
-    sfx.runStart();
+    if (first) sfx.arrive(Math.min(6, this.field.zones.length));
+    else sfx.runStart();
     if (this.g.run === 1 && this.g.total === 0) ui.tip('Die Stadt ist dunkel', 'Zielen und klicken, die Zahl zeigt, was dein Funke mindestens bringt. Du hast 5 Funken pro Run, und ihr Strom macht Haus für Haus wieder hell.', 9000);
     for (const k of activeKinds(this.g)) {
       // Brocken gibt es von Anfang an, sie brauchen keine Vorstellung.
@@ -314,7 +315,7 @@ export class Director {
     if (this.mode === 'aim') return this.ignite();
     if (this.mode === 'chain' && this.chainTime > 0.3) { if (!this.fast) sfx.skip(); this.fast = true; this.fx.freeze = 0; }
     else if (this.mode === 'flow' && this.settle > 0.25) { this.fx.payout = null; this.out = 1; this.settle = SKIP; }
-    else if (this.mode === 'arrive' && this.arrival.t > 0.3) this.arrival.t = this.arrival.d;
+    else if (this.mode === 'arrive' && this.arrival.t > 0.3) { this.arrival.t = this.arrival.d; sfx.arriveCut(); }
     else if (this.mode === 'win' && this.settle > 2) this.settle = WIN_TIME;
   }
   private ignite(): void {
@@ -758,7 +759,8 @@ export class Director {
     if (this.midRun || !travel(this.g, id)) return;
     saveGame(this.g);
     this.start();
-    sfx.travel();
+    // Die erste Ankunft hat ihren eigenen Klang.
+    if (!this.arrival.first || this.arrival.t > 0) sfx.travel();
   }
   closeShop(): void {
     if (this.mode !== 'shop') return;
