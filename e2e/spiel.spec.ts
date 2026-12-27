@@ -420,7 +420,10 @@ test('Doppelklick in der Kaufliste kauft nie zwei verschiedene Skills', async ({
   const id = await page.evaluate(() => [...document.querySelectorAll('#treeList .offer.can')].find((e) => !/\d\/\d/.test(e.textContent!))!.id);
   const before = await rows();
   const own = (await state(page)).own;
-  await page.locator('#' + id).dblclick();
+  // Echte Maus statt locator.dblclick(): Der sucht die Zeile nach dem ersten Klick neu und zieht die Maus dabei manchmal aus der Liste.
+  const box = (await page.locator('#' + id).boundingBox())!;
+  await page.mouse.move(box.x + 90, box.y + box.height / 2);
+  await page.mouse.dblclick(box.x + 90, box.y + box.height / 2);
   const now = (await state(page)).own;
   expect(Object.keys(now).filter((k) => now[k] !== (own[k] ?? 0))).toEqual([id.slice(2)]);
   // Solange die Maus auf der Liste steht, bleibt alles an seinem Platz. Neues kommt unten dazu.
