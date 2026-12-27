@@ -39,7 +39,7 @@ export interface CityPlan {
   nodeCore: Pair;
   windows: readonly [string, string, string];
   /** Wasser von oben nach unten. at = linker Rand als Anteil der Breite. */
-  water: { at: number; width: number; sway: readonly [number, number]; bridges: boolean; color: Pair; shore: Pair; glint: Pair };
+  water: { at: number; width: number; sway: readonly [number, number]; bridges: boolean; color: Pair; shore: Pair; glint: Pair; /** Kein Wasser, zum Beispiel Gleise oder eine Autobahn: nichts spiegelt sich. */ dry?: boolean };
   /** Zum Schluss: Kräne, Schiffe, Gleise ... draw malt ein Rechteck in beide Fassungen. */
   decorate?(draw: Draw, city: Pick<City, 'w' | 'h' | 'streetsX' | 'streetsY' | 'spots'> & { waterAt(y: number): number }, rng: () => number): void;
 }
@@ -79,7 +79,9 @@ export interface QuarterLook {
   /** Kleines Andenken für jeden erfüllten Wunsch, der Reihe nach. Steht auf einer Kreuzung, etwa 9 x 9 Stadtpixel. */
   keepsakes?: readonly PixelArt[];
   /** Zeichnet eine Fläche der Feldregel, unter den Teilchen. Alles in Bildschirmpixeln. soon = dieselbe Fläche, wie sie nach der gezielten Kette aussieht. */
-  zone?(p: Painter, z: { zone: Zone; soon?: Zone | undefined; x: number; y: number; r: number; scale: number; now: number }): void;
+  zone?(p: Painter, z: { zone: Zone; soon?: Zone | undefined; x: number; y: number; r: number; scale: number; now: number; /** Strom, der gerade durchs Wasser zuckt, 0 bis 1. */ power?: number }): void;
+  /** Die Flächen der Feldregel sind Wasser: Teilchen spiegeln sich darin. */
+  pools?: boolean;
 }
 /** Auftritt einer Kombi. Ändert nur das Bild, nie das Ergebnis. Der Ton steht in content/sounds.ts. */
 export interface ComboLook {

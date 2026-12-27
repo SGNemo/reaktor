@@ -1,3 +1,4 @@
+import { currentIn, drawBolts, drawMirror } from './water';
 import { COMBOS, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type ComboId, type QuarterId, type Zone } from '../content';
 import { BLAST_LOOKS, COMBO_LOOKS, KIND_LOOKS, SPECIAL_LOOKS } from '../content/looks';
 import { predict, type Chain, type Combo, type Popped } from '../core/chain';
@@ -1004,7 +1005,9 @@ export class Director {
 
     const a = this.takeAim();
     this.dusk += ((a ? (f.ps.length > CROWD ? 0.42 : 0.25) : 0) - this.dusk) * 0.15;
-    (this.replay ? this.zones : f.zones).forEach((zone, i) => p.look.zone?.(p, { zone, soon: a?.chain.zones[i], x: X(zone.x), y: Y(zone.y), r: zone.r * view.s, scale: view.s, now: fx.calm ? 0 : now }));
+    (this.replay ? this.zones : f.zones).forEach((zone, i) => p.look.zone?.(p, { zone, soon: a?.chain.zones[i], x: X(zone.x), y: Y(zone.y), r: zone.r * view.s, scale: view.s, now: fx.calm ? 0 : now, power: p.look.pools ? currentIn(fx, zone, now) : 0 }));
+    p.water.frame(now, fx);
+    drawBolts(p, fx);
     fx.drawLights();
     // Ankunft: Ein Licht läuft einmal über die Stadt und geht wieder aus. So wird sie aussehen.
     const land = this.mode === 'arrive' ? this.arrival.t / this.arrival.d : 1;
@@ -1292,6 +1295,7 @@ export class Director {
     const mark = a?.hits.get(q.id);
     if (mark) p.bodies.put(p.outlines[q.kind], sx - (tex.width / 2 + 1) * e, sy - (tex.height / 2 + 1) * e, (tex.width + 2) * e, (tex.height + 2) * e, mark);
     p.bodies.put(tex, sx - (tex.width * e) / 2, sy - (tex.height * e) / 2, tex.width * e, tex.height * e, 0xffffff, dim);
+    if (p.look.pools && !high && (this.replay ? this.zones : this.field.zones).some((z) => Math.hypot(z.x - q.x, z.y - q.y) < z.r - 12)) drawMirror(p, sx, sy, tex.width * e, p.style.kinds[q.kind], fx.calm ? 0 : now, dim);
     KIND_LOOKS[q.kind].mark?.(p, { q, x: sx, y: sy, size: tex.width * e, px: e, alpha: back < 1 ? dim * 0.5 : dim, now: fx.calm ? 0 : now, fx, ps });
     const joined = this.wake < LINEUP && this.joined.includes(q.kind);
     if ((this.fresh === q.kind || joined) && this.mode === 'aim') {

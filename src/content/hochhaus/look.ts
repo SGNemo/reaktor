@@ -90,7 +90,7 @@ export const look: QuarterLook = {
     nodeCore: ['#060a18', '#3f66b0'],
     windows: ['#c9ecff', '#ffe9b8', '#ffc86a'],
     // Stadtautobahn auf Stelzen statt Fluss.
-    water: { at: 0.47, width: 26, sway: [2, 0], bridges: true, color: ['#0b1022', '#1b2748'], shore: ['#2a3a66', '#b8d0ff'], glint: ['#121a34', '#ffe9b8'] },
+    water: { dry: true, at: 0.47, width: 26, sway: [2, 0], bridges: true, color: ['#0b1022', '#1b2748'], shore: ['#2a3a66', '#b8d0ff'], glint: ['#121a34', '#ffe9b8'] },
     decorate(draw, { w, h, streetsX, streetsY, spots, waterAt }, r) {
       const all: { x: number; y: number; bw: number; bd: number; up: number; kind: number }[] = [];
       for (let i = 1; i < streetsX.length; i++) for (let j = 1; j < streetsY.length; j++) {

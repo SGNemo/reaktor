@@ -3,6 +3,7 @@ import { COMBO_LOOKS } from '../content/looks';
 import type { Painter } from './painter';
 import { routeToHouse, type City } from './city';
 import { PIXEL } from './style';
+import { BOLT, SPLASH } from './water';
 
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export const ease = (k: number) => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
@@ -62,6 +63,10 @@ export class Effects {
   shocks: Shock[] = [];
   /** Platzende Teilchen: greller Kern, dann fliegen vier Ecken auseinander. */
   pops: (Timed & Point & { size: number; color: string; heavy: boolean })[] = [];
+  /** Wellen auf dem Wasser. Sieht man nur dort, wo Wasser ist. */
+  splashes: (Timed & Point & { power: number })[] = [];
+  /** Strom, der durchs Becken springt. */
+  bolts: (Timed & { a: Point; b: Point; pool?: Point & { r: number }; seed: number })[] = [];
   strikes: (Timed & Point & { r: number; color: string })[] = [];
   pulses: Pulse[] = [];
   wires: Wire[] = [];
@@ -85,6 +90,7 @@ export class Effects {
   Y = (y: number) => this.view.oy + y * this.view.s;
 
   clear(): void {
+    this.splashes = []; this.bolts = [];
     this.rings = []; this.bits = []; this.streaks = []; this.floats = []; this.lamps = []; this.blooms = [];
     this.shocks = []; this.strikes = []; this.pops = []; this.pulses = []; this.wires = []; this.holes = [];
     this.past = [];
@@ -137,8 +143,12 @@ export class Effects {
   stop(s: number): void { if (!this.calm) this.freeze = Math.max(this.freeze, s); }
   lamp(x: number, y: number, r: number, d: number, a = 1, hold = false): void {
     this.lamps.push({ x, y, r, d, a, hold, t: 0 });
+    if (!hold) this.splash(x, y, clamp(r / 110, 0.25, 1));
     if (this.lamps.length > 110) this.lamps.shift();
   }
+  splash(x: number, y: number, power: number): void { this.splashes.push({ x, y, power, t: 0, d: SPLASH }); if (this.splashes.length > 40) this.splashes.shift(); }
+  /** Strom springt übers Wasser von a nach b. */
+  bolt(a: Point, b: Point, pool?: Point & { r: number }): void { this.bolts.push({ a, b, ...(pool ? { pool } : {}), seed: rnd() * 100, t: 0, d: BOLT * 2.6 }); this.splash(a.x, a.y, 1); this.splash(b.x, b.y, 0.8); }
   ring(x: number, y: number, r: number, d: number, color: string, w: number): void { this.rings.push({ x, y, r, d, color, w, t: 0 }); }
   float(text: string, x: number, y: number, size: number, color: string, d: number, screen = false): void { this.floats.push({ text, x, y, size, color, d, t: 0, screen }); }
   burst(x: number, y: number, color: string, n: number, v = 1): void {
@@ -199,7 +209,7 @@ export class Effects {
   update(dt: number, chainDt: number): void {
     const slow = this.freeze > 0;
     const fd = slow ? dt * 0.2 : dt;
-    for (const list of [this.rings, this.bits, this.floats, this.blooms, this.lamps, this.shocks, this.strikes, this.pops] as Timed[][]) for (const o of list) o.t += fd;
+    for (const list of [this.rings, this.bits, this.floats, this.blooms, this.lamps, this.shocks, this.strikes, this.pops, this.splashes, this.bolts] as Timed[][]) for (const o of list) o.t += fd;
     for (const h of this.holes) h.t += fd;
     for (const w of this.wires) {
       w.t += fd;
@@ -225,7 +235,7 @@ export class Effects {
     for (const f of this.floats) f.y -= (f.screen ? 9 : 30) * fd;
     const live = <T extends Timed>(a: T[], extra = 0) => a.filter((o) => o.t < o.d + extra);
     this.rings = live(this.rings); this.bits = live(this.bits); this.floats = live(this.floats); this.blooms = live(this.blooms);
-    this.lamps = this.lamps.filter((o) => o.hold || o.t < o.d); this.shocks = live(this.shocks); this.strikes = live(this.strikes); this.pops = live(this.pops); this.pulses = live(this.pulses); this.streaks = live(this.streaks, 0.15);
+    this.lamps = this.lamps.filter((o) => o.hold || o.t < o.d); this.shocks = live(this.shocks); this.strikes = live(this.strikes); this.pops = live(this.pops); this.splashes = live(this.splashes); this.bolts = live(this.bolts); this.pulses = live(this.pulses); this.streaks = live(this.streaks, 0.15);
     this.wires = this.wires.filter((w) => w.fade === null || w.fade > 0);
     if (this.banner && (this.banner.t += dt) > this.banner.d) this.banner = null;
     for (const o of this.past) o.t += dt;

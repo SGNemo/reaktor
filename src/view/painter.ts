@@ -7,6 +7,7 @@ import type { Kind } from '../core/field';
 import { buildCity, makeCanvas, type City } from './city';
 import { KIND_LOOKS, QUARTER_LOOKS, styleOf } from '../content/looks';
 import type { QuarterId } from '../content';
+import { CITY_LIB, Water } from './water';
 import { FONT, LIT, PIXEL, type PixelArt, type QuarterLook, type QuarterStyle } from './style';
 
 /** Sammelt pro Bild einfache Sprites und verwendet sie im nächsten Bild wieder. */
@@ -76,20 +77,8 @@ void main(){ vUV = aUV; gl_Position = vec4((uProjectionMatrix * uWorldTransformM
 const CITY_FRAG = `#version 300 es
 precision highp float; precision highp int;
 in vec2 vUV; out vec4 finalColor;
-uniform sampler2D uDark; uniform sampler2D uLit; uniform sampler2D uLight;
-uniform vec2 uSize; uniform float uKeep;
-float bayer(ivec2 p){
-  int m[16] = int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
-  return (float(m[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0;
-}
-void main(){
-  float b = bayer(ivec2(floor(vUV * uSize)));
-  vec4 light = texture(uLight, vUV);
-  vec3 dark = texture(uDark, vUV).rgb;
-  vec3 lit = texture(uLit, vUV).rgb;
-  vec3 c = mix(dark, lit, step(b, light.g) * uKeep);
-  finalColor = vec4(mix(c, lit, step(b, light.r)), 1.0);
-}`;
+${CITY_LIB}
+void main(){ finalColor = vec4(cityAt(vUV), 1.0); }`;
 
 const FILTER_VERT = `#version 300 es
 precision highp float; precision highp int;
@@ -162,6 +151,7 @@ export class Painter {
   /** Flächen der Feldregel, zum Beispiel Wasserbecken. */
   readonly ground = new Batch();
   readonly cars = new Batch();
+  readonly water = new Water();
   readonly big = new Labels();
   readonly wires = new Batch();
   readonly yards = new Batch();
@@ -240,7 +230,7 @@ export class Painter {
     this.lightRoot.addChild(this.lightsKeep.node, this.lightsNow.node);
     this.shade.tint = '#030108';
     this.scene.addChild(
-      this.cityLayer, this.cars.node, this.ground.node, this.shade, this.big.node, this.wires.node, this.yards.node, this.glow.node, this.bodies.node,
+      this.cityLayer, this.water.river, this.cars.node, this.water.pools, this.ground.node, this.shade, this.water.shine, this.big.node, this.wires.node, this.yards.node, this.glow.node, this.bodies.node,
       this.fx.node, this.fxGlow.node, this.over.node, this.text.node,
     );
     this.flash.alpha = 0;
@@ -260,6 +250,7 @@ export class Painter {
     this.newCity(cw, ch);
   }
   private newCity(cw: number, ch: number): void {
+    this.water.drop();
     this.city = buildCity(cw, ch, this.style, this.look.city);
     for (const t of this.keepsakes) t.destroy(true);
     this.keepsakes = (this.look.keepsakes ?? []).map(spriteOf);
@@ -267,9 +258,10 @@ export class Painter {
     for (const c of this.cityLayer.removeChildren()) c.destroy({ children: true });
     const res = this.uniforms.uniforms;
     (res.uSize as Float32Array).set([cw, ch]);
+    const [uDark, uLit, uLight] = [texOf(this.city.dark).source, texOf(this.city.lit).source, this.lightMap.source];
     const shader = Shader.from({
       gl: { vertex: CITY_VERT, fragment: CITY_FRAG, name: 'stadt' },
-      resources: { uDark: texOf(this.city.dark).source, uLit: texOf(this.city.lit).source, uLight: this.lightMap.source, city: this.uniforms },
+      resources: { uDark, uLit, uLight, city: this.uniforms },
     });
     const W = cw * PIXEL;
     const H = ch * PIXEL;
@@ -281,10 +273,12 @@ export class Painter {
     const windows = new Sprite(this.windowTex);
     windows.scale.set(PIXEL);
     this.cityLayer.addChild(new Mesh({ geometry, shader }), windows);
+    this.water.build(cw, ch, this.look.city.water, CITY_VERT, { uDark, uLit, uLight, uMask: texOf(this.city.wet).source, uWindows: this.windowTex.source }, this.uniforms);
   }
 
   begin(): void {
     for (const b of this.batches()) b.begin();
+    this.water.begin();
   }
   private batches() {
     return [this.cars, this.ground, this.big, this.wires, this.yards, this.glow, this.bodies, this.fx, this.fxGlow, this.over, this.text, this.lightsNow, this.lightsKeep];
@@ -364,6 +358,7 @@ export class Painter {
   end(cam: { x: number; y: number; zoom: number; shade: number; flash: number; flashColor: string }): void {
     for (const b of this.batches()) b.end();
     this.app.renderer.render({ container: this.lightRoot, target: this.lightMap, clear: true });
+    this.water.render(this.app.renderer);
     this.scene.scale.set(cam.zoom);
     this.scene.position.set(cam.x - (this.w * (cam.zoom - 1)) / 2, cam.y - (this.h * (cam.zoom - 1)) / 2);
     this.shade.position.set(-40, -40);
