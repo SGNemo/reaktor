@@ -42,6 +42,8 @@ const WIN_TIME = 6;
 const LIGHTS_OUT = 0.45;
 /** So lange leuchtet die Stadt beim Start eines Runs auf. */
 const WAKE = 0.9;
+/** Breite einer Zeile in der Spielschrift, in Schriftgrößen. */
+const textWidth = (s: string) => [...s].reduce((w, c) => w + (c === ' ' ? 0.3 : 'il.!'.includes(c) ? 0.24 : 'mwMW'.includes(c) ? 0.62 : 0.44), 0);
 /** So lange fällt ein Teilchen ein. */
 const FALL = 0.26;
 /** Abstand zwischen zwei Teilchen vom Nachschub. Auch viel davon ist nach einer halben Sekunde unterwegs. */
@@ -51,6 +53,11 @@ const ARRIVE = 2.6;
 const VISIT = 0.7;
 /** Der Klick hat den Schluss übersprungen. */
 const SKIP = 99;
+/** So viele vorgespulte Ketten in Folge, dann bleibt es für den Run dabei. Kurze Ketten (Sekunden) zählen nicht. */
+const RUSH = 3;
+const LONG = 2;
+/** So lange steht am Anfang des Runs, welche Arten diesmal neu dabei sind. */
+const LINEUP = 3.4;
 /** So lange muss ein neues Haus zu sehen sein, bevor der Baum kommt. */
 const FEST = 1.3;
 
@@ -93,6 +100,13 @@ export class Director {
   private chainTime = 0;
   private settle = 0;
   private fast = false;
+  /** So viele lange Ketten hintereinander hat ein Klick vorgespult. Ab RUSH läuft der Rest des Runs von selbst schneller. */
+  private skips = 0;
+  private rush = false;
+  /** Wie oft jede Kombi in diesem Run schon dran war. Den großen Auftritt gibt es einmal pro Run. */
+  private times = new Map<ComboId, number>();
+  /** So viel hat jede Kombi höchstens geholt, seit das Spiel offen ist. Mehr davon ist wieder ein großer Auftritt. */
+  private feats = new Map<ComboId, number>();
   /** Eine Kombi zündet zum allerersten Mal: Sie bekommt Zeitlupe, alles andere läuft im Takt des Ablaufs. */
   private debut: { id: ComboId; act: number } | null = null;
   /** Nummer der letzten Kombi mit vollem Auftritt. */
@@ -110,6 +124,8 @@ export class Director {
   private gain = { sure: 0, t: 9 };
   private pointer = { on: false, x: 0, y: 0 };
   private fresh: Kind | null = null;
+  /** Arten, die im Run davor nicht in der Mischung waren. */
+  private joined: Kind[] = [];
   private counter = 0;
   /** Was die Stadt gerade zeigt und wohin sie will. */
   private city = 0;
@@ -179,6 +195,12 @@ export class Director {
     this.shown = this.sum;
     this.fresh = null;
     this.news = [];
+    this.times.clear();
+    // Wer eben schon alles vorgespult hat, braucht im nächsten Run nur noch einen Klick.
+    this.skips = this.rush ? RUSH - 1 : 0;
+    this.setRush(false);
+    const before = moved || this.g.run < 2 ? null : activeKinds({ ...this.g, run: this.g.run - 1 });
+    this.joined = before ? activeKinds(this.g).filter((k) => !before.includes(k) && this.g.seen[k]) : [];
     this.out = 0;
     this.wake = 0;
     this.newField();
@@ -322,11 +344,23 @@ export class Director {
   /** Ein Klick: zündet beim Zielen, spult sonst vor. */
   press(): void {
     if (this.mode === 'aim') return this.deaf ? undefined : this.ignite();
-    if (this.mode === 'chain' && this.chainTime > 0.3) { if (!this.fast) sfx.skip(); this.fast = true; this.fx.freeze = 0; }
+    if (this.mode === 'chain' && this.chainTime > 0.3) this.hurry();
     else if (this.mode === 'flow' && this.settle > 0.25) { this.fx.payout = null; this.out = 1; this.settle = SKIP; }
     else if (this.mode === 'arrive' && this.arrival.t > 0.3) { this.arrival.t = this.arrival.d; this.deafUntil = performance.now() + 400; sfx.arriveCut(); }
     else if (this.mode === 'win' && this.settle > 2) { this.settle = WIN_TIME; this.deafUntil = performance.now() + 400; }
   }
+  private hurry(): void {
+    // Eine neue Kombi läuft immer in voller Länge.
+    if (this.fast || this.debut) return;
+    this.fast = true;
+    this.fx.freeze = 0;
+    sfx.skip();
+    if (!this.long || this.rush || ++this.skips < RUSH) return;
+    this.setRush(true);
+  }
+  /** Der Rest des Runs läuft schneller, oder eben wieder nicht. */
+  private setRush(on: boolean): void { this.rush = on; ui.rush(on, () => { this.skips = 0; this.fast = false; this.setRush(false); }); }
+  private get long(): boolean { return !!this.replay && this.replay.end / this.replay.pace > LONG; }
   private ignite(): void {
     // Gezündet wird, was eben zu sehen war. Nur wenn dort noch nichts stand, sucht die Zielhilfe jetzt.
     const seen = this.pointer.on && this.aim?.chain.length && this.aim.at.id === this.field.nextId
@@ -363,6 +397,7 @@ export class Director {
     this.closing = -1;
     this.byId.clear();
     for (const n of this.replay.nodes) { const all = this.byId.get(n.q.p.id); if (all) all.push(n); else this.byId.set(n.q.p.id, [n]); }
+    this.fast = this.rush && this.long;
     this.layCircuit();
     ui.hideTip();
     sfx.ignite(clamp(a.chain.length / 60, 0, 1));
@@ -534,19 +569,30 @@ export class Director {
     // Trifft sie nichts mehr, reicht ein Blitz mit Namen.
     if (c.dry) return this.playDry(c);
     this.star = m.act;
-    if (isNew) this.debut = { id: c.id, act: m.act };
+    if (isNew) { this.debut = { id: c.id, act: m.act }; this.fast = false; }
+    const again = this.again(c);
     fx.stop(isNew ? look.stop[0] : look.stop[1] / this.replay!.pace);
     fx.shadeTo = look.shade;
     look.play(fx, c, m.t, m.rockets);
-    sfx.combo(c.id, isNew, this.counter, Math.max(0, fx.freeze), this.rate(), m.rockets, this.boomsOf(m));
+    sfx.combo(c.id, isNew, this.counter, Math.max(0, fx.freeze), this.rate(), m.rockets, this.boomsOf(m), again);
     if (look.draw) this.solos.push({ c, start: m.t, said: m.said });
     // Jede Kombi schlägt erst einmal ein, dann beginnt ihr eigener Auftritt.
     fx.shocks.push({ x: c.x, y: c.y, t: 0, d: 0.5, r: (isNew ? 420 : 280) * fx.view.s, w: 18, screen: false });
-    fx.blink(isNew ? 0.4 : 0.16, look.color);
+    fx.blink(isNew ? 0.4 : again ? 0.08 : 0.16, look.color);
     fx.burst(c.x, c.y, look.color, 26, 1.6);
-    fx.kick(11);
-    fx.name(COMBOS[c.id].name, isNew ? 'Neue Kombi entdeckt!' : '', isNew ? 2.6 : 1.1, look.color);
+    fx.kick(again ? 8 : 11);
+    if (again) fx.again(COMBOS[c.id].name, again + 1, look.color);
+    else fx.name(COMBOS[c.id].name, isNew ? 'Neue Kombi entdeckt!' : '', isNew ? 2.6 : 1.1, look.color);
     if (isNew) ui.tip('Geheime Kombi', COMBOS[c.id].text + ' Im Baum ist ein Skill aufgetaucht.', 7000);
+  }
+  /** 0 = großer Auftritt: das erste Mal im Run, oder sie holt deutlich mehr als je zuvor. Sonst das wievielte Mal danach. */
+  private again(c: Combo): number {
+    const n = this.times.get(c.id) ?? 0;
+    this.times.set(c.id, n + 1);
+    const hits = this.replay!.chain.acts.find((a) => a.combo === c)?.hits ?? 0;
+    const best = this.feats.get(c.id) ?? 0;
+    this.feats.set(c.id, Math.max(best, hits));
+    return n && hits <= best * 1.15 ? n : 0;
   }
   private playDry(c: Combo): void {
     const { fx } = this;
@@ -567,9 +613,12 @@ export class Director {
     const late = t - (lastAct?.t ?? t);
     look.play(fx, c, t, rockets);
     fx.kick(9);
-    fx.name(COMBOS[c.id].name, 'Noch einmal!', 1.7, look.color);
+    const again = this.times.get(c.id) ?? 0;
+    this.times.set(c.id, again + 1);
+    if (again > 1) fx.again(COMBOS[c.id].name, again + 1, look.color);
+    else fx.name(COMBOS[c.id].name, 'Noch einmal!', 1.7, look.color);
     if (look.draw) this.solos.push({ c, start: t, said: (lastAct?.said ?? []).filter((s) => s.at >= late - 1e-6).map((s) => ({ ...s, at: s.at - late })) });
-    sfx.combo(c.id, false, this.counter, Math.max(0, fx.freeze), this.rate(), rockets, lastAct ? this.boomsOf(lastAct).map((b) => b - late) : []);
+    sfx.combo(c.id, false, this.counter, Math.max(0, fx.freeze), this.rate(), rockets, lastAct ? this.boomsOf(lastAct).map((b) => b - late) : [], again > 1 ? again : 0);
   }
   /** Wann die Explosionen dieses Finales kommen, in Sekunden der Kette nach dem Zünden. */
   private boomsOf(m: Extract<Moment, { kind: 'finale' }>): number[] {
@@ -631,6 +680,7 @@ export class Director {
     sfx.payout(n);
     fx.kick(3 + 9 * big);
     if (n > 14) fx.blink(0.18 * big, this.p.style.accent);
+    if (this.long && !this.fast) this.skips = 0;
     this.replay = null;
     this.debut = null;
     this.wireFade = 1;
@@ -996,6 +1046,7 @@ export class Director {
     this.drawPayout(u);
     if (this.mode === 'arrive' && this.arrival.first) this.drawArrival(u);
     this.drawBanner(u);
+    this.drawLineup(u);
     // Eine große Zahl nach der anderen: Erst wenn die Auszahlung wegfliegt, kommt die neue Vorschau.
     if (a) this.drawAim(a, u, !fx.payout || fx.payout.t > fx.payout.fly);
 
@@ -1214,7 +1265,8 @@ export class Director {
     p.addHalo(p.glow, color, sx, sy, tex.width * e * (hit ? 1.7 : 1.15), (hit ? 1 : 0.6) * dim * dim);
     p.bodies.put(tex, sx - (tex.width * e) / 2, sy - (tex.height * e) / 2, tex.width * e, tex.height * e, 0xffffff, dim);
     KIND_LOOKS[q.kind].mark?.(p, { q, x: sx, y: sy, size: tex.width * e, px: e, alpha: dim, now: fx.calm ? 0 : now, fx, ps });
-    if (this.fresh === q.kind && this.mode === 'aim') {
+    const joined = this.wake < LINEUP && this.joined.includes(q.kind);
+    if ((this.fresh === q.kind || joined) && this.mode === 'aim') {
       const k = (now * 1.2) % 1;
       p.ring(p.fx, sx, sy, 20 + 12 * k, 4, color, 1 - k);
     }
@@ -1273,17 +1325,48 @@ export class Director {
     for (const word of (rule ?? '').split(' ')) { const last = lines.at(-1); if (last && (last + ' ' + word).length <= wide) lines[lines.length - 1] = last + ' ' + word; else lines.push(word); }
     lines.forEach((line, i) => p.text.put(line, p.w / 2, y + 100 * u + i * 38 * u, 36 * u, p.style.ink, a * clamp((t - 0.6 - i * 0.08) / 0.2, 0, 1)));
   }
+  /** Welche Arten diesmal neu in der Mischung sind. Ihre Teilchen im Feld blinken so lange mit. */
+  private drawLineup(u: number): void {
+    const { p, wake, joined } = this;
+    const a = this.mode === 'aim' ? clamp((wake - 0.35) / 0.15, 0, 1) * clamp((LINEUP - wake) / 0.4, 0, 1) : 0;
+    if (!a || !joined.length) return;
+    const size = 34 * u;
+    const icon = 26 * u;
+    const parts = joined.map((k) => ({ k, w: textWidth(KINDS[k].name) * size + icon + 10 * u }));
+    const lead = 'Diesmal dabei';
+    const leadW = textWidth(lead) * size;
+    const gap = 22 * u;
+    const whole = leadW + parts.reduce((w, q) => w + q.w + gap, 0);
+    const y = this.box().y + 20 * u;
+    let x = p.w / 2 - whole / 2;
+    p.over.rect(x - 14 * u, y - 20 * u, whole + 28 * u, 40 * u, p.style.outline, 0.8 * a);
+    p.text.put(lead, x + leadW / 2, y, size, p.style.ink, a);
+    x += leadW + gap;
+    parts.forEach(({ k, w }, i) => {
+      const pop = this.fx.calm ? 1 : 1 + 0.5 * clamp(1 - (wake - 0.45 - i * 0.12) / 0.18, 0, 1);
+      const tex = p.sprites[k];
+      const z = (icon * pop) / Math.max(tex.width, tex.height);
+      p.over.put(tex, x + icon / 2 - (tex.width * z) / 2, y - (tex.height * z) / 2, tex.width * z, tex.height * z, 0xffffff, a);
+      p.text.put(KINDS[k].name, x + icon + 10 * u + (w - icon - 10 * u) / 2, y, size, p.style.kinds[k], a);
+      x += w + gap;
+    });
+  }
   private drawBanner(u: number): void {
     const { p, fx, now } = this;
     const b = fx.banner;
-    if (!b) return;
+    if (!b && !fx.past.length) return;
     // Der Name weicht aus, wenn die Kombi oben zündet, sonst verdeckt er ihren Auftritt.
     const solo = this.solos.at(-1);
     const low = solo && fx.Y(solo.c.y) < p.h * 0.5;
     const y = this.box().y + this.box().h * (low ? 0.74 : 0.22);
+    const width = textWidth;
+    const size = Math.min(p.w * 0.17, 116 * u, b ? (p.w - 40) / width(b.text) : 1e9);
+    fx.past.forEach((o, i) => {
+      const jump = o.n && !fx.calm ? 1 + 0.45 * clamp(1 - o.t / 0.14, 0, 1) : 1;
+      p.text.put(o.text + (o.n ? ` ×${o.n}` : ''), p.w / 2, y + size * 0.72 + (b?.sub ? 40 * u : 0) + i * 36 * u, 38 * u * jump, o.color, clamp((o.d - o.t) * 3, 0, 1));
+    });
+    if (!b) return;
     const alpha = clamp((b.d - b.t) * 3.5, 0, 1);
-    const width = (s: string) => [...s].reduce((w, c) => w + (c === ' ' ? 0.3 : 'il.!'.includes(c) ? 0.24 : 'mwMW'.includes(c) ? 0.62 : 0.44), 0);
-    const size = Math.min(p.w * 0.17, 116 * u, (p.w - 40) / width(b.text));
     let x = p.w / 2 - (width(b.text) * size) / 2;
     [...b.text].forEach((c, i) => {
       const w = width(c) * size;
@@ -1294,7 +1377,6 @@ export class Director {
       }
       x += w;
     });
-    fx.past.forEach((o, i) => p.text.put(o.text, p.w / 2, y + size * 0.72 + (b.sub ? 40 * u : 0) + i * 36 * u, 38 * u, o.color, clamp((o.d - o.t) * 3, 0, 1)));
     if (b.sub && b.t > 0.25) p.text.put(b.sub, p.w / 2, y + size * 0.75, 38 * u, p.style.ink, alpha);
   }
   private drawAim(a: Aim, u: number, words: boolean): void {
