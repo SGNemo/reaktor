@@ -1,6 +1,6 @@
 import { KINDS, QUARTERS, type Kind } from '../content';
 import { nextQuarter, quarterTotal, type GameState } from '../core/game';
-import { fmt } from '../core/format';
+import { fmt, sentence } from '../core/format';
 import { openWish } from '../core/wishes';
 import { giftOf } from '../content/labels';
 import { $, el } from './dom';
@@ -16,7 +16,7 @@ export function tip(title: string, text = '', ms = 4200): void {
   tipTimer = window.setTimeout(() => e.classList.remove('on'), ms);
 }
 export const hideTip = () => $('tip').classList.remove('on');
-export const introduce = (kind: Kind) => tip('Neu: ' + KINDS[kind].name, KINDS[kind].hint, 5000);
+export const introduce = (kind: Kind) => tip('Neu: ' + KINDS[kind].name, sentence(KINDS[kind].hint), 5000);
 
 let hudKey = '';
 export function hud(sum: number, left: number, sparks: number): void {

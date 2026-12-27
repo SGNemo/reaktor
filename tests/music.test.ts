@@ -1,20 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { COMBO_IDS, KIND_IDS, QUARTER_IDS } from '../src/content';
-import { ARM_SOUNDS, COMBO_SOUNDS, KIND_SOUNDS, MOODS } from '../src/content/sounds';
-import { compose, hz } from '../src/view/music';
-import { power } from '../src/view/sfx';
+import { ARM_SOUNDS, COMBO_SOUNDS, ENDING, KIND_SOUNDS, MOODS } from '../src/content/sounds';
+import { compose, hz, keyOf, songOf } from '../src/view/music';
+import { linkLevel, power, TIERS } from '../src/view/sfx';
 import { setKey, step, tune } from '../src/view/sound';
 
-const moods = Object.entries(MOODS);
-const bars = (id: string, level: number, n = 192, seed = 5) => Array.from({ length: n }, (_, b) => compose(MOODS[id]!, b, level, seed));
+const all = { ...MOODS, ende: ENDING };
+const moods = Object.entries(all);
+const bars = (id: string, level: number, n = 192, seed = 5) => Array.from({ length: n }, (_, b) => compose(all[id as keyof typeof all]!, b, level, seed));
 
 describe('Musik', () => {
   it('bleibt in der Tonart, im Takt und in angenehmer Höhe', () => {
-    for (const [id, m] of moods) for (const bar of bars(id, 1)) for (const t of bar) {
+    for (const [id, m] of moods) for (const [b, bar] of bars(id, 1, 480).entries()) for (const t of bar) {
       expect(t.t).toBeGreaterThanOrEqual(0);
       expect(t.t).toBeLessThan(m.beats);
       if (t.part === 'kick' || t.part === 'hat') continue;
-      expect(m.scale, `${id} ${t.part}`).toContain((((t.midi - m.root) % 12) + 12) % 12);
+      expect(m.scale, `${id} ${t.part}`).toContain((((t.midi - keyOf(m, songOf(b)).root) % 12) + 12) % 12);
       expect(hz(t.midi)).toBeGreaterThan(40);
       expect(hz(t.midi)).toBeLessThan(1500);
     }
@@ -35,6 +36,15 @@ describe('Musik', () => {
       expect(bars(id, 1).slice(40, 48).flat().some((t) => ['bass', 'arp', 'kick'].includes(t.part))).toBe(false);
     }
   });
+  it('macht nach jedem Stück eine echte Pause und kommt in anderer Tonart wieder', () => {
+    for (const [id, m] of moods) {
+      const b = bars(id, 1, 200);
+      expect(b.slice(88, 96).flat()).toHaveLength(0);
+      expect(b.slice(96, 104).flat().length).toBeGreaterThan(0);
+      expect(keyOf(m, songOf(96)).root).not.toBe(m.root);
+      expect(songOf(95)).toBe(0);
+    }
+  });
   it('Fünftonleiter passt zur Tonleiter, und fremde Töne werden darauf gestimmt', () => {
     for (const [, m] of moods) {
       expect(m.five.every((n) => m.scale.includes(n))).toBe(true);
@@ -52,9 +62,15 @@ describe('Klänge', () => {
     for (const id of KIND_IDS) if (id !== 'n') expect(KIND_SOUNDS, id).toHaveProperty(id);
     expect(Object.keys(ARM_SOUNDS).every((id) => id in COMBO_SOUNDS)).toBe(true);
   });
-  it('Wucht wächst bis hundert Glieder', () => {
-    const p = [1, 5, 10, 20, 40, 60, 85].map(power);
+  it('Wucht wächst bis zweihundert Glieder', () => {
+    const p = [1, 5, 10, 20, 40, 85, 130, 190].map(power);
     p.slice(1).forEach((x, i) => expect(x).toBeGreaterThan(p[i]!));
     expect(power(200)).toBe(1);
+  });
+  it('lange Ketten: einzelne Glieder werden leiser, große Akkorde kommen seltener', () => {
+    expect(linkLevel(30)).toBe(1);
+    expect(linkLevel(180)).toBe(0.5);
+    const gaps = TIERS.slice(1).map((n, i) => n - TIERS[i]!);
+    gaps.slice(1).forEach((g, i) => expect(g).toBeGreaterThanOrEqual(gaps[i]!));
   });
 });

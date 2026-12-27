@@ -16,6 +16,11 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Jede Kombi schlägt erst mit einer Welle ein, dann beginnt ihr eigener Auftritt. Der Name steht nach einer Viertelsekunde ganz da.
 - Auszahlung: Die Zahl zählt hoch, steht kurz und fliegt ins Haus, dort blitzt es. Solange sie steht, zeigt die neue Vorschau nur Kreis und Treffer, keine zweite Zahl.
 - Run-Ende: Die Zahl der letzten Kette zählt weiter zur Summe des Runs, die übrigen Teilchen gehen vom Rand zum Haus hin aus, dann kommt der Baum. Rund zwei Sekunden, ein Klick überspringt es.
+- Reicht der Strom nach dem Run für nichts, steht unter der Summe ein Balken bis zum nächsten Skill. Der helle Teil ist, was dieser Run gebracht hat.
+- Geht mit dem letzten Funken ein Haus ans Netz, wartet der Baum, bis der Auftritt 1,3 Sekunden zu sehen war. Beim letzten Haus eines Viertels steht nur das große Banner.
+- Ankunft: Beim ersten Mal sinkt die Kamera auf das Viertel, ein Licht läuft einmal über die dunkle Stadt, Name und Regel stehen groß da, und die Zonen der Feldregel blitzen auf. 2,6 Sekunden, ein Klick überspringt es. Spätere Besuche dauern 0,7 Sekunden.
+- Zünden mehrere Kombis dicht hintereinander, steht die neueste groß da und die älteren rutschen klein darunter.
+- Ein Klick zündet genau das, was gerade angezeigt ist.
 - Run-Start: Alle Häuser am Netz leuchten kurz auf, dann geht das Feld von der Mitte nach außen an.
 - Neues Haus: Licht läuft die Fensterreihen hinauf, der Block ist kurz taghell, der Name steht groß daneben. Eine Welle läuft durch die ganze Stadt, und jedes Haus am Netz antwortet mit einem Aufleuchten.
 - Die Stadt ist während der Kette fast aus (72 % dunkler). Teilchen, die nicht drankommen, sind blass. Was eine Kombi erst noch holt, ist auch blass, sonst wäre sie verraten.
@@ -39,8 +44,9 @@ Eine Leiterplatte: Skills sind Chips mit Pixelbild und Beinchen, Leitungen knick
 
 ## Spielgefühl
 - Ketten starten langsam und ziehen an. Töne liegen auf festem Takt und steigen.
-- Klang wächst mit: Der Ton steigt endlos, alle zehn Glieder kommt ein größerer Akkord, darunter brummt der Strom immer offener. Die Musik geht währenddessen zurück.
-- Musik ist ruhig, entsteht aus Code und wiederholt sich nicht starr. Jedes Viertel hat eine eigene Stimmung, und mit jedem Haus spielt mehr mit.
+- Klang wächst mit: Der Ton steigt endlos, an festen Marken (10, 20, 30, 45, 65 …) kommt ein größerer Akkord, darunter brummt der Strom immer offener. Die Musik geht währenddessen zurück. In sehr langen Ketten werden die einzelnen Glieder leiser und die Akkorde seltener: Wucht kommt aus den großen Momenten, nicht aus Dauerfeuer.
+- Kombis schlagen ein: Die Kette tritt kurz zurück, jede weitere Kombi derselben Kette klingt höher und härter. Am lautesten ist der Jackpot.
+- Musik ist ruhig, entsteht aus Code und wiederholt sich nicht starr. Jedes Viertel hat eine eigene Stimmung, und mit jedem Haus spielt mehr mit. Nach rund sechs Minuten ist kurz nur das Geräusch des Viertels zu hören, dann geht es in anderer Tonart weiter. Das große Ende hat eigene Musik.
 - Eine neu entdeckte Kombi bekommt Zeitstopp, Dunkelheit und Zeitlupe. Danach reicht ein kurzer Stopp, und Kombis laufen auch übereinander.
 - Eine Kombi, die nichts mehr trifft, ist nur ein Blitz mit Namen.
 - Eine Kette dauert typisch höchstens 8, längstens 12 Sekunden. Lange Ketten laufen als Ganzes schneller (`paceOf` in `replay.ts`).

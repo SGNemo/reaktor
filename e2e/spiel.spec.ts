@@ -12,6 +12,11 @@ const target = (page: Page) => page.evaluate(() => {
   }
   return best;
 });
+/** Die Ankunft im neuen Viertel von Hand weiterdrehen: Ohne Grafikkarte dauert sie sonst je nach Rechner beliebig lang. */
+const arrive = async (page: Page) => {
+  await expect.poll(async () => (await state(page)).mode).toBe('arrive');
+  await page.evaluate(() => (window as any).reaktor.step(3));
+};
 const state = (page: Page) => page.evaluate(() => { const { d } = (window as any).reaktor; return { mode: d.mode, left: d.left, run: d.g.run, total: d.g.total, strom: d.g.strom, own: { ...d.g.own } }; });
 
 test('Funken zünden, Run beenden, Knoten kaufen, Stand bleibt', async ({ page }) => {
@@ -101,6 +106,7 @@ test('Baum ziehen und zoomen, in den Hafen wechseln, alter Stand lädt', async (
 
   await page.locator('#treeAll').click();
   await page.locator('#q-hafen').click();
+  await arrive(page);
   await expect.poll(async () => (await state(page)).mode).toBe('aim');
   const field = await page.evaluate(() => { const { d } = (window as any).reaktor; return { q: d.field.quarter, zones: d.field.zones.length, eel: d.field.ps.some((p: any) => p.kind === 'aal') }; });
   expect(field).toEqual({ q: 'hafen', zones: 2, eel: true });
@@ -139,6 +145,7 @@ test('Fertiges Viertel: Der große Knopf führt ins neue, die Liste kauft', asyn
 
   await expect(page.locator('#go')).toHaveText('Weiter: Hafen');
   await page.locator('#go').click();
+  await arrive(page);
   await expect.poll(async () => (await state(page)).mode).toBe('aim');
   expect(await page.evaluate(() => (window as any).reaktor.d.g.quarter)).toBe('hafen');
   // Wer zum Farmen zurückgeht, wird nicht mehr weggeschickt.
@@ -173,6 +180,7 @@ test('Schaltkasten: umstecken und Arten mischen', async ({ page }) => {
   await page.locator('#mix-m').click();
   expect((await game()).mix).toEqual(['b', 's']);
   await page.locator('#go').click();
+  await arrive(page);
   await expect.poll(async () => page.evaluate(() => { const { d } = (window as any).reaktor; return d.mode === 'aim' && d.st.relight > 0 && !d.field.ps.some((p: any) => p.kind === 'm'); })).toBe(true);
 
   await page.locator('#bTree').click();
@@ -226,6 +234,7 @@ test('Die ganze Stadt leuchtet: Ende, weiterspielen, noch einmal ansehen', async
     Object.assign(d.g, { quarter: 'reaktor', run: 900 });
     d.start();
   });
+  await arrive(page);
   await expect(page.locator('#ending')).toHaveClass(/on/);
   await expect(page.locator('#endingMap span')).toHaveCount(7);
   await page.keyboard.press('Space');
@@ -241,4 +250,76 @@ test('Die ganze Stadt leuchtet: Ende, weiterspielen, noch einmal ansehen', async
   await page.locator('#bEnding').click();
   await expect(page.locator('#ending')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('Klick zündet genau das Angezeigte, der Baum wartet auf ein neues Haus, Ankunft nur beim ersten Mal', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  // Alles in einem Aufruf, damit kein echtes Bild dazwischenkommt.
+  const shots = await page.evaluate(() => {
+    const { d } = (window as any).reaktor;
+    const out: { same: boolean; sure: boolean }[] = [];
+    for (let i = 0; i < 4; i++) {
+      for (let k = 0; k < 9000 && d.mode !== 'aim'; k++) d.update(1 / 60);
+      const v = d.fx.view;
+      const q = d.field.ps[i * 3];
+      d.move(v.ox + q.x * v.s, v.oy + q.y * v.s);
+      // Nur ein Bild: Die Zielhilfe ist noch nicht fertig, wenn der Klick kommt.
+      d.draw();
+      const { x, y, chain } = d.aim;
+      d.move(v.ox + q.x * v.s + 6, v.oy + q.y * v.s);
+      d.press();
+      const from = d.replay.chain.popped[0].from;
+      out.push({ same: from.x === x && from.y === y, sure: d.replay.chain.strom >= chain.sure });
+    }
+    return out;
+  });
+  expect(shots).toEqual(Array(4).fill({ same: true, sure: true }));
+
+  const house = await page.evaluate(() => {
+    const { d } = (window as any).reaktor;
+    for (let k = 0; k < 9000 && d.mode !== 'aim'; k++) d.update(1 / 60);
+    // Der letzte Funke bringt ein Haus ans Netz, und kaufen kann man auch etwas.
+    d.g.strom = 1e6;
+    d.left = 1;
+    const v = d.fx.view;
+    const q = d.field.ps[0];
+    d.move(v.ox + q.x * v.s, v.oy + q.y * v.s);
+    d.press();
+    for (let k = 0; k < 9000 && d.mode === 'chain'; k++) d.update(1 / 60);
+    d.cityTo = Math.floor(d.city) + 1.02;
+    let seen = 0;
+    for (let k = 0; k < 900 && d.mode === 'flow'; k++) { d.update(1 / 60); if (d.fest.t < 5 && d.mode === 'flow') seen = d.fest.t; }
+    return { mode: d.mode, seen };
+  });
+  expect(house.mode).toBe('shop');
+  expect(house.seen).toBeGreaterThan(1.2);
+
+  const modes = await page.evaluate(() => {
+    const { d } = (window as any).reaktor;
+    d.g.quarter = 'hafen';
+    d.start();
+    const first = [d.mode, d.arrival.first];
+    for (let k = 0; k < 30; k++) d.update(1 / 60);
+    d.press();
+    d.update(1 / 60);
+    const skipped = d.mode;
+    d.start();
+    return { first, skipped, again: d.mode };
+  });
+  expect(modes).toEqual({ first: ['arrive', true], skipped: 'aim', again: 'aim' });
+});
+
+test('Großer Monitor: alles größer, der Zeiger trifft trotzdem, der Name zerspringt', async ({ page }) => {
+  await page.setViewportSize({ width: 2560, height: 1300 });
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  await expect(page.locator('#logo')).toBeVisible();
+  expect((await page.locator('#bMenu').boundingBox())!.height).toBeGreaterThan(80);
+  const t = await target(page);
+  await page.mouse.move(t.x * 2, t.y * 2);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect.poll(async () => (await state(page)).left).toBe(4);
+  await expect(page.locator('#logo')).toBeHidden();
 });

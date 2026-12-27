@@ -78,7 +78,7 @@ export class Ending {
 
   /** Baut die Karte in der Größe des Fensters. Was schon leuchtet, leuchtet danach weiter. */
   layout(): void {
-    const k = innerWidth >= 1700 ? 2 : 1;
+    const k = $('ending').clientWidth >= 1700 ? 2 : 1;
     const w = Math.ceil($('endingMap').clientWidth / k);
     const h = Math.ceil($('endingMap').clientHeight / k);
     this.map = makeCanvas(w, h);
@@ -140,6 +140,7 @@ export class Ending {
       const p = this.parts[Math.floor(Math.random() * this.parts.length)]!;
       const { style } = QUARTER_LOOKS[p.id];
       this.nextRocket = this.t < this.allOn + 5 ? 0.16 : 0.75;
+      sfx.firework(this.t < this.allOn + 5);
       this.rockets.push({ x: p.x + p.w * (0.15 + Math.random() * 0.7), y: p.y + p.h * (0.15 + Math.random() * 0.7), r: 55 + Math.random() * 65, t: 0, color: Math.random() < 0.4 ? style.gold : style.accent });
     }
     for (const r of this.rockets) r.t += dt;

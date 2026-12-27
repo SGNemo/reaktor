@@ -234,6 +234,7 @@ export class Painter {
     this.app.stage.addChild(this.scene, this.flash);
   }
 
+  /** quality = Bildpunkte je Pixel der Oberfläche, auf großen Monitoren über 1. */
   resize(w: number, h: number, quality = 1): void {
     this.w = w;
     this.h = h;

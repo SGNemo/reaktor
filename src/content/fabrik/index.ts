@@ -126,7 +126,7 @@ export const rules: ChainRule[] = [
 ];
 
 export const skills: Record<keyof typeof FABRIK_SKILLS, SkillInfo> = {
-  akku: { name: 'Akku', text: 'Akkus liegen jetzt in jedem Viertel und laden sich auf, solange sie nicht platzen.', branch: 'arten', quarter: 'fabrik', unlocks: 'akku' },
+  akku: { name: 'Akku', text: 'Akkus liegen jetzt in jedem Viertel.', branch: 'arten', quarter: 'fabrik', unlocks: 'akku' },
   kessel: { name: 'Dicker Kessel', icon: 'kessel', text: 'Kessel knallen größer.', branch: 'feld', quarter: 'fabrik' },
   aal_w: { name: 'Aal-Strom', text: 'Zitteraale bringen mehr Strom.', branch: 'strom', quarter: 'fabrik', need: { pfeil: 1 } },
   akku_n: { name: 'Mehr Zellen', icon: 'zellen', text: 'Akkus fassen mehr Ladungen und kommen vorgeladen ins Feld.', branch: 'arten', quarter: 'fabrik', need: { akku: 1 } },
@@ -151,7 +151,7 @@ export const labels: Labels = {
   boilerBlast: ['Knall der Kessel', percent],
   boilerNeed: ['Kessel voll bei', count],
   boilerStart: ['Ein Kessel startet gefüllt zu', percent],
-  steam: ['Strom je Kesselknall', (v) => count(v) + ' x Kette'],
+  steam: ['Strom je Kesselknall', (v) => count(v) + '\u00a0×\u00a0Kette'],
   chargeMax: ['Ladungen je Akku', count],
   chargeStart: ['Neue Akkus haben schon', count],
   debris: ['Trümmer je Brocken', count],

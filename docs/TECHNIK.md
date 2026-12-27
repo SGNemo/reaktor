@@ -60,7 +60,8 @@ Alles steht in `src/content/sounds.ts` und wird über die id gefunden. Für fast
 - `MOODS`: Musik des Viertels (Tonleiter, Tempo, Akkorde, Instrumente, Geräusch). Mehr leuchtende Häuser = mehr Instrumente.
 - Bausteine: `tone`, `hiss` (Rauschen), `bell` (Glocke), `boom`, `chord`. Töne mit `step(i)` nehmen, dann passen sie zur Musik. `chord` stimmt von selbst.
 - Neuer Moment im Ablauf: benannte Funktion in `src/view/sfx.ts`, nie Töne direkt in `director.ts`.
-- Danach `npm run klang`: Finale sollen im lautesten Moment zwischen -18 und -11 liegen, Spitze unter 0,98.
+- Häufige Klänge bremsen: `rare(name, sekunden)`. Eine Kette im Reaktor hat fast 180 Glieder in 6 Sekunden.
+- Danach `npm run klang` (misst auch eine echte Kette je Viertel): Finale sollen im lautesten Moment zwischen -18 und -11 liegen, Spitze unter 0,98.
 
 ## Auftritte
 Der Kern meldet, was passiert, das `look.ts` zeigt es zur richtigen Zeit. Am Ergebnis ändert das nichts.
@@ -72,3 +73,7 @@ Der Kern meldet, was passiert, das `look.ts` zeigt es zur richtigen Zeit. Am Erg
 
 ## Prüfen
 Der Zufallstest „verspricht nie zu viel“ nimmt jedes Viertel, jede Art und jeden Skill von selbst mit. Er muss grün sein, bevor etwas nach `main` geht.
+
+## Fenstergröße
+- `main.ts` vergrößert die ganze Seite auf großen Monitoren in ganzen Stufen (`--u`, ab rund 2500 x 1280). In der Ansicht darum immer mit `painter.w` und `painter.h` rechnen, nie mit `innerWidth` oder rohem `clientX`.
+- Namen von Vierteln mit Verb schreibt `quarterSays` aus `src/content/index.ts`, wegen „Hochhäuser leuchten“.
