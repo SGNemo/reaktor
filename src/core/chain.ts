@@ -136,7 +136,8 @@ export class Chain {
   private notes = new Map<string, unknown>();
   private now: Popped | null = null;
   private calm = false;
-  private ran: Combo[] = [];
+  /** Finale, die gelaufen sind. In der Vorschau sind das nur bekannte Kombis. */
+  readonly ran: Combo[] = [];
   private rules: readonly ChainRule[];
 
   constructor(private o: ChainOptions) {
