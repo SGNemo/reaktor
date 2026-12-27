@@ -24,6 +24,25 @@ export function place(id: string, progress: number): void {
 }
 export const cityLevel = setLevel;
 
+/** Erste Ankunft in einem Viertel: Es wird hell, der Name schlägt ein, die Zonen blitzen auf, die Teilchen kommen. Zeiten wie arrive() in director.ts. */
+export function arrive(zones: number): void {
+  humOff();
+  hush();
+  duck(0.35, 2.4);
+  onStage(1, () => {
+    hiss(180, 2200, 0.11, 0.65, 0, 0.7, 0.5);
+    tone('sine', step(-10), step(-5), 0.16, 0.7, 0, 0.3);
+    boom(0.62, 150, 1.1, 0.25);
+    chord([-5, 0, 2, 5].map(step), 0.1, 0.02, 1.5, 0.25);
+    [0, 2, 5].forEach((n) => tone('sawtooth', step(n), 0, 0.035, 1.7, 0.3, 0.7, 1400));
+    [7, 9, 10].forEach((n, k) => bell(step(n), 0.08, 1.2, 0.6 + k * 0.09, 2, 0.7));
+    for (let k = 0; k < zones; k++) { bell(step(5 + k), 0.09, 0.8, 1.1 + k * 0.18, 2, 0.9); tone('sine', 140, 60, 0.14, 0.2, 1.1 + k * 0.18); }
+    [0, 2, 4, 5, 7].forEach((n, k) => bell(step(n + 5), 0.06, 0.6, 2.05 + k * 0.09, 2, 0.6));
+  });
+}
+/** Weggeklickt: Der Rest klingt aus. */
+export const arriveCut = () => hush(0.15);
+
 // ---------- Zielen und zünden ----------
 /** Run beginnt: Die Stadt leuchtet auf, das Feld geht von innen nach außen an. */
 export function runStart(): void {
@@ -186,7 +205,9 @@ export const land = (big: number) => { tone('sine', 190, 70, 0.1 + 0.12 * big, 0
 /** Summe des Runs, mit Fanfare beim Rekord. */
 export function total(best: boolean): void {
   boom(0.45, 150, 0.6);
-  chord([-5, 0, 2, 5, 7].map(step), 0.085, 0.015, 0.9);
+  // Kommt nach jedem Run, darum jedes Mal in einer etwas anderen Lage.
+  const turn = Math.floor(Math.random() * 3);
+  chord([-5, 0, 2, 5, 7].map((n) => step(n + turn)), 0.075, 0.015, 0.9);
   if (!best) return;
   duck(0.35, 1.5);
   [5, 7, 9, 10, 12].forEach((n, k) => { bell(step(n), 0.11, 0.8, 0.1 + k * 0.07, 3.01, 0.7); tone('triangle', step(n - 5), 0, 0.08, 0.4, 0.1 + k * 0.07); });
