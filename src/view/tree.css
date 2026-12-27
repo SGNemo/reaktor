@@ -2,7 +2,7 @@
 #shop { padding: 0; overflow: hidden; grid-template-rows: auto auto minmax(0, 1fr); background: #0d0a1cf5; border-top: 2px solid var(--line) }
 #shop .head { margin: 0; padding: 10px 18px; border-bottom: 2px solid var(--line); background: var(--panel); position: relative; z-index: 1 }
 #shop .head h2 { font-size: 38px }
-#places { display: flex; gap: 6px; flex-wrap: wrap; padding-bottom: 6px }
+#places { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; padding-bottom: 6px }
 .place { background: #100c20; border: 2px solid var(--line); min-height: 44px; padding: 3px 11px; text-align: left; font-size: 13px; line-height: 1.15; color: var(--dim) }
 .place b { display: block; font: 400 22px/1 var(--f); color: var(--ink) }
 .place:hover:not(:disabled) { border-color: var(--on) }

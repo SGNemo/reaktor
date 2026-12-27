@@ -1,6 +1,6 @@
 import './style.css';
 import { makeRng } from './core/rng';
-import { collectIdle } from './core/game';
+import { collectIdle, type GameState } from './core/game';
 import { exportText, importText } from './core/save';
 import { Director } from './view/director';
 import { Ending } from './view/ending';
@@ -8,7 +8,7 @@ import { Painter } from './view/painter';
 import { tick } from './view/music';
 import { sample } from './view/sfx';
 import { isAwake, rest, setVolume, voices, wake as wakeSound } from './view/sound';
-import { loadGame, loadSettings, saveGame, saveSettings } from './view/storage';
+import { keepOld, loadGame, loadSettings, oldGame, saveGame, saveSettings } from './view/storage';
 import { ICONS } from './view/icons';
 import { FONT } from './view/style';
 import { iconImg } from './view/tree';
@@ -117,10 +117,14 @@ async function boot(): Promise<void> {
     if (inMenu()) return closeMenu();
     text.value = exportText(d.g);
     say('');
+    const old = oldGame();
+    $('bOld').hidden = !old;
+    if (old) $('bOld').textContent = `Vorigen Stand zurückholen (Run ${old.run})`;
     $('bEnding').hidden = !d.g.seen.ende;
     menu.classList.add('on');
   });
   button('menuClose', closeMenu);
+  menu.onclick = (e) => { if (e.target === menu) closeMenu(); };
   button('bEnding', showEnding);
   const calm = $<HTMLInputElement>('calm');
   calm.checked = settings.calm;
@@ -130,16 +134,26 @@ async function boot(): Promise<void> {
     text.select();
     navigator.clipboard.writeText(text.value).then(() => say('Kopiert.'), () => say('Der Text ist markiert, kopier ihn mit Strg+C.'));
   });
+  const swap = (g: GameState) => {
+    keepOld(d.g);
+    d.replaceGame(g);
+    closeMenu();
+    tip('Spielstand geladen', `Run ${g.run}. Den vorigen findest du noch im Menü.`);
+  };
   button('bImport', () => {
     if (d.mode === 'chain') return say('Warte kurz, bis die Kette durch ist.');
     const g = importText(text.value);
     if (!g) return say('Das ist kein gültiger Spielstand. Dein aktueller bleibt, wie er ist.');
-    d.replaceGame(g);
-    closeMenu();
-    tip('Spielstand geladen', `Run ${g.run}`);
+    swap(g);
+  });
+  button('bOld', () => {
+    if (d.mode === 'chain') return say('Warte kurz, bis die Kette durch ist.');
+    const g = oldGame();
+    if (g) swap(g);
   });
   button('bReset', () => {
     if (!sure) { sure = 1; $('bReset').textContent = 'Wirklich alles löschen?'; return; }
+    keepOld(d.g);
     d.reset();
     closeMenu();
   });

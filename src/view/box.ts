@@ -3,6 +3,7 @@ import { BRANCHES, KINDS, QUARTERS, SKILLS, type Kind, type SkillId } from '../c
 import { KIND_LOOKS } from '../content/looks';
 import { activeKinds, favorite, level, stats, unlockedKinds, type GameState } from '../core/game';
 import { de } from '../content/format';
+import { sentence } from '../core/format';
 import { $, el } from './dom';
 import { iconImg } from './tree';
 
@@ -118,7 +119,7 @@ export class BoxView {
     const list = el('div', 'picks kinds');
     const card = (k: Kind, on: boolean, state: string) => {
       const look = KIND_LOOKS[k];
-      const b = this.pick('mix-' + k, iconImg('kind-' + k, look.rows, look.colors), KINDS[k].name, KINDS[k].hint, look.color, on, state);
+      const b = this.pick('mix-' + k, iconImg('kind-' + k, look.rows, look.colors), KINDS[k].name, sentence(KINDS[k].hint), look.color, on, state);
       list.append(b);
       return b;
     };

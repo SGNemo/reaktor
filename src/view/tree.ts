@@ -4,7 +4,7 @@ import { BRANCHES, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type BranchId, type Qua
 import { LABELS, type Label } from '../content/labels';
 import { KIND_LOOKS } from '../content/looks';
 import { canBuy, cityProgress, costOf, idleRate, isOpen, isQuarterDone, isQuarterOpen, isReady, isVisible, level, maxLevel, nextGoal, quarterTotal, shownStats, type GameState, type Stats } from '../core/game';
-import { fmt } from '../core/format';
+import { fmt, sentence } from '../core/format';
 import type { Stat } from '../data/balance';
 import { $, el } from './dom';
 import { ICONS, iconUrl } from './icons';
@@ -217,8 +217,8 @@ export class TreeView {
     else foot.textContent = `${fmt(cost)} kW, es fehlen ${fmt(Math.ceil(cost - g.strom))}`;
     card.style.setProperty('--c', BRANCHES[s.branch].color);
     card.replaceChildren(
-      el('h3', '', s.name), ...(max > 1 ? [el('small', '', `Stufe ${lv} von ${max}`)] : []),
-      el('p', '', s.unlocks ? `${s.text} ${upper(KINDS[s.unlocks].hint)}.` : s.text), ...(rows.childElementCount ? [rows] : []), foot,
+      el('h3', '', s.name), ...(max > 1 ? [el('small', '', `Stufe ${lv} von ${max}`)] : s.switch ? [el('small', '', 'Schalter, wirkt nur eingesteckt')] : []),
+      el('p', '', s.unlocks ? `${s.text} ${sentence(KINDS[s.unlocks].hint)}` : s.text), ...(rows.childElementCount ? [rows] : []), foot,
     );
     card.classList.add('on');
     this.placeCard();
@@ -312,8 +312,20 @@ export class TreeView {
     const ps = [...ids.map((id) => LAYOUT.spots.get(id)!), ...more];
     const [x0, x1] = [Math.min(...ps.map((p) => p.x)) - 90, Math.max(...ps.map((p) => p.x)) + 90];
     const [y0, y1] = [Math.min(...ps.map((p) => p.y)) - 100, Math.max(...ps.map((p) => p.y)) + 85];
-    const k = Math.min(this.width / (x1 - x0), this.view.clientHeight / (y1 - y0));
-    this.flyTo((x0 + x1) / 2, (y0 + y1) / 2, clamp(k, MIN, max), quick);
+    const x = (x0 + x1) / 2;
+    const high = this.view.clientHeight;
+    const fit = (foot: number) => {
+      const k = clamp(Math.min(this.width / (x1 - x0), (high - foot) / (y1 - y0)), MIN, max);
+      return { x, y: (y0 + y1) / 2 + foot / 2 / k, k };
+    };
+    // Läge ein Skill unter den Knöpfen in der Ecke, bleibt unten ein Streifen frei.
+    let to = fit(0);
+    const tools = $('treeTools');
+    if (ids.some((id) => {
+      const at = LAYOUT.spots.get(id)!;
+      return (at.x - to.x + 60) * to.k > this.width / 2 - tools.offsetWidth - 12 && (at.y - to.y + 75) * to.k > high / 2 - tools.offsetHeight - 12;
+    })) to = fit(tools.offsetHeight + 18);
+    this.flyTo(to.x, to.y, to.k, quick);
   }
   /** Beim Öffnen: Übersicht, solange man sie lesen kann. Sonst dort, wo man war, oder so, dass alles Kaufbare im Bild ist. */
   opened(): void {
@@ -441,7 +453,6 @@ export class TreeView {
   }
 }
 
-const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function iconImg(key: string, rows: readonly string[], colors: string | Record<string, string>): HTMLImageElement {
   const img = el('img');
   img.alt = '';

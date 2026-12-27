@@ -1,5 +1,5 @@
 import { BRANCHES, KINDS, SKILLS, type SkillId } from '../content';
-import { fmt } from '../core/format';
+import { fmt, sentence } from '../core/format';
 import { canBuy, costOf, isOpen, isQuarterDone, level, maxLevel, type GameState } from '../core/game';
 import { $, el } from './dom';
 import { changes } from './tree';
@@ -51,9 +51,9 @@ export class TreeList {
     if (!can) b.setAttribute('aria-disabled', 'true');
     const name = el('b', '', s.name);
     const max = maxLevel(id);
-    if (max > 1) name.append(el('small', '', `${level(g, id) + 1}/${max}`));
+    if (max > 1) name.append(el('small', '', `${level(g, id)}/${max}`));
     const [first] = s.unlocks || s.switch ? [] : changes(g, id).filter(([, now, then]) => now !== then);
-    const what = el('span', '', first ? first[1] ? `${first[0]}: ${first[1]} → ${first[2]}` : `${first[2]} ${first[0]}` : s.unlocks ? KINDS[s.unlocks].hint : s.text);
+    const what = el('span', '', first ? first[1] ? `${first[0]}: ${first[1]} → ${first[2]}` : `${first[2]} ${first[0]}` : s.unlocks ? sentence(KINDS[s.unlocks].hint) : s.text);
     b.append(this.act.icon(id), name, el('em', '', fmt(costOf(g, id))), what);
     b.onclick = () => this.act.buy(id);
     b.onpointerenter = b.onfocus = () => this.act.point(id);

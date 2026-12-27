@@ -2,6 +2,8 @@ import { newGame, type GameState } from '../core/game';
 import { deserialize, serialize } from '../core/save';
 
 const KEY = 'reaktor-spielstand';
+const LOST = KEY + '-alt';
+const OLD = KEY + '-vorher';
 const SETTINGS = 'reaktor-einstellungen';
 /** music und effects sind Lautstärken von 0 bis 1. */
 export interface Settings { sound: boolean; calm: boolean; music: number; effects: number }
@@ -12,16 +14,24 @@ function read(key: string): string | null {
 function write(key: string, value: string): void {
   try { localStorage.setItem(key, value); } catch { /* Speicher gesperrt oder voll: Spiel läuft trotzdem */ }
 }
+function drop(key: string): void {
+  try { localStorage.removeItem(key); } catch { /* egal */ }
+}
 
 export function loadGame(): GameState {
   const text = read(KEY);
-  if (!text) return newGame();
-  const g = deserialize(text);
-  if (g) return g;
-  // Nicht lesbar (zum Beispiel aus einer neueren Version): aufheben statt überschreiben.
-  write(KEY + '-alt', text);
-  return newGame();
+  const g = text ? deserialize(text) : null;
+  // Nicht lesbar (zum Beispiel aus einer neueren Version, während der Browser noch die alte Seite zeigt): aufheben statt überschreiben.
+  if (text && !g) write(LOST, text);
+  // Ein aufgehobener Stand kommt zurück, sobald ihn diese Version lesen kann und er weiter ist.
+  const lost = deserialize(read(LOST) ?? '');
+  if (lost) drop(LOST);
+  if (lost && lost.total > (g?.total ?? 0)) { if (g) keepOld(g); return lost; }
+  return g ?? newGame();
 }
+/** Hebt den Stand auf, der gleich ersetzt wird. Ein Stand ohne Strom ist nichts wert und verdrängt keinen. */
+export const keepOld = (g: GameState): void => { if (g.total) write(OLD, serialize(g)); };
+export const oldGame = (): GameState | null => deserialize(read(OLD) ?? '');
 export const saveGame = (g: GameState): void => write(KEY, serialize(g));
 
 export function loadSettings(): Settings {
