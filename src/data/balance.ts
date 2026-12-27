@@ -463,7 +463,7 @@ const RUMMEL_QUARTER = {
   wishes: [{ goal: 5 }, { goal: 15 }, { goal: 3 }, { goal: 1 }, { goal: 55 }],
   homeShare: 0.1,
   partner: 0.5,
-  mul: { area: 14, hand: 0.95, volt: 2500 },
+  mul: { area: 18.5, hand: 1, volt: 2700 },
 } satisfies QuarterNumbers;
 
 // ==================== Hochhäuser ====================
@@ -539,13 +539,13 @@ export const HOCHHAUS_SKILLS = {
   idle5: { cost: 75e9, grow: 1.1, max: 4, mul: { idle: 1.1 } },
 } satisfies Record<string, SkillNumbers>;
 const HOCHHAUS_QUARTER = {
-  guest: { pfeil: 1.8, zwil: 2.3 },
+  guest: { pfeil: 2, zwil: 2.5 },
   houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 900000000000),
   idle: 280000000,
   gifts: { ...GIFTS, 12: { add: { comboNear: 15 } } },
   wishes: [{ goal: 25 }, { goal: 10 }, { goal: 3 }, { goal: 6 }, { goal: 65 }],
   homeShare: 0.06,
-  mul: { area: 2.9, volt: 2700 },
+  mul: { area: 2.9, volt: 3500 },
 } satisfies QuarterNumbers;
 
 // ==================== Reaktor ====================
@@ -616,7 +616,7 @@ export const REAKTOR_SKILLS = {
   sonne: { cost: 13000000000000, grow: 1.4, max: 3, add: { sunBlast: 40 } },
   feld7: { cost: 17000000000000, add: { hand: 5, area: 84000 } },
   akku_x: { cost: 20000000000000, add: { chargeStart: 2 } },
-  rein: { cost: 17000000000000, set: { pure: [20], mixCap: [4] } },
+  rein: { cost: 17000000000000, set: { pure: [80], mixCap: [4] } },
   masse: { cost: 25000000000000, set: { critical: [1.4] } },
   spalt_x: { cost: 45000000000000, set: { grand: [2] } },
   atem3: { cost: 22000000000000, grow: 1.18, max: 6, add: { breathLast: 0.2 } },
@@ -626,11 +626,11 @@ export const REAKTOR_SKILLS = {
   kern_x: { cost: 49000000000000, set: { coreTimes: [2] } },
 } satisfies Record<string, SkillNumbers>;
 const REAKTOR_QUARTER = {
-  guest: { pfeil: 1.85, zwil: 1.75, m: 1.2 },
+  guest: { pfeil: 1.85, zwil: 1.75, m: 1.1 },
   houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 7800000000000),
   idle: 1500000000,
   homeShare: 0.06,
-  mul: { area: 2.7, volt: 5900 },
+  mul: { area: 2.7, volt: 8800 },
   gifts: { ...GIFTS },
   wishes: [{ goal: 5 }, { goal: 20 }, { goal: 2 }, { goal: 6 }, { goal: 90 }],
 } satisfies QuarterNumbers;

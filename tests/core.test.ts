@@ -366,6 +366,13 @@ describe('Viertel und Idle', () => {
 });
 
 describe('Mischung und Schalter', () => {
+  it('schwächere Mischungen bringen mehr je Teilchen, solange nicht alle Arten Platz haben', () => {
+    const own = { s: 1, m: 1, aal: 1, zwil: 1, pfeil: 1 };
+    const volt = (mix: Kind[], more = {}) => stats({ own: { ...own, ...more }, quarter: 'fabrik', mix }).volt;
+    expect(volt(['zwil', 's'])).toBeCloseTo(volt(['b', 's']) * QUARTERS.fabrik.guest!.zwil!);
+    // Im Hafen und wenn alles hineinpasst, gibt es nichts auszugleichen.
+    expect(stats({ own, quarter: 'hafen', mix: ['zwil'] }).volt).toBe(stats({ own, quarter: 'hafen', mix: ['b'] }).volt);
+  });
   it('die Automatik nimmt Splitter, Brocken und die neuesten, die eigene Wahl gilt genau so', () => {
     const own = { druck: 1, s: 1, m: 1 };
     expect(activeKinds({ own })).toEqual(['b', 's', 'm']);

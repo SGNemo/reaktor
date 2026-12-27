@@ -109,7 +109,7 @@ const CARRY: Kind[] = ['b', 's', 'aal'];
 /** Alle Arten, die für eine Kombi zusammen im Feld sein müssen. */
 const partsOf = (id: ComboId): Kind[] => [...new Set([...(COMBOS[id].parts ?? []), ...(COMBOS[id].combos ?? []).flatMap(partsOf)])];
 /**
- * Mischungen der Automatik, jeden Run die nächste. Die erste ist Splitter, Brocken und die neuesten Arten.
+ * Mischungen der Automatik, jeden Run die nächste. Die erste ist Splitter, Brocken, Zitteraal und die neuesten Arten.
  * Die anderen holen ältere Arten so dazu, dass jede Art vorkommt und jede Kombi irgendwann möglich ist.
  */
 function rounds(g: Build, auto: readonly Kind[], places: number): Kind[][] {
