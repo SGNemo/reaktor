@@ -282,8 +282,8 @@ export class Director {
       ...found, at: { x: this.pointer.x, y: this.pointer.y, id: f.nextId }, hits: new Set(chain.popped.map((q) => q.p.id)),
       paths: this.lay(linksOf(this.early(chain), X, Y).map((l) => l.link), f.ps),
     };
+    if (chain.length !== old && chain.length) sfx.aim(chain.length, chain.length > old, chain.length > this.bestAim);
     this.bestAim = Math.max(this.bestAim, chain.length);
-    if (chain.length !== old && chain.length) sfx.aim(chain.length, chain.length > old);
     return this.aim;
   }
   /** Nur die ersten zwei Wellen bekommen beim Zielen Leitungen. Was danach kommt, leuchtet bloß, sonst sieht man das Feld nicht mehr. */
@@ -641,6 +641,7 @@ export class Director {
       const keep = new Set(this.field.ps.map((p) => p.id));
       for (const id of this.looks.keys()) if (!keep.has(id)) this.looks.delete(id);
       this.appear(fresh, 0.02);
+      sfx.refill(fresh.length);
       this.g.current = { left: this.left, sum: this.sum };
       if (this.mode !== 'win') this.toAim();
     } else {
@@ -768,7 +769,7 @@ export class Director {
   }
   closeShop(): void {
     if (this.mode !== 'shop') return;
-    if (this.midRun) return this.toAim();
+    if (this.midRun) { sfx.closeTree(); return this.toAim(); }
     const move = this.heading();
     if (move) this.goTo(move);
     else this.start();
