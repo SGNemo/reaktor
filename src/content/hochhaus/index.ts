@@ -1,8 +1,11 @@
 import { COMBO_NUMBERS, KIND_NUMBERS, RULES, type HOCHHAUS_SKILLS } from '../../data/balance';
 import type { Chain, Popped, Spot } from '../../core/chain';
 import type { Labels } from '../labels';
-import { count, de, percent } from '../format';
+import { count, percent } from '../format';
 import type { ChainRule, ComboInfo, KindInfo, QuarterInfo, SkillInfo } from '../types';
+import { num, say, t } from '../../lang';
+
+export { en } from './en';
 
 /** Meldungen an den Auftritt. */
 export interface Floor { x: number; y: number; /** Stockwerke, die noch stehen. */ left: number }
@@ -200,14 +203,14 @@ export const skills: Record<keyof typeof HOCHHAUS_SKILLS, SkillInfo> = {
 export const labels: Labels = {
   towers: ['Türme im Feld', count],
   floors: ['Stockwerke je Turm', count],
-  floorWorth: ['Strom je Stockwerk', (v) => count(v) + '-fach'],
+  floorWorth: ['Strom je Stockwerk', (v) => t.times(count(v))],
   antennaRange: ['Umkreis der Antenne', count],
-  antennaFactor: ['Strom unter einer Antenne', (v) => de(v, 1) + '-fach'],
+  antennaFactor: ['Strom unter einer Antenne', (v) => t.times(num(v, 1))],
   specialWorth: ['Mehr Strom aus Sonderarten', percent],
   satellites: ['Einschläge', count],
   fullLoad: ['Mehr Strom nach der Volllast', percent],
   bangRockets: ['Raketen nach dem Urknall', count],
   partners: ['Partner je Zwilling', count],
   eelFork: ['Sprünge je Zweig', count],
-  collapse: ['Letztes Stockwerk', (v) => (v ? 'platzt wie ein Brocken' : 'platzt normal')],
+  collapse: ['Letztes Stockwerk', (v) => (v ? say({ de: 'platzt wie ein Brocken', en: 'pops like a Chunk' }) : say({ de: 'platzt normal', en: 'pops normally' }))],
 };

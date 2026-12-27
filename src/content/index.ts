@@ -43,8 +43,6 @@ export const QUARTERS = Object.fromEntries(
 export const KIND_IDS = Object.keys(KINDS) as Kind[];
 export const COMBO_IDS = Object.keys(COMBOS) as ComboId[];
 /** In der Reihenfolge, in der sie sich öffnen. */
-/** Name und passendes Verb: „Hafen leuchtet“, „Hochhäuser leuchten“. */
-export const quarterSays = (id: QuarterId, one: string, many: string): string => `${QUARTERS[id].name} ${QUARTERS[id].many ? many : one}`;
 export const QUARTER_IDS = Object.keys(QUARTERS) as QuarterId[];
 
 /** Regeln, die in jeder Kette mitlaufen, in fester Reihenfolge. Jedes Viertel kann eigene mitbringen: export const rules. */

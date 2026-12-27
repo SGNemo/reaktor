@@ -491,3 +491,27 @@ test('Rückkehr mitten in der Kette oder im Menü: Das Fenster wartet, bis Ruhe 
   await page.locator('#menuClose').click();
   await expect(box).toBeVisible();
 });
+
+test.describe('Englischer Browser', () => {
+  test.use({ locale: 'en-GB' });
+  test('startet auf Englisch, der Umschalter im Menü wechselt und behält den Stand', async ({ page }) => {
+    await page.goto('/?seed=7&test');
+    await expect(page.locator('body.ready')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#bTree')).toContainText('Skills');
+    await expect(page.locator('#tip')).toContainText('The city is dark');
+    await page.evaluate(() => { const g = (window as any).reaktor.d.g; g.total = 700; g.quarters.altstadt = { total: 700, wonAt: 0 }; g.strom = 300; g.run = 4; });
+    await page.locator('#bMenu').click();
+    await page.locator('#lang-de').click();
+    // Die Seite lädt neu, und das Menü ist wieder offen.
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+    await expect(page.locator('#menu h2')).toHaveText('Menü');
+    await expect(page.locator('#menu')).toBeVisible();
+    await expect(page.locator('#lang-de')).toHaveAttribute('aria-pressed', 'true');
+    expect(await state(page)).toMatchObject({ total: 700, strom: 300, run: 4 });
+    // Die Wahl gilt auch beim nächsten Mal, egal was der Browser spricht.
+    await page.reload();
+    await expect(page.locator('#bTree')).toContainText('Baum');
+    await expect(page.locator('#menu')).toBeHidden();
+  });
+});

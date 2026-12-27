@@ -4,6 +4,7 @@ import { fmt, sentence } from '../core/format';
 import { openWish } from '../core/wishes';
 import { giftOf } from '../content/labels';
 import { $, el } from './dom';
+import { t } from '../lang';
 
 export { $, fmt };
 
@@ -16,7 +17,7 @@ export function tip(title: string, text = '', ms = 4200): void {
   tipTimer = window.setTimeout(() => e.classList.remove('on'), ms);
 }
 export const hideTip = () => $('tip').classList.remove('on');
-export const introduce = (kind: Kind) => tip('Neu: ' + KINDS[kind].name, sentence(KINDS[kind].hint), 5000);
+export const introduce = (kind: Kind) => tip(t.isNew(KINDS[kind].name), sentence(KINDS[kind].hint), 5000);
 
 let hudKey = '';
 export function hud(sum: number, left: number, sparks: number): void {
@@ -25,7 +26,7 @@ export function hud(sum: number, left: number, sparks: number): void {
   hudKey = key;
   $('sum').firstChild!.nodeValue = fmt(sum) + ' ';
   $('sparks').innerHTML = Array.from({ length: sparks }, (_, i) => `<i class="${i < left ? '' : 'off'}"></i>`).join('');
-  $('sparks').setAttribute('aria-label', `Noch ${left} von ${sparks} Funken`);
+  $('sparks').setAttribute('aria-label', t.sparksLeft(left, sparks));
 }
 let nextKey = '';
 export function nextHouse(progress: number, g: GameState): void {
@@ -38,8 +39,8 @@ export function nextHouse(progress: number, g: GameState): void {
   nextKey = key;
   const next = nextQuarter(g.quarter);
   $('next').replaceChildren(
-    el('b', '', house ?? `${name} am Netz`),
-    house ? (miss > 0 ? ` in ${fmt(miss)} kW` + (giftOf(g.quarter, i + 1) ? ', mit Geschenk' : '') : ' geht ans Netz') : next ? `, weiter geht es: ${QUARTERS[next].name}` : '',
+    el('b', '', house ?? t.quarterOn(name)),
+    house ? (miss > 0 ? t.houseIn(fmt(miss), !!giftOf(g.quarter, i + 1)) : t.houseNow) : next ? t.quarterNext(QUARTERS[next].name) : '',
   );
 }
 let wishKey = '';
@@ -52,7 +53,7 @@ export function wish(g: GameState): void {
   e.hidden = !open;
   if (open) {
     const { text, goal, reward } = open.wish;
-    e.replaceChildren(el('b', '', 'Wunsch: '), `${text}${goal > 1 ? `, ${fmt(open.have)} von ${fmt(goal)}` : ''} (+${fmt(reward)} kW)`);
+    e.replaceChildren(el('b', '', t.wish), t.wishText(text, fmt(open.have), fmt(goal), goal > 1, fmt(reward)));
     if (open.have > 0 && wishKey) { e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); }
   }
   wishKey = key;
@@ -60,7 +61,7 @@ export function wish(g: GameState): void {
 /** Das Schild neben den Funken, solange der Run von selbst schneller läuft. Ein Klick darauf schaltet es wieder aus. */
 export function rush(on: boolean, off: () => void): void {
   const e = $('rush');
-  if (on && e.hidden) tip('Vorspulen bleibt an', 'Bis zum Ende dieses Runs. Neue Kombis siehst du trotzdem in Ruhe.', 5000);
+  if (on && e.hidden) tip(t.rushTip, t.rushTipInfo, 5000);
   e.hidden = !on;
   e.onclick = () => { e.blur(); off(); };
 }

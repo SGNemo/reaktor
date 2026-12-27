@@ -2,7 +2,7 @@ import './box.css';
 import { BRANCHES, KINDS, QUARTERS, SKILLS, type Kind, type SkillId } from '../content';
 import { KIND_LOOKS } from '../content/looks';
 import { activeKinds, favorite, level, stats, unlockedKinds, type GameState } from '../core/game';
-import { de } from '../content/format';
+import { num, t } from '../lang';
 import { sentence } from '../core/format';
 import { renderBook } from './book';
 import { $, el } from './dom';
@@ -65,12 +65,12 @@ export class BoxView {
     const mine = Object.keys(SKILLS).filter((id) => SKILLS[id]!.switch && level(g, id));
     const free = st.slots - g.plugged.length;
     const tab = $('tabBox');
-    tab.replaceChildren('Schaltkasten', ...(mine.length > g.plugged.length && free > 0 ? [el('small', '', 'Platz frei')] : []));
+    tab.replaceChildren(t.page.box, ...(mine.length > g.plugged.length && free > 0 ? [el('small', '', t.freePlace)] : []));
 
     // Was gerade den Fokus hat, behält ihn nach dem Neuzeichnen.
     const focus = document.activeElement?.id;
     const cols = el('div', 'cols');
-    if (midRun) cols.append(el('p', 'note', 'Änderungen gelten ab dem nächsten Run.'));
+    if (midRun) cols.append(el('p', 'note', t.midRun));
     cols.append(this.switches(g, mine, st.slots), this.mixture(g, st.mix));
     $('box').replaceChildren(cols);
     if (focus && $('box').contains($(focus))) $(focus).focus({ preventScroll: true });
@@ -79,11 +79,11 @@ export class BoxView {
 
   private switches(g: GameState, mine: SkillId[], slots: number): HTMLElement {
     const part = el('div');
-    const title = el('h3', '', 'Schalter');
-    if (slots) title.append(el('small', '', `${g.plugged.length} von ${slots} eingesteckt`));
-    part.append(title, el('p', '', !slots ? 'Den ersten Platz kaufst du im Baum mit „Schaltkasten“.'
-      : !mine.length ? 'Der Platz ist da. Schalter findest du im Baum, dort sind sie rund.'
-        : 'Ein Schalter verändert, wie du spielst. Umstecken kostet nichts.'));
+    const title = el('h3', '', t.switches);
+    if (slots) title.append(el('small', '', t.pluggedIn(g.plugged.length, slots)));
+    part.append(title, el('p', '', !slots ? t.switchFirst(SKILLS.kasten!.name)
+      : !mine.length ? t.switchNone
+        : t.switchInfo));
     if (slots) {
       const row = el('div', 'sockets');
       for (let i = 0; i < slots; i++) {
@@ -91,7 +91,7 @@ export class BoxView {
         const s = el('button', 'socket' + (id ? ' on' : '') + (id && !this.was.includes(id) ? ' new' : ''));
         s.id = 'socket-' + i;
         s.disabled = !id;
-        s.setAttribute('aria-label', id ? `${SKILLS[id]!.name} herausnehmen` : 'Freier Platz');
+        s.setAttribute('aria-label', id ? t.unplug(SKILLS[id]!.name) : t.empty);
         if (id) {
           s.style.setProperty('--c', BRANCHES[SKILLS[id]!.branch].color);
           s.append(this.act.icon(id));
@@ -105,7 +105,7 @@ export class BoxView {
     for (const id of mine) {
       const s = SKILLS[id]!;
       const on = g.plugged.includes(id);
-      const b = this.pick('plug-' + id, this.act.icon(id), s.name, s.text, BRANCHES[s.branch].color, on, on ? 'an' : 'aus');
+      const b = this.pick('plug-' + id, this.act.icon(id), s.name, s.text, BRANCHES[s.branch].color, on, on ? t.on : t.off);
       b.disabled = !slots;
       b.onclick = () => this.act.plug(id);
       list.append(b);
@@ -120,14 +120,14 @@ export class BoxView {
     const free = unlockedKinds(g);
     const active = activeKinds(g);
     const own = g.mix.some((k) => free.includes(k));
-    const title = el('h3', '', 'Mischung');
-    title.append(el('small', '', `${active.filter((k) => k !== home).length} von ${places} Plätzen`));
-    const auto = el('button', 'flat', 'Automatik');
+    const title = el('h3', '', t.mix);
+    title.append(el('small', '', t.places(active.filter((k) => k !== home).length, places)));
+    const auto = el('button', 'flat', t.auto);
     auto.id = 'mixAuto';
     auto.setAttribute('aria-pressed', String(!own));
     auto.onclick = () => this.act.auto();
     title.append(auto);
-    part.append(title, el('p', '', own ? 'Deine Wahl gilt, bis du sie änderst.' : 'Die Automatik nimmt gern die neuesten Arten und wechselt jeden Run durch. Klick eine Art an, um selbst zu wählen. Andere Mischung, andere Kombis.'));
+    part.append(title, el('p', '', own ? t.mixOwn : t.mixAuto));
     const list = el('div', 'picks kinds');
     const card = (k: Kind, on: boolean, state: string) => {
       const look = KIND_LOOKS[k];
@@ -135,10 +135,10 @@ export class BoxView {
       list.append(b);
       return b;
     };
-    if (home) card(home, true, 'immer dabei').disabled = true;
+    if (home) card(home, true, t.always).disabled = true;
     const { focus } = stats(g);
     const first = focus > 1 ? favorite(g) : undefined;
-    const state = (k: Kind) => (k === first ? `${de(focus, 1)}-mal so oft` : active.includes(k) ? 'dabei' : 'Pause');
+    const state = (k: Kind) => (k === first ? t.asOften(num(focus, 1)) : active.includes(k) ? t.inField : t.pause);
     for (const k of free) card(k, active.includes(k), state(k)).onclick = () => this.act.kind(k);
     part.append(list);
     return part;

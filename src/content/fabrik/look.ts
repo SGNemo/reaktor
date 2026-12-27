@@ -3,6 +3,7 @@ import type { Zone } from '../types';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
 import type { BlastLook, ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
+import { num, say } from '../../lang';
 
 const TAU = Math.PI * 2;
 const RUST = '#ff5a2e';
@@ -189,7 +190,7 @@ export const blasts: Record<string, BlastLook> = {
     fx.stop(0.09);
     fx.blink(0.26, HOT);
     fx.kick(16);
-    if (gain) fx.float(`Dampf +${gain.toLocaleString('de-DE')}`, x, y - 34, 26, HOT, 1.2);
+    if (gain) fx.float(say({ de: 'Dampf', en: 'Steam' }) + ' +' + num(gain), x, y - 34, 26, HOT, 1.2);
   },
 };
 
