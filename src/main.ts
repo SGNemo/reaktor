@@ -163,9 +163,18 @@ async function boot(): Promise<void> {
     if (resting) wake();
     const gone = hiddenAt ? Date.now() - hiddenAt : 0;
     hiddenAt = 0;
-    if (gone < AWAY || !d.g.total || ending.open || inMenu() || d.mode === 'chain') return;
-    welcome.show(d.g, gone, collectIdle(d.g, Date.now()), settings.calm);
+    if (gone < AWAY || !d.g.total) return;
+    const got = collectIdle(d.g, Date.now());
+    back = back?.g === d.g ? { g: d.g, gone: back.gone + gone, got: back.got + got } : { g: d.g, gone, got };
+    greet();
   });
+  // Läuft noch eine Kette oder ist das Menü offen, wartet das Fenster, bis Ruhe ist.
+  let back: { g: GameState; gone: number; got: number } | null = null;
+  const greet = () => {
+    if (!back || ending.open || inMenu() || welcome.open || (d.mode !== 'aim' && d.mode !== 'shop')) return;
+    if (back.g === d.g) welcome.show(d.g, back.gone, back.got, settings.calm);
+    back = null;
+  };
   let resting = false;
 
   // ---------- Menü ----------
@@ -250,6 +259,7 @@ async function boot(): Promise<void> {
       if (!held) { ending.update(Math.min(0.05, Math.max(0, raw))); ending.draw(); }
     } else if (!held) {
       burst();
+      greet();
       if (!inMenu() && !welcome.open) d.update(Math.min(0.05, Math.max(0, raw)));
       // Hinter dem Baum ist die Stadt kaum zu sehen, da reicht jedes vierte Bild.
       if (d.mode !== 'shop' || ++idle4 % 4 === 0) d.draw();
