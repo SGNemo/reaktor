@@ -31,7 +31,7 @@ Eine Strecke gilt als Fehler, wenn mehr als 6 Runs lang nichts kaufbar ist, das 
 
 **Ziel eines Viertels** (letztes Haus). `Runs x (Strom am Ende - Strom am Anfang) / ln(Ende / Anfang)`. Alle Stufen des Viertels zusammen kosten rund 95 % davon.
 
-**Häuser.** Zwölf Häuser in gleichen Zeitabständen, in Prozent vom Ziel: 2 / 5 / 9 / 13 / 18 / 24 / 31 / 40 / 51 / 65 / 81 / 100. In der Altstadt kommen die ersten schneller, damit schon der erste Run eins anschaltet.
+**Häuser.** Zwölf Häuser in gleichen Zeitabständen, in Prozent vom Ziel: 2 / 5 / 9 / 13 / 18 / 24 / 31 / 40 / 51 / 65 / 81 / 100. In Bahnhof, Fabrik und Rummel steigt der Strom am Anfang langsam, dort kommen die ersten vier Häuser früher (rund 1 / 2,5 / 5,5 / 8). Sonst liegt der erste Wunsch bei über 20 Runs Strom. Im Bahnhof kostet der billigste Skill nur rund einen Run, damit es sofort etwas zu kaufen gibt. In der Altstadt kommen die ersten schneller, damit schon der erste Run eins anschaltet.
 
 **Grundwert eines Viertels.** Ein fester Faktor auf jeden Strom. Er fängt auf, dass größere Felder und neue Arten die Ketten verändern, und wird als Letztes eingestellt, mit `npm run bot -- eichen`. Er sinkt nie von einem Viertel zum nächsten, sonst wäre ein Teilchen plötzlich weniger wert.
 
