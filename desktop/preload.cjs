@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('desktop', {
   isFullscreen: () => ipcRenderer.sendSync('isFullscreen'),
   setFullscreen: (on) => ipcRenderer.send('setFullscreen', on),
   onFullscreen: (run) => { ipcRenderer.on('fullscreen', (_, on) => run(on)); },
+  shop: () => ipcRenderer.send('shop'),
   quit: () => ipcRenderer.send('quit'),
 });

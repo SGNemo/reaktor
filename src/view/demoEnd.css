@@ -1,10 +1,19 @@
-/* Ende der Demo: gleiche Bauart wie das Fenster nach einer Pause. */
-#demoEnd { position: absolute; inset: 0; z-index: 6; display: none; place-items: center; background: #0b0818c0 }
+/* Ende der Demo: oben die Stadt, unten was noch kommt. */
+#demoEnd { position: absolute; inset: 0; z-index: 6; display: none; grid-template-rows: 1fr auto; padding: 0; background: var(--bg); overflow: hidden }
 #demoEnd.on { display: grid; animation: rise .6s ease-out }
-#demoEnd .in { max-width: 600px; background: #17122a; border: 3px solid var(--line); padding: 26px 30px 28px; text-align: center; box-shadow: 0 12px 60px #000c }
-#demoEnd h2 { font: 400 50px/1 var(--f); margin: 0; color: var(--hot); text-shadow: 0 0 34px #ff9d2e }
-#demoEnd p { margin: 14px 0 0; color: var(--ink) }
-#demoEndFacts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 30px; margin: 20px 0 6px; color: var(--dim) }
-#demoEndFacts b { display: block; font: 400 34px/1 var(--f); color: var(--ink) }
-#demoEnd .ends { display: flex; gap: 10px; justify-content: center; margin-top: 22px }
-#demoEnd .ends .flat { min-height: 52px; padding: 0 20px; font: 400 25px var(--f) }
+#demoMap { position: relative; min-height: 0; overflow: hidden }
+#demoMap canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated }
+#demoMap span { position: absolute; translate: -50% -50%; font: 400 34px/1 var(--f); padding: 4px 12px; background: var(--panel); opacity: 0; scale: .6; white-space: nowrap }
+#demoMap span.dark { font-size: 46px; color: #7f72a8; background: none }
+#demoMap span.on { opacity: 1; scale: 1; transition: opacity .2s .15s, scale .3s .15s cubic-bezier(.2,1.8,.5,1) }
+#demoText { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 32px; padding: 16px 28px 20px; border-top: 3px solid var(--line); background: #17122a }
+#demoText h2 { font: 400 48px/1 var(--f); margin: 0; color: var(--hot); text-shadow: 0 0 34px #ff9d2e }
+#demoText p { margin: 8px 0 0; max-width: 62ch; color: var(--ink) }
+#demoFacts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 26px; margin-top: 12px; color: var(--dim) }
+#demoFacts b { font: 400 34px/1 var(--f); color: #7dff9a; margin-right: 7px }
+#demoText .ends { display: flex; flex-direction: column; gap: 8px; min-width: 210px }
+#demoText .ends .flat { min-height: 44px; padding: 0 20px; font: 400 23px var(--f) }
+@media (max-width: 1000px) {
+  #demoText h2 { font-size: 38px }
+  #demoText { padding: 12px 18px 14px }
+}

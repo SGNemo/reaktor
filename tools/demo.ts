@@ -70,6 +70,8 @@ export function demo(): Plugin {
   return {
     name: 'demo',
     enforce: 'post',
+    // Skills zu Kombis zählen nicht mit, die sind auch in der Vollversion unsichtbar, bis man die Kombi findet.
+    config: () => ({ define: { __REST__: JSON.stringify({ quarters: late.length, kinds: kinds.size, skills: [...skills].filter((id) => !SKILLS[id]!.combo).length }) } }),
     buildStart() {
       const files = ['core/chain', 'core/field', 'core/game', 'core/wishes', 'content/labels', 'content/altstadt/index', 'content/altstadt/look', 'content/hafen/index', 'content/hafen/look', 'content/schalter/index', 'view/director', 'view/effects', 'view/painter', 'view/replay', 'view/ui', 'view/box', 'view/book', 'view/tree', 'view/treeList', 'view/welcome'];
       const text = files.map((f) => source(f + '.ts')).join('\n') + /HAFEN_SKILLS[\s\S]*?\n\}/.exec(source('data/balance.ts'))![0];

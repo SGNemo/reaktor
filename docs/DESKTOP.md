@@ -17,6 +17,12 @@ Gleiche Dateien wie im Browser, eingepackt in Electron. Electron statt Tauri, we
 - Enthält Altstadt, Hafen und Schaltkasten. `tools/demo.ts` streicht beim Bauen alles Spätere aus den Sammelstellen (Liste `MIXED`) und bricht ab, wenn doch ein Ordner oder ein Text aus einem späteren Viertel im Ergebnis steht. Neues Viertel: in `LATE` eintragen. Neue Sammelstelle für Inhalte: in `MIXED` eintragen.
 - `tests/demo.test.ts` prüft, dass die Demo genau wie die Vollversion rechnet und ihr Stand dort weiterläuft.
 - Sie speichert unter eigenen Schlüsseln. Hat die Vollversion noch keinen eigenen Stand, fängt sie mit dem der Demo an.
+- Startet die Vollversion, während die Demo offen ist, bittet sie die Demo über eine Datei neben den Ständen, sich zu schließen, und wartet auf deren Stand (`relieve` und `announce` in `main.cjs`).
+- Das Ende (`src/view/demoEnd.ts`) zeigt die Stadt von oben. Die dunklen Viertel sind umgebaute Altstadt, die Zahlen zählt `tools/demo.ts` beim Bauen.
+- Knopf zur Wunschliste: Adresse der Shopseite in `src/data/name.ts` bei `SHOP` eintragen, dann erscheint er.
+
+## Lizenzen
+`tools/licenses.ts` legt bei jedem Build `lizenzen.txt` neben das Spiel, mit den Schriften und allen fremden Paketen, die wirklich drinstecken. Im Windows-Ordner liegt sie als `LIZENZEN.txt` neben dem Programm, die von Electron liegen daneben.
 
 ## Später für Steam
 - Overlay: braucht in `main.cjs` die Schalter `in-process-gpu` und `disable-direct-composition`. Erst einbauen, wenn es mit Steam zu testen ist, sie können Leistung kosten.

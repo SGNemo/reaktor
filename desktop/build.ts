@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { build } from 'vite';
-import { NAME } from '../src/data/name';
+import { NAME, SHOP } from '../src/data/name';
 import { ico, png } from './icon';
 
 /**
@@ -22,7 +22,7 @@ rmSync(app, { recursive: true, force: true });
 mkdirSync(app, { recursive: true });
 await build({ mode: demo ? 'demo' : 'production', logLevel: 'warn', build: { outDir: join(app, 'web'), emptyOutDir: true } });
 for (const f of ['main.cjs', 'preload.cjs', 'store.cjs']) cpSync(join(here, f), join(app, f));
-writeFileSync(join(app, 'game.json'), JSON.stringify({ name: title }));
+writeFileSync(join(app, 'game.json'), JSON.stringify({ name: title, demo, shop: SHOP }));
 writeFileSync(join(app, 'icon.png'), png(256));
 writeFileSync(join(here, 'icon.ico'), ico());
 writeFileSync(join(app, 'package.json'), JSON.stringify({ name: demo ? 'spiel-demo' : 'spiel', productName: title, version, main: 'main.cjs' }));
@@ -37,5 +37,7 @@ const [out] = await packager({
 });
 // Electron bringt über 50 Sprachen für seine eigenen Menüs mit. Zwei reichen.
 for (const f of readdirSync(join(out!, 'locales'))) if (!/^(de|en-US)\.pak$/.test(f)) rmSync(join(out!, 'locales', f));
+// Ins Paket gehören die Lizenzen sichtbar daneben, nicht nur versteckt im Archiv.
+cpSync(join(app, 'web/lizenzen.txt'), join(out!, 'LIZENZEN.txt'));
 console.log(out);
 if (process.argv.includes('zip')) execFileSync('zip', ['-qr9', `${out}.zip`, '.'], { cwd: out! });
