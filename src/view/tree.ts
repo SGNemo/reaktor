@@ -205,7 +205,7 @@ export class TreeView {
       b.append(el('b', '', name), el('span', '', isQuarterDone(g, id) ? QUARTERS[id].many ? 'leuchten' : 'leuchtet' : id === goal ? 'hier geht es weiter' : `${lit} von ${houses.length} Häusern`));
       b.setAttribute('aria-pressed', String(id === g.quarter));
       b.disabled = midRun && id !== g.quarter;
-      b.title = b.disabled ? 'Wechseln geht nach dem Run.' : '';
+      b.title = b.disabled ? 'Wechseln geht nach dem Run.' : QUARTERS[id].rule ?? '';
       b.onclick = () => { if (id !== g.quarter) this.act.travel(id); };
       return b;
     }));

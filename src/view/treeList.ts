@@ -26,7 +26,14 @@ export class TreeList {
 
   constructor(private act: ListActions) {
     this.box.addEventListener('wheel', (e) => e.stopPropagation(), { passive: true });
-    this.box.addEventListener('pointerleave', () => { act.point(null); if (this.held) { this.held = null; if (this.g) this.render(this.g, !this.box.hidden); } });
+    this.box.addEventListener('pointerleave', (e) => {
+      // Wird die Zeile unter der Maus neu gebaut, meldet der Browser das auch als Verlassen. Dann ist die Maus aber noch da.
+      if (e.pointerType === 'mouse' && document.elementsFromPoint(e.clientX, e.clientY).includes(this.box)) return;
+      act.point(null);
+      if (!this.held) return;
+      this.held = null;
+      if (this.g) this.render(this.g, !this.box.hidden);
+    });
   }
   render(g: GameState, open: boolean): void {
     if (this.g !== g) this.held = null;

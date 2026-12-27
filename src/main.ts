@@ -7,7 +7,7 @@ import { Director } from './view/director';
 import { Ending } from './view/ending';
 import { Painter } from './view/painter';
 import { tick } from './view/music';
-import { click, hover, sample } from './view/sfx';
+import { click, hover, sample, welcomeGo } from './view/sfx';
 import { isAwake, rest, setVolume, voices, wake as wakeSound } from './view/sound';
 import { keepOld, loadGame, loadSettings, oldGame, saveGame, saveSettings } from './view/storage';
 import { ICONS } from './view/icons';
@@ -142,7 +142,7 @@ async function boot(): Promise<void> {
   const button = (id: string, run: () => void) => { $(id).onclick = () => { wake(); run(); }; };
   const toStage = () => stage.focus({ preventScroll: true });
   button('go', () => { d.closeShop(); toStage(); });
-  button('welcomeGo', closeWelcome);
+  button('welcomeGo', () => { closeWelcome(); welcomeGo(); });
   button('welcomeTree', () => { closeWelcome(); d.openShop(); });
   button('bTree', () => { if (d.mode === 'shop') d.closeShop(); else d.openShop(); });
   const showSound = () => { $('bSound').replaceChildren(iconImg('ton' + settings.sound, ICONS[settings.sound ? 'ton' : 'stumm']!, settings.sound ? '#fff1d6' : '#8d7f9a')); $('bSound').setAttribute('aria-pressed', String(settings.sound)); };

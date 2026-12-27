@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { COMBOS, type ComboId } from '../src/content';
 import { SKILL_NUMBERS } from '../src/data/balance';
 
 /** Bildschirmpunkte der Teilchen, die als Ziel am meisten bringen. */
@@ -62,11 +63,14 @@ test('Spielstand als Text sichern und laden', async ({ page }) => {
   await expect(page.locator('body.ready')).toBeVisible();
   await page.evaluate(() => { const g = (window as any).reaktor.d.g; g.total = 700; g.quarters.altstadt = { total: 700, wonAt: 0 }; g.strom = 300; g.run = 4; });
   await page.locator('#bMenu').click();
-  const text = await page.locator('#saveText').inputValue();
+  const text = await page.evaluate(() => (window as any).reaktor.exportText());
   await page.locator('#bReset').click();
   await page.locator('#bReset').click();
   expect((await state(page)).total).toBe(0);
   await page.locator('#bMenu').click();
+  // Das Feld zum Einfügen kommt erst beim ersten Druck auf den Knopf.
+  await expect(page.locator('#saveText')).toBeHidden();
+  await page.locator('#bImport').click();
   await page.locator('#saveText').fill('Unsinn');
   await page.locator('#bImport').click();
   await expect(page.locator('#menuNote')).toContainText('kein gültiger');
@@ -372,4 +376,53 @@ test('Geladener Stand: Der Schriftzug vom ersten Start verschwindet', async ({ p
   await expect(page.locator('#logo')).toBeVisible();
   await page.evaluate(() => { const { reaktor } = window as any; reaktor.d.g.total = 500; reaktor.d.g.run = 4; reaktor.load(reaktor.exportText()); });
   await expect(page.locator('#logo')).toBeHidden();
+});
+
+test('Doppelklick in der Kaufliste kauft nie zwei verschiedene Skills', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  await page.evaluate(() => {
+    const { d } = (window as any).reaktor;
+    Object.assign(d.g, { strom: 1e9, run: 40, hist: [900, 1200], quarters: { altstadt: { total: 1e12, wonAt: 1 } } });
+    d.start();
+    d.openShop();
+  });
+  const rows = () => page.locator('#treeList .offer').evaluateAll((a) => a.map((e) => e.id));
+  await expect(page.locator('#treeList')).toBeVisible();
+  // Einmalig kaufbar: Nach dem ersten Klick ist die Zeile fertig, der zweite darf nichts mehr tun.
+  const id = await page.evaluate(() => [...document.querySelectorAll('#treeList .offer.can')].find((e) => !/\d\/\d/.test(e.textContent!))!.id);
+  const before = await rows();
+  const own = (await state(page)).own;
+  await page.locator('#' + id).dblclick();
+  const now = (await state(page)).own;
+  expect(Object.keys(now).filter((k) => now[k] !== (own[k] ?? 0))).toEqual([id.slice(2)]);
+  // Solange die Maus auf der Liste steht, bleibt alles an seinem Platz. Neues kommt unten dazu.
+  await expect(page.locator('#' + id)).toContainText('gekauft');
+  expect((await rows()).slice(0, before.indexOf(id) + 1)).toEqual(before.slice(0, before.indexOf(id) + 1));
+  await page.mouse.move(300, 400);
+  await expect(page.locator('#' + id)).toHaveCount(0);
+});
+
+test('Rückkehr nach einer Pause: Fenster mit Ertrag, der Knopf zeigt Kaufbares, das Merkheft nur Entdecktes', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  await page.evaluate(() => {
+    const { d, hold } = (window as any).reaktor;
+    hold(true);
+    Object.assign(d.g, { strom: 3000, total: 1e6, run: 40, hist: [900, 1200], found: ['feuer'], quarters: { altstadt: { total: 1e12, wonAt: 1 } }, idleAt: Date.now() - 3 * 3600e3 });
+    // Beim Verlassen der Seite wird gespeichert.
+  });
+  await page.reload();
+  await expect(page.locator('body.ready')).toBeVisible();
+  await expect(page.locator('#welcome')).toContainText('Du warst 3 Std. weg.');
+  await expect(page.locator('#welcomeGain')).toHaveText(/^\+[1-9]/);
+  await page.locator('#welcomeGo').click();
+  await expect(page.locator('#welcome')).toBeHidden();
+  await expect(page.locator('#canBuy')).toHaveText(/^[1-9]/);
+  await page.locator('#bTree').click();
+  await expect(page.locator('#canBuy')).toBeHidden();
+  await page.locator('#tabBook').click();
+  const book = await page.locator('#book').innerText();
+  for (const c of Object.keys(COMBOS) as ComboId[]) expect(book.includes(COMBOS[c].name)).toBe(c === 'feuer');
 });

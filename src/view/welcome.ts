@@ -3,6 +3,7 @@ import { QUARTERS, SKILLS } from '../content';
 import { fmt } from '../core/format';
 import { canBuy, cityProgress, costOf, idleRate, isOpen, isQuarterDone, nextGoal, quarterTotal, stats, type GameState } from '../core/game';
 import { $, el } from './dom';
+import * as sfx from './sfx';
 
 /** So lange muss man weg gewesen sein, damit das Fenster kommt. Darunter reicht der kleine Hinweis. */
 export const AWAY = 10 * 60_000;
@@ -55,6 +56,7 @@ export class Welcome {
     $('welcome').classList.add('on');
     $('welcomeGo').focus({ preventScroll: true });
     cancelAnimationFrame(this.count);
+    if (got) sfx.welcome();
     const write = (v: number) => { gain.textContent = `+${fmt(Math.floor(v))} kW`; };
     if (calm || !got) return write(got);
     // Zählt von 0,3 bis 1,2 Sekunden hoch und landet, dazu passt der Klang.
