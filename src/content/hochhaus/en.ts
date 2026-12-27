@@ -3,10 +3,10 @@ import type { Words } from '../words';
 export const en: Words = {
   quarter: {
     name: 'Skyline',
-    rule: 'Floor by floor: towers pop one floor at a time, and each floor counts as its own link. Whatever is left standing waits for your next spark.',
+    rule: 'Floor by floor: Towers pop one floor at a time, and each floor counts as its own link. Whatever is left standing waits for your next spark.',
     houses: ['Café', 'Bank Branch', 'Car Park', 'Publisher', 'Insurance Tower', 'Department Store', 'Convention Hall', 'TV Station', 'Stock Exchange', 'Luxury Hotel', 'Twin Tower', 'Observatory'],
     gifts: { 12: 'Combos also trigger when their parts are a bit farther apart' },
-    wishes: ['Pop 25 floors', 'Pop 10 particles within an Antenna’s range in one chain', 'Bring down 3 whole towers in one chain', 'Pop 6 different specials in one chain', 'Build a chain of 65'],
+    wishes: ['Pop 25 floors', 'Pop 10 particles within an Antenna’s range in one chain', 'Bring down 3 whole Towers in one chain', 'Pop 6 different specials in one chain', 'Build a chain of 65'],
   },
   kinds: {
     turm: { name: 'Tower', hint: 'pops floor by floor, and the taller it is, the more each floor makes' },
@@ -19,12 +19,12 @@ export const en: Words = {
   },
   skills: {
     ant: { name: 'Antenna', text: 'Antennas now stand in every district.' },
-    turm: { name: 'More Towers', text: 'One more tower in the field.' },
+    turm: { name: 'More Towers', text: 'One more Tower in the field.' },
     sonder: { name: 'Special Bonus', text: 'All special particles make more power.' },
     ant_n: { name: 'Wide Reception', text: 'Antennas boost a larger area.' },
     ant_w: { name: 'Strong Signal', text: 'Antennas boost more.' },
     slot3: { name: 'Third Switch', text: 'Three switches work at the same time.' },
-    stock: { name: 'Extra Floor', text: 'New towers are one floor taller, and every floor makes more.' },
+    stock: { name: 'Extra Floor', text: 'New Towers are one floor taller, and every floor makes more.' },
     finale: { name: 'Grand Finale', text: 'The more different combos trigger in one chain, the bigger the bonus of each one that follows.' },
     satel: { name: 'More Satellites', text: 'One more strike.' },
     voll2: { name: 'In Overdrive', text: 'After Overdrive, the rest of the chain makes even more.' },
@@ -40,10 +40,10 @@ export const en: Words = {
   },
   labels: {
     towers: 'Towers in the field',
-    floors: 'Floors per tower',
+    floors: 'Floors per Tower',
     floorWorth: 'Power per floor',
     antennaRange: 'Antenna range',
-    antennaFactor: 'Power in antenna range',
+    antennaFactor: 'Power in Antenna range',
     specialWorth: 'Extra power from specials',
     satellites: 'Strikes',
     fullLoad: 'Extra power after Overdrive',

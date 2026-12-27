@@ -77,13 +77,19 @@ export function wake(): void {
   try {
     if (!ctx) build(new AudioContext());
     awake = true;
+    desk.master.gain.setTargetAtTime(1, ctx!.currentTime, 0.03);
     if (ctx!.state === 'suspended') void (ctx as AudioContext).resume();
   } catch {
     ctx = null;
   }
 }
-/** Hält alles an: Ton aus oder Fenster verdeckt. Kostet dann keine Leistung. */
-export function rest(): void { awake = false; if (ctx && !offline && ctx.state === 'running') void (ctx as AudioContext).suspend(); }
+/** Hält alles an: Ton aus oder Fenster nicht vorne. Blendet kurz aus, damit nichts knackt, und kostet dann keine Leistung. */
+export function rest(): void {
+  awake = false;
+  if (!ctx || offline || ctx.state !== 'running') return;
+  desk.master.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+  setTimeout(() => { if (!awake && ctx?.state === 'running') void (ctx as AudioContext).suspend(); }, 150);
+}
 export const isAwake = () => awake;
 /** Zum Messen: baut das Pult in einem OfflineAudioContext auf. */
 export function measureIn(c: OfflineAudioContext): void { offline = true; build(c); }

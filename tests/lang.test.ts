@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { COMBOS, SKILLS } from '../src/content';
+import { COMBOS, KINDS, SKILLS } from '../src/content';
 import { describe as effect } from '../src/content/labels';
-import { speak, spoken } from '../src/content/words';
+import { isNamed, speak, spoken } from '../src/content/words';
 import { fmt } from '../src/core/format';
 import { guess, isLang, LANGS, t } from '../src/lang';
 
@@ -33,6 +33,14 @@ describe('Sprachen', () => {
     speak('en');
     expect([999_999, 1_234_567, 45_600_000_000].map(fmt)).toEqual(['999,999', '1.23M', '45.6B']);
     expect(effect({ mul: { volt: 1.1 } })).toBe('Power per particle +10%');
+  });
+  it('Englisch: Arten und Kombis stehen immer groß da, alles andere mitten im Satz klein', () => {
+    speak('en');
+    const line = (name: string) => t.gain('+1', name, isNamed(name));
+    expect([line('Power per particle'), line('Black Hole range'), line('Chunk explosion size'), line('Gold chance')]).toEqual(['+1 power per particle', '+1 Black Hole range', '+1 Chunk explosion size', '+1 gold chance']);
+    const names = Object.entries(KINDS).filter(([id]) => id !== 'n').map(([, k]) => k.name.toLowerCase());
+    const small = flat(spoken()).filter(([, v]) => names.some((n) => new RegExp(`\\b${n}s?\\b`).test(v)));
+    expect(small).toEqual([]);
   });
   it('Der Browser entscheidet, Unbekanntes wird Englisch', () => {
     expect(guess(['de-AT', 'en'])).toBe('de');

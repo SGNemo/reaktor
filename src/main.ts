@@ -52,11 +52,17 @@ async function boot(): Promise<void> {
   const ending = DEMO ? new DemoEnd() : new Ending();
   const resize = () => {
     // Auf großen Monitoren wird alles zusammen größer. Halbe Stufen, weil ein Stadtpixel zwei Punkte breit ist und so gerade bleibt.
-    big = innerHeight < 1150 ? 1 : Math.max(1, Math.floor(Math.min(innerWidth / 1250, innerHeight / 600) * 2) / 2);
+    const normal = innerHeight < 1150 ? 1 : Math.max(1, Math.floor(Math.min(innerWidth / 1250, innerHeight / 600) * 2) / 2);
+    // „Große Schrift“ geht so weit, wie Baum und Menü noch passen. Reicht es nicht für eine halbe Stufe, hilft eine viertel.
+    const room = Math.min(innerWidth / 1000, innerHeight / 576);
+    const half = Math.floor(room * 2) / 2;
+    const large = Math.max(normal, half > normal ? half : Math.floor(room * 4) / 4);
+    $('largeRow').hidden = large === normal;
+    big = settings.large ? large : normal;
     document.body.style.setProperty('--u', String(big));
     document.body.classList.toggle('big', big > 1);
     document.body.classList.toggle('low', innerHeight / big < 740);
-    painter.resize(Math.max(320, Math.ceil(innerWidth / big)), Math.max(320, Math.ceil(innerHeight / big)), quality * big);
+    painter.resize(Math.max(320, Math.ceil(innerWidth / big)), Math.max(320, Math.ceil(innerHeight / big)), quality * Math.ceil(big * 2) / 2);
     d.fit();
     if (ending.open) ending.layout();
   };
@@ -168,11 +174,16 @@ async function boot(): Promise<void> {
     show();
     slider.oninput = () => { settings[key] = Number(slider.value) / 100; settings.sound = true; show(); applySound(); if (key === 'effects') sample(); };
   }
-  // Fenster verdeckt: Musik hält an und geht beim Zurückkommen weiter.
+  // Fenster nicht mehr vorne: Der Ton hält an und geht beim Zurückkommen weiter. Eine laufende Kette spielt stumm zu Ende.
+  let resting = false;
+  const quiet = () => { if (isAwake()) { resting = true; rest(); } };
+  const loud = () => { if (resting && !document.hidden && document.hasFocus()) { resting = false; wake(); } };
+  addEventListener('blur', quiet);
+  addEventListener('focus', loud);
   let hiddenAt = 0;
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { hiddenAt = Date.now(); resting = isAwake(); rest(); return; }
-    if (resting) wake();
+    if (document.hidden) { hiddenAt = Date.now(); quiet(); return; }
+    loud();
     const gone = hiddenAt ? Date.now() - hiddenAt : 0;
     hiddenAt = 0;
     if (gone < AWAY || !d.g.total) return;
@@ -187,7 +198,6 @@ async function boot(): Promise<void> {
     if (back.g === d.g) welcome.show(d.g, back.gone, back.got, settings.calm);
     back = null;
   };
-  let resting = false;
 
   // ---------- Menü ----------
   const text = $<HTMLTextAreaElement>('saveText');
@@ -213,6 +223,9 @@ async function boot(): Promise<void> {
   calm.checked = settings.calm;
   document.body.classList.toggle('calm', settings.calm);
   calm.onchange = () => { settings.calm = d.calm = calm.checked; document.body.classList.toggle('calm', settings.calm); saveSettings(settings); };
+  const large = $<HTMLInputElement>('large');
+  large.checked = settings.large;
+  large.onchange = () => { settings.large = large.checked; saveSettings(settings); resize(); };
   // Neu laden statt umbauen: So ist wirklich jede Stelle in der neuen Sprache. Das Menü geht danach von selbst wieder auf.
   $('langs').replaceChildren(...LANGS.map(({ id, name }) => {
     const b = el('button', 'flat', name);
