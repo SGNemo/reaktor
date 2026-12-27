@@ -271,16 +271,16 @@ export const BAHNHOF_SKILLS = {
   regen: { cost: 25000000, add: { sparks: 4 }, mul: { volt: 1.35 } },
   knall: { cost: 43000000, mul: { sparks: 0.5, spark: 2 } },
   funke7: { cost: 53000000, add: { sparks: 1 } },
-  bahn: { cost: 7900000, grow: 1.5, max: 4, add: { tramRange: 80 } },
+  bahn: { cost: 1200000, grow: 2.3, max: 4, add: { tramRange: 80 } },
   feld3: { cost: 14000000, grow: 1.5, max: 3, add: { hand: 7, area: 70000 } },
   takt: { cost: 43000000, set: { trams: [2] } },
-  pfeil: { cost: 9800000, set: { share_pfeil: [0.1] } },
+  pfeil: { cost: 6000000, set: { share_pfeil: [0.1] } },
   pfeil_n: { cost: 13000000, grow: 1.6, max: 3, add: { arrowRange: 80 } },
   mix5: { cost: 11000000, add: { mix: 1 } },
   s_x: { cost: 25000000, set: { pierce: [450] } },
-  pfeil_x: { cost: 63000000, set: { arrowBounce: [1] }, mul: { arrowRange: 1.4 } },
-  s_w: { cost: 7100000, grow: 1.5, max: 5, set: { value_s: TIMES_1_6 } },
-  wert2: { cost: 13000000, grow: 1.4, max: 5, mul: { volt: 1.15 } },
+  pfeil_x: { cost: 100000000, set: { arrowBounce: [1] }, mul: { arrowRange: 1.4 } },
+  s_w: { cost: 2600000, grow: 1.8, max: 5, set: { value_s: TIMES_1_6 } },
+  wert2: { cost: 9000000, grow: 1.7, max: 5, mul: { volt: 1.15 } },
   gold2: { cost: 25000000, grow: 1.4, max: 3, mul: { gold: 1.2 } },
   m_w: { cost: 14000000, grow: 1.3, max: 5, set: { value_m: TIMES_1_6 } },
   kombo1: { cost: 13000000, grow: 1.4, max: 5, add: { comboBonus: 1.5 } },
@@ -289,7 +289,7 @@ export const BAHNHOF_SKILLS = {
   idle2: { cost: 5400000, grow: 1.3, max: 3, add: { idleHours: 2 } },
 } satisfies Record<string, SkillNumbers>;
 const BAHNHOF_QUARTER = {
-  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 16000000),
+  houses: [0.7, 1.6, 4.5, 7.5, 13, 20, 28, 38, 50, 64, 81, 100].map((p) => p * 16500000),
   idle: 34000,
   homeShare: 0.06,
   mul: { hand: 1, area: 4.3, volt: 37 },
@@ -379,7 +379,7 @@ export const FABRIK_SKILLS = {
   idle3: { cost: 31000000, grow: 1.2, max: 4, mul: { idle: 1.15 } },
 } satisfies Record<string, SkillNumbers>;
 const FABRIK_QUARTER = {
-  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 530000000),
+  houses: [1, 2.5, 5.5, 7.5, 13, 20, 28, 38, 50, 64, 81, 100].map((p) => p * 550000000),
   idle: 1300000,
   gifts: { ...GIFTS, 12: { add: { boilerStart: 0.5 } } },
   wishes: [{ goal: 2 }, { goal: 40 }, { goal: 1 }, { goal: 10 }, { goal: 4 }],
@@ -454,7 +454,7 @@ export const RUMMEL_SKILLS = {
   kabinett: { cost: 220000000000, set: { mirrors: [2] } },
 } satisfies Record<string, SkillNumbers>;
 const RUMMEL_QUARTER = {
-  houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 39000000000),
+  houses: [1, 2.5, 5.5, 8, 13, 20, 28, 38, 50, 64, 81, 100].map((p) => p * 39000000000),
   idle: 85000000,
   gifts: { ...GIFTS, 12: { set: { goldkEvery: [10] } } },
   wishes: [{ goal: 5 }, { goal: 15 }, { goal: 3 }, { goal: 1 }, { goal: 55 }],
