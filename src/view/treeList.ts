@@ -8,8 +8,8 @@ import { changes } from './tree';
 
 export interface ListActions {
   buy(id: SkillId): void;
-  /** Zeigt den Skill im Baum. null = nicht mehr. */
-  point(id: SkillId | null): void;
+  /** Zeigt den Skill im Baum. null = nicht mehr. keys = mit der Tastatur ausgewählt. */
+  point(id: SkillId | null, keys?: boolean): void;
   icon(id: SkillId): HTMLImageElement;
 }
 
@@ -93,7 +93,8 @@ export class TreeList {
       if (this.box.matches(':hover')) this.held ??= this.last;
       this.act.buy(id);
     };
-    b.onpointerenter = b.onfocus = () => this.act.point(id);
+    b.onpointerenter = () => this.act.point(id);
+    b.onfocus = () => this.act.point(id, b.matches(':focus-visible'));
     b.onblur = () => this.act.point(null);
     return b;
   }

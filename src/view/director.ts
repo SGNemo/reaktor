@@ -27,10 +27,19 @@ import { num, t as txt } from '../lang';
 const says = (id: QuarterId, how: (name: string, many: boolean) => string): string => how(QUARTERS[id].name, !!QUARTERS[id].many);
 
 type Mode = 'arrive' | 'aim' | 'chain' | 'win' | 'flow' | 'shop';
-interface Aim { x: number; y: number; /** Zeiger und Feld, für die das gilt. */ at: { x: number; y: number; id: number }; chain: Chain; hits: Set<number>; paths: Path[] }
+interface Aim { x: number; y: number; /** Zeiger und Feld, für die das gilt. */ at: { x: number; y: number; id: number }; chain: Chain; /** Was sicher zündet, und in welcher Farbe es markiert ist: weiß, oder in der Farbe der Kombi, die es holt. */ hits: Map<number, string>; paths: Path[] }
 /** Was nur die Grafik über ein Teilchen wissen muss. */
 interface Look { born: number; phase: number; /** Beim Zielen auf vollen Feldern tritt zurück, was nicht getroffen wird. 1 = ganz. */ back?: number; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number }; /** Fällt von oben ein. Beim Aufkommen wird es false. */ drop?: boolean; /** Seit wann der Funke es treffen würde. */ hitAt?: number }
 
+/** Alles, was die Vorschau sicher zählt. Wer eine bekannte Kombi auslöst oder von ihr geholt wird, trägt ihre Farbe. */
+function marksOf(chain: Chain): Map<number, string> {
+  const marks = new Map<number, string>();
+  for (const q of chain.popped) if (!marks.has(q.p.id)) marks.set(q.p.id, q.act ? COMBO_LOOKS[q.act.id].color : '#ffffff');
+  for (const c of chain.ran) for (const q of c.group ?? []) marks.set(q.p.id, COMBO_LOOKS[c.id].color);
+  return marks;
+}
+/** Höchstens so viele Kombis werden beim Zielen mit Linien gezeigt, sonst sieht man das Feld nicht mehr. */
+const PAIRS = 6;
 /** So viele Stellen rund um den Zeiger prüft die Zielhilfe. */
 const HELPERS = 10;
 const TOP = 56;
@@ -314,7 +323,7 @@ export class Director {
     const old = this.aim?.chain.length ?? 0;
     const { X, Y } = this.fx;
     this.aim = {
-      ...found, at: { x: this.pointer.x, y: this.pointer.y, id: f.nextId }, hits: new Set(chain.popped.map((q) => q.p.id)),
+      ...found, at: { x: this.pointer.x, y: this.pointer.y, id: f.nextId }, hits: marksOf(chain),
       paths: this.lay(linksOf(this.early(chain), X, Y).map((l) => l.link), f.ps),
     };
     if (chain.length !== old && chain.length) sfx.aim(chain.length, chain.length > old, chain.length > this.bestAim);
@@ -994,7 +1003,7 @@ export class Director {
     if (this.city < this.houses.length - 1e-6) this.drawTarget();
 
     const a = this.takeAim();
-    this.dusk += ((a && f.ps.length > CROWD ? 0.42 : 0) - this.dusk) * 0.15;
+    this.dusk += ((a ? (f.ps.length > CROWD ? 0.42 : 0.25) : 0) - this.dusk) * 0.15;
     (this.replay ? this.zones : f.zones).forEach((zone, i) => p.look.zone?.(p, { zone, soon: a?.chain.zones[i], x: X(zone.x), y: Y(zone.y), r: zone.r * view.s, scale: view.s, now: fx.calm ? 0 : now }));
     fx.drawLights();
     // Ankunft: Ein Licht läuft einmal über die Stadt und geht wieder aus. So wird sie aussehen.
@@ -1019,6 +1028,15 @@ export class Director {
           const at = along(path, k);
           p.addHalo(p.fxGlow, style.accent, at[0], at[1], 14, 0.8);
           p.fxGlow.dot(at[0], at[1], 6, '#ffffff', 1);
+        }
+      }
+      // Bekannte Kombis: Wer zusammengehört, ist in ihrer Farbe verbunden.
+      for (const c of a.chain.ran.slice(0, PAIRS)) {
+        const { color } = COMBO_LOOKS[c.id];
+        for (const q of c.group ?? []) {
+          const [x0, y0, x1, y1] = [X(q.homeX), Y(q.homeY), X(c.x), Y(c.y)];
+          const n = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 10);
+          for (let i = 1; i <= n; i++) p.fx.dot(x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, 4, color, 0.9);
         }
       }
       if (this.deep.aim !== a) {
@@ -1257,8 +1275,8 @@ export class Director {
     else look.hitAt ??= now;
     const since = look.hitAt === undefined ? 9 : now - look.hitAt;
     const beat = !a || !hit || fx.calm ? 0 : 0.35 * Math.max(0, 1 - since / 0.16) + 0.09 * Math.max(0, Math.sin(now * 5.5 - Math.hypot(q.x - a.x, q.y - a.y) * 0.014)) ** 4;
-    // Volle Felder: Nur was der Funke trifft, bleibt hell.
-    const back = a && !hit && ps.length > CROWD ? 0.3 : 1;
+    // Nur was sicher zündet, bleibt hell.
+    const back = a?.chain.length && !hit ? (ps.length > CROWD ? 0.3 : 0.45) : 1;
     look.back = (look.back ?? 1) + (back - (look.back ?? 1)) * 0.25;
     const dim = playing ? look.back : 0.32;
     const sx = fx.X(x);
@@ -1271,12 +1289,14 @@ export class Director {
     if (playing && !high) p.light(sx, sy, (hit ? 42 : 20) * Math.max(0.6, fx.view.s));
     p.addDisc(p.yards, '#06040f', sx, ground, tex.width * e * 0.66 * (1 - 0.6 * high), 0.72 * dim);
     p.addHalo(p.glow, color, sx, sy, tex.width * e * (hit ? 1.7 : 1.15), (hit ? 1 : 0.6) * dim * dim);
+    const mark = a?.hits.get(q.id);
+    if (mark) p.bodies.put(p.outlines[q.kind], sx - (tex.width / 2 + 1) * e, sy - (tex.height / 2 + 1) * e, (tex.width + 2) * e, (tex.height + 2) * e, mark);
     p.bodies.put(tex, sx - (tex.width * e) / 2, sy - (tex.height * e) / 2, tex.width * e, tex.height * e, 0xffffff, dim);
-    KIND_LOOKS[q.kind].mark?.(p, { q, x: sx, y: sy, size: tex.width * e, px: e, alpha: dim, now: fx.calm ? 0 : now, fx, ps });
+    KIND_LOOKS[q.kind].mark?.(p, { q, x: sx, y: sy, size: tex.width * e, px: e, alpha: back < 1 ? dim * 0.5 : dim, now: fx.calm ? 0 : now, fx, ps });
     const joined = this.wake < LINEUP && this.joined.includes(q.kind);
     if ((this.fresh === q.kind || joined) && this.mode === 'aim') {
       const k = (now * 1.2) % 1;
-      p.ring(p.fx, sx, sy, 20 + 12 * k, 4, color, 1 - k);
+      p.ring(p.fx, sx, sy, 20 + 12 * k, 4, color, (1 - k) * dim * dim);
     }
   }
   private drawPayout(u: number): void {

@@ -492,6 +492,36 @@ test('Rückkehr mitten in der Kette oder im Menü: Das Fenster wartet, bis Ruhe 
   await expect(box).toBeVisible();
 });
 
+test('Kaufen bewegt den Baum nicht, weder am Skill noch in der Liste', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  await page.evaluate(() => { const { d, hold } = (window as any).reaktor; hold(true); Object.assign(d.g, { strom: 20000, total: 700, run: 6, quarters: { altstadt: { total: 700, wonAt: 0 } } }); d.openShop(); });
+  await expect(page.locator('#treeList .offer.can').first()).toBeVisible();
+  // Von weit weg, da flog die Kamera früher beim Klick heran.
+  for (let i = 0; i < 4; i++) await page.locator('#treeOut').click();
+  const own = () => page.evaluate(() => Object.values((window as any).reaktor.d.g.own as Record<string, number>).reduce((a, b) => a + b, 0));
+  const hub = async () => { const b = (await page.locator('.hub').boundingBox())!; return [Math.round(b.x), Math.round(b.y), Math.round(b.width)]; };
+  const at = await hub();
+  for (const what of ['.nd.can .chip', '#treeList .offer.can']) for (let i = 0; i < 3; i++) {
+    const before = await own();
+    await page.locator(what).first().click();
+    expect(await own()).toBeGreaterThan(before);
+    await page.waitForTimeout(500);
+    expect(await hub()).toEqual(at);
+  }
+  // Danach reicht der Strom für fast nichts mehr. Die Liste bleibt trotzdem offen, bis der Baum das nächste Mal aufgeht.
+  await page.evaluate(() => { const row = document.querySelector('#treeList .offer.can em')!; (window as any).reaktor.d.g.strom = Number(row.textContent!.replace(/\D/g, '')); });
+  await page.locator('#treeList .offer.can').first().click();
+  await page.waitForTimeout(500);
+  await expect(page.locator('#treeList .offer.can')).toHaveCount(0);
+  await expect(page.locator('#treeList')).toBeVisible();
+  expect(await hub()).toEqual(at);
+  // Von Hand zugeklappt steht der Baum auch still.
+  await page.locator('#treeFind').click();
+  await expect(page.locator('#treeList')).toBeHidden();
+  expect(await hub()).toEqual(at);
+});
+
 test('Ton hält an, sobald ein anderes Fenster vorne ist, und kommt mit dem Spiel zurück', async ({ page }) => {
   await page.goto('/?seed=7&test');
   await expect(page.locator('body.ready')).toBeVisible();

@@ -57,7 +57,7 @@ export class TreeView {
   constructor(private act: TreeActions) {
     this.list = new TreeList({
       buy: (id) => { act.buy(id); },
-      point: (id) => this.point(id),
+      point: (id, keys) => this.point(id, keys),
       icon: (id) => this.icon(id),
     });
     this.build();
@@ -332,12 +332,12 @@ export class TreeView {
     };
     if (quick) step(t0 + time + 1); else this.glide = requestAnimationFrame(step);
   }
-  /** Markiert einen Skill aus der Liste. Liegt er außerhalb, fährt der Baum kurz danach hin, aber nicht beim bloßen Drüberwischen. */
-  private point(id: SkillId | null): void {
+  /** Markiert einen Skill aus der Liste. Nur wer mit der Tastatur blättert, wird auch hingefahren. Unter der Maus steht der Baum still. */
+  private point(id: SkillId | null, keys = false): void {
     this.pointed = id;
     for (const [n, b] of this.nodes) b.classList.toggle('look', n === id);
     clearTimeout(this.pointT);
-    if (id && this.width > 0) this.pointT = window.setTimeout(() => {
+    if (id && keys && this.width > 0) this.pointT = window.setTimeout(() => {
       if (this.pointed !== id || this.inView(id)) return;
       const at = LAYOUT.spots.get(id)!;
       this.flyTo(at.x, at.y, this.cam.k);
@@ -379,21 +379,29 @@ export class TreeView {
     this.rest = this.mouse;
     this.hideCard();
     this.pointed = null;
-    this.showList();
+    this.showList(true);
     if (this.moved) this.apply();
     else this.overview(true);
     const ids = this.affordable();
     if (ids.length && (this.cam.k < FAR || !ids.every((id) => this.inView(id)))) this.frame(ids, 1, true);
   }
-  /** Die Liste geht von selbst auf, sobald es etwas auszuwählen gibt und Platz da ist. Danach gilt, was man eingestellt hat. */
-  private showList(): void {
+  /**
+   * Beim Öffnen des Baums geht die Liste von selbst auf, wenn es etwas auszuwählen gibt und Platz da ist. Danach gilt, was man eingestellt hat.
+   * Solange der Baum offen ist, ändert ein Kauf daran nichts, sonst würde der Baum unter der Maus verrutschen.
+   */
+  private showList(fresh = false): void {
     const was = this.width;
-    const open = this.wantList ?? (this.view.clientWidth >= 1000 && this.affordable().length >= 3);
+    if (fresh || this.autoList === undefined) this.autoList = this.view.clientWidth >= 1000 && this.affordable().length >= 3;
+    const open = this.wantList ?? this.autoList;
     this.list.render(this.g, open);
     this.view.classList.toggle('list', open);
     $('treeFind').setAttribute('aria-expanded', String(open));
-    if (was !== this.width) this.apply();
+    if (was === this.width) return;
+    // Die Mitte wandert mit der Breite. Die Kamera gleicht es aus, damit jeder Skill bleibt, wo er ist.
+    if (was > 0 && !fresh) this.cam.x += (this.width - was) / 2 / this.cam.k;
+    this.apply();
   }
+  private autoList?: boolean;
   private inView(id: SkillId): boolean {
     const at = LAYOUT.spots.get(id)!;
     return Math.abs(at.x - this.cam.x) * this.cam.k < this.width / 2 - 50 && Math.abs(at.y - this.cam.y) * this.cam.k < this.view.clientHeight / 2 - 50;
@@ -475,9 +483,8 @@ export class TreeView {
     board.addEventListener('click', (e) => {
       const id = nodeOf(e.target)?.dataset.id;
       if (!id || dragging || this.held) { this.held = false; return; }
-      // Finger: Erst antippen und lesen, dann kaufen. Aus der Ferne: erst heranfliegen.
+      // Finger: Erst antippen und lesen, dann kaufen. 
       const finger = (e as PointerEvent).pointerType === 'touch' && this.shown !== id;
-      if (this.cam.k < FAR) this.focusOn(id);
       this.showCard(id);
       if (!finger) this.act.buy(id);
     });

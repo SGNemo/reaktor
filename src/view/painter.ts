@@ -140,6 +140,17 @@ function spriteOf({ rows, colors }: PixelArt): Texture {
   return texOf(c);
 }
 
+/** Nur der Rand drumherum, in Weiß und auf jeder Seite einen Pixel größer. So bekommt ein Teilchen eine Markierung in jeder Farbe. */
+function outlineOf({ rows, colors }: PixelArt): Texture {
+  const full = (x: number, y: number) => !!colors[rows[y]?.[x] ?? ''];
+  const [w, h] = [rows[0]!.length, rows.length];
+  const line = Array.from({ length: h + 2 }, (_, j) => Array.from({ length: w + 2 }, (_, i) => {
+    const [x, y] = [i - 1, j - 1];
+    return !full(x, y) && (full(x - 1, y) || full(x + 1, y) || full(x, y - 1) || full(x, y + 1)) ? 'w' : '.';
+  }).join(''));
+  return spriteOf({ rows: line, colors: { w: '#ffffff' } });
+}
+
 /** Zeichenfläche. Kennt Ebenen und Formen, aber keine Spielregeln. */
 export class Painter {
   readonly app = new Application();
@@ -161,6 +172,7 @@ export class Painter {
   readonly over = new Batch();
   readonly text = new Labels();
   sprites!: Record<Kind, Texture>;
+  outlines!: Record<Kind, Texture>;
   /** Andenken der erfüllten Wünsche in diesem Viertel. */
   keepsakes: Texture[] = [];
   private halo!: Texture;
@@ -223,6 +235,7 @@ export class Painter {
       return texOf(c, false);
     })();
     this.sprites = Object.fromEntries(Object.entries(KIND_LOOKS).map(([k, look]) => [k, spriteOf(look)])) as Record<Kind, Texture>;
+    this.outlines = Object.fromEntries(Object.entries(KIND_LOOKS).map(([k, look]) => [k, outlineOf(look)])) as Record<Kind, Texture>;
     this.warp = new Filter({ glProgram: GlProgram.from({ vertex: FILTER_VERT, fragment: WARP_FRAG, name: 'loch' }), resources: { warp: this.warpUniforms }, resolution: 'inherit' });
     this.lightRoot.addChild(this.lightsKeep.node, this.lightsNow.node);
     this.shade.tint = '#030108';
