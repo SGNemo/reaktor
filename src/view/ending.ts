@@ -140,6 +140,7 @@ export class Ending {
       const p = this.parts[Math.floor(Math.random() * this.parts.length)]!;
       const { style } = QUARTER_LOOKS[p.id];
       this.nextRocket = this.t < this.allOn + 5 ? 0.16 : 0.75;
+      sfx.firework(this.t < this.allOn + 5);
       this.rockets.push({ x: p.x + p.w * (0.15 + Math.random() * 0.7), y: p.y + p.h * (0.15 + Math.random() * 0.7), r: 55 + Math.random() * 65, t: 0, color: Math.random() < 0.4 ? style.gold : style.accent });
     }
     for (const r of this.rockets) r.t += dt;

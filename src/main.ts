@@ -66,7 +66,7 @@ async function boot(): Promise<void> {
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
 
   const menu = $('menu');
-  const showEnding = () => { menu.classList.remove('on'); ending.calm = settings.calm; ending.show(d.g, () => stage.focus({ preventScroll: true })); };
+  const showEnding = () => { menu.classList.remove('on'); ending.calm = settings.calm; ending.show(d.g, () => { d.music(); stage.focus({ preventScroll: true }); }); };
   d.onEnding = () => { showEnding(); saveGame(d.g); };
   const inMenu = () => menu.classList.contains('on');
   addEventListener('keydown', (e) => {

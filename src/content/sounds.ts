@@ -72,6 +72,12 @@ export const MOODS: Record<string, Mood> = {
     kick: [0, 2], hat: [1.5, 3.5], air: { from: 140, q: 2, gain: 0.05, speed: 0.525 },
   },
 };
+/** Musik zum großen Ende: Alles leuchtet, warm und in Dur. */
+export const ENDING: Mood = {
+  root: 57, scale: DUR, five: FIVE_DUR, bpm: 70, beats: 4, chords: [[0, 4, 5, 3], [3, 0, 1, 4]],
+  pad: { type: 'triangle', cut: 1700 }, bass: [0, 2, 3], arp: { voice: 'spieluhr', at: [0, 0.75, 1.5, 2.25, 3] }, lead: 'epiano',
+  kick: [0, 2], hat: [1, 3], air: { from: 700, q: 0.5, gain: 0.01, speed: 0.06 },
+};
 
 /** Zusatz zum Kettenton, wenn diese Art platzt. */
 export const KIND_SOUNDS: Record<string, () => void> = {
