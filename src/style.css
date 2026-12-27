@@ -31,6 +31,7 @@ body.between #hud { visibility: hidden }
 .flat:hover { border-color: var(--on) }
 #tip { position: absolute; left: 16px; bottom: 56px; z-index: 2; max-width: min(420px, 46vw); opacity: 0; transition: opacity .25s; pointer-events: none; background: #0d0a1ce6; border-left: 4px solid var(--hot); padding: 8px 14px 10px }
 #tip.on { opacity: 1 }
+#tip.on.near { opacity: .12 }
 #tip b { font: 400 26px/1.1 var(--f); color: var(--hot); display: block }
 #logo { position: absolute; left: 0; right: 0; top: 9%; z-index: 2; margin: 0; text-align: center; font: 400 clamp(80px, 12vw, 160px)/1 var(--f); color: var(--hot); text-shadow: 0 0 40px #ff9d2e88, 0 6px 0 #3a1a08; pointer-events: none; animation: logo .5s ease-out }
 #logo[hidden] { display: none }
