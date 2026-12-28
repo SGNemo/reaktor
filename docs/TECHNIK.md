@@ -71,7 +71,14 @@ Der Kern meldet, was passiert, das `look.ts` zeigt es zur richtigen Zeit. Am Erg
 - `chain.show('zone', zone)` nach jeder Änderung an `data`, dann zeichnet `zone()` den Stand, der gerade zu sehen ist. `soon` ist beim Zielen der Stand nach der Kette. Bei Teilchen `chain.show('particle', p)` und `KindLook.mark`.
 - Kombi: `play` am Anfang, `draw` jedes Bild, `boom` je Explosion. Als `source` die id der Kombi nehmen, dann behalten die Treffer ihr Tempo. `loose: true` am Treffer lässt die Leitung weg.
 - `life(p, { lit, now, on })` im `look` (`on(x, y)`: ist es dort hell?, Bausteine Rauch und Züge in `src/view/life.ts`): Leben in der Stadt unter dem Feld, jedes Bild, zum Beispiel Schiffe oder ein Leuchtfeuer ab Haus 12.
-- Wasser: Der Fluss aus `city.water` lebt von selbst (`dry: true`, wenn es Gleise oder eine Straße sind). Flächen der Feldregel werden mit `pools: true` und `p.water.pool(x, y, r, power)` in `zone` zu Wasser. `fx.splash` macht eine Welle, `fx.bolt(von, nach, becken)` lässt Strom übers Wasser springen.
+- Wasser: Alles, was die Karte als `WATER` malt, lebt von selbst. `water.still: true` nimmt man für offenes Meer neben Becken der Feldregel, dann bleibt es dunkel und ruhig. Flächen der Feldregel werden mit `pools: true` und `p.water.pool(x, y, r, power)` in `zone` zu Wasser. `fx.splash` macht eine Welle, `fx.bolt(von, nach, becken)` lässt Strom übers Wasser springen.
+
+## Karte eines Viertels
+`map.ts` neben `look.ts`, gemalt wird mit dem Baukasten `Kit` aus `src/view/mapkit.ts`. Er weiß bei jedem Pixel, ob dort Straße, Wasser, Haus, Platz oder Gleis liegt. Daraus kommen Licht, Spiegelungen, Autos und der Weg des Stroms von selbst.
+- Reihenfolge in `build(k)`: Wasser, Straßen (`street`, `ring`, `split`), dann `pave`, Plätze und Grün, Nachbarhäuser, zum Schluss die zwölf Häuser mit `house(i, ...)`. Fenster, die dabei entstehen, gehören diesem Haus.
+- Nur helle Farben angeben, die Nacht rechnet der Baukasten selbst.
+- `mark(name, x, y)` merkt sich Orte für `life`, zum Beispiel Schlote, Dampf oder die Strecke der Achterbahn.
+- `tests/karten.test.ts` prüft jede Karte in mehreren Fenstergrößen, auch hochkant.
 
 ## Prüfen
 Der Zufallstest „verspricht nie zu viel“ nimmt jedes Viertel, jede Art und jeden Skill von selbst mit. Er muss grün sein, bevor etwas nach `main` geht.

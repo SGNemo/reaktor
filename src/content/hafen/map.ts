@@ -1,10 +1,9 @@
-import { type Box, BUILT, GROUND, type Kit, OPEN, tint } from '../../view/mapkit';
-import type { CityPlan, PixelArt } from '../../view/style';
+import { art, type Box, BUILT, GROUND, type Kit, OPEN, tint } from '../../view/mapkit';
+import type { CityPlan } from '../../view/style';
 
 const BRICK = ['#8a5244', '#7a4842', '#94604a', '#6f4a4e'] as const;
 const SLATE = ['#3f6f78', '#4a7a78', '#386472', '#55807a'] as const;
 const CARGO = ['#c4644a', '#3f9c94', '#c8a04a', '#6a72b8', '#8f9a9c', '#a8504a'] as const;
-const art = (colors: Record<string, string>, ...rows: string[]): PixelArt => ({ rows, colors });
 const FISH = art({ f: '#ff9a6c', w: '#ffffff', k: '#12303a' }, '....fff....', 'f..fffffff.', 'ffffffffkff', 'f..fffffff.', '....fff....');
 const MUG = art({ y: '#ffc84a', w: '#ffffff' }, 'wwwww..', 'wwwwwww', 'yyyyy.w', 'yyyyy.w', 'yyyyyww', 'yyyyy..');
 const ANCHOR = art({ w: '#e8fff6' }, '...w...', '..w.w..', '...w...', '.wwwww.', '...w...', 'w..w..w', '.wwwww.');
@@ -231,6 +230,6 @@ export const map: CityPlan = {
   plaza: '#3a6c6a', pin: '#b4ffe6', wall: '#16343e', park: '#24504a', tree: '#4c8a64',
   windows: ['#9fefff', '#ffe3a0', '#ffc05a'],
   shadow: 9,
-  water: { color: '#0f4d6e', shore: '#7fb8a8', glint: '#5fd6e0', reach: 20 },
+  water: { color: '#0f4d6e', shore: '#7fb8a8', glint: '#5fd6e0', reach: 20, still: true },
   build,
 };

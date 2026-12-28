@@ -1,8 +1,7 @@
-import { type Box, type Kit, tint } from '../../view/mapkit';
-import type { CityPlan, PixelArt } from '../../view/style';
+import { art, type Box, type Kit, tint } from '../../view/mapkit';
+import type { CityPlan } from '../../view/style';
 
 const BRICK = ['#8c4a42', '#7c3e40', '#96594a', '#713a46', '#86503c', '#8c4a42', '#5d4866'] as const;
-const art = (colors: Record<string, string>, ...rows: string[]): PixelArt => ({ rows, colors });
 const PRETZEL = art({ b: '#ffc26a', d: '#b8702e' }, '.bbb.bbb.', 'b...b...b', 'b..bdb..b', '.bb...bb.', '..bb.bb..', '...ddd...');
 const REEL = art({ w: '#ffe9c4', k: '#3a1f30' }, '..www..', '.wkwkw.', 'wwwwwww', 'wkwkwkw', 'wwwwwww', '.wkwkw.', '..www..');
 const CROSS = art({ r: '#ff4d4d' }, '..rrr..', '..rrr..', 'rrrrrrr', 'rrrrrrr', '..rrr..', '..rrr..');
@@ -18,6 +17,7 @@ function terrace(k: Kit, b: Box): void {
       let w = k.int(9, 17);
       if (b.x + b.w - 1 - x - w < 8) w = b.x + b.w - 1 - x;
       const h = k.int(5, 9);
+      if (k.wet({ x: x - 1, y: y - h, w: w + 1, h: d + h + 2 })) { k.lawn({ x, y, w, h: d }); x += w; continue; }
       const roof = k.pick(BRICK);
       if (k.r() < 0.12) k.flat(x, y, w - 1, d, h + 2, tint(roof, 0.85)); else k.gable(x, y, w - 1, d, h, roof, w < 11 ? false : across);
       if (k.r() < 0.35) k.chimney(x + k.int(2, Math.max(2, w - 6)), y - h + 3, 3);

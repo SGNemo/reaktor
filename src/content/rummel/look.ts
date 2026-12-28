@@ -1,6 +1,7 @@
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
 import { fmt } from '../../core/format';
+import { map } from './map';
 import { PIXEL, type ComboLooks, type KindLook, type QuarterLook, type SpecialLook } from '../../view/style';
 import type { Kind } from '../types';
 import { APPLAUSE, CONFETTI_BOOM, CONFETTI_RAIN } from './index';
@@ -81,7 +82,7 @@ const keepsakes: QuarterLook['keepsakes'] = [
 
 /** Riesenrad von schräg oben. In Bildschirmpixeln, k = 0 steht dunkel, 1 leuchtet und dreht sich. */
 function wheel(p: Painter, x: number, y: number, now: number, lit: boolean): void {
-  const R = 62;
+  const R = 66;
   const turn = lit ? now * 0.35 : 0.2;
   const b = p.cars;
   const line = (a: number, from: number, to: number, size: number, color: string) => { for (let d = from; d <= to; d += size) b.dot(x + Math.cos(a) * d, y + Math.sin(a) * d, size, color, 1); };
@@ -109,88 +110,31 @@ export const look: QuarterLook = {
   style: {
     night: '#0e0718', street: '#b83a94', accent: '#ff9adf', ink: '#ffeefb', outline: '#09040f', gold: GOLD, unknown: '#7affd4',
   },
-  city: {
-    seed: 71,
-    signs: ['#ffd23c', '#ff9ad8', '#8affa0', '#5fe3ff', '#b98cff', '#e6f4ff', '#ff6a8a', '#ff4d6a', '#ffb03c', '#ff7ae0', '#7ad0ff', '#fff3c4'],
-    roofs: [['#22123a', '#8c3f94'], ['#1c0f30', '#6a3a9c'], ['#281440', '#b04a92'], ['#190e2c', '#543a8c']],
-    lane: ['#24143a', '#ffd0f0'],
-    lot: ['#150b24', '#5a2a6c'],
-    plaza: ['#1a0e2c', '#6c2f74'],
-    wall: ['#100720', '#371a4c'],
-    rim: ['#33204c', '#ffb0ea'],
-    side: ['#33204c', '#c968c0'],
-    shadow: ['#080310', '#6a2070'],
-    park: ['#101a20', '#3f5a4a'],
-    tree: ['#15262a', '#5f9a6a'],
-    treeTop: ['#1e3836', '#a8e08c'],
-    node: ['#362050', '#ffeefb'],
-    nodeCore: ['#0e0718', '#b83a94'],
-    windows: ['#ffe3a0', '#ff9ad8', '#9fefff'],
-    // Teich mit Tretbooten.
-    water: { at: 0.14, width: 30, sway: [5, 2], bridges: true, color: ['#08081e', '#2a2f86'], shore: ['#24143a', '#ff9adf'], glint: ['#14163a', '#8f9bff'] },
-    decorate(draw, { w, h, streetsX, streetsY, spots, waterAt }, r) {
-      const free = (x: number, y: number, d: number) => y > 34 && y < h - 26 && x > 10 && x < w - 14 && spots.every((s) => Math.abs(s.x - x) > d || Math.abs(s.y - y) > d) && Math.abs(x - waterAt(y) - 15) > 34;
-      const put = <T>(list: readonly T[]) => list[(r() * list.length) | 0]!;
-      const stripes = [['#3a1226', '#ff4d7a'], ['#2e2410', '#ffc83c'], ['#0f2a36', '#4fd0ff'], ['#2a1644', '#b07aff']] as const;
-      const white = ['#2c2236', '#fff4fb'] as const;
-      // Festzelte von oben: Streifen laufen vom Rand zur Spitze.
-      for (let k = 0; k < 40; k++) {
-        const x = put(streetsX) - 24 + ((r() * 12) | 0);
-        const y = put(streetsY) - 22 + ((r() * 8) | 0);
-        if (!free(x, y, 34)) continue;
-        const R = 9 + ((r() * 5) | 0);
-        const c = put(stripes);
-        for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
-          const d = Math.hypot(i, j);
-          if (d > R) { if (d < R + 1 + (i + j > 0 ? 2 : 0)) draw(x + i, y + j, 1, 1, ['#080310', '#4a1858']); continue; }
-          const slice = Math.floor(((Math.atan2(j, i) + Math.PI) / TAU) * 12);
-          draw(x + i, y + j, 1, 1, d < 1.6 ? ['#4a3a20', '#ffffff'] : slice % 2 ? c : white);
-        }
-      }
-      // Budenreihen mit gestreiften Markisen.
-      for (let k = 0; k < 34; k++) {
-        const x = put(streetsX) + 4;
-        const y = put(streetsY) - 9;
-        if (!free(x + 12, y, 30)) continue;
-        const c = put(stripes);
-        const n = 2 + ((r() * 3) | 0);
-        for (let i = 0; i < n * 5; i++) draw(x + i * 2, y, 2, 5, i % 2 ? c : white);
-        draw(x, y + 5, n * 10, 2, ['#1a0c26', '#ffdca0']);
-      }
-      // Achterbahn: ein Gleis in Schleifen quer über den Platz, mit Stützen.
-      const mid = h * 0.7;
-      for (let i = 0; i < w * 2.2; i++) {
-        const t = i / 26;
-        const x = 20 + i / 2.3 + Math.sin(t * 1.3) * 16;
-        const y = mid + Math.sin(t * 0.7) * 34 + Math.cos(t * 1.3) * 14;
-        if (x > w - 8 || y > h - 20) continue;
-        if (i % 18 === 0) draw(x + 1, y + 2, 1, 6, ['#1c1030', '#6a3a8c']);
-        draw(x, y, 2, 2, i % 6 < 3 ? ['#4a2040', '#ff6aa8'] : ['#4a2a50', '#ffd0ec']);
-      }
-      // Tretboote auf dem Teich.
-      for (let y = 50; y < h - 30; y += 40 + r() * 30) { const x = waterAt(y) + 5 + r() * 14; const c = put(stripes); draw(x, y, 7, 5, white); draw(x + 1, y + 1, 5, 3, c); }
-    },
-  },
+  city: map,
   life(p, { lit, now }) {
     const { city } = p;
-    // Lichterketten hängen über den Straßen. Mit jedem Haus kommt eine dazu, sie laufen in Farben.
-    const rows = city.streetsY!.filter((y) => y > 34 && y < city.h - 24);
-    for (let k = 0; k < Math.min(rows.length, Math.floor(lit)); k++) {
-      const y = rows[(k * 3) % rows.length]! * PIXEL;
-      const from = Math.round(dice(k + 3) * p.w * 0.45);
-      const to = Math.min(p.w - 20, from + p.w * (0.35 + 0.25 * dice(k + 9)));
-      for (let x = from, i = 0; x < to; x += 14, i++) {
-        const sag = Math.abs(Math.sin((x - from) / 60)) * 9;
-        const on = (i + Math.floor(now * 3) + k) % 3 !== 0;
-        p.cars.dot(x, y - 8 + sag, 4, on ? party(i + k) : '#5a3a6a', 1);
-      }
+    // Lichterketten: rund ums Riesenrad und in Bögen über der Budengasse. Mit jedem Haus kommt ein Stück dazu.
+    const share = Math.min(12, Math.floor(lit)) / 12;
+    const bulb = (x: number, y: number, i: number) => p.cars.dot(x * PIXEL, y * PIXEL - 4, 4, (i + Math.floor(now * 3)) % 3 ? party(i) : '#5a3a6a', 1);
+    const [mid, size] = city.marks.ring!;
+    const n = Math.round((TAU * size!.x) / 7);
+    for (let i = 0; i < n * share; i++) { const a = (i / n) * TAU - Math.PI / 2; bulb(mid!.x + Math.cos(a) * (size!.x + 7), mid!.y + Math.sin(a) * (size!.x + 7), i); }
+    const string = city.marks.string ?? [];
+    for (let i = 0; i < string.length * share; i++) bulb(string[i]!.x, string[i]!.y, i);
+    // Die Achterbahn fährt, sobald sie am Netz ist.
+    const ride = city.marks.ride!;
+    if (lit >= 11 && ride.length > 20) for (let j = 0; j < 6; j++) {
+      const at = Math.floor(now * 34) - j * 3;
+      const q = ride[((at % ride.length) + ride.length) % ride.length]!;
+      p.cars.rect(q.x * 2 - 4, q.y * 2 - 4, 10, 8, j ? party(j) : '#ffffff');
+      if (!j) p.light(q.x * 2, q.y * 2, 34);
     }
     const big = city.spots[11];
-    if (big) wheel(p, big.x * PIXEL, big.y * PIXEL - 8, now, lit >= 12);
+    if (big) wheel(p, big.x * PIXEL, big.y * PIXEL - 12, now, lit >= 12);
     // Kettenkarussell: neun Sitze fliegen im Kreis.
-    const ride = city.spots[8];
-    if (ride && lit >= 9) {
-      const [x, y] = [ride.x * PIXEL, ride.y * PIXEL];
+    const swing = city.spots[8];
+    if (swing && lit >= 9) {
+      const [x, y] = [swing.x * PIXEL, swing.y * PIXEL];
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * TAU + now * 1.1;
         for (let d = 8; d < 40; d += 8) p.cars.dot(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, 2, '#ffe9fb', 0.8);

@@ -10,7 +10,7 @@ Regeln: `docs/KONZEPT.md`. Ausbau: `docs/DESIGN.md`. Look: `docs/LOOK.md`. Neuen
 
 ## Aufbau
 - `src/data/balance.ts`: alle Zahlen des Spiels, nirgends sonst. Ein Abschnitt pro Viertel.
-- `src/content/`: ein Ordner pro Viertel mit Arten, Kombis, Skills, Feldregel (`index.ts`) und Aussehen (`look.ts`). Der Kern lädt nie ein `look.ts`.
+- `src/content/`: ein Ordner pro Viertel mit Arten, Kombis, Skills, Feldregel (`index.ts`), Aussehen (`look.ts`) und Karte (`map.ts`, Baukasten `src/view/mapkit.ts`). Der Kern lädt nie ein `look.ts`.
 - `src/lang/`: Texte der Oberfläche (`de.ts`, `en.ts`), gelesen über `t`. Texte eines Viertels: Deutsch in seiner `index.ts`, Englisch in `en.ts` daneben, `content/words.ts` legt sie darüber.
 - `src/core/`: Regeln ohne Grafik, Ton und Browser. `chain.ts` ist die eine Kettenreaktion für Spiel, Vorschau und Bot.
 - `src/view/`: Grafik (PixiJS), Ton (WebAudio), Oberfläche. Ton: `sound.ts` (Mischpult), `sfx.ts` (benannte Klänge), `music.ts` (Musik). Skilltree in `tree.ts`, seine Anordnung in `treeLayout.ts`, die Kaufliste daneben in `treeList.ts`. Was ein Kauf bringt, zeigt `buyFx.ts`, das Merkheft (nur Entdecktes!) `book.ts`, das Fenster nach einer Pause `welcome.ts`, das nach einem Fehler `trouble.ts`. `director.ts` steuert Tempo und Bild, nie das Ergebnis.

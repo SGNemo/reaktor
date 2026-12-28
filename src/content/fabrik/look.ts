@@ -3,6 +3,7 @@ import type { Zone } from '../types';
 import { loop, smoke, train } from '../../view/life';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
+import { map } from './map';
 import type { BlastLook, ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
 import { num, say } from '../../lang';
 
@@ -45,81 +46,16 @@ const keepsakes: QuarterLook['keepsakes'] = [
   { rows: ['......wwww.', '....wwwww..', '....ww.....', '....rrr....', '....www....', '....rrr....', '....www....', '...rrrrr...', '..kkkkkkk..'], colors: { w: '#ffeadb', r: '#ff5a3c', k: '#8a6a60' } },
 ];
 
-/** Schlote und Werksgleis der zuletzt gebauten Stadt, damit Rauch und Loren wissen, wo sie hingehören. */
-const plant = { chimneys: [] as { x: number; y: number }[], track: 0 };
-
 export const look: QuarterLook = {
   keepsakes,
   style: {
     night: '#120a0a', street: '#c4472a', accent: '#ff8a52', ink: '#ffeadb', outline: '#0b0606', gold: '#ffd23c', unknown: '#ff7ae0',
   },
-  city: {
-    seed: 47,
-    signs: ['#ff8a5c', '#ffd27a', '#8fd0c4', '#ff6a4a', '#ffb03c', '#e8dcff', '#c0b6a8', '#ff4d4d', '#8fe0ff', '#ffe14a', '#9fb4c8', '#ff7a2e'],
-    roofs: [['#241514', '#8a3f30'], ['#1e1213', '#6b3a34'], ['#2a1916', '#a2563a'], ['#1b1416', '#5d4a4c']],
-    lane: ['#26171a', '#ffcf9a'],
-    lot: ['#180e0f', '#6a3228'],
-    plaza: ['#1c1112', '#743a2e'],
-    wall: ['#130a0c', '#3c1a18'],
-    rim: ['#3a2220', '#ffb48a'],
-    side: ['#3a2220', '#c96a4a'],
-    shadow: ['#0a0505', '#7a2a1c'],
-    park: ['#1a1512', '#5a4a34'],
-    tree: ['#1f1c14', '#7a6a3c'],
-    treeTop: ['#2c281c', '#b09a58'],
-    node: ['#3a2422', '#ffeadb'],
-    nodeCore: ['#120a0a', '#c4472a'],
-    windows: ['#ffe3a0', '#ffb04a', '#ff7a3c'],
-    // Werkskanal, rostig und schmal.
-    water: { at: 0.36, width: 32, sway: [3, 1], bridges: true, color: ['#0e0b10', '#5a2c20'], shore: ['#2a1a18', '#c96a4a'], glint: ['#1c1418', '#ff9a5c'] },
-    decorate(draw, { w, h, streetsX, streetsY, spots, waterAt }, r) {
-      const free = (x: number, y: number, d: number) => y > 30 && y < h - 24 && x > 8 && x < w - 24 && spots.every((s) => Math.abs(s.x - x) > d || Math.abs(s.y - y) > d) && Math.abs(x - waterAt(y) - 16) > 34;
-      // Hallen mit Sägezahndach.
-      for (let k = 0; k < streetsX.length * 2; k++) {
-        const x = streetsX[(r() * streetsX.length) | 0]! + 5;
-        const y = streetsY[(r() * streetsY.length) | 0]! + 6;
-        if (!free(x + 16, y + 12, 38)) continue;
-        draw(x + 2, y + 22, 34, 3, ['#0a0505', '#7a2a1c']);
-        draw(x, y, 34, 22, ['#241614', '#8f4632']);
-        for (let i = 0; i < 4; i++) {
-          draw(x + 1 + i * 8, y + 1, 5, 20, ['#2e1c19', '#b4603f']);
-          draw(x + 6 + i * 8, y + 1, 2, 20, ['#141014', '#ffdca8']);
-        }
-      }
-      // Rohrbrücken quer über die Straßen, mit Flanschen.
-      for (let i = 1; i < streetsY.length; i += 2) {
-        const y = streetsY[i]! - 7;
-        const from = 10 + r() * w * 0.4;
-        const len = w * (0.2 + r() * 0.25);
-        draw(from, y + 2, len, 1, ['#080404', '#5a2016']);
-        draw(from, y, len, 2, ['#33231f', '#d98a5c']);
-        for (let x = from; x < from + len; x += 14) draw(x, y - 1, 2, 4, ['#45302a', '#ffc79a']);
-      }
-      plant.chimneys = [];
-      // Schlote: von oben ein Ring mit Glut, dazu ein langer Schatten.
-      for (let k = 0; k < 26; k++) {
-        const x = streetsX[(r() * streetsX.length) | 0]! - 12 + r() * 6;
-        const y = streetsY[(r() * streetsY.length) | 0]! - 14 + r() * 6;
-        if (!free(x, y, 24)) continue;
-        plant.chimneys.push({ x: Math.round(x) + 4, y: Math.round(y) + 4 });
-        for (let j = 0; j < 12; j++) draw(x + 3 + j, y + 3 + j, 5, 2, ['#090404', '#6a261a']);
-        draw(x + 1, y, 6, 8, ['#3c2622', '#e07a50']);
-        draw(x, y + 1, 8, 6, ['#3c2622', '#e07a50']);
-        draw(x + 2, y + 2, 4, 4, ['#1a0c0a', '#ffd27a']);
-        draw(x + 3, y + 3, 2, 2, ['#3a120a', '#ffffff']);
-      }
-      // Loren auf dem Werksgleis.
-      const track = streetsY[Math.max(1, (streetsY.length * 0.6) | 0)]! + 1;
-      for (let x = 0; x < w; x += 4) draw(x, track - 1, 1, 4, ['#1f1412', '#8a4a34']);
-      plant.track = track;
-      draw(0, track, w, 1, ['#3a2a28', '#ffcf9a']);
-      for (let x = 30; x < w; x += 70 + r() * 60) for (let i = 0; i < 3; i++) draw(x + i * 9, track - 2, 7, 5, i ? ['#2c1c1a', '#ff9a4a'] : ['#382420', '#fff0c8']);
-    },
-  },
+  city: map,
   life(p, { lit, now, on }) {
     const { city } = p;
     // Schlote am Netz glühen auf und ab und ziehen Rauchfahnen über die Dächer.
-    plant.chimneys.forEach((c, i) => {
+    city.marks.stack!.forEach((c, i) => {
       if (!on(c.x, c.y)) return;
       const heat = 0.6 + 0.4 * Math.sin(now * 1.3 + i * 2.1);
       smoke(p, c.x, c.y, now, i, '#c9a89a', 1.25, '#ff9a4a');
@@ -129,7 +65,7 @@ export const look: QuarterLook = {
     // Loren mit glühender Ladung rollen über das Werksgleis und leuchten die Straße aus.
     for (let k = 0; k < (lit < 1 ? 0 : lit < 7 ? 1 : 2); k++) {
       const at = loop(now * 20 + 60 + k * (city.w / 2 + 40), city.w, 60);
-      train(p, { at, line: plant.track - 2, vertical: false, dir: 1, wagons: 4, size: [8, 5], body: '#5a3228', roof: '#ff9a4a', lamp: 22 });
+      train(p, { at, line: city.marks.track![0]!.y - 2, vertical: false, dir: 1, wagons: 4, size: [8, 5], body: '#5a3228', roof: '#ff9a4a', lamp: 22 });
     }
   },
   zone: drawBoiler,

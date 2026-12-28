@@ -9,6 +9,11 @@ export const ROAD = 1;
 export const WATER = 2;
 export const BUILT = 3;
 export const OPEN = 4;
+/** Gleise: Straßen führen darüber wie über Wasser. */
+export const RAIL = 5;
+
+/** Kurzform für ein Pixelbild auf einem Dach. */
+export const art = (colors: Record<string, string>, ...rows: string[]): PixelArt => ({ rows, colors });
 
 export interface Box { x: number; y: number; w: number; h: number }
 /** Gerades Stück Straße. at = Mitte, immer gerade Zahl, damit der Strom genau darauf liegt. */
@@ -38,6 +43,8 @@ export class Kit {
   readonly r: () => number;
   readonly runs: Run[] = [];
   readonly rings: { x: number; y: number; r: number; size: number }[] = [];
+  /** Krumme Wege, auf denen Autos fahren. */
+  readonly trails: { pts: [number, number][]; size: number }[] = [];
   readonly lamps: { x: number; y: number }[] = [];
   readonly keeps: { x: number; y: number }[] = [];
   readonly spots: Spot[] = [];
@@ -176,7 +183,7 @@ export class Kit {
     const half = size / 2 + 2;
     const end = (q: number) => { if (q - start > 14) this.runs.push({ vertical, at, from: start, to: q, size }); };
     for (let q = from; q <= to; q++) {
-      const hit = [-half, 0, half].some((o) => { const k = vertical ? this.at(at + o, q) : this.at(q, at + o); return k === WATER || k === BUILT; });
+      const hit = [-half, 0, half].some((o) => { const k = vertical ? this.at(at + o, q) : this.at(q, at + o); return k === WATER || k === BUILT || k === RAIL; });
       if (hit) { end(q - 2); start = q + 3; }
     }
     end(to);
@@ -188,7 +195,7 @@ export class Kit {
     const runs = this.runs.slice(this.paved);
     const rings = this.rings.slice(this.pavedRings);
     const put = (q: Run, a: number, len: number, off: number, size: number, c: Hue, kind = -1) => (q.vertical ? this.rect(q.at + off, a, size, len, c, kind) : this.rect(a, q.at + off, len, size, c, kind));
-    const over = runs.map((q) => { const at: number[] = []; for (let a = q.from; a < q.to; a++) if ((q.vertical ? this.at(q.at, a) : this.at(a, q.at)) === WATER) at.push(a); return at; });
+    const over = runs.map((q) => { const at: number[] = []; for (let a = q.from; a < q.to; a++) { const k = q.vertical ? this.at(q.at, a) : this.at(a, q.at); if (k === WATER || k === RAIL) at.push(a); } return at; });
     for (const q of runs) if (q.size >= 6) put(q, q.from - 1, q.to - q.from + 2, -q.size / 2 - 1, q.size + 2, plan.kerb);
     for (const q of rings) this.hoop(q.x, q.y, q.r + q.size / 2 + 1, q.size + 2, plan.kerb);
     for (const q of runs) put(q, q.from, q.to - q.from, -q.size / 2, q.size, q.size < 6 ? plan.alley : q.size > 8 ? plan.main : plan.road, ROAD);
@@ -196,7 +203,7 @@ export class Kit {
     runs.forEach((q, i) => over[i]!.forEach((a) => {
       put(q, a, 1, -q.size / 2 - 2, 2, plan.rail);
       put(q, a, 1, q.size / 2, 2, plan.rail);
-      put(q, a, 1, q.size / 2 + 2, 2, tint(plan.water.color, 0.5));
+      if (q.vertical) this.shade(q.at + q.size / 2 + 2, a, 3, 1, 0.55); else this.shade(a, q.at + q.size / 2 + 2, 1, 3, 0.55);
       if (a % 9 === 0) { put(q, a, 2, -q.size / 2 - 3, 2, tint(plan.rail, 1.3)); put(q, a, 2, q.size / 2 + 1, 2, tint(plan.rail, 1.3)); }
     }));
     if (o.lane !== false) {
@@ -231,6 +238,31 @@ export class Kit {
     }
     this.street(true, mid, b.y - 1, b.y + b.h + 1, s);
     return [...this.split({ ...b, w: mid - half - b.x }, o, depth + 1), ...this.split({ ...b, x: mid + half, w: b.x + b.w - mid - half }, o, depth + 1)];
+  }
+
+  /** Gleis durch alle Punkte: Schotter, Schwellen, zwei Schienen. Mehrere Gleise zusammen übergeben, dann liegen die Weichen sauber. */
+  tracks(list: readonly (readonly [number, number])[][], c: { bed: string; tie: string; rail: string }): void {
+    const walk = (pts: readonly (readonly [number, number])[], step: (x: number, y: number, nx: number, ny: number, i: number) => void) => {
+      let n = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const [a, b] = [pts[i - 1]!, pts[i]!];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        for (let d = 0; d < len; d += 0.8, n++) step(a[0] + ((b[0] - a[0]) * d) / len, a[1] + ((b[1] - a[1]) * d) / len, -(b[1] - a[1]) / len, (b[0] - a[0]) / len, n);
+      }
+    };
+    for (const t of list) walk(t, (x, y, nx, ny) => { for (let o = -5; o <= 5; o++) this.rect(x + nx * o, y + ny * o, 1, 1, c.bed, RAIL); });
+    for (const t of list) walk(t, (x, y, nx, ny, i) => { if (i % 5 === 0) for (let o = -4; o <= 4; o++) this.rect(x + nx * o, y + ny * o, 1, 1, c.tie); });
+    for (const t of list) walk(t, (x, y, nx, ny) => { for (const o of [-2.5, 2.5]) this.rect(x + nx * o, y + ny * o, 1, 1, c.rail); });
+  }
+  /** Krumme Straße auf Stelzen, wirft Schatten. */
+  highway(pts: readonly (readonly [number, number])[], size: number, c: { deck: string; edge: string; lane: string }): void {
+    const all: [number, number][] = [];
+    this.curve(pts, (x, y) => { all.push([x, y]); });
+    all.forEach(([x, y], i) => { if (i % 2 === 0) this.shade(x + size * 0.2, y + size * 0.4, size * 0.8, size * 0.8, 0.86); });
+    for (const [x, y] of all) this.disc(x, y, size / 2, c.edge, OPEN);
+    for (const [x, y] of all) this.disc(x, y, size / 2 - 1, c.deck, OPEN);
+    all.forEach(([x, y], i) => { if (i % 7 < 3) this.rect(x, y, 1, 1, c.lane); });
+    this.trails.push({ pts: all.filter((_, i) => i % 4 === 0), size });
   }
 
   // Häuser
@@ -410,11 +442,15 @@ export class Kit {
    * Eins der zwölf Häuser. Steht auf einem eigenen Sockel mit Beinchen wie ein Chip, so erkennt man es auch zwischen Nachbarn.
    * Gemalt wird es in paint, x und y sind dort die Mitte. Fenster darin gehören diesem Haus.
    */
-  house(i: number, x: number, y: number, w: number, d: number, paint: (x: number, y: number) => void, base = true): void {
+  house(i: number, x: number, y: number, w: number, d: number, paint: (x: number, y: number) => void, base: boolean | 'round' = true): void {
     x = Math.round(Math.min(this.w - w / 2 - 3, Math.max(w / 2 + 3, x)));
     y = Math.round(Math.min(this.h - d / 2 - 8, Math.max(d / 2 + 24, y)));
     const [l, t] = [Math.round(x - w / 2), Math.round(y - d / 2)];
-    if (base) {
+    if (base === 'round') {
+      const r = Math.round(Math.max(w, d) / 2);
+      for (let a = 0; a < 6.28; a += 5 / r) this.rect(x + Math.cos(a) * (r + 1) - 1, y + Math.sin(a) * (r + 1) - 1, 3, 3, this.plan.pin);
+      this.disc(x, y, r, tint(this.plan.plaza, 0.6), BUILT); this.disc(x, y, r - 1, this.plan.plaza, BUILT);
+    } else if (base) {
       this.rect(l - 1, t - 1, w + 2, d + 2, tint(this.plan.plaza, 0.6), BUILT);
       this.rect(l, t, w, d, this.plan.plaza, BUILT);
       for (let j = t + 3; j < t + d - 3; j += 5) { this.rect(l - 3, j, 3, 2, this.plan.pin); this.rect(l + w, j, 3, 2, this.plan.pin); }

@@ -2,7 +2,8 @@ import { BASE } from '../../data/balance';
 import type { Blast } from '../../core/chain';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
-import type { ComboLooks, KindLook, QuarterLook, SpecialLook, OldPlan } from '../../view/style';
+import { map } from './map';
+import type { ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
 import type { Cell, Floor, Radio, Strike } from './index';
 import { num, say } from '../../lang';
 
@@ -66,99 +67,13 @@ const keepsakes: QuarterLook['keepsakes'] = [
   { rows: ['........ww.', '......wwbw.', '....wwbbw..', '..wwbbww...', '.wbbwwk....', '..ww.kkk...', '....k.k.k..', '...k..k..k.', '..k...k...k'], colors: { w: '#ffffff', b: '#7dc4ff', k: '#8d9cc4' } },
 ];
 
-/** Dächer der Wolkenkratzer, für Warnlichter. Entsteht mit dem Stadtbild. */
-let tops: { x: number; y: number }[] = [];
-
 export const look: QuarterLook = {
   keepsakes,
   style: { night: '#060a18', street: '#3f66b0', accent: '#8fc7ff', ink: '#eef5ff', outline: '#04060f', gold: '#ffd23c', unknown: '#ff7ae0' },
-  city: {
-    seed: 83,
-    signs: ['#ffb07a', '#8fe0ff', '#7d8cff', '#ffe9b0', '#59d0ff', '#ff7ab8', '#c9b8ff', '#53ffc9', '#ffe14a', '#ffc857', '#9fb8ff', '#ffffff'],
-    roofs: [['#101935', '#3d5c9e'], ['#0d152d', '#31508c'], ['#131e40', '#5273b8'], ['#0f1730', '#4a5796']],
-    lane: ['#141f3e', '#dceaff'],
-    lot: ['#0a1126', '#24407a'],
-    plaza: ['#0e1730', '#3559a0'],
-    wall: ['#080d1f', '#1a2f60'],
-    rim: ['#223362', '#cfe2ff'],
-    side: ['#1b2950', '#7fa6ea'],
-    shadow: ['#03050d', '#142650'],
-    park: ['#0a1622', '#28566a'],
-    tree: ['#10242e', '#3f8a80'],
-    treeTop: ['#1a3a42', '#8fd8b8'],
-    node: ['#26386a', '#eef5ff'],
-    nodeCore: ['#060a18', '#3f66b0'],
-    windows: ['#c9ecff', '#ffe9b8', '#ffc86a'],
-    // Stadtautobahn auf Stelzen statt Fluss.
-    water: { dry: true, at: 0.47, width: 26, sway: [2, 0], bridges: true, color: ['#0b1022', '#1b2748'], shore: ['#2a3a66', '#b8d0ff'], glint: ['#121a34', '#ffe9b8'] },
-    decorate(draw, { w, h, streetsX, streetsY, spots, waterAt }, r) {
-      const all: { x: number; y: number; bw: number; bd: number; up: number; kind: number }[] = [];
-      for (let i = 1; i < streetsX.length; i++) for (let j = 1; j < streetsY.length; j++) {
-        const [x0, x1] = [streetsX[i - 1]! + 5, streetsX[i]! - 5];
-        const [y0, y1] = [streetsY[j - 1]! + 5, streetsY[j]! - 5];
-        const [mx, my] = [(x0 + x1) / 2, (y0 + y1) / 2];
-        if (r() < 0.42 || x1 > w - 6 || y0 < 30 || y1 > h - 12) continue;
-        if (Math.abs(mx - waterAt(my) - 13) < 13 + (x1 - x0) / 2) continue;
-        if (spots.some((s) => Math.abs(s.x - mx) < 30 && Math.abs(s.y - my) < 26)) continue;
-        const bw = Math.min(x1 - x0 - 6, 22 + r() * 12) | 0;
-        const bd = Math.min(y1 - y0 - 12, 13 + r() * 6) | 0;
-        all.push({ x: (mx - bw / 2) | 0, y: (y1 - bd - 2) | 0, bw, bd, up: (12 + r() * 14) | 0, kind: (r() * 4) | 0 });
-      }
-      // Lange Schatten zuerst, sie fallen über die Straße, aber nie auf eins der zwölf Häuser.
-      for (const { x, y, bw, bd, up } of all) for (let k = 0; k < up * 1.5; k++) {
-        const [sx, sy] = [x + 3 + k, y + 3 + ((k * 0.6) | 0)];
-        if (spots.some((s) => sx + bw > s.x - 26 && sx < s.x + 26 && sy + bd > s.y - 22 && sy < s.y + 20)) break;
-        draw(sx, sy + bd - 3, bw, 2, ['#03050d', '#12234c']);
-        draw(sx + bw - 2, sy, 2, bd, ['#03050d', '#12234c']);
-      }
-      tops = [];
-      for (const { x, y, bw, bd, up, kind } of all) {
-        const ry = y - up;
-        // Glasfassade mit senkrechten Streben und hellen Etagen
-        draw(x, ry + bd, bw, up, ['#0a1026', '#1c3570']);
-        for (let xx = x + 1; xx < x + bw - 1; xx += 3) for (let yy = ry + bd + 1; yy < y + bd - 1; yy += 3) {
-          const q = r();
-          draw(xx, yy, 2, 2, ['#0d1530', q < 0.5 ? '#ffe9b8' : q < 0.75 ? '#8fc7ff' : '#223f80']);
-        }
-        draw(x, ry, bw, bd, ([['#141f42', '#6f95dc'], ['#111b3a', '#5a80c8'], ['#182348', '#86a8e6'], ['#10183a', '#6a78c4']] as const)[kind]!);
-        draw(x, ry, bw, 1, ['#2a3d74', '#e4efff']);
-        draw(x, ry, 1, bd + up, ['#22335f', '#a9c6f8']);
-        const [cx, cy] = [(x + bw / 2) | 0, (ry + bd / 2) | 0];
-        if (kind === 0) {
-          // Hubschrauberlandeplatz
-          draw(cx - 5, cy - 4, 11, 9, ['#1c2a55', '#31508c']);
-          draw(cx - 3, cy - 3, 2, 7, ['#33477f', '#ffffff']); draw(cx + 2, cy - 3, 2, 7, ['#33477f', '#ffffff']); draw(cx - 1, cy - 1, 3, 2, ['#33477f', '#ffffff']);
-        } else if (kind === 1) {
-          // Pool mit Liegen
-          draw(cx - 6, cy - 3, 9, 6, ['#0d2b40', '#59e6ff']); draw(cx - 4, cy - 2, 3, 1, ['#143a54', '#e6fdff']);
-          for (let k = 0; k < 3; k++) draw(cx + 5, cy - 3 + k * 2, 3, 1, ['#2a2540', '#ffb07a']);
-        } else if (kind === 2) {
-          // Stufendach mit Mast
-          draw(cx - 6, cy - 4, 12, 7, ['#22335f', '#a9c6f8']); draw(cx - 3, cy - 6, 6, 6, ['#2c4076', '#dceaff']); draw(cx, cy - 13, 1, 8, ['#3a5090', '#ffffff']);
-        } else {
-          // Lüfter
-          for (let k = 0; k < 3; k++) { draw(cx - 8 + k * 6, cy - 2, 4, 4, ['#22335f', '#3a4c94']); draw(cx - 7 + k * 6, cy - 1, 2, 2, ['#0a1026', '#c9d8ff']); }
-        }
-        tops.push(kind === 2 ? { x: cx, y: cy - 13 } : { x: x + bw - 2, y: ry + 1 });
-      }
-      // Leitplanken und Mittelstreifen der Autobahn
-      for (let y = 0; y < h; y += 7) draw(waterAt(y) + 12, y, 2, 4, ['#1a2546', '#dceaff']);
-    },
-  },
+  city: map,
   life(p, { lit, now }) {
     const { city } = p;
-    const road = (look.city as OldPlan).water;
-    // Auf der Autobahn fließt der Verkehr: links rote Rücklichter, rechts weiße Scheinwerfer.
-    const cars = Math.min(26, Math.floor(lit * 3));
-    for (let i = 0; i < cars; i++) {
-      const down = i % 2 === 0;
-      const len = city.h + 30;
-      const q = ((dice(i) * 900 + now * (16 + dice(i + 50) * 14)) % len + len) % len - 15;
-      const y = down ? q : city.h - q;
-      const x = city.w * road.at + Math.sin(y / 38) * road.sway[0] + (down ? 4 : 17) + (i % 4 > 1 ? 4 : 0);
-      p.cars.rect(Math.round(x) * 2, Math.round(y) * 2, 4, 6, down ? '#fff6d8' : '#ff5a4a');
-      if (down) p.light(x * 2, y * 2 + 6, 12);
-    }
+    const tops = city.marks.top ?? [];
     // Warnlichter auf den Dächern
     if (lit >= 1) tops.slice(0, Math.ceil((tops.length * lit) / 12)).forEach((t, i) => {
       const on = Math.sin(now * 2.2 + i * 1.9) > 0.35;
@@ -175,7 +90,7 @@ export const look: QuarterLook = {
     for (let i = 0; i < 2; i++) for (let d = -13; d <= 13; d += 3) { const t = now * 22 + (i * Math.PI) / 2; p.cars.dot(x + Math.cos(t) * d, y + Math.sin(t) * d, 3, '#eef5ff', 0.6); }
     // Über der fertigen Stadt kreuzen sich zwei Himmelsstrahler von der Sternwarte.
     if (lit < 12) return;
-    const s = city.spots[11]!;
+    const s = city.marks.beam![0]!;
     for (const side of [-1, 1]) {
       const t = -Math.PI / 2 + side * (0.5 + 0.35 * Math.sin(now * 0.4));
       for (let d = 24; d < Math.hypot(p.w, p.h); d *= 1.16) p.light(s.x * 2 + Math.cos(t) * d, s.y * 2 + Math.sin(t) * d, 10 + d * 0.09);

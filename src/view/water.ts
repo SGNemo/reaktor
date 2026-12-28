@@ -32,7 +32,7 @@ uniform sampler2D uMask; uniform sampler2D uWindows;
 uniform float uTime; uniform float uCalm;
 uniform vec3 uDeep; uniform vec3 uBody; uniform vec3 uShine;
 uniform vec4 uPools[${POOLS}]; uniform vec4 uHits[${HITS}];
-uniform float uLayer; uniform float uReach;
+uniform float uLayer; uniform float uReach; uniform float uStill;
 uniform sampler2D uGrain;
 float hash(vec2 p){ return texture(uGrain, (p + 0.5) / 256.0).r; }
 /** Weiches Rauschen aus einem Bild mit Zufallswerten, das ist viel billiger als Rechnen. */
@@ -73,8 +73,10 @@ void main(){
     wave += a; push += to / max(r, 1.0) * a;
     near += h.w * exp(-h.z * 4.5) * exp(-r * r / 1800.0);
   }
+  // Offenes Meer neben Becken: dunkel und ruhig, denn nur das Becken leitet.
+  float open = uStill * (1.0 - pool);
+  wave = min(wave, 1.0) * (1.0 - open); near *= 1.0 - open; push *= 1.0 - 0.7 * open;
   if (pool < 0.5) power = min(0.7, near);
-  wave = min(wave, 1.0);
   vec2 light = texture(uLight, vUV).rg;
   float lit = max(light.r, light.g * uKeep);
 
@@ -108,12 +110,14 @@ void main(){
 
   // Dünung: breite, langsame Wellen, dazwischen ein feines Netz aus Licht wie am Grund eines Beckens.
   float swell = noise(vec2(p.x * 0.028 + uTime * 0.16, p.y * 0.07 - uTime * 0.32)) * 0.6 + noise(vec2(p.x * 0.07 - uTime * 0.23, p.y * 0.16 + uTime * 0.2)) * 0.4;
-  float lift = 0.08 + 0.07 * pool + 0.38 * lit;
+  float lift = 0.08 + (0.07 + 0.12 * uStill) * pool + 0.38 * lit * (1.0 - 0.75 * open) - 0.05 * open;
   float low = lift + (swell - 0.5) * (0.42 + 0.35 * lit) + 0.10 * smoothstep(30.0, 0.0, depth);
   vec3 c = tone(low, b);
-  float web = abs(noise(vec2(p.x * 0.045 + uTime * 0.22, p.y * 0.085 + uTime * 0.1)) - noise(vec2(p.x * 0.052 - uTime * 0.2, p.y * 0.078 + 9.0 - uTime * 0.15)));
-  float net = (1.0 - smoothstep(0.0, 0.055, web)) * smoothstep(0.3, 0.7, swell + 0.12 * pool + 0.3 * lit);
-  c = tone(low + net * (0.26 + 0.4 * lit), b);
+  if (open < 0.5) {
+    float web = abs(noise(vec2(p.x * 0.045 + uTime * 0.22, p.y * 0.085 + uTime * 0.1)) - noise(vec2(p.x * 0.052 - uTime * 0.2, p.y * 0.078 + 9.0 - uTime * 0.15)));
+    float net = (1.0 - smoothstep(0.0, 0.055, web)) * smoothstep(0.3, 0.7, swell + 0.12 * pool + 0.3 * lit);
+    c = tone(low + net * (0.26 + 0.4 * lit), b);
+  }
 
   // Spiegelung: das Ufer steht Kopf im Wasser und zittert zeilenweise. Unbeleuchtetes spiegelt sich kaum.
   float sway = (noise(vec2(p.y * 0.34 - uTime * 1.5, p.x * 0.05 + uTime * 0.3)) - 0.5) * (2.4 + depth * 0.09);
@@ -165,7 +169,7 @@ export class Water {
   private maps = [0, 1, 2].map(() => RenderTexture.create({ width: 4, height: 4, scaleMode: 'nearest' }));
   private roots = [new Container(), new Container(), new Container()];
   private group = new UniformGroup({
-    uTime: { value: 0, type: 'f32' }, uCalm: { value: 0, type: 'f32' }, uReach: { value: 20, type: 'f32' },
+    uTime: { value: 0, type: 'f32' }, uCalm: { value: 0, type: 'f32' }, uReach: { value: 20, type: 'f32' }, uStill: { value: 0, type: 'f32' },
     uDeep: { value: new Float32Array(3), type: 'vec3<f32>' }, uBody: { value: new Float32Array(3), type: 'vec3<f32>' }, uShine: { value: new Float32Array(3), type: 'vec3<f32>' },
     uPools: { value: new Float32Array(POOLS * 4), type: 'vec4<f32>', size: POOLS }, uHits: { value: new Float32Array(HITS * 4), type: 'vec4<f32>', size: HITS },
   });
@@ -187,13 +191,14 @@ export class Water {
     for (const root of this.roots) for (const c of root.removeChildren()) { const m = c as Mesh; const s = m.shader; m.geometry.destroy(); m.destroy(); s?.destroy(); }
   }
   /** Neue Stadt, neues Wasser. */
-  build(w: number, h: number, plan: { deep: string; body: string; glint: string; reach: number }, bank: City['bank'], vertex: string, sources: Record<'uCity' | 'uLight' | 'uMask' | 'uWindows', TextureSource>, city: UniformGroup): void {
+  build(w: number, h: number, plan: { deep: string; body: string; glint: string; reach: number; still: number }, bank: City['bank'], vertex: string, sources: Record<'uCity' | 'uLight' | 'uMask' | 'uWindows', TextureSource>, city: UniformGroup): void {
     this.fresh = true;
     this.wet = bank.length > 0;
     const u = this.group.uniforms;
     u.uDeep = rgb(plan.deep); u.uBody = rgb(plan.body); u.uShine = rgb(plan.glint);
     // So weit reichen Spiegelbilder ins Wasser, in schmalen Flüssen nicht bis zur Mitte.
     u.uReach = plan.reach;
+    u.uStill = plan.still;
     this.bank = bank;
     this.areas = [];
     this.roots.forEach((root, i) => {

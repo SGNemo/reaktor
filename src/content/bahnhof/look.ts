@@ -1,5 +1,6 @@
 import { loop, smoke, train } from '../../view/life';
-import type { ComboLooks, KindLook, QuarterLook, SpecialLook, OldPlan } from '../../view/style';
+import { map } from './map';
+import type { ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
 import { clamp, ease, type Effects } from '../../view/effects';
 import { RIDE } from '../../view/replay';
 import type { Batch, Painter } from '../../view/painter';
@@ -31,86 +32,29 @@ export const look: QuarterLook = {
   style: {
     night: '#0b0d12', street: '#c8962f', accent: AMBER, ink: '#fff6dc', outline: '#07080c', gold: '#ffe14a', unknown: '#ff7ae0',
   },
-  city: {
-    seed: 47,
-    signs: ['#ff6a4d', '#ff8fc0', '#ffd27a', '#7dff9a', '#5fe3ff', '#ff9440', '#ffe14a', '#c9a27a', '#ffffff', '#59e08a', '#a98bff', '#ffcf5a'],
-    roofs: [['#171b24', '#66707e'], ['#141820', '#55606f'], ['#1f1a1c', '#8a5638'], ['#1a1d26', '#7d8590']],
-    lane: ['#1c212b', '#fff0b8'],
-    lot: ['#11141b', '#5d4a30'],
-    plaza: ['#151922', '#6e5a36'],
-    wall: ['#0d1016', '#33302f'],
-    rim: ['#2a313e', '#ffe6a6'],
-    side: ['#2a313e', '#b89058'],
-    shadow: ['#06070a', '#6a4a20'],
-    park: ['#13130f', '#584a30'],
-    tree: ['#1b2018', '#7a7a3a'],
-    treeTop: ['#262d20', '#b8b04e'],
-    node: ['#2c3340', '#fff6dc'],
-    nodeCore: ['#0b0d12', '#c8962f'],
-    windows: ['#cfe6ff', '#ffe9a8', '#ffc648'],
-    // Statt eines Flusses liegt hier das Gleisvorfeld: Schotter von oben nach unten.
-    water: { dry: true, at: 0.55, width: 112, sway: [0, 0], bridges: false, color: ['#12110e', '#4a3e2a'], shore: ['#2a271f', '#c09a55'], glint: ['#1a1813', '#5e4f36'] },
-    decorate(draw, { h, waterAt }, r) {
-      const left = Math.round(waterAt(0));
-      const lines = [5, 21, 37, 61, 77, 93];
-      for (const dx of lines) {
-        for (let y = 0; y < h; y += 4) draw(left + dx, y, 12, 2, ['#221c14', '#7a5a36']);
-        for (const rail of [2, 9]) draw(left + dx + rail, 0, 1, h, ['#262b33', '#a39a86']);
-      }
-      // Bahnsteige mit Dach und Lampen.
-      for (let y = 26; y < h - 40; y += 150) {
-        draw(left + 51, y, 9, 104, ['#1f242e', '#b9a27a']);
-        draw(left + 53, y + 4, 5, 96, ['#2b3340', '#f2ddb0']);
-        for (let k = 10; k < 100; k += 12) draw(left + 55, y + k, 1, 2, ['#3a4354', '#ff8a3c']);
-      }
-      // Züge: jeder Wagen mit Fenstern an beiden Seiten.
-      const paint = [['#2c1614', '#e04a36'], ['#14222c', '#4fa8d8'], ['#2a2412', '#f0b83c'], ['#1c1f26', '#d9dde4']] as const;
-      lines.forEach((dx, i) => {
-        // Auf den mittleren Gleisen fahren die Züge wirklich, siehe life.
-        if (i === 1 || i === 4) return;
-        for (let y = -20 + ((r() * 90) | 0); y < h; y += 120 + ((r() * 110) | 0)) {
-          const c = paint[(i + ((r() * 4) | 0)) % 4]!;
-          const wagons = 2 + ((r() * 3) | 0);
-          for (let k = 0; k < wagons; k++) {
-            const top = y + k * 24;
-            draw(left + dx + 1, top, 10, 22, c);
-            draw(left + dx + 3, top + 1, 6, 20, ['#20262f', '#f4efe2']);
-            for (let j = 3; j < 20; j += 4) { draw(left + dx + 1, top + j, 1, 2, ['#1a1a1a', '#fff3b0']); draw(left + dx + 10, top + j, 1, 2, ['#1a1a1a', '#fff3b0']); }
-          }
-          draw(left + dx + 3, y - 1, 2, 1, ['#3a3a2a', '#ffffff']);
-          draw(left + dx + 7, y - 1, 2, 1, ['#3a3a2a', '#ffffff']);
-        }
-      });
-      // Signale am Rand des Vorfelds.
-      for (let y = 40; y < h; y += 70) {
-        const x = left + (y % 140 ? 1 : 107);
-        draw(x, y, 3, 7, ['#1c2029', '#2a2f3a']);
-        draw(x + 1, y + 1, 1, 2, ['#3a1512', '#ff4d3a']);
-        draw(x + 1, y + 4, 1, 2, ['#12301c', '#59ff8a']);
-      }
-    },
-  },
+  city: map,
   life(p, { lit, now }) {
     const { city } = p;
-    const left = Math.round(city.w * (look.city as OldPlan).water.at);
     const len = 4 * 23;
     const runs = lit < 1 ? 0 : lit < 5 ? 1 : 2;
-    for (let k = 0; k < 2; k++) {
+    // Zwei Züge fahren auf den durchgehenden Gleisen quer durchs Viertel.
+    for (let k = 0; k < runs; k++) {
       const dir = k ? -1 : 1;
-      const at = loop((now * (34 + k * 9) + 120 + k * 200) * dir, city.h, len + 30);
-      if (k < runs) train(p, { at, line: left + (k ? 77 : 21) + 1, vertical: true, dir, wagons: 4, size: [22, 10], body: k ? '#4fa8d8' : '#e04a36', roof: k ? '#6d8494' : '#94706a', lamp: 38 });
+      const at = loop((now * (34 + k * 9) + 120 + k * 200) * dir, city.w, len + 30);
+      train(p, { at, line: city.marks.city![k]!.y - 5, vertical: false, dir, wagons: 4, size: [22, 10], body: k ? '#4fa8d8' : '#e04a36', roof: k ? '#6d8494' : '#94706a', lamp: 38 });
       // Signale: grün, bis der Zug daran vorbei ist, dann rot.
-      if (k < runs) for (let y = 40; y < city.h; y += 70) {
-        if ((y % 140 ? 0 : 1) !== k) continue;
-        const gone = (at - y) * dir;
+      for (const [i, q] of city.marks.signal!.entries()) {
+        if (i % 2 !== k) continue;
+        const gone = (at - q.x) * dir;
         const go = gone < 0 || gone > len + 40;
-        const [x, yy, c] = [(left + (k ? 107 : 1) + 1) * 2, (y + (go ? 4 : 1)) * 2, go ? '#59ff8a' : '#ff4d3a'];
-        p.cars.rect(x, yy, 2, 4, c);
-        p.addHalo(p.glow, c, x + 1, yy + 2, 14, 0.7);
+        const c = go ? '#59ff8a' : '#ff4d3a';
+        p.cars.rect(q.x * 2, q.y * 2, 6, 4, '#1c2029');
+        p.cars.rect(q.x * 2 + (go ? 4 : 0), q.y * 2, 2, 4, c);
+        p.addHalo(p.glow, c, q.x * 2 + 3, q.y * 2 + 2, 14, 0.7);
       }
     }
-    // Dampf über dem Lokschuppen und dem Kiosk.
-    for (const i of [0, 5, 9]) if (lit >= i + 1) smoke(p, city.spots[i]!.x + 14, city.spots[i]!.y - 8, now, i, '#dfe6f0', 1.2);
+    // Dampf über Stellwerk, Lokschuppen und Drehscheibe.
+    for (const i of [0, 5, 10]) if (lit >= i + 1) smoke(p, city.spots[i]!.x + 14, city.spots[i]!.y - 8, now, i, '#dfe6f0', 1.2);
   },
   zone(p, { zone, x, y, r, scale, now }) {
     // Gleis im Feld: Schotter, Schwellen, zwei blanke Schienen, Signale an den Enden.
