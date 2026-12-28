@@ -94,18 +94,19 @@ in vec2 vUV; out vec4 finalColor;
 uniform sampler2D uDark; uniform sampler2D uLit; uniform sampler2D uLight; uniform sampler2D uMap;
 uniform vec2 uSize; uniform float uKeep; uniform float uNight; uniform float uShade; uniform float uClock;${BAYER}
 // Licht läuft zuerst die Straßen entlang, dann erst über Höfe und Dächer. Darum brauchen Blöcke mehr davon als Straßen.
+// map.b markiert die zwölf Häuser: Am Netz leuchten sie in ihrer eigenen Farbe, der Rest bleibt gedämpft.
 // Die Kette verdunkelt nur, was gerade nicht beleuchtet wird: So leuchtet jede Explosion wirklich in die Nacht.
 vec3 cityAt(vec2 uv){
   vec2 at = floor(uv * uSize);
   float b = bayer(ivec2(at));
   vec4 light = texture(uLight, uv);
-  vec2 map = texture(uMap, uv).rg;
+  vec3 map = texture(uMap, uv).rgb;
   float need = mix(0.35 + 0.65 * b, 0.6 * b + 0.02, map.r);
   // Wolken ziehen als breite Schatten über die helle Stadt.
   float cloud = 0.86 + 0.14 * sin(at.x * 0.013 + uClock * 0.21 + 1.7 * sin(at.y * 0.017 - uClock * 0.13));
   float glow = min(1.0, map.g * cloud);
   vec3 lit = texture(uLit, uv).rgb;
-  vec3 c = mix(texture(uDark, uv).rgb * uNight, lit, step(need, light.g) * clamp(uKeep * (0.25 + 1.3 * glow), 0.0, 1.0));
+  vec3 c = mix(texture(uDark, uv).rgb * uNight, lit, step(need, light.g) * clamp(uKeep * (0.25 + 1.3 * glow + 0.9 * map.b), 0.0, 1.0));
   c *= 1.0 - uShade;
   return mix(c, lit, step(need, light.r) * (1.0 - 0.3 * uShade));
 }
@@ -172,9 +173,8 @@ function outlineOf({ rows, colors }: PixelArt): Texture {
 }
 
 /** Farben des Wassers für den Shader. */
-function waterOf({ water: q }: QuarterLook['city']): { deep: string; body: string; glint: string; reach: number } {
-  if ('width' in q) return { deep: q.color[0], body: q.color[1], glint: q.glint[1], reach: q.width * 0.28 };
-  return { deep: tint(q.color, 0.26), body: q.color, glint: q.glint, reach: q.reach ?? 14 };
+function waterOf({ water: q }: QuarterLook['city']): { deep: string; body: string; glint: string; reach: number; still: number } {
+  return { deep: tint(q.color, 0.26), body: q.color, glint: q.glint, reach: q.reach ?? 14, still: q.still ? 1 : 0 };
 }
 
 /** Zeichenfläche. Kennt Ebenen und Formen, aber keine Spielregeln. */

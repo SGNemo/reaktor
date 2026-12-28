@@ -1,8 +1,7 @@
 import { makeRng } from '../core/rng';
-import { buildGrid } from './oldcity';
-import { BUILT, GROUND, Kit, OPEN, ROAD, WATER, type Light, type Run, type Spot } from './mapkit';
+import { BUILT, GROUND, Kit, OPEN, RAIL, ROAD, WATER, type Light, type Run, type Spot } from './mapkit';
 import { TILE, tiles, type Rect } from './tiles';
-import type { CityPlan, OldPlan, QuarterStyle } from './style';
+import type { CityPlan, QuarterStyle } from './style';
 
 export type { Light, Run };
 type Point = [number, number];
@@ -39,8 +38,6 @@ export interface City {
   cars: Car[];
   /** Orte für das Eigenleben des Viertels, siehe Kit.mark. */
   marks: Record<string, { x: number; y: number }[]>;
-  streetsX?: number[];
-  streetsY?: number[];
 }
 
 export function makeCanvas(w: number, h: number): HTMLCanvasElement {
@@ -56,8 +53,7 @@ function canvasOf(w: number, h: number, data: Uint32Array): HTMLCanvasElement {
 }
 
 /** Baut die Stadt zweimal: dunkel und beleuchtet. Licht deckt später die beleuchtete Fassung auf. */
-export function buildCity(w: number, h: number, style: QuarterStyle, plan: CityPlan | OldPlan): City {
-  if (!('build' in plan)) return buildGrid(w, h, style, plan);
+export function buildCity(w: number, h: number, style: QuarterStyle, plan: CityPlan): City {
   const k = new Kit(w, h, plan, style);
   plan.build(k);
   const r = makeRng(plan.seed + 1);
@@ -118,7 +114,7 @@ export function buildCity(w: number, h: number, style: QuarterStyle, plan: CityP
 }
 
 /** Ausschnitt eines Viertels für die Karten am Ende: Winzig nachgebaut hätte es keinen Platz für seine Bauten. at = welcher Teil, 0 bis 1. */
-export function pieceOf(w: number, h: number, style: QuarterStyle, plan: CityPlan | OldPlan, at: readonly [number, number] = [0.5, 0.5]): City & { cx: number; cy: number } {
+export function pieceOf(w: number, h: number, style: QuarterStyle, plan: CityPlan, at: readonly [number, number] = [0.5, 0.5]): City & { cx: number; cy: number } {
   const city = buildCity(Math.max(w, 440), Math.max(h, 270), style, plan);
   const [cx, cy] = [Math.round((city.w - w) * at[0]), Math.round((city.h - h) * at[1])];
   const cut = (from: HTMLCanvasElement) => { const c = makeCanvas(w, h); c.getContext('2d')!.drawImage(from, -cx, -cy); return c; };
@@ -152,6 +148,12 @@ export function finish(w: number, h: number, runs: Run[], rings: Kit['rings'], k
     const path = Array.from({ length: 49 }, (_, j): Point => [x + Math.cos((j / 48) * 6.2832 * turn) * rr, y + Math.sin((j / 48) * 6.2832 * turn) * rr]);
     cars.push({ path, len: 6.2832 * rr, phase: r() * 1000, speed: 8 + r() * 9 });
   }
+  for (const { pts, size } of k?.trails ?? []) for (let i = 0; i < 26; i++) {
+    const side = (i % 2 ? -1 : 1) * (size * (i % 4 < 2 ? 0.16 : 0.32));
+    const path = pts.map(([x, y], j): Point => { const [a, b] = [pts[Math.max(0, j - 1)]!, pts[Math.min(pts.length - 1, j + 1)]!]; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [x - ((b[1] - a[1]) / l) * side, y + ((b[0] - a[0]) / l) * side]; });
+    if (i % 2) path.reverse();
+    cars.push({ path, len: path.reduce((n, q, j) => (j ? n + Math.hypot(q[0] - path[j - 1]![0], q[1] - path[j - 1]![1]) : 0), 0), phase: r() * 2000, speed: 18 + r() * 14 });
+  }
   return { runs, way, far: new Map(), cars };
 }
 /** Wo ist das Auto gerade? flat = fährt eher waagerecht. */
@@ -178,7 +180,7 @@ function lightOf(k: Kit, lamps: { x: number; y: number }[]): HTMLCanvasElement {
   const base = new Uint32Array(img.data.buffer);
   const rg = (r: number, v: number) => ((255 << 24) | (v << 8) | r) >>> 0;
   // Über Straßen läuft das Licht zuerst, dann über Plätze und Wasser, zuletzt über Höfe und Dächer.
-  const by = { [GROUND]: rg(0, 0x46), [ROAD]: rg(255, 0x5a), [WATER]: rg(150, 0x50), [BUILT]: rg(0, 0x4c), [OPEN]: rg(110, 0x48) } as Record<number, number>;
+  const by = { [GROUND]: rg(0, 0x46), [ROAD]: rg(255, 0x5a), [WATER]: rg(150, 0x50), [BUILT]: rg(0, 0x4c), [OPEN]: rg(110, 0x48), [RAIL]: rg(140, 0x4a) } as Record<number, number>;
   for (let i = 0; i < base.length; i++) base[i] = by[k.kind[i]!]!;
   g.putImageData(img, 0, 0);
   g.globalCompositeOperation = 'lighter';
@@ -192,6 +194,8 @@ function lightOf(k: Kit, lamps: { x: number; y: number }[]): HTMLCanvasElement {
   };
   for (const q of lamps) pool(q.x, q.y, 18, 0.5);
   for (const q of k.spots) pool(q.x, q.y + 4, Math.max(q.w, q.h) * 1.5 + 10, 0.75);
+  g.fillStyle = '#0000ff';
+  for (const q of k.spots) g.fillRect(Math.round(q.x - q.w / 2), Math.round(q.y - q.h / 2), q.w, q.h);
   return c;
 }
 
