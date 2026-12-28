@@ -592,6 +592,19 @@ test('Der Hinweis unten links gibt den Blick frei, wenn man dort zielt', async (
   await expect(tip).not.toHaveClass(/near/);
 });
 
+test('Fenster ziehen: Die Stadt füllt danach wieder das ganze Bild', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  await page.evaluate(() => (window as any).reaktor.step(0.2));
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await expect.poll(() => page.evaluate(() => { const { p } = (window as any).reaktor.d; return p.w; })).toBe(1600);
+  // Was die Stadt im Bild einnimmt, nicht was sie sein sollte: Pixi merkt sich sonst die alte Größe.
+  const [wide, high] = await page.evaluate(() => { const { p } = (window as any).reaktor.d; const q = p.cityLayer.getLocalBounds(); return [q.width * p.cityLayer.scale.x, q.height * p.cityLayer.scale.y]; });
+  expect(wide).toBeGreaterThanOrEqual(1600);
+  expect(high).toBeGreaterThanOrEqual(900);
+});
+
 test('Details: Niedrig gilt sofort und bleibt gemerkt', async ({ page }) => {
   await page.goto('./?seed=1&test');
   await page.waitForSelector('body.ready');

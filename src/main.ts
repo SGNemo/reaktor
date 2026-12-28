@@ -120,8 +120,10 @@ async function boot(): Promise<void> {
   // Idle-Strom mitsichern, wenn das Fenster zugeht.
   addEventListener('pagehide', () => { if (d.mode !== 'chain') saveGame(d.g); });
   // Wer am Fensterrand zieht, löst bei jedem Schritt eine neue Stadt aus. Darum erst bauen, wenn die Hand kurz ruht.
+  // Mitten in der Kette bliebe der Stromkreis an der alten Stelle liegen, dann wartet der Umbau bis zum Ende.
   let settle = 0;
-  addEventListener('resize', () => { clearTimeout(settle); settle = window.setTimeout(resize, 150); });
+  const build = () => { if (d.mode === 'chain') settle = window.setTimeout(build, 200); else resize(); };
+  addEventListener('resize', () => { clearTimeout(settle); settle = window.setTimeout(build, 150); });
   // Auf einen Bildschirm mit anderer Skalierung gezogen: Das meldet der Browser nicht als neue Größe.
   const rescale = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { resize(); rescale(); }, { once: true });
   rescale();

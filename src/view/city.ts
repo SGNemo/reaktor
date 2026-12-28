@@ -72,7 +72,7 @@ export function buildCity(w: number, h: number, style: QuarterStyle, plan: CityP
     let best = 0;
     let d = Infinity;
     spots.forEach((s, i) => { const e = Math.hypot(s.x - q.x, s.y - q.y); if (e < d) { d = e; best = i; } });
-    if (d < reach * 0.85) around[best]!.push({ ...q, d: d * (0.8 + r() * 0.4) });
+    if (d < reach * 0.6) around[best]!.push({ ...q, d: d * (0.8 + r() * 0.4) });
   }
   const windows = spots.map((_, i) => // Das Haus selbst geht reihenweise an, von unten nach oben.
     [...k.own[i]!.sort(() => r() - 0.5).sort((p, q) => q.y - p.y), ...around[i]!.sort((p, q) => p.d - q.d)]);

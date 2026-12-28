@@ -47,6 +47,8 @@ vec3 tone(float v, float b){
   float k = clamp(v, 0.0, 1.0) * 5.0; k = floor(k) + step(b, smoothstep(0.25, 0.75, fract(k)));
   return k < 2.5 ? mix(uDeep, uBody, k * 0.4) : mix(uBody, uShine, (k - 2.0) * 0.27);
 }
+// Gerastert in Stufen wie das Licht der Stadt, sonst streut jede Welle grelle Einzelpunkte ins Dunkel.
+float lev(float b, float v){ return floor(clamp(v, 0.0, 1.0) * 10.0 + 0.25 + b * 0.5) / 10.0; }
 void main(){
   vec2 p = floor(vUV * uSize) + 0.5;
   float b = bayer(ivec2(p));
@@ -91,7 +93,7 @@ void main(){
     // Der Schein um die Adern fließt ruhig, nur die dünnen Adern selbst springen.
     float soft = abs(noise(p * 0.045 + vec2(uTime * 0.9, -uTime * 0.6)) - 0.5);
     float here = smoothstep(0.60 - power * 0.22, 0.86 - power * 0.2, noise(p * 0.022 + vec2(uTime * 0.21, 7.0 - uTime * 0.16)) + 0.12);
-    vein = step(edge, 0.007 + 0.004 * power) * step(0.6, here);
+    vein = step(edge, 0.007 + 0.004 * power) * floor(smoothstep(0.35, 0.8, here) * 4.0 + 0.5) / 4.0;
     haze = (1.0 - smoothstep(0.0, 0.05 + 0.07 * power, soft)) * here * power;
   }
 
@@ -101,11 +103,11 @@ void main(){
     float strong = smoothstep(0.2, 0.8, power);
     c += vec3(0.80, 0.97, 1.0) * vein * strong;
     // Das ganze Becken glimmt, in der Dünung ungleich hell.
-    c += uShine * step(b, strong * (0.05 + 0.42 * noise(vec2(p.x * 0.03 + uTime * 0.6, p.y * 0.07 - uTime * 0.8)))) * 0.42;
-    c += uShine * step(b, wave * 0.85) * 0.5;
-    c += uShine * step(b, (1.0 - depth / 9.0) * strong) * 0.55 * step(depth, 9.0);
+    c += uShine * lev(b, strong * (0.05 + 0.42 * noise(vec2(p.x * 0.03 + uTime * 0.6, p.y * 0.07 - uTime * 0.8)))) * 0.42;
+    c += uShine * lev(b, wave * 0.85) * 0.5;
+    c += uShine * lev(b, (1.0 - depth / 9.0) * strong) * 0.55 * step(depth, 9.0);
     float shimmer = noise(vec2(p.x * 0.09 + uTime * 0.5, p.y * 0.42 - uTime * 1.3));
-    c += uShine * step(0.66, shimmer) * step(b, light.r * 0.8) * 0.34;
+    c += uShine * step(0.66, shimmer) * lev(b, light.r * 0.8) * 0.34;
     finalColor = vec4(c, 0.0);
     return;
   }
@@ -122,7 +124,8 @@ void main(){
   }
 
   // Spiegelung: das Ufer steht Kopf im Wasser und zittert zeilenweise. Unbeleuchtetes spiegelt sich kaum.
-  float fade = exp(-depth / (pool > 0.5 ? 34.0 : uReach));
+  // In schmalen Kanälen zerfällt das Spiegelbild in Streifen, dort bleibt es fast weg.
+  float fade = exp(-depth / (pool > 0.5 ? 34.0 : uReach)) * (pool > 0.5 ? 1.0 : smoothstep(5.0, 12.0, uReach));
   // Weit draußen spiegelt sich nichts mehr.
   if (fade > 0.05) {
     float sway = (noise(vec2(p.y * 0.34 - uTime * 1.5, p.x * 0.05 + uTime * 0.3)) - 0.5) * (2.4 + depth * 0.09);
@@ -141,12 +144,15 @@ void main(){
   float dash = step(mod(p.x, 7.0), 2.0 + 3.0 * fract(star * 7.0)) * step(mod(p.y, 3.0), 1.0);
   c = mix(c, uShine, dash * step(0.90 - 0.07 * pool - 0.1 * lit, star) * step(0.55, blink) * (0.45 + 0.55 * lit));
 
-  c = mix(c, uShine, step(b, wave * 0.8) * 0.75);
-  c = mix(c, uShine, step(b, haze * 0.75) * 0.4);
+  c = mix(c, uShine, lev(b, wave * 0.8) * 0.75);
+  c = mix(c, uShine, lev(b, haze * 0.75) * 0.4);
   c = mix(c, vec3(0.78, 0.97, 1.0), vein * (0.45 + 0.55 * power));
   // Schaum leckt am Ufer.
   float lap = 1.2 + 1.4 * noise(vec2(p.x * 0.2 + p.y * 0.2, uTime * 0.8));
   c = mix(c, mix(uBody, uShine, 0.35 + 0.65 * lit), step(depth, lap) * 0.7);
+  // Ohne Strom in der Nähe ist auch das Wasser Nacht. Becken bleiben zu erkennen, sie gehören zum Spielfeld.
+  float awake = max(smoothstep(0.05, 0.6, max(light.r, light.g)), max(power, min(1.0, wave)));
+  c *= mix(mix(0.2, 0.5, pool), 1.0, awake);
   finalColor = vec4(c, 1.0);
 }`;
 

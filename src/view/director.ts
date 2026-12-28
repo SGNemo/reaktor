@@ -50,8 +50,10 @@ const PAIRS = 6;
 const HELPERS = 10;
 const TOP = 56;
 const BOTTOM = 44;
-/** So dunkel wird die Stadt während der Kette, damit nur der Strom zu sehen ist. */
-const DARK = 0.72;
+/** Die Nacht ist immer gleich dunkel. Nur eine Kombi dämpft das Dauerlicht, und auch das nur halb. */
+const HUSH = 0.5;
+/** So weit reicht das Licht eines Hauses: sein eigener Stadtteil, nicht der des Nachbarn. */
+const OWN = 0.72;
 /** So lange steht der Jackpot allein im Bild, bevor ausgezahlt wird. */
 const JACKPOT = 1.1;
 /** Farbe einer Leiterbahn, über die der Strom schon gelaufen ist. */
@@ -60,8 +62,6 @@ const TRACE = '#9a6a45';
 const WIN_TIME = 6;
 /** Nach dem letzten Funken gehen die übrigen Teilchen in dieser Zeit aus, dann kommt der Baum. */
 const LIGHTS_OUT = 0.45;
-/** So lange leuchtet die Stadt beim Start eines Runs auf. */
-const WAKE = 0.9;
 /** Breite einer Zeile in der Spielschrift, in Schriftgrößen. */
 const textWidth = (s: string) => [...s].reduce((w, c) => w + (c === ' ' ? 0.3 : 'il.!'.includes(c) ? 0.24 : 'mwMW'.includes(c) ? 0.62 : 0.44), 0);
 /** So lange fällt ein Teilchen ein. */
@@ -440,7 +440,6 @@ export class Director {
     sfx.ignite(clamp(a.chain.length / 60, 0, 1));
     // Wucht nach dem, was die Vorschau versprochen hat. Mehr darf der Einschlag nicht verraten.
     this.fx.strike(a.x, a.y, sparkRadius(this.field, this.st), clamp(a.chain.length / 60, 0, 1), this.p.style.accent);
-    this.fx.shadeTo = DARK;
     if (this.replay.end / this.replay.pace > 5 && !this.g.seen['tempo']) {
       this.g.seen['tempo'] = 1;
       ui.tip(txt.longChain, txt.longChainInfo, 4000);
@@ -482,7 +481,7 @@ export class Director {
     if (m.kind === 'finale') return this.playFinale(m);
     if (m.kind === 'calm') {
       if (this.debut?.act === m.act) this.debut = null;
-      if (this.star === m.act) fx.shadeTo = DARK;
+      if (this.star === m.act) fx.shadeTo = 0;
       return;
     }
     if (m.kind === 'special') {
@@ -563,7 +562,6 @@ export class Director {
     if (q.from.source === 'rocket') {
       const k = fx.blooms.length % 3;
       const color = [style.gold, style.kinds.s, style.kinds.n][k]!;
-      fx.shadeTo = 0.28;
       fx.bloom(q.x, q.y, color, k === 1 ? style.gold : '#ffffff');
       fx.lamp(q.x, q.y, 260, 1.1);
       fx.kick(9);
@@ -669,7 +667,7 @@ export class Director {
   /** Alles geplatzt: Der ganze Stromkreis leuchtet einmal vom Funken aus auf, die Stadt darunter geht an. */
   private closeCircuit(): void {
     this.closing = 0;
-    this.fx.shadeTo = 0.1;
+    this.fx.shadeTo = 0;
     for (const n of this.replay!.nodes) this.fx.lamp(n.q.x, n.q.y, 62, 1, 1, true);
     sfx.circuit(this.counter);
     if (this.jackpot) this.playJackpot(this.jackpot);
@@ -1029,10 +1027,14 @@ export class Director {
     p.begin();
 
     // Stadt: Dauerlicht um fertige Häuser, einzelne Fenster beim nächsten.
-    p.city.spots.forEach((s, i) => p.keep(s.x, s.y, this.reach[i]! ? 14 + ease(this.reach[i]!) * p.city.reach : 0));
+    p.city.spots.forEach((s, i) => p.keep(s.x, s.y, this.reach[i]! ? 14 + ease(this.reach[i]!) * p.city.reach * OWN : 0));
+    // Erst wenn das ganze Viertel am Netz ist, gehen auch die Ecken dazwischen an.
+    const whole = Math.min(...this.reach.slice(0, p.city.spots.length));
+    if (whole > 0) p.keep(p.city.w / 2, p.city.h / 2, Math.hypot(p.city.w, p.city.h) * 1.3 * ease(whole));
     p.windows(p.city.windows.map((w, i) => Math.floor(clamp(this.city - i, 0, 1) * w.length + 1e-6)));
     // Beim großen Moment leuchtet die Stadt kurz voll auf und bleibt dann gedimmt.
-    p.keepAlpha = this.winT < 0 ? LIT + (0.85 - LIT) * clamp(1 - this.wake / WAKE, 0, 1) ** 2 : LIT + (1 - LIT) * clamp(this.winT * 1.5, 0, 1) * clamp((WIN_TIME - this.winT) / 1.2, 0, 1);
+    // Ein Blitz hebt nur das Licht, das schon da ist. Die Nacht bleibt schwarz.
+    p.keepAlpha = 0.6 * Math.min(0.6, fx.seen.flash) + (this.winT < 0 ? LIT : LIT + (1 - LIT) * clamp(this.winT * 1.5, 0, 1) * clamp((WIN_TIME - this.winT) / 1.2, 0, 1));
     p.time = fx.calm ? 0 : now;
     this.lamps.use(p.city);
     this.lamps.draw(p);
@@ -1058,7 +1060,6 @@ export class Director {
       const k = Math.hypot(x - this.aimX, y - this.aimY) > 90 ? 1 : 0.45;
       this.aimX += (x - this.aimX) * k;
       this.aimY += (y - this.aimY) * k;
-      p.light(this.aimX, this.aimY, sparkRadius(this.field, this.st) * view.s * 1.1);
       // Erst fließt der Strom der letzten Kette ab, dann kommen die blassen Leitungen der Vorschau.
       if (!fx.payout || fx.payout.t > 0.6) {
         const on = clamp((now - a.born) / 0.15, 0, 1);
@@ -1122,7 +1123,7 @@ export class Director {
     const sh = fx.shake;
     p.end({
       x: sh ? (Math.random() - 0.5) * sh : 0, y: sh ? (Math.random() - 0.5) * sh : 0,
-      zoom: 1 + fx.zoom + sh * 0.0012 + (fx.calm ? 0 : 0.35 * (1 - ease(land * 1.4))), shade: Math.max(fx.seen.shade, 1 - land * 4, land < 1 && this.arrival.first ? 0.35 : 0), flash: Math.min(0.62, fx.seen.flash), flashColor: fx.flashColor,
+      zoom: 1 + fx.zoom + sh * 0.0012 + (fx.calm ? 0 : 0.35 * (1 - ease(land * 1.4))), shade: Math.max(fx.seen.shade * HUSH, 1 - land * 4, land < 1 && this.arrival.first ? 0.35 : 0), flash: fx.seen.flash, flashColor: fx.flashColor,
     });
   }
   /** Neues Haus: Licht läuft Reihe für Reihe das Haus hinauf, der Block ist kurz taghell, daneben steht der Name. */
@@ -1202,7 +1203,7 @@ export class Director {
   /** Liegt dieser Stadtpixel im Licht eines fertigen Hauses? */
   private litAt(x: number, y: number): boolean {
     const { city } = this.p;
-    return city.spots.some((s, i) => this.reach[i]! > 0.9 && Math.hypot(s.x - x, s.y - y) < city.reach * 0.75);
+    return this.reach.every((r) => r > 0.9) || city.spots.some((s, i) => this.reach[i]! > 0.9 && Math.hypot(s.x - x, s.y - y) < city.reach * OWN * 0.75);
   }
   private drawCars(): void {
     const { city, cars } = this.p;
@@ -1276,7 +1277,6 @@ export class Director {
     let grow = look.drop ? 1 + high * 0.9 : age >= 1 ? 1 : 1 + Math.sin(age * Math.PI) * 0.35 - (1 - age) ** 2;
     if (look.drop && age >= 1) {
       look.drop = false;
-      fx.lamp(q.x, q.y, 46, 0.4);
       if (ps.length <= CROWD) fx.ring(q.x, q.y, 20, 0.22, p.style.kinds[q.kind], 3);
     }
     if (this.out > 0) {
