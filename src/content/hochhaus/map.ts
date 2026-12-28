@@ -139,8 +139,9 @@ function build(k: Kit): void {
     k.mark('beam', x + 14, y - 28);
   });
   for (const b of blocks) { k.square(b, '#25386a', 7); plot(k, { x: b.x + 2, y: b.y, w: b.w - 4, h: b.h }, free); }
-  for (const f of todo) f();
+  // Vor den zwölf Häusern gemalt: Wird es im kleinen Fenster eng, bleiben sie trotzdem ganz zu sehen.
   for (const l of ways) k.highway(l, 17, { deck: '#2a3a66', edge: '#8fa8d8', lane: '#dceaff' });
+  for (const f of todo) f();
 }
 
 export const map: CityPlan = {
