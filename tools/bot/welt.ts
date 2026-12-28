@@ -35,6 +35,8 @@ export interface Welt {
   stats(): Stats;
   /** Werte, als hätte der Skill delta Stufen mehr oder weniger. */
   statsWith(id: string, delta: number): Stats;
+  /** Bringt der erste Kauf etwas Neues, das man sieht oder anders spielt? Mehr vom Gleichen zählt nicht. */
+  fresh(id: string): boolean;
   /** Alle Schalter der offenen Viertel, auch noch nicht gekaufte. */
   switches(): string[];
   /** Werte, wenn nur dieser Schalter steckt. null = keiner. */

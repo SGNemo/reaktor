@@ -4,6 +4,7 @@ import { SPECIAL_LOOKS } from '../../src/content/looks';
 import { predict, type Chain } from '../../src/core/chain';
 import { fieldSize, makeField, refill, sparkBack, type Field } from '../../src/core/field';
 import { buy, costOf, finishRun, goalOf, idleRate, isOpen, level, maxLevel, newGame, nextQuarter, quarterTotal, stats, travel, type GameState, type Stats } from '../../src/core/game';
+import { BASE, type Stat } from '../../src/data/balance';
 import { bank } from '../../src/core/wishes';
 import type { Rng } from '../../src/core/rng';
 import { record } from '../../src/view/replay';
@@ -49,6 +50,13 @@ export class Spiel implements Welt {
   statsWith(id: string, delta: number): Stats {
     const isSwitch = SKILLS[id]!.switch && delta > 0;
     return stats({ ...this.g, own: { ...this.g.own, [id]: level(this.g, id) + delta }, plugged: isSwitch ? [...this.g.plugged, id] : this.g.plugged });
+  }
+  fresh(id: string): boolean {
+    const s = SKILLS[id]!;
+    if (s.switch || s.unlocks || s.add?.slots || s.add?.mix) return true;
+    // Sonst: ein einmaliger Skill, der etwas einschaltet oder verdoppelt, was es vorher so nicht gab. Größer, stärker, mehr zählt nicht.
+    // Die Liste am Ende sind Skills, denen man das an den Zahlen nicht ansieht.
+    return maxLevel(id) === 1 && !s.combo && Object.keys(s.set ?? {}).some((k) => (BASE[k as Stat] ?? 0) <= 2) || ['rausch', 'atem1', 'zurueck', 'disco_x', 'akku_x'].includes(id);
   }
   switches(): string[] { return Object.keys(SKILLS).filter((id) => SKILLS[id]!.switch && quarterOf(id) <= this.quarter()); }
   statsPlugged(id: string | null, later = 0): Stats { return stats({ ...this.g, run: this.g.run + later, own: id ? { ...this.g.own, [id]: 1 } : this.g.own, plugged: id ? [id] : [] }); }

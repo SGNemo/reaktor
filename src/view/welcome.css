@@ -12,7 +12,7 @@
 .todo b { font: 400 25px/1 var(--f) }
 .todo span { color: var(--dim); font-size: 19px }
 .todo i { height: 6px; margin-top: 7px; background: linear-gradient(var(--hot) 0 0) 0 0 / calc(var(--p) * 100%) 100% no-repeat #2a3a3c }
-.todo.can { box-shadow: inset 0 3px 0 #05090a, inset 5px 0 0 var(--hot) }
+.todo.can { box-shadow: inset 0 3px 0 #05090a }
 .todo.can b { color: var(--hot) }
 .todo.can i { display: none }
 #welcome .ends { display: flex; gap: 10px; justify-content: center }

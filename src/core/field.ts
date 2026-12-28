@@ -100,7 +100,8 @@ function add(f: Field, st: Stats, rng: Rng, kind: Kind): Particle[] {
 }
 function fill(f: Field, st: Stats, rng: Rng): Particle[] {
   const fresh: Particle[] = [];
-  while (f.ps.length < Math.round(st.hand) + (f.over ?? 0)) fresh.push(...add(f, st, rng, pickKind(f, st, rng)));
+  const spare = Math.min(st.spare, f.ps.filter((p) => p.data?.spalt).length);
+  while (f.ps.length < Math.round(st.hand) + spare + (f.over ?? 0)) fresh.push(...add(f, st, rng, pickKind(f, st, rng)));
   return fresh;
 }
 

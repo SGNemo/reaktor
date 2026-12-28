@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { COMBOS, QUARTERS, type Kind } from '../src/content';
 import { fire, predict } from '../src/core/chain';
-import type { Field } from '../src/core/field';
+import { refill, type Field } from '../src/core/field';
+import { makeRng } from '../src/core/rng';
 import type { Stats } from '../src/core/game';
 import { BASE, REAKTOR } from '../src/data/balance';
 
@@ -57,6 +58,24 @@ describe('Reaktor', () => {
     const born = (grand: number) => { const st = base({ fission: 3, grand, coreNeed: 10, coreBlast: 2000 }); return fire(site(st, 9, ['spalt', 500, 500]), st, [], 500, 500, luckless).spawned.length; };
     expect(born(1)).toBeGreaterThan(born(0));
     expect(born(1)).toBeLessThanOrEqual(3 + 3);
+  });
+  it('Enkel: Übrige Teilchen aus Spaltern nehmen dem Nachschub keinen Platz weg', () => {
+    const size = (spare: number) => {
+      const st = base({ hand: 40, spare });
+      const f = { ...site(st, 0, ...line(30)), clusters: [{ x: 1500, y: 700 }] };
+      f.ps.slice(0, 10).forEach((p) => { p.data = { spalt: 1 }; });
+      refill(f, st, makeRng(3));
+      return f.ps.length;
+    };
+    expect([size(0), size(6), size(35)]).toEqual([40, 46, 50]);
+  });
+  it('Zweite Zündung: Beim zweiten Mal reicht weniger Ladung', () => {
+    const shots = (coreAgain: number) => {
+      const st = base({ coreNeed: 30, coreTimes: 2, coreAgain });
+      const ring: Row[] = Array.from({ length: 14 }, (_, i) => ['n', 1500 + 140 * Math.cos(i / 2.2), 1500 + 140 * Math.sin(i / 2.2)]);
+      return fire(site(st, 25, ...line(5), ...ring), st, [], 300, 300, luckless).said.filter((s) => s.name === 'kernladen').length;
+    };
+    expect([shots(1), shots(0.35)]).toEqual([1, 2]);
   });
   it('Kernspaltung verdoppelt Teilchen ringsum', () => {
     const st = base({ splitCount: 4 });
