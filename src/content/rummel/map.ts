@@ -131,4 +131,15 @@ export const map: CityPlan = {
   shadow: 7,
   water: { color: '#2a2f86', shore: '#a8609c', glint: '#8f9bff', reach: 12 },
   build,
+  poster(g, { spots, marks }) {
+    const [x, y, R] = [spots[11]!.x, spots[11]!.y - 6, 33];
+    const dot = (a: number, d: number, size: number, c: string) => { g.fillStyle = c; g.fillRect(Math.round(x + Math.cos(a) * d - size / 2), Math.round(y + Math.sin(a) * d - size / 2), size, size); };
+    for (const s of [-1, 1]) for (let d = 0; d < 35; d++) { g.fillStyle = '#8a4a9c'; g.fillRect(Math.round(x + s * d * 0.42), Math.round(y + d), 2, 1); }
+    for (let i = 0; i < 12; i++) for (let d = 3; d < R; d++) dot((i / 12) * 6.2832 + 0.13, d, 1, '#c98ae0');
+    for (let a = 0; a < 6.2832; a += 0.02) { dot(a, R, 2, '#ff8ae2'); dot(a, R * 0.62, 1, '#b98cff'); }
+    dot(0, 0, 6, '#fff3c4');
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.2832 + 0.13; dot(a, R, 5, PAINT[i % PAINT.length]!); dot(a, R, 2, WHITE); }
+    // Ein Zug steht mitten in der Achterbahn.
+    for (let j = 0; j < 6; j++) { const q = marks.ride![Math.floor(marks.ride!.length * 0.3) - j * 3]; if (q) { g.fillStyle = j ? PAINT[j % PAINT.length]! : '#ffffff'; g.fillRect(q.x - 2, q.y - 2, 5, 4); } }
+  },
 };
