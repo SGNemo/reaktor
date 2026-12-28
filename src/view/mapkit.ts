@@ -438,8 +438,19 @@ export class Kit {
     blocks.forEach((b, i) => { if (cost(b) < cost(blocks[best]!)) best = i; });
     return blocks.splice(best, 1)[0] ?? { x: x - w / 2, y: y - d / 2, w, h: d };
   }
+  /** Nimmt den trockenen Block, der dem Wunschort am nächsten liegt und groß genug ist. null = passt nirgends. */
+  take(list: Box[], fx: number, fy: number, minW: number, minH: number): Box | null {
+    let best = -1;
+    let cost = 1e9;
+    list.forEach((b, i) => {
+      if (b.w < minW || b.h < minH || this.wet(b) > 0.01) return;
+      const d = Math.hypot(b.x + b.w / 2 - fx * this.w, b.y + b.h / 2 - fy * this.h);
+      if (d < cost) { cost = d; best = i; }
+    });
+    return best < 0 ? null : list.splice(best, 1)[0]!;
+  }
   /**
-   * Eins der zwölf Häuser. Steht auf einem eigenen Sockel mit Beinchen wie ein Chip, so erkennt man es auch zwischen Nachbarn.
+   * Eins der zwölf Häuser. Steht auf einem eigenen Sockel, erkennen soll man es an seiner Form.
    * Gemalt wird es in paint, x und y sind dort die Mitte. Fenster darin gehören diesem Haus.
    */
   house(i: number, x: number, y: number, w: number, d: number, paint: (x: number, y: number) => void, base: boolean | 'round' = true): void {
@@ -448,12 +459,10 @@ export class Kit {
     const [l, t] = [Math.round(x - w / 2), Math.round(y - d / 2)];
     if (base === 'round') {
       const r = Math.round(Math.max(w, d) / 2);
-      for (let a = 0; a < 6.28; a += 5 / r) this.rect(x + Math.cos(a) * (r + 1) - 1, y + Math.sin(a) * (r + 1) - 1, 3, 3, this.plan.pin);
       this.disc(x, y, r, tint(this.plan.plaza, 0.6), BUILT); this.disc(x, y, r - 1, this.plan.plaza, BUILT);
     } else if (base) {
       this.rect(l - 1, t - 1, w + 2, d + 2, tint(this.plan.plaza, 0.6), BUILT);
       this.rect(l, t, w, d, this.plan.plaza, BUILT);
-      for (let j = t + 3; j < t + d - 3; j += 5) { this.rect(l - 3, j, 3, 2, this.plan.pin); this.rect(l + w, j, 3, 2, this.plan.pin); }
     }
     this.spots[i] = { x, y, w: w / 2, h: d / 2 };
     this.owner = i;

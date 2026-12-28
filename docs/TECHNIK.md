@@ -82,6 +82,8 @@ Der Kern meldet, was passiert, das `look.ts` zeigt es zur richtigen Zeit. Am Erg
 ## Karte eines Viertels
 `map.ts` neben `look.ts`, gemalt wird mit dem Baukasten `Kit` aus `src/view/mapkit.ts`. Er weiß bei jedem Pixel, ob dort Straße, Wasser, Haus, Platz oder Gleis liegt. Daraus kommen Licht, Spiegelungen, Autos und der Weg des Stroms von selbst.
 - Reihenfolge in `build(k)`: Wasser, Straßen (`street`, `ring`, `split`), dann `pave`, Plätze und Grün, Nachbarhäuser, zum Schluss die zwölf Häuser mit `house(i, ...)`. Fenster, die dabei entstehen, gehören diesem Haus.
+- Größe: `zoom` im `CityPlan` sagt, wie viele Bildschirmpixel ein Stadtpixel groß ist (Altstadt 1,63 bis Reaktor 1,155, kleiner = größere Karte). `PIXEL` in `src/view/style.ts` ist darum veränderlich, der Painter setzt es je Viertel. Nie eine feste 2 rechnen. Das Spielfeld hängt nicht daran. Krumme Vergrößerung hält `src/view/sharp.ts` scharf.
+- Besondere Orte (Zoo, Arena, Solarfeld) stehen in `places.ts` daneben. Vor `pave` nimmt `k.take(felder, fx, fy, minB, minH)` ein großes Feld, gemalt wird es danach. Passt der Ort in ein kleines Fenster nicht, fällt er weg. Jeden Ort gibt es nur einmal.
 - Nur helle Farben angeben, die Nacht rechnet der Baukasten selbst.
 - `mark(name, x, y)` merkt sich Orte für `life`, zum Beispiel Schlote, Dampf oder die Strecke der Achterbahn.
 - `tests/karten.test.ts` prüft jede Karte in mehreren Fenstergrößen, auch hochkant.

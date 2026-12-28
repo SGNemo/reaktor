@@ -1,5 +1,6 @@
 import { art, type Box, BUILT, type Kit, OPEN, RAIL, tint } from '../../view/mapkit';
 import type { CityPlan } from '../../view/style';
+import { buses, campus, cargo, colony, engines, farm, museum, opera, palms, park, type Place, stadium, zoo } from './places';
 
 const STONE = ['#66707e', '#5c6674', '#74706a', '#5a5e6c'] as const;
 const TILE = ['#8a5638', '#7a4c38', '#94643c'] as const;
@@ -17,6 +18,11 @@ function quad(k: Kit, b: Box): void {
   const h = k.int(8, 12);
   const roof = k.pick(k.r() < 0.6 ? STONE : TILE);
   const [x, y, w, d] = [b.x + 2, b.y + h - 1, b.w - 5, b.h - h];
+  if ((w < 40 || d < 34) && d > 44) {
+    // Zu schmal für einen Hof: zwei Zeilen, dazwischen Gärten
+    const m = Math.floor(b.h / 2);
+    quad(k, { ...b, h: m }); quad(k, { ...b, y: b.y + m, h: b.h - m }); return;
+  }
   if (w < 40 || d < 34) { const n = Math.max(1, Math.round(w / 20)); for (let i = 0; i < n; i++) { const q = i % 2 ? tint(roof, 1.1) : roof; if (k.r() < 0.5) k.hip(x + (i * w) / n, y, w / n - 1, Math.min(d, 26), h, q); else k.gable(x + (i * w) / n, y, w / n - 1, Math.min(d, 26), h, q, k.r() < 0.5); } return; }
   const t = 11;
   k.gable(x, y, w, t, h, roof, true);
@@ -72,10 +78,14 @@ function build(k: Kit): void {
   k.street(true, B2, 0, h, 8, false);
   k.street(true, V, 0, top - 4, 6); k.street(true, V, low + 2, h, 6);
   const o = { min: 40, max: 74, size: () => 6 };
-  const blocks = [
-    ...k.split({ x: V + 3, y: 0, w: B1 - V - 7, h: top - 10 }, o), ...k.split({ x: B1 + 4, y: 0, w: B2 - B1 - 8, h: top - 10 }, o), ...k.split({ x: B2 + 4, y: 0, w: D[0] - 62 - B2, h: top - 10 }, o),
-    ...k.split({ x: V + 3, y: low + 9, w: B1 - V - 7, h: h - low - 9 }, o), ...k.split({ x: B1 + 4, y: low + 9, w: B2 - B1 - 8, h: h - low - 9 }, o), ...k.split({ x: B2 + 4, y: low + 9, w: w * 0.2, h: h - low - 9 }, o),
-  ];
+  // Erst große Felder für die besonderen Orte, der Rest wird in Wohnblöcke geteilt.
+  const roomy = { min: 84, max: 170, size: () => 6 };
+  const areas = [[V + 3, 0, B1 - 4, top - 10], [B1 + 4, 0, B2 - 4, top - 10], [B2 + 4, 0, D[0] - 58, top - 10], [V + 3, low + 9, B1 - 4, h], [B1 + 4, low + 9, B2 - 4, h], [B2 + 4, low + 9, w * 0.815, h]] as const;
+  const fields = areas.flatMap(([x0, y0, x1, y1]) => k.split({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, roomy));
+  const later: (() => void)[] = [];
+  const at = (fx: number, fy: number, minW: number, minH: number, paint: Place) => { const b = k.take(fields, fx, fy, minW, minH); if (b) later.push(() => paint(k, b, Math.round(b.x + b.w / 2), Math.round(b.y + b.h / 2))); };
+  if (fields.length > 11) { at(0.12, 0.1, 100, 90, zoo); at(0.7, 0.1, 110, 90, stadium); at(0.3, 0.34, 74, 74, museum); at(0.5, 0.3, 60, 62, opera); at(0.2, 0.72, 100, 80, park); at(0.46, 0.95, 74, 74, campus); at(0.33, 0.95, 74, 70, palms); at(0.74, 0.7, 90, 60, cargo); at(0.6, 0.72, 74, 60, buses); }
+  const blocks = fields.flatMap((b) => k.split(b, o));
   k.pave();
   // Links vom Bahnhof liegt der Vorplatz mit Taxis.
   const hall: Box = { x: V + 26, y: Y - half - 2, w: X - V - 20, h: half * 2 + 6 };
@@ -85,6 +95,8 @@ function build(k: Kit): void {
   k.tracks(city.map((y) => [[-6, y], [X + 6, y]]), TRACK);
   for (let y = hall.y + 10; y < hall.y + hall.h - 6; y += 9) { k.rect(hall.x - 16, y, 7, 4, '#ffd23c', BUILT); k.rect(hall.x - 14, y, 3, 4, '#5a4a20'); }
   k.avenue(6, hall.y + 2, 6, hall.y + hall.h, 11, 3);
+  // Blumenrondell mit Uhr, die Straßenbahn wendet darum.
+  if (hall.x > 90) { const [q, r] = [Math.round(hall.x * 0.46), Math.round(hall.y + hall.h / 2)]; k.hoop(q, r, 25, 1, '#c8b890'); k.hoop(q, r, 21, 1, '#c8b890'); k.disc(q, r, 15, '#5c6632'); k.hoop(q, r, 12, 2, '#d85a7a'); k.hoop(q, r, 8, 2, '#ffd23c'); k.rect(q, r - 12, 2, 13, '#3a3426'); k.stamp(q, r - 14, CLOCK); }
 
   const todo: (() => void)[] = [];
   const seat = (i: number, fx: number, fy: number, bw: number, bd: number, paint: (x: number, y: number) => void) => {
@@ -118,12 +130,13 @@ function build(k: Kit): void {
   seat(7, 0.72, 0.9, 74, 38, (x, y) => { // Güterhalle: lang, mit Laderampe
     k.gable(x - 33, y - 3, 66, 15, 9, '#7a4c38', true); for (let i = 0; i < 66; i += 11) { k.rect(x - 31 + i, y - 10, 6, 2, '#ffe9a8'); k.rect(x - 31 + i, y + 5, 7, 7, '#2a1f18', BUILT); k.rect(x - 30 + i, y + 6, 5, 4, k.pick(WAGON)); } k.rect(x - 35, y + 13, 70, 3, '#b9a27a'); k.panes(x - 32, y + 13, 64, 3, 6);
   });
-  for (const b of [{ x: -30, y: 0, w: V + 27, h: top * 0.5 }, { x: -30, y: top * 0.5, w: V + 27, h: top * 0.5 - 10 }, { x: -30, y: low + 9, w: V + 27, h: h - low }]) { k.lawn(b); if (b.h > 20) k.grove({ ...b, x: 0, w: V - 3 }, 4); }
+  for (const b of [{ x: -30, y: 0, w: V + 27, h: top * 0.5 }, { x: -30, y: top * 0.5, w: V + 27, h: top * 0.5 - 10 }, { x: -30, y: low + 9, w: V + 27, h: h - low }]) { k.lawn(b); k.rect(V / 2 - 3, b.y, 3, b.h, '#8a7248'); k.avenue(V / 2 - 10, b.y, V / 2 - 10, b.y + b.h, 13, 4); k.avenue(V / 2 + 8, b.y, V / 2 + 8, b.y + b.h, 13, 4); }
   for (const b of blocks) {
     if (b.y + b.h > h + 10 && b.h < 16) { k.lawn(b); continue; }
-    if (k.r() < 0.11) { k.lawn(b); k.hoop(b.x + b.w / 2, b.y + b.h / 2, 9, 2, '#8a7248'); k.disc(b.x + b.w / 2, b.y + b.h / 2, 4, '#5a86a0'); k.grove(b, 6); continue; }
     quad(k, b);
   }
+
+  for (const f of later) f();
 
   // Bahnsteige mit Dach, dazwischen stehen Züge
   for (let i = 0; i < n - 1; i += 2) {
@@ -138,13 +151,18 @@ function build(k: Kit): void {
   freight(k, w * 0.33, side[0], 7); freight(k, w * 0.38, side[1], 9);
   for (let x = 40; x < w; x += 70) if (k.at(x, city[0]! - 8) !== BUILT) k.mark('signal', x, city[(x / 70) & 1]! + ((x / 70) & 1 ? 7 : -8));
   k.mark('city', 0, city[0]!); k.mark('city', 0, city[1]!);
-  // Brachland am Rand der Strecke
-  k.lawn({ x: w * 0.7, y: low - 20, w: w * 0.3, h: h * 0.5 }, '#4a4226'); k.grove({ x: w * 0.82, y: h * 0.76, w: w * 0.18, h: h * 0.24 }, 12);
-  k.lawn({ x: w * 0.72, y: top, w: w * 0.28, h: 90 }, '#4a4226'); k.grove({ x: w * 0.84, y: Y - 26, w: w * 0.16, h: 62 }, 10);
+  // Hinter der Weiche fängt das Land an: Felder unter der Strecke, darüber die Siedlung der Eisenbahner.
+  k.lawn({ x: w * 0.7, y: low - 20, w: w * 0.3, h: h * 0.5 }, '#4a4226');
+  k.lawn({ x: w * 0.72, y: top, w: w * 0.28, h: 90 }, '#4a4226');
+  farm(k, { x: Math.round(w * 0.83), y: Math.round(h * 0.6), w: Math.ceil(w * 0.17), h: Math.ceil(h * 0.4) }, 0, 0);
+  const homes: Box = { x: Math.round(w * 0.815), y: city[1]! + 10, w: Math.ceil(w * 0.185), h: Math.round(Y + h * 0.055) - city[1]! - 10 };
+  if (homes.h > 40) colony(k, homes, 0, 0);
 
   // Lokschuppen: Halbkreis aus Ständen um die Drehscheibe
   const [dx, dy] = [Math.round(D[0]), Math.round(D[1])];
-  k.lawn({ x: w * 0.86 - 58, y: 0, w: 200, h: top - 10 }, '#4a4226'); k.disc(dx, dy, 56, '#4a3c28'); k.grove({ x: w * 0.94, y: 4, w: w * 0.06, h: top - 14 }, 6);
+  k.lawn({ x: w * 0.86 - 58, y: 0, w: 200, h: top - 10 }, '#4a4226'); k.disc(dx, dy, 56, '#4a3c28'); 
+  const yard: Box = { x: Math.round(D[0] + 62), y: 8, w: Math.floor(w - D[0] - 66), h: Math.min(140, top - 24) };
+  if (yard.w > 56) engines(k, yard, Math.round(yard.x + yard.w / 2), 0);
   k.tracks([[[w * 0.79, city[1]! - 2], [dx - 8, dy + 22], [dx, dy]]], TRACK);
   k.house(5, dx, Math.max(26, dy - 30), 92, 34, () => {
     for (let a = 0; a <= 180; a += 1) for (let r = 31; r < 52; r += 0.7) {
@@ -182,9 +200,10 @@ function build(k: Kit): void {
 
 export const map: CityPlan = {
   seed: 47,
+  zoom: 1.41,
   ground: '#4e4029',
   main: '#c8962f', road: '#b8882c', alley: '#94702c', kerb: '#3a3020', rail: '#e8c878', lane: '#fff0b8', node: '#fff6dc',
-  plaza: '#77613c', pin: '#ffe6a6', wall: '#33302f', park: '#4c4a2a', tree: '#7a7a3a',
+  plaza: '#77613c', wall: '#33302f', park: '#4c4a2a', tree: '#7a7a3a',
   windows: ['#cfe6ff', '#ffe9a8', '#ffc648'],
   shadow: 10,
   water: { color: '#4a3e2a', shore: '#c09a55', glint: '#5e4f36' },

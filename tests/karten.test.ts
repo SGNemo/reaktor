@@ -3,7 +3,7 @@ import { QUARTER_IDS } from '../src/content';
 import { QUARTER_LOOKS } from '../src/content/looks';
 import { Kit } from '../src/view/mapkit';
 
-const sizes = [[640, 360], [960, 540], [330, 240], [195, 380]] as const;
+const sizes = [[640, 360], [785, 442], [1180, 663], [1660, 935], [330, 240], [195, 380]] as const;
 
 test('Jede Karte hat zwölf Häuser im Bild, jedes mit eigenen Fenstern', () => {
   for (const id of QUARTER_IDS) for (const [w, h] of sizes) {

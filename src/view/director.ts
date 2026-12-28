@@ -1334,8 +1334,6 @@ export class Director {
     const e = grow * px * (struck ? 1.25 : 1);
     // Nur was getroffen ist, beleuchtet die Stadt. Sonst liegen Lichtkrümel um jedes Teilchen.
     if (struck && playing && !high) p.light(sx, sy, 42 * Math.max(0.6, fx.view.s));
-    // Der Schatten am Boden gehört nur zum Nachschub, der noch fällt.
-    if (high) p.addDisc(p.yards, '#06040f', sx, ground, (tex.width * 0.6 + 1) * e * (1 - 0.6 * high), 0.7 * dim);
     p.addHalo(p.glow, color, sx, sy, tex.width * e * (struck ? 1.7 : 1.1), struck ? 1 : (0.4 + 0.25 * pick) * dim * dim);
     // Ganze Pixel, und blass wird über die Farbe: Durchsichtige Teilchen ließen Licht und Leitungen durchschimmern.
     const left = Math.round(sx - (tex.width * e) / 2);
