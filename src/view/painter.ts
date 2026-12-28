@@ -270,6 +270,8 @@ export class Painter {
   readonly fxGlow = new Batch('add');
   readonly over = new Batch();
   readonly text = new Labels();
+  /** Wo gerade der Name eines neuen Hauses steht, Mitte und Größe. Beschriftungen der Feldregel weichen ihm aus. */
+  sign: { x: number; y: number; w: number; h: number } | null = null;
   sprites!: Record<Kind, Texture>;
   outlines!: Record<Kind, Texture>;
   feet!: Record<Kind, Texture>;

@@ -140,14 +140,17 @@ function drawCore(p: Painter, { zone, soon, x, y, scale, now }: { zone: Zone; so
     p.bodies.dot(cx, cy, 6, on ? (near > 0.8 ? '#ffffff' : CORE) : next ? '#f4ffa0' : '#17402d', on ? 1 : next ? 0.55 + 0.45 * beat : 0.9);
     if (on) p.glow.dot(cx, cy, 10, CORE, 0.35);
   }
+  // Meldet sich nebenan ein neues Haus, macht die Zahl seinem Namen Platz.
+  const { sign } = p;
+  const covered = !!sign && Math.abs(x - sign.x) < sign.w / 2 + b * 0.8 && Math.abs(y - sign.y) < sign.h / 2 + b * 0.4;
   // Was über eine volle Ladung hinausgeht, füllt einen zweiten, goldenen Ring: Das bleibt für die nächste Zündung.
   const spare = clamp((n - need) / need);
   for (let i = 0; i < cells * spare; i++) { const t = ((i + 0.5) / cells) * TAU - Math.PI / 2; p.bodies.dot(x + Math.cos(t) * b * 1.22, y + Math.sin(t) * b * 1.22, 4, SUN, 1); }
   if (full) {
     // Geladen: Er wartet auf den nächsten Funken.
     p.ring(p.fx, x, y, b * (1.05 + 0.06 * beat), 3, '#ffffff', 0.5 + 0.4 * beat);
-    p.text.put(say({ de: 'BEREIT', en: 'READY' }), x, y, b * 0.95, '#f4ffa0', 0.85 + 0.15 * beat);
-  } else p.text.put(String(need - n), x, y, b * (need - n > 99 ? 0.95 : 1.15), fires > 0 ? '#f4ffa0' : '#ffffff', 1);
+    if (!covered) p.text.put(say({ de: 'BEREIT', en: 'READY' }), x, y, b * 0.95, '#f4ffa0', 0.85 + 0.15 * beat);
+  } else if (!covered) p.text.put(String(need - n), x, y, b * (need - n > 99 ? 0.95 : 1.15), fires > 0 ? '#f4ffa0' : '#ffffff', 1);
 }
 
 /** Lichtpunkte auf einem Kreis, leicht unruhig. */
