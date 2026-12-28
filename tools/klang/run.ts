@@ -17,23 +17,23 @@ const open = async () => {
 };
 const page = await open();
 const PROBE = '/tools/klang/probe.ts';
-const names = await page.evaluate(async (p) => { const m = await import(p); return { scenes: Object.keys(m.scenes), moods: m.moods as string[] }; }, PROBE);
+const names = await page.evaluate(async (p) => { const m = await import(p); return { scenes: Object.keys(m.scenes), singles: Object.keys(m.singles), moods: m.moods as string[] }; }, PROBE);
 
 const one = (page: Page, scene: string | null, mood: string | null, level: number, vol: { music: number; effects: number }, seconds = 0) =>
   page.evaluate(async ([p, s, m, l, v, sec, w]) => {
     const x = await import(p as string);
     const name = [s, m && `Musik ${m} ${Math.round((l as number) * 100)} %`].filter(Boolean).join(' + ');
-    const r = await x.run(name, s ? x.scenes[s as string]() : [], m, l, v, sec);
+    const r = await x.run(name, s ? (x.scenes[s as string] ?? x.singles[s as string])() : [], m, l, v, sec);
     return { result: r.result as Result, wav: w ? (x.wav(r.data) as string) : '' };
   }, [PROBE, scene, mood, level, vol, seconds, save] as const);
 
 const normal = { music: 0.7, effects: 0.8 };
 const full = { music: 1, effects: 1 };
 type Job = [scene: string | null, mood: string | null, level: number, vol: typeof normal, seconds?: number];
-const jobs: Job[] = [
+const jobs: Job[] = process.argv.includes('stimmen') ? names.singles.map((s): Job => [s, null, 0, normal]) : [
   ...names.scenes.map((s): Job => [s, null, 0, normal]),
   // Acht Takte und mehr, damit jede Stimmung einmal ihre Akkorde durchläuft.
-  ...names.moods.flatMap((m): Job[] => [[null, m, 0, normal, 40], [null, m, 1, normal, 40]]),
+  ...names.moods.flatMap((m): Job[] => [[null, m, 0, normal, 40], [null, m, 0.5, normal, 40], [null, m, 1, normal, 40]]),
   ['Kette 100', 'altstadt', 1, full],
   ['Echte Kette reaktor', 'reaktor', 1, full],
   ['Alles auf einmal', 'reaktor', 1, full],

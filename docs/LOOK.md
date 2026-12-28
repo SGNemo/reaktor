@@ -77,6 +77,10 @@ Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander
 - Ketten starten langsam und ziehen an. Töne liegen auf festem Takt und steigen.
 - Klang wächst mit: Der Ton steigt endlos, an festen Marken (10, 20, 30, 45, 65 …) kommt ein größerer Akkord, darunter brummt der Strom immer offener. Die Musik geht währenddessen zurück. In sehr langen Ketten werden die einzelnen Glieder leiser und die Akkorde seltener: Wucht kommt aus den großen Momenten, nicht aus Dauerfeuer.
 - Kombis schlagen ein: Die Kette tritt kurz zurück, jede weitere Kombi derselben Kette klingt höher und härter. Am lautesten ist der Jackpot.
+- Die Stadt klingt so hell, wie sie aussieht: Dunkel sind nur zwei leise Töne, Wind und eine kaputte Lampe zu hören. Jedes Haus bringt seine eigene Stimme mit (Glocke, Kneipe, Kran, Zug), die ab und zu irgendwo in der Stadt zu hören ist, nie zweimal, bevor alle dran waren.
+- Jedes Viertel hat eine Melodie aus zwölf Tönen, einer pro Haus. Ein neues Haus spielt sie bis zu seinem Ton, dann hört man das Haus selbst. Erst das fertige Viertel spielt sie ganz.
+- Eine Kette holt am Ende hörbar Luft, schlägt ein und löst sich auf, wenn die Zahl steht. Kleine Ketten bekommen schon bei 4 und 7 einen kleinen Akkord.
+- Sonderarten sind beim ersten Mal in der Kette klar zu hören und treten dann zurück.
 - Alltag: Was in jedem Run kommt, bleibt weich und kurz und klingt nie zweimal gleich. Jeder Funke eines Runs steht auf einer anderen Stufe (PATH in sfx.ts), so wird der Run eine kleine Melodie. Die Summe kommt nach Hause.
 - Jeder Knopf antwortet: Knöpfe klicken, Käufe haben Körper, „geht nicht“ klopft nur dumpf.
 - Musik ist ruhig, entsteht aus Code und wiederholt sich nicht starr. Jedes Viertel hat eine eigene Stimmung, und mit jedem Haus spielt mehr mit. Nach rund sechs Minuten ist kurz nur das Geräusch des Viertels zu hören, dann geht es in anderer Tonart weiter. Das große Ende hat eigene Musik.
