@@ -41,6 +41,8 @@ export interface Payout {
   to: Point;
   /** Summe des ganzen Runs, nur nach dem letzten Funken. */
   run: { sum: number; label: string; note: string; /** Reicht der Strom für nichts, zeigt ein Balken den Weg zum nächsten Skill. Anteile von 0 bis 1. */ goal: { text: string; from: number; to: number } | null } | null;
+  /** Kommt ohne eigene Lichtwelle an. */
+  calm?: boolean;
   /** Ab dann fliegt sie. */
   fly: number;
 }
@@ -83,6 +85,9 @@ export class Effects {
   holes: Hole[] = [];
   /** Strom schießt von hier durch alle Straßen der Stadt, auch durch die dunklen. x und y im Feld. */
   rush: (Timed & { x: number; y: number; color: string; a: number }) | null = null;
+  /** Schluss einer langen Kette: Alles Licht läuft an einem Ort zusammen, dann bricht es als eine Welle durch die ganze Stadt. */
+  gather: (Timed & Point & { from: (Point & { color: string })[] }) | null = null;
+  tide: (Timed & Point & { r: number; color: string; a: number }) | null = null;
   banner: (Timed & { text: string; sub: string; color: string }) | null = null;
   /** Namen von Kombis, die gerade von einer neueren abgelöst wurden. Sie bleiben klein darunter stehen. */
   past: (Timed & { text: string; color: string; /** Zum wievielten Mal in diesem Run. */ n?: number })[] = [];
@@ -108,7 +113,7 @@ export class Effects {
     this.surges = []; this.signs = []; this.tone = undefined;
     this.past = [];
     this.called.clear();
-    this.banner = this.payout = this.rush = null;
+    this.banner = this.payout = this.rush = this.gather = this.tide = null;
     this.shake = this.flash = this.shade = this.shadeTo = this.zoom = this.punch = this.freeze = 0;
     this.seen = { flash: 0, shade: 0 };
   }
@@ -159,6 +164,17 @@ export class Effects {
     this.rush = { x, y, t: 0, d: this.calm ? 2.2 : 1.1, color, a: this.calm ? 0.3 : 0.7 };
     // Er macht jede Straße einmal hell und wieder dunkel, darum zählt er doppelt.
     this.beats.push(this.clock - 0.1);
+  }
+  /** Die große Welle am Schluss, r = bis in die fernste Ecke. force von 0 bis 1 ist die Länge der Kette. */
+  crest(x: number, y: number, r: number, force: number, color: string): void {
+    this.gather = null;
+    this.tide = { x, y, r, color, t: 0, d: this.calm ? 2.4 : 1.5, a: (this.calm ? 0.45 : 0.8 + 0.2 * force) * this.beat() };
+    if (this.loud()) { this.shade = 0; this.zoom = 0.03 + 0.05 * force; }
+    this.blink(0.2 + 0.2 * force, color);
+    this.race(x, y, color);
+    this.shocks.push({ x, y, t: 0, d: 0.9, r: r * this.view.s * 0.7, w: 18, screen: false });
+    this.burst(x, y, '#ffffff', 40, 2.2);
+    this.burst(x, y, color, 60, 1.8);
   }
   /** Was die Kamera zeigt. Im ruhigen Modus blenden Licht und Dunkel weich über, statt zu springen. */
   seen = { flash: 0, shade: 0 };
@@ -230,7 +246,8 @@ export class Effects {
     const [fx, fy] = [(x - this.view.ox) / this.view.s, (y - this.view.oy) / this.view.s];
     this.shocks.push({ x, y, t: 0, d: 0.35, r: 50 + 40 * pay.big, w: 9, screen: true });
     this.lamp(fx, fy, (110 + 90 * pay.big) / this.view.s, 0.7, 1, false, this.p.style.accent);
-    this.surge(fx, fy, (260 + 900 * pay.big) / this.view.s, this.p.style.accent, 0.6 + 0.4 * pay.big, 0.7 + 0.6 * pay.big);
+    // Nach der großen Welle kommt keine zweite, die Zahl soll in Ruhe ankommen.
+    if (!pay.calm) this.surge(fx, fy, (260 + 900 * pay.big) / this.view.s, this.p.style.accent, 0.6 + 0.4 * pay.big, 0.7 + 0.6 * pay.big);
     this.burst(fx, fy, this.p.style.accent, 10 + Math.round(14 * pay.big), 0.8);
     this.kick(2 + 3 * pay.big);
   }
@@ -268,6 +285,8 @@ export class Effects {
     this.lamps = this.lamps.filter((o) => o.hold || o.t < o.d); this.shocks = live(this.shocks); this.strikes = live(this.strikes); this.pops = live(this.pops); this.surges = live(this.surges); this.signs = live(this.signs); this.splashes = live(this.splashes); this.bolts = live(this.bolts); this.pulses = live(this.pulses); this.streaks = live(this.streaks, 0.15);
     this.wires = this.wires.filter((w) => w.fade === null || w.fade > 0);
     if (this.rush && (this.rush.t += dt) > this.rush.d) this.rush = null;
+    if (this.gather) this.gather.t = Math.min(this.gather.d, this.gather.t + dt);
+    if (this.tide && (this.tide.t += dt) > this.tide.d) this.tide = null;
     if (this.banner && (this.banner.t += dt) > this.banner.d) this.banner = null;
     for (const o of this.past) o.t += dt;
     this.past = this.past.filter((o) => o.t < o.d);
@@ -291,6 +310,20 @@ export class Effects {
       this.p.light(this.X(l.x), this.Y(l.y), l.r * this.view.s * (l.r > 70 ? ease(l.t * (this.calm ? 2.5 : 7)) : 1) * l.a * Math.sqrt(Math.max(0, k)), l.color);
     }
     for (const s of this.surges) { const k = s.t / s.d; this.p.lightRing(this.X(s.x), this.Y(s.y), s.r * this.view.s * ease(k), s.color, s.a * (1 - k) * Math.min(1, s.t / 0.06)); }
+    if (this.gather) {
+      const { x, y, from, t, d } = this.gather;
+      const k = (t / d) ** 2;
+      for (const q of from) this.p.light(this.X(q.x + (x - q.x) * k), this.Y(q.y + (y - q.y) * k), 62 - 22 * k, q.color, 0.9);
+      this.p.light(this.X(x), this.Y(y), 60 + 150 * k, this.p.style.accent, k);
+    }
+    // Vorn ein Kamm in der Farbe des Viertels, dahinter steht die ganze Stadt kurz in vollem Licht, so wie sie einmal aussehen wird.
+    if (this.tide) {
+      const { x, y, r, t, d, color, a } = this.tide;
+      const k = t / d;
+      const R = r * this.view.s * (0.1 + 1.25 * ease(k * 1.3));
+      this.p.light(this.X(x), this.Y(y), R * 1.1, '#ffffff', a * 0.9 * (1 - k) ** 1.4 * Math.min(1, t / 0.08));
+      if (k < 0.75) this.p.lightRing(this.X(x), this.Y(y), R, color, a * (1 - k / 0.75));
+    }
     // Der laufende Strom beleuchtet die Straße.
     for (const w of this.wires) if (w.t < w.d) this.p.light(...along(w.path, w.t / w.d), 44, w.color);
   }
@@ -334,6 +367,20 @@ export class Effects {
       const R = o.size * Math.max(0.7, view.s);
       o.look(p, { x, y, R, k, color: o.color, seed: o.seed, calm: this.calm } satisfies Pop);
       p.addDisc(p.over, '#ffffff', x, y, R * 0.34 * (1 - k * 2.6));
+    }
+    if (this.gather) {
+      // Von jedem Glied fliegt ein Funke mit Schweif zur Mitte, dort wächst ein greller Kern.
+      const { x, y, from, t, d } = this.gather;
+      from.forEach((q, i) => {
+        for (let j = 0; j < 5; j++) {
+          const k = clamp((t / d) * 1.25 - (i % 7) * 0.035 - j * 0.022, 0, 1) ** 2;
+          if (k >= 1) break;
+          p.fxGlow.dot(X(q.x + (x - q.x) * k), Y(q.y + (y - q.y) * k), 7 - j, q.color, 0.75 - j * 0.13);
+        }
+      });
+      const k = (t / d) ** 3;
+      p.addHalo(p.fxGlow, p.style.accent, X(x), Y(y), 40 + 150 * k, 0.3 + 0.7 * k);
+      p.addDisc(p.over, '#ffffff', X(x), Y(y), 4 + 20 * k);
     }
     for (const o of this.signs) drawSign(p, o.sign, { x: X(o.x), y: Y(o.y), r: o.r, t: o.t, color: o.color, calm: this.calm });
     // Der Einschlag ist ein Kreuz aus Licht entlang der Straßen, wie alles auf dieser Platine.

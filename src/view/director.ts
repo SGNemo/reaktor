@@ -62,6 +62,8 @@ const WIN_TIME = 7;
 const LIGHTS_OUT = 0.45;
 /** Breite einer Zeile in der Spielschrift, in Schriftgrößen. */
 const textWidth = (s: string) => [...s].reduce((w, c) => w + (c === ' ' ? 0.3 : 'il.!'.includes(c) ? 0.24 : 'mwMW'.includes(c) ? 0.62 : 0.44), 0);
+/** Ab so vielen Teilchen endet die Kette groß: Licht sammelt sich, dann läuft eine Welle durch die ganze Stadt. */
+const GRAND = 18;
 /** So lange fällt ein Teilchen ein. */
 const FALL = 0.26;
 /** Abstand zwischen zwei Teilchen vom Nachschub. Auch viel davon ist nach einer halben Sekunde unterwegs. */
@@ -634,7 +636,7 @@ export class Director {
     }
     // Jede Marke schickt eine Welle durch die Stadt, jede größer als die davor. Kleine Ketten haben ihre eigenen Marken.
     const mark = MARKS.indexOf(i);
-    if (mark >= 0) fx.surge(q.x, q.y, (190 + 130 * mark) / fx.view.s, c, 0.7 + 0.05 * Math.min(6, mark), 0.6 + 0.07 * mark);
+    if (mark >= 0) fx.surge(q.x, q.y, (190 + 90 * Math.min(5, mark)) / fx.view.s, c, 0.7 + 0.05 * Math.min(6, mark), 0.6 + 0.07 * mark);
     for (const a of arm) {
       fx.holes.push({ ...a, armed: true, t: 0, start: 0 });
       sfx.arm(a.id);
@@ -727,9 +729,24 @@ export class Director {
   private closeCircuit(): void {
     this.closing = 0;
     this.fx.shadeTo = 0;
-    for (const n of this.replay!.nodes) this.fx.lamp(n.q.x, n.q.y, 62, 1, 1, true, n.q.gold ? this.p.style.gold : this.p.style.kinds[n.q.p.kind]);
-    this.lamps.flare();
-    sfx.circuit(this.counter, this.closeTime() + (this.fast ? 0 : 0.12));
+    const { fx } = this;
+    const { nodes } = this.replay!;
+    const wait = this.closeTime() + (this.fast ? 0 : 0.12);
+    const colorOf = (n: Node) => (n.q.gold ? this.p.style.gold : this.p.style.kinds[n.q.p.kind]);
+    if (this.counter >= GRAND) {
+      // Lange Kette: Alles Licht läuft an einem Ort zusammen, ringsum wird es dunkel.
+      const { w, h } = this.field;
+      const mid = (at: (n: Node) => number, size: number) => clamp(nodes.reduce((sum, n) => sum + at(n), 0) / nodes.length, size * 0.25, size * 0.75);
+      const step = Math.max(1, nodes.length / 40);
+      const d = wait + (this.jackpot ? JACKPOT * (this.fast ? 0.6 : 1) : 0);
+      fx.gather = { x: mid((n) => n.q.x, w), y: mid((n) => n.q.y, h), t: 0, d, from: Array.from({ length: Math.floor(nodes.length / step) }, (_, i) => nodes[Math.floor(i * step)]!).map((n) => ({ x: n.q.x, y: n.q.y, color: colorOf(n) })) };
+      this.lamps.drain(fx.X(fx.gather.x) / PIXEL, fx.Y(fx.gather.y) / PIXEL, d * 0.7);
+      fx.shadeTo = 0.85;
+    } else {
+      for (const n of nodes) fx.lamp(n.q.x, n.q.y, 62, 1, 1, true, colorOf(n));
+      this.lamps.flare();
+    }
+    sfx.circuit(this.counter, wait);
     if (this.jackpot) this.playJackpot(this.jackpot);
   }
   /** Der eine große Jackpot im Run: Alles ist geplatzt, das Bild gehört ihm allein. */
@@ -743,7 +760,7 @@ export class Director {
     for (const q of this.replay!.nodes) if (q.q.gold) fx.lamp(q.q.x, q.q.y, 160, 1.4);
     sfx.jackpot();
   }
-  private closeTime(): number { return this.fast ? 0.1 : this.counter < 4 ? 0.2 : Math.min(0.6, 0.3 + this.counter * 0.012); }
+  private closeTime(): number { return this.fast ? 0.1 : this.counter < 4 ? 0.2 : Math.min(this.counter < GRAND ? 0.6 : 0.8, 0.3 + this.counter * 0.012); }
   /** Der Takt steht schon im Ablauf. Lange Ketten laufen als Ganzes schneller, eine neu entdeckte Kombi langsamer. */
   private rate(): number {
     if (this.fast) return 3.2 * (this.replay?.pace ?? 1);
@@ -773,21 +790,25 @@ export class Director {
     fx.banner = null;
     fx.past = [];
     const home = this.home();
+    const grand = fx.gather;
     fx.payout = {
       got, n, t: 0, big, low: this.pointer.on && this.pointer.y < this.p.h * 0.55, top: c.cleared ? txt.cleared(Math.round(this.st.clearBonus * 100)) : '',
-      to: home, run: null, fly: 0.7,
+      to: home, run: null, fly: grand ? 1.1 : 0.7, calm: !!grand,
     };
     sfx.payout(n);
     fx.kick(3 + 9 * big);
-    if (n > 14) fx.blink(0.18 * big, this.p.style.accent);
+    const reach = Math.hypot(this.field.w, this.field.h) * 0.75;
+    if (grand) fx.crest(grand.x, grand.y, reach, clamp((n - GRAND) / 50, 0, 1), this.p.style.accent);
+    else if (n > 14) fx.blink(0.18 * big, this.p.style.accent);
     if (this.long && !this.fast) this.skips = 0;
     this.replay = null;
     this.debut = null;
-    this.wireFade = 1;
+    this.wireFade = grand ? 0 : 1;
     fx.shadeTo = 0;
     fx.holes = [];
     this.lamps.drain(home.x / PIXEL, home.y / PIXEL, 0.9);
-    fx.flow(this.p.city, c.popped.map((q) => ({ x: fx.X(q.x), y: fx.Y(q.y) })), home, Math.min(fx.calm ? 6 : 26, 4 + n), this.p.style.accent);
+    // Nach der großen Welle bringt nur die Zahl den Strom nach Hause, Leitungen würden sie stören.
+    if (!grand) fx.flow(this.p.city, c.popped.map((q) => ({ x: fx.X(q.x), y: fx.Y(q.y) })), home, Math.min(fx.calm ? 6 : 26, 4 + n), this.p.style.accent);
     this.cityTo = this.progress();
     for (const l of fx.lamps) if (l.hold) { l.hold = false; l.t = 0; l.d = 0.9 + Math.random() * 0.5; }
     if (!before && isQuarterDone(this.g, this.g.quarter)) {
@@ -805,8 +826,10 @@ export class Director {
       const keep = new Set(this.field.ps.map((p) => p.id));
       for (const id of this.looks.keys()) if (!keep.has(id)) this.looks.delete(id);
       this.appear(fresh, gapOf(fresh.length));
+      // Nach einer langen Kette bringt die Welle den Nachschub mit: Er fällt erst, wo sie schon war.
+      if (grand && !this.fast) for (const q of fresh) this.looks.get(q.id)!.born = this.now + 0.25 + (0.55 * Math.hypot(q.x - grand.x, q.y - grand.y)) / reach;
       // Der Klang sitzt auf dem Aufschlag.
-      if (fx.calm) sfx.refill(fresh.length); else sfx.refill(fresh.length, gapOf(fresh.length), FALL);
+      if (fx.calm) sfx.refill(fresh.length); else sfx.refill(fresh.length, grand && !this.fast ? 0.5 / fresh.length : gapOf(fresh.length), FALL + (grand && !this.fast ? 0.3 : 0));
       this.g.current = { left: this.left, sum: this.sum };
       if (this.mode !== 'win') this.toAim();
     } else {
@@ -1389,9 +1412,9 @@ export class Director {
    * alles davor eine ruhige dunkle Leiterbahn. Am Ende leuchtet der ganze Kreis vom Funken aus auf.
    */
   private drawCircuit(): void {
-    const { p, chainTime: t } = this;
+    const { p, fx, chainTime: t } = this;
     const { accent, outline } = p.style;
-    const fade = this.replay ? 1 : clamp(this.wireFade, 0, 1);
+    const fade = fx.gather ? 1 - (fx.gather.t / fx.gather.d) ** 2 : this.replay ? 1 : clamp(this.wireFade, 0, 1);
     const last = this.wires.reduce((m, w) => Math.max(m, w.node.hit), 0.01);
     const sweep = this.closing < 0 ? (this.replay ? -1 : 2) : this.closing / this.closeTime();
     const open = this.wires.filter((w) => w.node.start <= t || sweep >= 0);
