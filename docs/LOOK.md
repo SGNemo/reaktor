@@ -14,13 +14,13 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - In der Kette bleiben die letzten zwei Wellen als Leitung stehen, ältere sinken auf ein Viertel. Beim Schlusslicht kommen alle zurück. Gold steht ab dem dritten Treffer zusammen unter dem Zähler.
 - Ab 100 Gliedern (`CROWD` in `replay.ts`) ist nur der Hauptweg dick: was selbst noch mindestens drei andere auslöst. Nebentreffer sind dünn und verschwinden mit ihrer Welle. Schräge Flüge zeigt der Pfeil selbst, die Leitung danach liegt auf der Straße. Beim Zielen wird alles Ungetroffene etwas blasser.
 - Der Jackpot kommt groß erst, wenn der Kreis geschlossen ist, und nur einmal pro Run. „Feld leer!“ steht über der Auszahlung.
-- Zielen: Auf den blassen Leitungen laufen kleine Funken, erst die erste Welle, dann die zweite. Nichts springt, pulst oder leuchtet auf: Der Rand geht in Sekundenbruchteilen weich an und aus, Größe und Licht bleiben gleich. Ein Ziel bleibt, solange in seiner Nähe kein deutlich besseres liegt. Um Teilchen und Funken gibt es keine Kreise, nur eine dunkle Kante in ihrer Form und beim Funken vier Ecken.
+- Zielen: Das Fadenkreuz sitzt immer genau unter der Maus, nichts zieht es zu Teilchen, nichts bremst es. Vier Bögen liegen genau auf dem Kreis, in dem der Funke trifft. Vorschau und Zündung gelten für diesen Punkt. Leitungen laufen nur von Teilchen zu Teilchen, nie vom Zeiger aus, und kommen und gehen mit der Markierung an ihrem Ende. Nichts springt, pulst oder leuchtet auf: Der Rand eines Teilchens geht weich an und aus, neu markiert wird erst nach 0,07 Sekunden am Stück. Um Teilchen gibt es keine Kreise, nur eine dunkle Kante in ihrer Form.
 - Jedes Teilchen platzt mit grellem Kern und einem aufspringenden Rahmen aus Pixeln, schwere mit zweien. Jedes Glied ist bis zum 16. etwas heller, damit auch kleine Ketten sich steigern. Ab `CROWD` nur auf dem Hauptweg.
 - Nachschub fällt von oben ein: groß und hoch, dann schlägt er auf. Alles liegt nach spätestens 0,7 Sekunden, zielen und zünden geht sofort.
 - Helle Stadtteile leben: Fenster gehen aus und an, und ab und zu läuft ein Stromstoß durch die Straßen. Beides bleibt unter den Teilchen.
 - Zündung: Der Funke schlägt als Lichtkreuz entlang der Straßen ein, mit Druckwelle und kurzem Stillstand. Die Wucht richtet sich nach der Kette aus der Vorschau, nie nach dem echten Ergebnis, sonst wäre Glück vorher verraten.
 - Jede Kombi schlägt erst mit einer Welle ein, dann beginnt ihr eigener Auftritt. Der Name steht nach einer Viertelsekunde ganz da.
-- Auszahlung: Die Zahl zählt hoch, steht kurz und fliegt ins Haus, dort blitzt es. Solange sie steht, zeigt die neue Vorschau nur Ecken und Treffer, keine zweite Zahl.
+- Auszahlung: Die Zahl zählt hoch, steht kurz und fliegt ins Haus, dort blitzt es. Solange sie steht, zeigt die neue Vorschau nur Fadenkreuz und Treffer, keine zweite Zahl.
 - Run-Ende: Die Zahl der letzten Kette zählt weiter zur Summe des Runs, die übrigen Teilchen gehen vom Rand zum Haus hin aus, dann kommt der Baum. Rund zwei Sekunden, ein Klick überspringt es.
 - Reicht der Strom nach dem Run für nichts, steht unter der Summe ein Balken bis zum nächsten Skill. Der helle Teil ist, was dieser Run gebracht hat.
 - Geht mit dem letzten Funken ein Haus ans Netz, wartet der Baum, bis der Auftritt 1,3 Sekunden zu sehen war. Beim letzten Haus eines Viertels steht nur das große Banner.
@@ -63,6 +63,7 @@ Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander
 - Leitungen enden nie im Nichts. In ein dunkles Viertel führt noch keine.
 
 ## Oberfläche
+- Der Baum mit Schaltkasten und Merkheft schiebt sich von unten über das ganze Bild, auch über die Leiste oben. Links oben steht immer „Zurück“, Esc tut dasselbe.
 - Deko, die nichts zeigt, kommt nicht hinein. Fenster sind schlichtes Blech, Knöpfe Tasten mit dicker Kante, die beim Drücken einsinken. Keine dünnen Linien, keine runden Ecken, keine farbigen Balken am Rand. Rahmen entstehen nur aus `box-shadow` in ganzen Pixeln.
 - Orange ist der eine wichtige Knopf, Kupfer heißt gerade offen oder gewählt.
 - Schaltkasten: Hebel klappen um und zeigen allein an und aus, der Text steht auf dem Schild darüber, sobald man einen Schalter ansieht.

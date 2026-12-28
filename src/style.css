@@ -17,8 +17,6 @@ body.wait #stage { cursor: default }
 header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 6px 22px; padding: 8px 16px; pointer-events: none; z-index: 3; background: linear-gradient(var(--bg), transparent) }
 #hud { flex: 1; display: flex; align-items: center; gap: 16px }
 #sum { font: 400 40px/1 var(--f); font-variant-numeric: tabular-nums; white-space: nowrap }
-/* Zwischen zwei Runs steht das Ergebnis groß im Fenster darunter. */
-body.between #hud { visibility: hidden }
 #sum small { font-size: .55em; color: var(--dim) }
 #sparks { display: flex; gap: 8px }
 #sparks i { width: 12px; height: 12px; background: var(--hot); box-shadow: 0 0 12px var(--hot); rotate: 45deg; transition: scale .2s, opacity .2s }
@@ -65,7 +63,7 @@ section.on { visibility: visible; pointer-events: auto; opacity: 1; translate: 0
 kbd { font: 400 17px var(--f); color: var(--ink); background: #2c3b3e; padding: 2px 7px; margin-left: 12px }
 textarea[hidden] { display: none }
 /* Der Knopf zum offenen Fenster leuchtet, er schließt es auch wieder. */
-body:has(#shop.on) #bTree, body:has(#menu.on) #bMenu { --hi: #ffd9a0; --lo: #6b3a12; background: #8a5220; color: #fff1d6 }
+body:has(#menu.on) #bMenu { --hi: #ffd9a0; --lo: #6b3a12; background: #8a5220; color: #fff1d6 }
 #menu p { margin: 0; color: var(--dim) }
 #menu h3 { font: 400 24px/1 var(--f); margin: 0 0 4px; color: var(--ink) }
 .slide { display: grid; grid-template-columns: 76px 1fr 56px; gap: 12px; align-items: center; min-height: 40px; cursor: pointer }

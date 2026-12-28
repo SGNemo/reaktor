@@ -155,6 +155,7 @@ test('Fertiges Viertel: Der große Knopf führt ins neue, die Liste kauft', asyn
   // Wer zum Farmen zurückgeht, wird nicht mehr weggeschickt.
   await page.locator('#bTree').click();
   await page.locator('#q-altstadt').click();
+  await expect(page.locator('#shop')).not.toHaveClass(/on/);
   await page.locator('#bTree').click();
   await expect(page.locator('#go')).toHaveText('Nächster Run');
   expect(errors).toEqual([]);
@@ -268,7 +269,7 @@ test('Klick zündet genau das Angezeigte, der Baum wartet auf ein neues Haus, An
       const v = d.fx.view;
       const q = d.field.ps[i * 3];
       d.move(v.ox + q.x * v.s, v.oy + q.y * v.s);
-      // Nur ein Bild: Die Zielhilfe ist noch nicht fertig, wenn der Klick kommt.
+      // Nur ein Bild, dann zittert die Hand beim Klicken.
       d.draw();
       const { x, y, chain } = d.aim;
       d.move(v.ox + q.x * v.s + 6, v.oy + q.y * v.s);
@@ -716,4 +717,31 @@ test('Erster Start: Hinweis auf Blitze mit Schalter, danach nie wieder. Im Menü
   await page.reload();
   await expect(page.locator('body.ready')).toBeVisible();
   await expect(note).toBeHidden();
+});
+
+test('Das Fadenkreuz sitzt genau unter der Maus, der Baum füllt das ganze Bild und geht mit Zurück und Esc zu', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  // Knapp neben jedem Teilchen: Nichts zieht das Ziel dorthin.
+  const off = await page.evaluate(() => {
+    const { d } = (window as any).reaktor;
+    const v = d.fx.view;
+    return Math.max(...d.field.ps.flatMap((q: any) => [[14, 0], [-9, 11], [0, 40]].map(([dx, dy]) => {
+      const x = v.ox + q.x * v.s + dx!, y = v.oy + q.y * v.s + dy!;
+      d.move(x, y);
+      d.draw();
+      return Math.hypot(v.ox + d.aim.x * v.s - x, v.oy + d.aim.y * v.s - y);
+    })));
+  });
+  expect(off).toBeLessThan(0.01);
+  for (const close of ['Escape', '#back']) {
+    await page.locator('#bTree').click();
+    await expect.poll(async () => (await page.locator('#shop').boundingBox())!.y).toBe(0);
+    await expect(page.locator('#go')).toBeVisible();
+    if (close === 'Escape') await page.keyboard.press(close); else await page.locator(close).click();
+    await expect(page.locator('#shop')).toBeHidden();
+    await expect.poll(async () => (await state(page)).mode).toBe('aim');
+  }
+  // Wo der Knopf lag, steht jetzt sofort das Fadenkreuz.
+  await expect.poll(() => page.evaluate(() => (window as any).reaktor.d.pointing)).toBe(true);
 });
