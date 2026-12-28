@@ -145,7 +145,11 @@ app = await _electron.launch({ executablePath: exe(NAME), args: ['--no-sandbox']
 let said = '';
 await until('Meldung ohne Grafikkarte', async () => { said = await app.evaluate(() => (globalThis as any).said ?? ''); return said; });
 assert.match(said, /WebGL 2/);
-app.process().kill();
+const gone = app.waitForEvent('close');
+await app.evaluate(({ app }) => app.exit(0)).catch(() => undefined);
+await gone;
 step(`Ohne Grafikkarte: ${said}`);
 assert.deepEqual(errors, []);
 console.log('Alles gut.');
+// Unter Windows hält sonst eine offene Leitung zum letzten Programm den Test am Leben.
+process.exit(0);
