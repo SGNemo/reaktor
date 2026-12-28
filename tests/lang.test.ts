@@ -44,9 +44,10 @@ describe('Sprachen', () => {
     expect(small).toEqual([]);
   });
   it('Ein Skill ohne Text zeigt seine Wirkung immer als Zahl', () => {
-    const silent = Object.entries(SKILLS).filter(([, s]) => !s.text);
+    // Bei einer neuen Art steht da, was die Art tut.
+    const silent = Object.entries(SKILLS).filter(([, s]) => !s.text && !s.unlocks);
     expect(silent.length).toBeGreaterThan(0);
-    expect(silent.filter(([, s]) => s.switch || s.unlocks || !Object.keys({ ...s.set, ...s.add, ...s.mul }).some((k) => LABELS[k as Stat])).map(([k]) => k)).toEqual([]);
+    expect(silent.filter(([, s]) => s.switch || !Object.keys({ ...s.set, ...s.add, ...s.mul }).some((k) => LABELS[k as Stat])).map(([k]) => k)).toEqual([]);
   });
   it('Der Browser entscheidet, Unbekanntes wird Englisch', () => {
     expect(guess(['de-AT', 'en'])).toBe('de');

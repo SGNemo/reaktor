@@ -64,7 +64,6 @@
 }
 
 /* Merkheft: zwei Seiten Papier. */
-#book { background: #0b1113 }
 #book .cols { gap: 0; align-items: stretch; box-shadow: 0 0 0 3px #05090a; position: relative }
 .leaf { --paper: #ece3c6; color: #2d3134; background: var(--paper); padding: 24px 28px 34px; display: grid; gap: 28px; align-content: start }
 .leaf:first-child { padding-right: 38px; box-shadow: inset -3px 0 0 #0002 }

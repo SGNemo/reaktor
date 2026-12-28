@@ -3,7 +3,9 @@ import { nextQuarter, quarterTotal, type GameState } from '../core/game';
 import { fmt, sentence } from '../core/format';
 import { openWish } from '../core/wishes';
 import { giftOf } from '../content/labels';
+import { KIND_LOOKS } from '../content/looks';
 import { $, el } from './dom';
+import { iconUrl } from './icons';
 import { t } from '../lang';
 
 export { $, fmt };
@@ -27,7 +29,14 @@ export function dodge(x: number, y: number): void {
   }
 }
 export const hideTip = () => $('tip').classList.remove('on');
-export const introduce = (kind: Kind) => tip(t.isNew(KINDS[kind].name), sentence(KINDS[kind].hint), 5000);
+/** Eine neue Art stellt sich mit Bild vor, dann findet man sie im Feld. */
+export function introduce(kind: Kind): void {
+  tip(t.isNew(KINDS[kind].name), sentence(KINDS[kind].hint), 5000);
+  const img = el('img');
+  img.alt = '';
+  img.src = iconUrl('kind-' + kind, KIND_LOOKS[kind].rows, KIND_LOOKS[kind].colors);
+  $('tip').prepend(img);
+}
 
 let hudKey = '';
 export function hud(sum: number, left: number, sparks: number): void {

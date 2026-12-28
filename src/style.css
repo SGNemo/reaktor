@@ -35,6 +35,8 @@ body.between #hud { visibility: hidden }
 #tip { position: absolute; left: 16px; bottom: 56px; z-index: 2; max-width: min(420px, 46vw); opacity: 0; transition: opacity .25s; pointer-events: none; background: #0b1113ec; box-shadow: 0 0 0 3px #05090a, 0 0 0 6px var(--hot), 0 0 0 9px #05090a; margin: 6px; padding: 8px 14px 10px }
 #tip.on { opacity: 1 }
 #tip.on.near { opacity: .12 }
+#tip:has(img) { padding-left: 80px; min-height: 72px; box-sizing: border-box }
+#tip img { position: absolute; left: 18px; top: 14px; height: 44px; image-rendering: pixelated }
 #tip b { font: 400 26px/1.1 var(--f); color: var(--hot); display: block }
 #logo { --z: min(2px, 90vw / 460); position: absolute; left: 0; right: 0; top: 11%; z-index: 2; margin: 0; display: flex; justify-content: center; pointer-events: none; animation: logo .5s ease-out }
 #logo[hidden] { display: none }

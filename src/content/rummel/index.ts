@@ -118,7 +118,7 @@ export const skills: Record<keyof typeof RUMMEL_SKILLS, SkillInfo> = {
   disco: { name: 'Discokugel', text: 'Kommt ab jetzt in allen Vierteln vor.', branch: 'arten', quarter: 'rummel', unlocks: 'disco' },
   spiegel: { name: 'Klarer Spiegel', icon: 'spiegel', branch: 'zuendung', quarter: 'rummel' },
   goldx: { name: 'Schweres Gold', branch: 'strom', quarter: 'rummel', need: { gold2: 1 } },
-  goldk: { name: 'Goldkugel', text: 'Neues Spezialteilchen. Rollt nach einem Funken manchmal ins Feld.', branch: 'arten', quarter: 'rummel', need: { goldx: 1 }, unlocks: 'goldk' },
+  goldk: { name: 'Goldkugel', text: 'Rollt nach einem Funken manchmal ins Feld.', branch: 'arten', quarter: 'rummel', need: { goldx: 1 }, unlocks: 'goldk' },
   mix6: { name: 'Sechste Kiste', branch: 'arten', quarter: 'rummel', need: { mix5: 1 } },
   dirig: { name: 'Dirigent', icon: 'dirigent', text: 'Jede Kombi darf zweimal pro Kette, auch mit mehr Abstand. Dafür bringt jedes Teilchen weniger Strom.', branch: 'kombis', quarter: 'rummel', need: { slot2: 1 }, switch: true },
   jack: { name: 'Jackpot', icon: 'jackpot', text: 'Viel Gold in einer Kette kann den Jackpot auslösen. Danach liegt auch eine Goldkugel im Feld.', branch: 'strom', quarter: 'rummel', need: { goldk: 1 } },
