@@ -1,6 +1,7 @@
 import { KARU } from '../../data/balance';
-import { loop, smoke, train } from '../../view/life';
+import { along, loop, smoke, spokes, train } from '../../view/life';
 import { map } from './map';
+import { PIXEL } from '../../view/style';
 import type { ComboLooks, KindLook, QuarterLook } from '../../view/style';
 
 /** Lampe, Block mit Blitz, Stern, Hufeisen. */
@@ -46,6 +47,20 @@ export const look: QuarterLook = {
     const { city } = p;
     // Aus manchen Schornsteinen steigt Rauch, sobald dort geheizt wird.
     (city.marks.chimney ?? []).forEach((c, i) => { if (i % 5 === 0 && on(c.x, c.y)) smoke(p, c.x, c.y, now, i, '#e8c9b8', 0.8); });
+    // Mühlrad und Windmühle drehen sich, sobald dort Licht ist.
+    for (const q of city.marks.mill ?? []) if (on(q.x, q.y)) { spokes(p, q.x, q.y, 7, 8, now * 0.8, '#c89a5c', 1); p.cars.dot(q.x * PIXEL, q.y * PIXEL, 6, '#5a3a28'); }
+    for (const q of city.marks.vanes ?? []) if (on(q.x, q.y)) spokes(p, q.x, q.y, 14, 4, 0.4 + now * 0.5, '#f4e8d0', 2);
+    // Der Ausflugsdampfer fährt den Fluss hinauf und wieder hinunter, mit Lichterkette an Bord.
+    const way = city.marks.ferry ?? [];
+    if (lit >= 2 && way.length > 9) {
+      const f = along(way, now * 0.012);
+      const flat = Math.abs(f.dx) > Math.abs(f.dy);
+      const [l, b] = [13, 6];
+      const deck = (i: number, j: number, n: number, m: number, c: string) => { const [x, y, u, v] = flat ? [f.x + i, f.y + j, n, m] : [f.x + j, f.y + i, m, n]; p.cars.rect(Math.round(x) * PIXEL, Math.round(y) * PIXEL, u * PIXEL, v * PIXEL, c); };
+      deck(-l / 2, -b / 2, l, b, '#7a3a34'); deck(-l / 2 + 1, -b / 2 + 1, l - 2, b - 2, '#f4e8d0'); deck(-3, -1, 6, 2, '#d8584a');
+      for (let i = 0; i < 4; i++) deck(-5 + i * 3, i % 2 ? 1 : -2, 1, 1, '#ffd98a');
+      p.light(f.x * PIXEL, f.y * PIXEL, 22 * PIXEL);
+    }
     // Die Straßenbahn fährt quer durch die Stadt, auch durch dunkle Straßen: Sie bringt ihr eigenes Licht mit.
     if (lit < 1) return;
     const [row, col] = [city.runs[0]!, city.runs[1]!];
@@ -56,7 +71,7 @@ export const look: QuarterLook = {
     // Ganz hell: Am Markt hängen Lichterketten, die langsam atmen.
     if (lit >= 12) for (const [i, q] of city.lamps.entries()) {
       if (i % 5 || !on(q.x, q.y)) continue;
-      for (let j = -3; j <= 3; j++) p.cars.dot((q.x + j * 4) * 2, (q.y - 3 + 2 - Math.abs(j) * 0.7) * 2, 3, j % 2 ? '#ff8a6a' : '#fff3c4', 0.65 + 0.3 * Math.sin(now * 1.4 + j + i));
+      for (let j = -3; j <= 3; j++) p.cars.dot((q.x + j * 4) * PIXEL, (q.y - 1 - Math.abs(j) * 0.7) * PIXEL, 3, j % 2 ? '#ff8a6a' : '#fff3c4', 0.65 + 0.3 * Math.sin(now * 1.4 + j + i));
     }
   },
 };

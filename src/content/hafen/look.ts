@@ -1,4 +1,5 @@
 import type { Painter } from '../../view/painter';
+import { smoke, spokes } from '../../view/life';
 import { map } from './map';
 import { PIXEL, type ComboLooks, type KindLook, type QuarterLook, type SpecialLook } from '../../view/style';
 import { ECHO_STEP, FLOOD_LEAD, FLOOD_TIME } from '.';
@@ -36,7 +37,7 @@ export const look: QuarterLook = {
     night: '#06101a', street: '#2f9c96', accent: '#6ff0dc', ink: '#e8fff6', outline: '#040a10', gold: '#ffd23c', unknown: '#ff7ae0',
   },
   city: map,
-  life(p, { lit, now }) {
+  life(p, { lit, now, on }) {
     const { city } = p;
     // Schlepper fahren durch die Fahrrinne, sobald das erste Haus leuchtet.
     const lanes = city.marks.lane!;
@@ -50,6 +51,19 @@ export const look: QuarterLook = {
       box(2, -2, 5, 4, ['#ff7a4d', '#ffd45a', '#4ad0c0'][k]!); box(4, 4, 1, 1, '#ffffff');
       p.light(x * PIXEL + 8, y * PIXEL, 34);
     }
+    // Segelboote kreuzen im Becken.
+    for (const [i, q] of (city.marks.sail ?? []).entries()) if (lit > i * 3) {
+      const t = now * 0.09 + i * 2;
+      const [x, y, dir] = [Math.round(q.x + Math.cos(t) * city.w * 0.07), Math.round(q.y + Math.sin(t * 2) * 6), Math.sin(t) < 0 ? 1 : -1];
+      const dot = (a: number, b: number, w: number, h: number, c: string) => p.cars.rect((x + (dir > 0 ? a : -a - w)) * PIXEL, (y + b) * PIXEL, w * PIXEL, h * PIXEL, c);
+      dot(-5, 0, 10, 2, '#a85a4a'); dot(0, -11, 1, 11, '#8a6a4c');
+      for (let j = 0; j < 9; j++) dot(1, -10 + j, 1 + Math.floor(j * 0.6), 1, '#f4fffb');
+      for (let j = 2; j < 9; j++) dot(-1 - Math.floor(j * 0.45), -10 + j, Math.floor(j * 0.45) + 1, 1, '#ff9a6c');
+      p.light(x * PIXEL, y * PIXEL, 14 * PIXEL);
+    }
+    // Windräder drehen sich, das große Schiff raucht.
+    for (const [i, q] of (city.marks.rotor ?? []).entries()) if (on(q.x, q.y)) spokes(p, q.x, q.y, 13, 3, now * 0.9 + i, '#f4fffb', 1);
+    for (const q of city.marks.funnel ?? []) if (on(q.x, q.y)) smoke(p, q.x, q.y, now, 3, '#c8dcd8', 0.8);
     // Der Leuchtturm ist das Wahrzeichen: Sein Strahl streicht über den ganzen Hafen.
     if (lit < 12) return;
     const s = city.marks.beam![0]!;

@@ -1,9 +1,10 @@
-import { Container, Mesh, MeshGeometry, Rectangle, RenderTexture, Shader, Sprite, Texture, UniformGroup, type Renderer, type TextureSource } from 'pixi.js';
+import { Container, Mesh, MeshGeometry, RenderTexture, Shader, Texture, UniformGroup, type Renderer, type TextureSource } from 'pixi.js';
 import { makeRng } from '../core/rng';
 import { makeCanvas, type City } from './city';
 import { TILE, tiles, type Rect } from './tiles';
 import type { Effects } from './effects';
 import type { Painter } from './painter';
+import { quads, sharpMesh } from './sharp';
 import { PIXEL } from './style';
 
 /** So viele Becken und so viele Wellen kennt der Shader höchstens. */
@@ -174,10 +175,10 @@ const rgb = (hex: string) => new Float32Array([1, 3, 5].map((i) => parseInt(hex.
 
 /** Alles Wasser im Bild: Fluss, Becken und der Strom darin. Rechnet in Stadtpixeln, darum bleibt es billig. */
 export class Water {
-  readonly river = new Container<Sprite>();
-  readonly pools = new Container<Sprite>();
-  readonly shine = new Container<Sprite>();
-  private maps = [0, 1, 2].map(() => RenderTexture.create({ width: 4, height: 4, scaleMode: 'nearest' }));
+  readonly river = new Container<Mesh<MeshGeometry, Shader>>();
+  readonly pools = new Container<Mesh<MeshGeometry, Shader>>();
+  readonly shine = new Container<Mesh<MeshGeometry, Shader>>();
+  private maps = [0, 1, 2].map(() => RenderTexture.create({ width: 4, height: 4, scaleMode: 'linear' }));
   private roots = [new Container(), new Container(), new Container()];
   private group = new UniformGroup({
     uTime: { value: 0, type: 'f32' }, uCalm: { value: 0, type: 'f32' }, uReach: { value: 20, type: 'f32' }, uStill: { value: 0, type: 'f32' },
@@ -193,8 +194,8 @@ export class Water {
   private shone = false;
   private fresh = true;
 
-  constructor() {
-    for (const s of [this.river, this.pools, this.shine]) s.scale.set(PIXEL);
+  constructor(vertex: string) {
+    [this.river, this.pools, this.shine].forEach((s, i) => { s.addChild(sharpMesh(vertex, this.maps[i]!.source)); if (i === 2) s.children[0]!.blendMode = 'add'; });
   }
 
   /** Räumt das alte Wasser weg, bevor die alte Stadt verschwindet. */
@@ -204,6 +205,7 @@ export class Water {
   /** Neue Stadt, neues Wasser. */
   build(w: number, h: number, plan: { deep: string; body: string; glint: string; reach: number; still: number }, bank: City['bank'], vertex: string, sources: Record<'uCity' | 'uLight' | 'uMask' | 'uWindows', TextureSource>, city: UniformGroup): void {
     this.fresh = true;
+    for (const s of [this.river, this.pools, this.shine]) s.scale.set(PIXEL);
     this.wet = bank.length > 0;
     const u = this.group.uniforms;
     u.uDeep = rgb(plan.deep); u.uBody = rgb(plan.body); u.uShine = rgb(plan.glint);
@@ -230,18 +232,9 @@ export class Water {
     const key = [w, h, ...parts].join();
     if (this.areas[i] === key) return;
     this.areas[i] = key;
-    const g = (this.roots[i]!.children[0] as Mesh).geometry as MeshGeometry;
-    g.positions = new Float32Array(parts.flatMap(([x0, y0, x1, y1]) => [x0, y0, x1, y0, x1, y1, x0, y1]));
-    g.uvs = new Float32Array(parts.flatMap(([x0, y0, x1, y1]) => [x0 / w, y0 / h, x1 / w, y0 / h, x1 / w, y1 / h, x0 / w, y1 / h]));
-    g.indices = new Uint32Array(parts.flatMap((_, k) => [0, 1, 2, 0, 2, 3].map((q) => q + k * 4)));
-    const layer = [this.river, this.pools, this.shine][i]!;
-    for (const s of layer.removeChildren()) { s.texture.destroy(); s.destroy(); }
-    for (const [x0, y0, x1, y1] of parts) {
-      const s = new Sprite(new Texture({ source: this.maps[i]!.source, frame: new Rectangle(x0, y0, x1 - x0, y1 - y0) }));
-      s.position.set(x0, y0);
-      if (i === 2) s.blendMode = 'add';
-      layer.addChild(s);
-    }
+    const net = quads(parts, w, h);
+    Object.assign((this.roots[i]!.children[0] as Mesh).geometry, net);
+    Object.assign([this.river, this.pools, this.shine][i]!.children[0]!.geometry, net);
   }
   private areas: string[] = [];
   private bank: City['bank'] = [];

@@ -1,9 +1,10 @@
 import type { Blast } from '../../core/chain';
 import type { Zone } from '../types';
-import { loop, smoke, train } from '../../view/life';
+import { loop, smoke, spokes, train } from '../../view/life';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
 import { map } from './map';
+import { PIXEL } from '../../view/style';
 import type { BlastLook, ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
 import { num, say } from '../../lang';
 
@@ -59,9 +60,19 @@ export const look: QuarterLook = {
       if (!on(c.x, c.y)) return;
       const heat = 0.6 + 0.4 * Math.sin(now * 1.3 + i * 2.1);
       smoke(p, c.x, c.y, now, i, '#c9a89a', 1.25, '#ff9a4a');
-      p.addHalo(p.glow, '#ff7a2e', c.x * 2, c.y * 2, 22 + 8 * heat, 0.35 + 0.35 * heat);
-      p.cars.rect(c.x * 2 - 2, c.y * 2 - 2, 4, 4, '#ffe9b0', heat);
+      p.addHalo(p.glow, '#ff7a2e', c.x * PIXEL, c.y * PIXEL, 22 + 8 * heat, 0.35 + 0.35 * heat);
+      p.cars.rect(c.x * PIXEL - 2, c.y * PIXEL - 2, 4, 4, '#ffe9b0', heat);
     });
+    // Förderrad und Schaufelrad drehen sich. An der Seilbahn hängen Kohlekörbe, vor allem sie bewegt sich im Viertel.
+    for (const q of city.marks.wheel ?? []) if (on(q.x, q.y)) spokes(p, q.x, q.y, 6, 4, now * 1.1, '#ffd27a');
+    const rope = city.marks.rope;
+    if (rope && lit > 0) for (const back of [0, 1]) for (let i = 0; i < 5; i++) {
+      const f = ((now * 0.018 + i / 5) % 1 + 1) % 1;
+      const [a, b] = [rope[0]!, rope.at(-1)!];
+      const t = back ? 1 - f : f;
+      const [x, y] = [Math.round(a.x + (b.x - a.x) * t), Math.round(a.y + (b.y - a.y) * t + (back ? 2 : -1))];
+      p.cars.rect(x * PIXEL, y * PIXEL, PIXEL, 3 * PIXEL, '#d8b0a0'); p.cars.rect((x - 2) * PIXEL, (y + 3) * PIXEL, 5 * PIXEL, 4 * PIXEL, '#ffb04a'); if (!back) p.cars.rect((x - 1) * PIXEL, (y + 3) * PIXEL, 3 * PIXEL, PIXEL, '#1c1416');
+    }
     // Loren mit glühender Ladung rollen über das Werksgleis und leuchten die Straße aus.
     for (let k = 0; k < (lit < 1 ? 0 : lit < 7 ? 1 : 2); k++) {
       const at = loop(now * 20 + 60 + k * (city.w / 2 + 40), city.w, 60);
