@@ -10,16 +10,11 @@ precision highp float; precision highp int;
 in vec2 vUV; out vec4 finalColor;
 uniform sampler2D uImage; uniform float uStep;
 void main(){
-  ivec2 size = textureSize(uImage, 0);
-  vec2 p = vUV * vec2(size) - 0.5;
-  ivec2 i = ivec2(floor(p));
-  vec2 f = clamp((fract(p) - 0.5) * uStep + 0.5, 0.0, 1.0);
-  ivec2 last = size - 1;
-  vec4 a = texelFetch(uImage, clamp(i, ivec2(0), last), 0);
-  vec4 b = texelFetch(uImage, clamp(i + ivec2(1, 0), ivec2(0), last), 0);
-  vec4 c = texelFetch(uImage, clamp(i + ivec2(0, 1), ivec2(0), last), 0);
-  vec4 d = texelFetch(uImage, clamp(i + 1, ivec2(0), last), 0);
-  finalColor = mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  // Die Grafikkarte mischt selbst: Wir schieben den Punkt in die Mitte des Pixels, außer kurz vor dem Rand. Ein Griff ins Bild statt vier.
+  vec2 size = vec2(textureSize(uImage, 0));
+  vec2 p = vUV * size - 0.5;
+  vec2 i = floor(p);
+  finalColor = texture(uImage, (i + 0.5 + clamp((p - i - 0.5) * uStep + 0.5, 0.0, 1.0)) / size);
 }`;
 
 /** Bildschirmpunkte je Stadtpixel, gilt für alle Ebenen der Stadt. */
@@ -34,6 +29,7 @@ export function quads(parts: readonly Rect[], w: number, h: number): { positions
   };
 }
 
+/** Das Bild muss weich abgetastet sein (scaleMode linear). */
 export const sharpMesh = (vertex: string, image: TextureSource): Mesh<MeshGeometry, Shader> => new Mesh({
   geometry: new MeshGeometry(quads([[0, 0, 1, 1]], 1, 1)),
   shader: Shader.from({ gl: { vertex, fragment: FRAG, name: 'scharf' }, resources: { uImage: image, sharpness } }),

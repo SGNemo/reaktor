@@ -172,7 +172,7 @@ export class Water {
   readonly river = new Container<Mesh<MeshGeometry, Shader>>();
   readonly pools = new Container<Mesh<MeshGeometry, Shader>>();
   readonly shine = new Container<Mesh<MeshGeometry, Shader>>();
-  private maps = [0, 1, 2].map(() => RenderTexture.create({ width: 4, height: 4, scaleMode: 'nearest' }));
+  private maps = [0, 1, 2].map(() => RenderTexture.create({ width: 4, height: 4, scaleMode: 'linear' }));
   private roots = [new Container(), new Container(), new Container()];
   private group = new UniformGroup({
     uTime: { value: 0, type: 'f32' }, uCalm: { value: 0, type: 'f32' }, uReach: { value: 20, type: 'f32' }, uStill: { value: 0, type: 'f32' },

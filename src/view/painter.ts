@@ -225,7 +225,7 @@ export class Painter {
   private lightMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'linear' });
   private uniforms = new UniformGroup({ uSize: { value: new Float32Array([1, 1]), type: 'vec2<f32>' }, uKeep: { value: LIT, type: 'f32' }, uNight: { value: NIGHT, type: 'f32' }, uShade: { value: 0, type: 'f32' }, uClock: { value: 0, type: 'f32' } });
   /** Die fertige Stadt samt Fenstern, ein Bildpunkt je Stadtpixel. */
-  private cityMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'nearest' });
+  private cityMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'linear' });
   private cityRoot = new Container();
   private cityLayer = sharpMesh(CITY_VERT, this.cityMap.source);
   private windowCanvas = makeCanvas(1, 1);
