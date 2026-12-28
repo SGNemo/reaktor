@@ -115,7 +115,7 @@ export const rules: ChainRule[] = [
   },
   {
     // Trümmer: Brocken schießen zusätzlich.
-    onPop(chain, me) { if (me.p.kind === 'b' && chain.st.debris) chain.shoot(me, chain.st.debris, me.reach + 8, false); },
+    onPop(chain, me) { if (me.p.kind === 'b' && chain.st.debris) chain.shoot(me, chain.st.debris, me.reach + 8, false, 0, RULES.shotRange); },
   },
   {
     // Kombi-Rausch: zählt nur Kombis, die wirklich zünden.

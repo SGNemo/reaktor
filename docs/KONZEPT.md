@@ -19,7 +19,7 @@ Ich setze einen Funken in ein Feld leuchtender Teilchen und schaue der Kettenrea
 ## Teilchen (Radius / Explosion / Wert)
 - Teilchen 12 / 58 / 1
 - Brocken 17 / 112 / 2
-- Splitter 14 / 52 / 1: 3 Splitter auf die nächsten Teilchen außerhalb der Explosion
+- Splitter 14 / 52 / 1: 3 Splitter auf die nächsten Teilchen außerhalb der Explosion, höchstens 600 weit
 - Magnet 15 / 62 / 1: zieht bis zu 5 Nachbarn aus Radius 190 heran
 
 ## Kombis
@@ -76,7 +76,7 @@ Leuchtet das letzte Viertel, steigt der Blick einmal auf: Alle Viertel gehen der
 Fertige Viertel liefern dauernd etwas Strom in die Kasse (Altstadt 10 kW pro Sekunde), auch bei geschlossenem Spiel, dann höchstens für 2 Stunden, mit allen Skills 8. Er macht keine Häuser hell.
 
 ## Bot-Richtwerte
-Minuten bis alles hell ist (Median, Altstadt / Hafen / Bahnhof / Fabrik / Rummel / Hochhäuser / Reaktor): gut 20 / 47 / 58 / 84 / 95 / 97 / 118, locker 22 / 61 / 77 / 104 / 113 / 127 / 149, blind 41 / 100 / 125 / 155 / 239 / 239 / 287. Zusammen locker 10,9 Stunden. Ziele für das ganze Spiel: `docs/BALANCING.md`.
+Minuten bis alles hell ist (Median, Altstadt / Hafen / Bahnhof / Fabrik / Rummel / Hochhäuser / Reaktor): gut 19 / 48 / 60 / 83 / 86 / 98 / 121, locker 22 / 55 / 71 / 104 / 102 / 124 / 149, blind 43 / 101 / 118 / 163 / 192 / 232 / 279. Zusammen locker 10,6 Stunden. Ziele für das ganze Spiel: `docs/BALANCING.md`.
 
 ## Parkliste
 Nachschub als Schatten vorab zeigen, Endlos-Modus, Handy-Version, Steam-Version.
