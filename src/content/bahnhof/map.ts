@@ -200,6 +200,7 @@ function build(k: Kit): void {
 
 export const map: CityPlan = {
   seed: 47,
+  zoom: 1.41,
   ground: '#4e4029',
   main: '#c8962f', road: '#b8882c', alley: '#94702c', kerb: '#3a3020', rail: '#e8c878', lane: '#fff0b8', node: '#fff6dc',
   plaza: '#77613c', wall: '#33302f', park: '#4c4a2a', tree: '#7a7a3a',
