@@ -1,5 +1,6 @@
 import { KARU } from '../../data/balance';
 import { loop, smoke, train } from '../../view/life';
+import { map } from './map';
 import type { ComboLooks, KindLook, QuarterLook } from '../../view/style';
 
 /** Lampe, Block mit Blitz, Stern, Hufeisen. */
@@ -40,35 +41,17 @@ export const look: QuarterLook = {
   style: {
     night: '#0b0818', street: '#f08a3e', accent: '#ffb255', ink: '#fff1d6', outline: '#080512', gold: '#ffd23c', unknown: '#ff7ae0',
   },
-  city: {
-    seed: 11,
-    signs: ['#ff9440', '#ffd27a', '#59e08a', '#ff5fc4', '#ffe9b0', '#ff4d4d', '#ffffff', '#a06bff', '#5fe3ff', '#fff3c4', '#ff6a5a', '#ffc857'],
-    roofs: [['#1a1530', '#8a4a58'], ['#161229', '#6f3e5c'], ['#1d1733', '#9c5a55'], ['#141026', '#5c3866']],
-    lane: ['#1b1530', '#ffe0a0'],
-    lot: ['#120e22', '#7a3f3c'],
-    plaza: ['#15102a', '#7a3f3c'],
-    wall: ['#0f0b1e', '#3a1f40'],
-    rim: ['#2a2344', '#ffc48a'],
-    side: ['#2a2344', '#d98a70'],
-    shadow: ['#06040f', '#a04a30'],
-    park: ['#0d1618', '#4d5c30'],
-    tree: ['#142428', '#8a9040'],
-    treeTop: ['#1c3236', '#cfc060'],
-    node: ['#2c2348', '#fff1d6'],
-    nodeCore: ['#0b0818', '#c96a3c'],
-    windows: ['#9fefff', '#ffe3a0', '#ffc05a'],
-    water: { at: 0.66, width: 32, sway: [20, 4], bridges: true, color: ['#050a1c', '#17345e'], shore: ['#1b1630', '#c96a3c'], glint: ['#0a1330', '#ffb86a'] },
-  },
+  city: map,
   life(p, { lit, now, on }) {
     const { city } = p;
-    // Aus den Schornsteinen neben den Häusern steigt Rauch, sobald dort geheizt wird.
-    city.spots.forEach((s, i) => { if (lit >= i + 1) smoke(p, s.x + (i % 2 ? 15 : -17), s.y - 9, now, i, '#e8c9b8'); });
+    // Aus manchen Schornsteinen steigt Rauch, sobald dort geheizt wird.
+    (city.marks.chimney ?? []).forEach((c, i) => { if (i % 5 === 0 && on(c.x, c.y)) smoke(p, c.x, c.y, now, i, '#e8c9b8', 0.8); });
     // Die Straßenbahn fährt quer durch die Stadt, auch durch dunkle Straßen: Sie bringt ihr eigenes Licht mit.
     if (lit < 1) return;
-    const rows = city.streetsY.filter((y) => y > 40 && y < city.h - 30);
-    for (let k = 0; k < Math.min(rows.length, lit < 6 ? 1 : 2); k++) {
+    const [row, col] = [city.runs[0]!, city.runs[1]!];
+    for (let k = 0; k < (lit < 6 ? 1 : 2); k++) {
       const dir = k ? -1 : 1;
-      train(p, { at: loop((now * 17 + 90 + k * 260) * dir, city.w, 50), line: rows[k ? rows.length - 1 : 1 % rows.length]! - 2, vertical: false, dir, wagons: 2, size: [15, 5], body: '#ffd27a', roof: k ? '#4fa8a0' : '#d8463a', lamp: 26 });
+      train(p, { at: loop((now * 17 + 90 + k * 260) * dir, k ? city.h : city.w, 50), line: (k ? col : row).at - 2, vertical: !!k, dir, wagons: 2, size: [15, 5], body: '#ffd27a', roof: k ? '#4fa8a0' : '#d8463a', lamp: 26 });
     }
     // Ganz hell: Am Markt hängen Lichterketten, die langsam atmen.
     if (lit >= 12) for (const [i, q] of city.lamps.entries()) {

@@ -13,6 +13,7 @@ import { giftOf } from '../content/labels';
 import { along, clamp, COUNT, ease, Effects, FLY, TOTAL, type Payout } from './effects';
 import type { Painter } from './painter';
 import { CROWD, linksOf, mainPath, record, type Moment, type Node, type Replay } from './replay';
+import { carAt } from './city';
 import { layWires, type Path } from './wiring';
 import { Lanterns } from './lanterns';
 import { LIT, PIXEL } from './style';
@@ -1123,7 +1124,7 @@ export class Director {
       const k = (t - 0.12 - (Math.hypot(q.x - s.x, q.y - s.y) * PIXEL) / 1500) / 0.55;
       if (j !== i && this.reach[j]! && k > 0 && k < 1) p.light(q.x * PIXEL, q.y * PIXEL, p.city.reach * PIXEL * 0.8 * ease(k * 5) * Math.sqrt(1 - k));
     });
-    const lights = p.city.windows[i]!.filter((w) => Math.hypot(w.x - s.x, w.y - s.y) < 26);
+    const lights = p.city.windows[i]!.slice(0, p.city.own[i]);
     const top = Math.min(...lights.map((w) => w.y));
     const high = Math.max(1, Math.max(...lights.map((w) => w.y)) - top);
     for (const w of lights) {
@@ -1170,14 +1171,15 @@ export class Director {
     });
     if (this.fx.calm) return;
     for (let i = 0; i < 9; i++) {
-      const vertical = i % 2 === 0;
-      const lanes = vertical ? city.streetsX : city.streetsY;
-      const len = (vertical ? city.h : city.w) + 60;
       const run = now * (70 + i * 7) + i * 331;
-      const line = lanes[(Math.floor(run / len) * 5 + i * 3) % lanes.length]!;
-      const head = (run % len) * (i % 3 ? 1 : -1) + (i % 3 ? 0 : len) - 30;
+      const turn = 460;
+      const lane = city.runs[(Math.floor(run / turn) * 5 + i * 3) % city.runs.length];
+      if (!lane) break;
+      const { vertical, at: line, from, to } = lane;
+      const head = i % 3 ? from + (run % turn) : to - (run % turn);
       for (let j = 0; j < 12; j++) {
         const q = head - j * 2 * (i % 3 ? 1 : -1);
+        if (q < from || q > to) continue;
         const [x, y] = vertical ? [line, q] : [q, line];
         if (this.litAt(x, y)) cars.rect(Math.round(x) * PIXEL, Math.round(y) * PIXEL, j < 2 ? 2 * PIXEL : PIXEL, j < 2 ? 2 * PIXEL : PIXEL, j < 2 ? '#ffffff' : p.style.ink, 0.9 - j * 0.07);
       }
@@ -1192,21 +1194,18 @@ export class Director {
     const { city, cars } = this.p;
     if (this.city < 0.9) return;
     for (const c of city.cars) {
-      const len = (c.vertical ? city.h : city.w) + 20;
-      const q = ((((c.phase + this.now * c.speed) % len) + len) % len) - 10;
-      const x = c.vertical ? c.line : q;
-      const y = c.vertical ? q : c.line;
+      const { x, y, flat, ahead } = carAt(c, this.now);
       if (!this.litAt(x, y)) continue;
-      cars.rect((x | 0) * PIXEL, (y | 0) * PIXEL, c.vertical ? PIXEL : PIXEL * 2, c.vertical ? PIXEL * 2 : PIXEL, c.speed > 0 ? '#fff6d8' : '#ff5a4a');
+      cars.rect((x | 0) * PIXEL, (y | 0) * PIXEL, flat ? PIXEL * 2 : PIXEL, flat ? PIXEL : PIXEL * 2, ahead ? '#fff6d8' : '#ff5a4a');
     }
   }
   /** Klammern um das Haus, das als Nächstes ans Netz geht. */
   private drawTarget(): void {
     const s = this.p.city.spots[Math.floor(this.city + 1e-6)]!;
-    const z = Math.round((30 + 3 * Math.sin(this.now * 4)) / 2) * 2;
+    const z = Math.round((3 * Math.sin(this.now * 4)) / 2) * 2;
     for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
-      const x = s.x * PIXEL + i * z;
-      const y = s.y * PIXEL + j * z;
+      const x = Math.round(s.x + i * s.w) * PIXEL + i * z;
+      const y = Math.round(s.y + j * s.h) * PIXEL + j * z;
       this.p.cars.rect(i > 0 ? x - 10 : x, y, 12, 2, this.p.style.accent, 0.8);
       this.p.cars.rect(x, j > 0 ? y - 10 : y, 2, 12, this.p.style.accent, 0.8);
     }

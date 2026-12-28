@@ -8,6 +8,7 @@ import { buildCity, makeCanvas, type City } from './city';
 import { KIND_LOOKS, QUARTER_LOOKS, styleOf } from '../content/looks';
 import type { QuarterId } from '../content';
 import { BAYER, Water } from './water';
+import { tint } from './mapkit';
 import { FONT, LIT, NIGHT, PIXEL, type PixelArt, type QuarterLook, type QuarterStyle } from './style';
 
 /** Farben als Zahl. Pixi würde jede Farbe bei jedem Sprite neu lesen, das war fast ein Drittel der Zeichenzeit. */
@@ -170,6 +171,12 @@ function outlineOf({ rows, colors }: PixelArt): Texture {
   return spriteOf({ rows: line, colors: { w: '#ffffff' } });
 }
 
+/** Farben des Wassers für den Shader. */
+function waterOf({ water: q }: QuarterLook['city']): { deep: string; body: string; glint: string; reach: number } {
+  if ('width' in q) return { deep: q.color[0], body: q.color[1], glint: q.glint[1], reach: q.width * 0.28 };
+  return { deep: tint(q.color, 0.26), body: q.color, glint: q.glint, reach: q.reach ?? 14 };
+}
+
 /** Zeichenfläche. Kennt Ebenen und Formen, aber keine Spielregeln. */
 export class Painter {
   readonly app = new Application();
@@ -325,7 +332,7 @@ export class Painter {
     this.cityMap.resize(cw, ch);
     this.cityLayer.scale.set(PIXEL);
     this.cityRoot.addChild(new Mesh({ geometry, shader }), windows);
-    this.water.build(cw, ch, this.look.city.water, CITY_VERT, { uCity: this.cityMap.source, uLight, uMask, uWindows: this.windowTex.source }, this.uniforms);
+    this.water.build(cw, ch, waterOf(this.look.city), this.city.bank, CITY_VERT, { uCity: this.cityMap.source, uLight, uMask, uWindows: this.windowTex.source }, this.uniforms);
   }
 
   begin(): void {

@@ -2,7 +2,7 @@ import { BASE } from '../../data/balance';
 import type { Blast } from '../../core/chain';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
-import type { ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
+import type { ComboLooks, KindLook, QuarterLook, SpecialLook, OldPlan } from '../../view/style';
 import type { Cell, Floor, Radio, Strike } from './index';
 import { num, say } from '../../lang';
 
@@ -147,7 +147,7 @@ export const look: QuarterLook = {
   },
   life(p, { lit, now }) {
     const { city } = p;
-    const road = look.city.water;
+    const road = (look.city as OldPlan).water;
     // Auf der Autobahn fließt der Verkehr: links rote Rücklichter, rechts weiße Scheinwerfer.
     const cars = Math.min(26, Math.floor(lit * 3));
     for (let i = 0; i < cars; i++) {
@@ -346,7 +346,7 @@ export const combos = {
     draw(p, { x, y, t }) {
       const k = clamp(t / 0.6);
       const out = clamp((1.15 - t) / 0.4);
-      const { streetsX, streetsY } = p.city;
+      const lines = (vertical: boolean) => [...new Set(p.city.runs.filter((q) => q.vertical === vertical).map((q) => q.at))];
       const far = Math.max(p.w, p.h) * ease(k);
       const near = (l: number[], v: number) => [...l].sort((a, b) => Math.abs(a * 2 - v) - Math.abs(b * 2 - v)).slice(0, 5);
       const run = (x0: number, y0: number, dx: number, dy: number, i: number) => {
@@ -354,8 +354,8 @@ export const combos = {
         for (const [w, c, a] of [[8, BOLT, 0.55], [3, '#ffffff', 0.95]] as const) p.fxGlow.rect(dx ? Math.min(x0, x0 + dx * len) : x0 - w / 2, dy ? Math.min(y0, y0 + dy * len) : y0 - w / 2, dx ? len : w, dy ? len : w, c, a * out);
         p.addHalo(p.fxGlow, BOLT, x0 + dx * len, y0 + dy * len, 40, out);
       };
-      near(streetsX, x).forEach((sx, i) => { run(sx * 2, y, 0, -1, i); run(sx * 2, y, 0, 1, i); });
-      near(streetsY, y).forEach((sy, i) => { run(x, sy * 2, -1, 0, i); run(x, sy * 2, 1, 0, i); });
+      near(lines(true), x).forEach((sx, i) => { run(sx * 2, y, 0, -1, i); run(sx * 2, y, 0, 1, i); });
+      near(lines(false), y).forEach((sy, i) => { run(x, sy * 2, -1, 0, i); run(x, sy * 2, 1, 0, i); });
       p.addHalo(p.fxGlow, '#ffffff', x, y, 130 * k, out);
       p.light(x, y, far * 0.9 * out);
     },

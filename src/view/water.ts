@@ -1,9 +1,10 @@
 import { Container, Mesh, MeshGeometry, Rectangle, RenderTexture, Shader, Sprite, Texture, UniformGroup, type Renderer, type TextureSource } from 'pixi.js';
 import { makeRng } from '../core/rng';
-import { makeCanvas } from './city';
+import { makeCanvas, type City } from './city';
+import { TILE, tiles, type Rect } from './tiles';
 import type { Effects } from './effects';
 import type { Painter } from './painter';
-import { PIXEL, type CityPlan } from './style';
+import { PIXEL } from './style';
 
 /** So viele Becken und so viele Wellen kennt der Shader höchstens. */
 const POOLS = 6;
@@ -58,7 +59,7 @@ void main(){
   }
   if (pool < 0.5) {
     vec4 m = texture(uMask, vUV);
-    if (m.r > 0.5) { depth = m.b * 255.0; src = p + vec2(sign(m.g - 0.5) * (depth * 1.62 + 4.0), 0.0); }
+    if (m.r > 0.5) { depth = m.b * 255.0; float a = m.g * 6.2587; src = p + vec2(cos(a), sin(a)) * (depth * 1.62 + 4.0); }
   }
   if (depth < 0.0 || (uLayer < 0.5 && pool > 0.5) || (uLayer > 0.5 && uLayer < 1.5 && pool < 0.5)) { finalColor = vec4(0.0); return; }
 
@@ -158,9 +159,9 @@ const rgb = (hex: string) => new Float32Array([1, 3, 5].map((i) => parseInt(hex.
 
 /** Alles Wasser im Bild: Fluss, Becken und der Strom darin. Rechnet in Stadtpixeln, darum bleibt es billig. */
 export class Water {
-  readonly river = new Sprite();
-  readonly pools = new Sprite();
-  readonly shine = new Sprite();
+  readonly river = new Container<Sprite>();
+  readonly pools = new Container<Sprite>();
+  readonly shine = new Container<Sprite>();
   private maps = [0, 1, 2].map(() => RenderTexture.create({ width: 4, height: 4, scaleMode: 'nearest' }));
   private roots = [new Container(), new Container(), new Container()];
   private group = new UniformGroup({
@@ -178,8 +179,7 @@ export class Water {
   private fresh = true;
 
   constructor() {
-    [this.river, this.pools, this.shine].forEach((s, i) => { s.texture = new Texture({ source: this.maps[i]!.source, frame: new Rectangle(0, 0, 4, 4), dynamic: true }); s.scale.set(PIXEL); });
-    this.shine.blendMode = 'add';
+    for (const s of [this.river, this.pools, this.shine]) s.scale.set(PIXEL);
   }
 
   /** Räumt das alte Wasser weg, bevor die alte Stadt verschwindet. */
@@ -187,15 +187,14 @@ export class Water {
     for (const root of this.roots) for (const c of root.removeChildren()) { const m = c as Mesh; const s = m.shader; m.geometry.destroy(); m.destroy(); s?.destroy(); }
   }
   /** Neue Stadt, neues Wasser. */
-  build(w: number, h: number, plan: CityPlan['water'], vertex: string, sources: Record<'uCity' | 'uLight' | 'uMask' | 'uWindows', TextureSource>, city: UniformGroup): void {
+  build(w: number, h: number, plan: { deep: string; body: string; glint: string; reach: number }, bank: City['bank'], vertex: string, sources: Record<'uCity' | 'uLight' | 'uMask' | 'uWindows', TextureSource>, city: UniformGroup): void {
     this.fresh = true;
-    this.wet = !plan.dry;
+    this.wet = bank.length > 0;
     const u = this.group.uniforms;
-    u.uDeep = rgb(plan.color[0]); u.uBody = rgb(plan.color[1]); u.uShine = rgb(plan.glint[1]);
+    u.uDeep = rgb(plan.deep); u.uBody = rgb(plan.body); u.uShine = rgb(plan.glint);
     // So weit reichen Spiegelbilder ins Wasser, in schmalen Flüssen nicht bis zur Mitte.
-    u.uReach = plan.width * 0.28;
-    const wide = plan.sway[0] + plan.sway[1] + 2;
-    this.bank = [w * plan.at - wide, w * plan.at + plan.width + wide];
+    u.uReach = plan.reach;
+    this.bank = bank;
     this.areas = [];
     this.roots.forEach((root, i) => {
       this.maps[i]!.resize(w, h);
@@ -205,26 +204,31 @@ export class Water {
     });
   }
 
-  /** Rechnet und zeigt nur den Ausschnitt, in dem Wasser ist. Alles in Stadtpixeln. */
-  private area(i: number, x0: number, y0: number, x1: number, y1: number): void {
+  /** Rechnet und zeigt nur die Ausschnitte, in denen Wasser ist. Alles in Stadtpixeln. */
+  private area(i: number, list: readonly Rect[]): void {
     const { width: w, height: h } = this.maps[i]!;
-    [x0, y0, x1, y1] = [Math.max(0, Math.floor(x0)), Math.max(0, Math.floor(y0)), Math.min(w, Math.ceil(x1)), Math.min(h, Math.ceil(y1))];
-    x1 = Math.max(x0 + 1, x1); y1 = Math.max(y0 + 1, y1);
-    const key = [x0, y0, x1, y1, w, h].join();
+    const parts = list.map(([x0, y0, x1, y1]): Rect => {
+      const [a, b] = [Math.max(0, Math.floor(x0)), Math.max(0, Math.floor(y0))];
+      return [a, b, Math.max(a + 1, Math.min(w, Math.ceil(x1))), Math.max(b + 1, Math.min(h, Math.ceil(y1)))];
+    });
+    const key = [w, h, ...parts].join();
     if (this.areas[i] === key) return;
     this.areas[i] = key;
     const g = (this.roots[i]!.children[0] as Mesh).geometry as MeshGeometry;
-    g.positions = new Float32Array([x0, y0, x1, y0, x1, y1, x0, y1]);
-    g.uvs = new Float32Array([x0 / w, y0 / h, x1 / w, y0 / h, x1 / w, y1 / h, x0 / w, y1 / h]);
-    const s = [this.river, this.pools, this.shine][i]!;
-    s.texture.frame.copyFrom(new Rectangle(x0, y0, x1 - x0, y1 - y0));
-    s.texture.orig.copyFrom(s.texture.frame);
-    s.texture.updateUvs();
-    s.texture.update();
-    s.position.set(x0 * PIXEL, y0 * PIXEL);
+    g.positions = new Float32Array(parts.flatMap(([x0, y0, x1, y1]) => [x0, y0, x1, y0, x1, y1, x0, y1]));
+    g.uvs = new Float32Array(parts.flatMap(([x0, y0, x1, y1]) => [x0 / w, y0 / h, x1 / w, y0 / h, x1 / w, y1 / h, x0 / w, y1 / h]));
+    g.indices = new Uint32Array(parts.flatMap((_, k) => [0, 1, 2, 0, 2, 3].map((q) => q + k * 4)));
+    const layer = [this.river, this.pools, this.shine][i]!;
+    for (const s of layer.removeChildren()) { s.texture.destroy(); s.destroy(); }
+    for (const [x0, y0, x1, y1] of parts) {
+      const s = new Sprite(new Texture({ source: this.maps[i]!.source, frame: new Rectangle(x0, y0, x1 - x0, y1 - y0) }));
+      s.position.set(x0, y0);
+      if (i === 2) s.blendMode = 'add';
+      layer.addChild(s);
+    }
   }
   private areas: string[] = [];
-  private bank: [number, number] = [0, 0];
+  private bank: City['bank'] = [];
 
   begin(): void { this.n = 0; }
   /** Rundes Becken, in Bildschirmpixeln. power = Strom darin, 0 bis 1. */
@@ -255,16 +259,12 @@ export class Water {
     this.shone = this.shine.visible;
     const due = [this.fresh || !this.odd, this.fresh || this.odd, this.fresh || !this.odd];
     this.fresh = false;
-    const { height: h } = this.maps[0]!;
-    let [x0, y0, x1, y1] = [1e9, 1e9, 0, 0];
-    for (let i = 0; i < this.n; i++) {
-      const [x, y, r] = (u.uPools as Float32Array).subarray(i * 4) as unknown as [number, number, number];
-      [x0, y0, x1, y1] = [Math.min(x0, x - r - 1), Math.min(y0, y - r - 1), Math.max(x1, x + r + 1), Math.max(y1, y + r + 1)];
-    }
-    if (this.wet && due[0]) this.area(0, this.bank[0], 0, this.bank[1], h);
-    if (this.n && due[1]) this.area(1, x0, y0, x1, y1);
-    if (this.wet) [x0, y0, x1, y1] = [Math.min(x0, this.bank[0]), 0, Math.max(x1, this.bank[1]), h];
-    if (this.shine.visible && due[2]) this.area(2, x0, y0, x1, y1);
+    const round = Array.from({ length: this.n }, (_, i): Rect => { const [x, y, r] = (u.uPools as Float32Array).subarray(i * 4) as unknown as Rect; return [x - r - 1, y - r - 1, x + r + 1, y + r + 1]; });
+    const river = this.wet ? this.bank : [];
+    if (this.wet && due[0]) this.area(0, river);
+    if (this.n && due[1]) this.area(1, round);
+    // Der Glanz addiert sich: Wo Fluss und Becken sich überlappen, darf er nur einmal liegen.
+    if (this.shine.visible && due[2]) this.area(2, this.n && this.wet ? tiles(this.maps[2]!.width, this.maps[2]!.height, (x, y) => [...river, ...round].some((q) => x < q[2] && x + TILE > q[0] && y < q[3] && y + TILE > q[1])) : [...river, ...round]);
     [this.river, this.pools, this.shine].forEach((s, i) => { if (s.visible && due[i]) renderer.render({ container: this.roots[i]!, target: this.maps[i]!, clear: true }); });
   }
 }

@@ -3,7 +3,7 @@
 Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Platine, die ich verbinde: Straßen sind Leiterbahnen, Häuser sind Bauteile, jede Kette schließt den Stromkreis.
 
 - Feld und Stadt sind ein Bild. Keine Leiste, die das Feld verdeckt.
-- Alles aus Code. Ein Bildpixel ist 2 x 2 Bildschirmpixel groß, ohne Weichzeichnen. Die 12 Häuser sind größer, haben eine eigene Dachfarbe und Beinchen wie ein Chip. An Kreuzungen sitzen Lötpunkte.
+- Alles aus Code. Ein Bildpixel ist 2 x 2 Bildschirmpixel groß, ohne Weichzeichnen. Die 12 Häuser sind größer, haben eine eigene Form und Beinchen wie ein Chip. An Kreuzungen sitzen Lötpunkte.
 - Die Stadt gibt es zweimal, dunkel und beleuchtet. Licht deckt die beleuchtete Fassung gerastert auf (Bayer-Matrix 4 x 4): Jeder Pixel ist an oder aus. Das ist das Markenzeichen. Licht läuft zuerst die Straßen entlang und erst dann über Höfe und Dächer.
 - Die dunkle Stadt ist fast schwarz (`NIGHT`). Hell ist nie eine gleichmäßige Fläche: Eine Lichtkarte (`lightMapOf` in `city.ts`) legt Kegel unter jede Laterne und vor jedes Haus, dazwischen liegt Schatten.
 - Laternen (`lanterns.ts`) gehen an, wo Strom vorbeikommt, auch in der dunklen Stadt. In der Kette bleiben sie an, bei der Auszahlung läuft ihr Licht zum Haus, ein neues Haus schickt einen Ring aus Laternen nach außen.
@@ -40,6 +40,9 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Jede Explosion beleuchtet kurz die Häuser um sich herum.
 - Beim nächsten Haus gehen Fenster einzeln an. Ist es fertig, bleibt das Licht mit 58 % Deckkraft (`LIT`) an, und kleine Autos fahren. Jedes Viertel hat dazu Eigenleben (`life`): Straßenbahn und Rauch in der Altstadt, fahrende Züge und Signale am Bahnhof, glühende Schlote und Loren in der Fabrik. Bausteine dafür liegen in `src/view/life.ts`.
 - Teilchen müssen immer lesbar sein: dunkler Hof, darüber farbiger Schein, dazu ein dunkler Umriss. Beim Zielen wird der Umriss zur Markierung.
+- Jedes Viertel hat einen eigenen Grundriss (`src/content/<viertel>/map.ts`, Baukasten in `src/view/mapkit.ts`). Man muss es auch in Graustufen sofort erkennen. Altstadt: Gassen ohne Raster, Marktplatz mit Kirche, der Fluss als Schleife. Hafen: offene Küste mit Piers, Speicher am Fleet, Schiffe.
+- Jede Karte braucht Hauptstraße und Gasse, dichte und leere Stellen und ein klares Wahrzeichen. Nie überall gleich dicht.
+- Die zwölf Häuser sind eigene Bauten mit erkennbarer Form, kein buntes Rechteck. Gemeinsam haben sie nur den Sockel mit Beinchen. Die letzten im Viertel sind die größten.
 - Farben: Nacht #0b0818, Straßenlicht #f08a3e, Akzent #ffb255, Schrift #fff1d6, Teilchen #5fe3ff (Lampe), Brocken #ff8a3c (Block mit Blitz), Splitter #ff6ac8 (Stern), Magnet #ff4f5e (Hufeisen), Gold #ffd23c.
 - Schrift: nur Jersey 15, auch in kurzen Texten, nie kleiner als 17 Punkte. Liegt im Repo, Lizenz SIL Open Font License 1.1 (`src/assets/fonts`).
 
