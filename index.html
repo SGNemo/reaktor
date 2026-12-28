@@ -80,12 +80,13 @@
   <div id="endingMap" aria-hidden="true"></div>
   <div id="endingText"><h2 data-t="ending"></h2><div id="endingFacts"></div><button class="go" id="endingGo" data-t="playOn"></button></div>
 </section>
-<div id="flashes" role="note" hidden>
-  <p data-t="flashes"></p>
-  <div><label class="check"><input type="checkbox" role="switch" id="flashCalm"><span data-t="calm"></span></label><button class="flat" id="flashOk" data-t="okay"></button></div>
+<div id="title" hidden>
+  <h1 id="logo"></h1>
+  <button class="go" id="titleGo"></button>
+  <p id="titleInfo"></p>
+  <div id="flashes" role="note" hidden><p data-t="flashes"></p><label class="check"><input type="checkbox" role="switch" id="flashCalm"><span data-t="calm"></span></label></div>
 </div>
 <p id="late">Lädt noch … Wenn nichts passiert, lade die Seite neu.<br>Still loading … If nothing happens, reload the page.</p>
-<h1 id="logo" hidden></h1>
 <div id="next"></div>
 <div id="wish" hidden></div>
 <script type="module" src="/src/main.ts"></script>

@@ -2,13 +2,12 @@ import './tree.css';
 import { percent } from '../content/format';
 import { BRANCHES, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type BranchId, type Kind, type QuarterId, type SkillId } from '../content';
 import { LABELS, type Label } from '../content/labels';
-import { isNamed } from '../content/words';
 import { KIND_LOOKS, QUARTER_LOOKS } from '../content/looks';
 import { canBuy, cityProgress, costOf, idleRate, isOpen, isQuarterDone, isQuarterOpen, isReady, isVisible, level, maxLevel, nextGoal, quarterTotal, shownStats, type GameState, type Stats } from '../core/game';
 import { fmt, sentence } from '../core/format';
 import type { Stat } from '../data/balance';
 import { num, t } from '../lang';
-import { celebrate, purse } from './buyFx';
+import { celebrate, flow, IMPACT, purse, slam, type Gain } from './buyFx';
 import { $, el } from './dom';
 import { boltUrl, ICONS, iconUrl } from './icons';
 import { drawBoard } from './board';
@@ -191,7 +190,6 @@ export class TreeView {
       path.style.display = !early && isVisible(g, to) && (!from || isVisible(g, from)) ? '' : 'none';
       const far = from && LAYOUT.spots.get(to)!.ring - LAYOUT.spots.get(from)!.ring > 1 ? 'under ' : '';
       path.setAttribute('class', far + (dark ? 'dark' : level(g, to) ? 'own' : isReady(g, to) ? 'on' : ''));
-      if (to === hit) { path.classList.add('hit'); }
     }
     let next = true;
     this.ground();
@@ -213,20 +211,40 @@ export class TreeView {
     this.showList();
     this.places(info.midRun);
     if (this.shown) this.showCard(this.shown);
-    if (earlier) this.bought(earlier, hit!);
+    if (earlier) this.bought(earlier, hit!, fresh);
   }
-  /** Nur die Kasse, für den laufenden Idle-Strom. */
-  private bought(earlier: GameState, id: SkillId): void {
-    if (!this.inView(id)) return;
+  /** Ein Kauf: Strom schießt ins Bauteil, es schlägt ein, und von dort läuft er weiter zu allem, was jetzt erreichbar ist. */
+  private bought(earlier: GameState, id: SkillId, fresh: SkillId[]): void {
     const s = SKILLS[id]!;
+    const { color } = BRANCHES[s.branch];
+    const big = level(this.g, id) >= maxLevel(id) || !!s.unlocks || !!s.switch;
+    const chip = this.nodes.get(id)!.querySelector<HTMLElement>('.chip')!;
+    // Der Klang des großen Kaufs schlägt erst nach dem Anlauf ein, das Bild auch.
+    const hit = big ? IMPACT : 0;
+    if (big) this.wayTo(id).forEach(({ path }, i, all) => flow(path, color, (i / all.length) * hit, hit / all.length + 60));
+    slam(this.board, chip, hit, big);
+    for (const { from, to, path } of this.lines) if (from === id && (fresh.includes(to) || level(this.g, to))) flow(path, color, hit + 40, 340);
+    if (!this.inView(id)) return;
     const at = LAYOUT.spots.get(id)!;
     const { x, y, k } = this.cam;
-    const gain = changes(earlier, id).filter(([, now, then]) => now !== then).slice(0, 2).map(([name, now, then]) => (isGain(now, then) ? t.gain(then, name, isNamed(name)) : t.value(name, then)));
-    const top = level(this.g, id) >= maxLevel(id);
-    const lines = s.unlocks ? [t.isNew(KINDS[s.unlocks].name)] : s.switch ? [t.inBox] : gain.length ? gain : [s.name];
-    celebrate(this.width / 2 + (at.x - x) * k, this.view.clientHeight / 2 + (at.y - y) * k, lines, BRANCHES[s.branch].color, top || !!s.unlocks, this.width);
+    const gain: Gain[] = changes(earlier, id).filter(([, now, then]) => now !== then).slice(0, 2).map(([name, now, then]) => ({ name, now, then }));
+    const lines: Gain[] = s.unlocks ? [{ name: s.name, now: '', then: t.isNew(KINDS[s.unlocks].name) }] : s.switch ? [{ name: s.name, now: '', then: t.inBox }] : gain.length ? gain : [{ name: '', now: '', then: s.name }];
+    const over = this.shown === id ? this.card : null;
+    celebrate({ x: this.width / 2 + (at.x - x) * k, y: this.view.clientHeight / 2 + (at.y - y) * k, width: this.width, lines, color, big, hit, over });
+  }
+  /** Die Leiterbahnen vom Kraftwerk zu einem Skill, höchstens die letzten drei. */
+  private wayTo(id: SkillId): { path: SVGGElement }[] {
+    const way: { path: SVGGElement }[] = [];
+    for (let at: SkillId | null = id; at && way.length < 3;) {
+      const line = this.lines.find((q) => q.to === at && (!q.from || level(this.g, q.from) > 0));
+      if (!line) break;
+      way.unshift(line);
+      at = line.from;
+    }
+    return way;
   }
   private reach: SkillId[] = [];
+  /** Nur die Kasse, für den laufenden Idle-Strom. */
   purse(spent = 0): void {
     const rate = idleRate(this.g);
     purse(this.g.strom, spent);

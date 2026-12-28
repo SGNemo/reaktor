@@ -60,6 +60,8 @@ Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander
 - Jeder Ast hat ein eigenes Bauteil (`parts.ts`), neue Arten sind große Chips, Schalter haben einen Hebel, einzelne Stufen sind klein. Das Bild verrät also schon, was ein Skill ungefähr ist.
 - Jeder Skill hat sein eigenes Symbol in `icons.ts`, Kennung gleich Skill. „Mehr Strom von einer Art“ zeigt die Art mit einem Blitz davor.
 - Orange leuchtend = kaufbar, blauer Strom in der Leitung = gekauft, gestrichelter leerer Platz = Voraussetzung fehlt. Weit weg verschwinden die Namen.
+- Ein Kauf (`buyFx.ts`): Der letzte Schritt eines Skills lädt sich 0,28 s auf (`IMPACT`, passend zum Klang), schlägt ein und die Platine gibt nach. Kleine Stufen schlagen sofort ein. Das Schild zeigt vorher und nachher und verdeckt nie die Karte.
+- Im ersten Run nach einem Kauf steht am Fadenkreuz grün, wie viel mehr genau dieser Funke dadurch bringt. Ein größerer Trefferkreis springt aus dem alten heraus, zusätzliche Teilchen kommen zuletzt.
 - Leitungen enden nie im Nichts. In ein dunkles Viertel führt noch keine.
 
 ## Oberfläche
@@ -69,6 +71,8 @@ Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander
 - Schaltkasten: Hebel klappen um und zeigen allein an und aus, der Text steht auf dem Schild darüber, sobald man einen Schalter ansieht.
 - Nichts künstlich fett: Die Schrift hat nur einen Schnitt, sonst sieht eine 6 aus wie eine 8. Namen und Preise im Baum liegen immer über den Nachbarn.
 - Merkheft: zwei Seiten Papier. `sketch.ts` zeichnet zu jeder entdeckten Kombi das Rezept.
+- Startbildschirm (`openTitle` in `director.ts`): die eigene Stadt, der Name, ein Knopf. Beim allerersten Mal ist sie hell und fällt Haus für Haus aus. Die Maus ist eine Taschenlampe, der Schriftzug wirft Licht auf die Dächer. Mit `?test` kommt er nur, wenn auch `&title` dasteht.
+- Fenster, die über die ganze Stadt gleiten, sind nie ganz deckend (`opacity: .999`). Sonst lässt der Browser die Stadt dahinter schwarz, bis sie zu sind.
 - Logo (`logo.ts`): Jeder Buchstabe ist ein Haus, die Fenster gehen von links nach rechts an. NIGHT mondblau, WATT bernstein.
 
 ## Spielgefühl
