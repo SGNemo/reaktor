@@ -47,7 +47,7 @@
 .kinds .pick:not(.on) .lever::before { background: #2b3835; box-shadow: none }
 .kinds .pick img { height: 38px }
 /* Das Schild unter den Schaltern erklärt, worüber die Maus steht. */
-#box .plate { margin: 14px 0 0; min-height: 76px; padding: 12px 14px; color: #26312f; background: #d9cfae; box-shadow: 0 0 0 3px #05090a, inset 0 0 0 3px #f0e8cb; text-wrap: pretty }
+#box .plate { position: sticky; bottom: -12px; z-index: 1; margin: 14px 0 0; min-height: 76px; padding: 12px 14px; color: #26312f; background: #d9cfae; box-shadow: 0 0 0 3px #05090a, inset 0 0 0 3px #f0e8cb; text-wrap: pretty }
 .plate b { font: 400 23px/1 var(--f); display: inline-block; margin-right: 8px; border-bottom: 3px solid var(--c) }
 @media (max-width: 900px) {
   #bar { padding: 6px 10px 0; flex-wrap: wrap-reverse }
