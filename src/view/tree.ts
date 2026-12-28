@@ -1,16 +1,18 @@
 import './tree.css';
 import { percent } from '../content/format';
-import { BRANCHES, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type BranchId, type QuarterId, type SkillId } from '../content';
+import { BRANCHES, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type BranchId, type Kind, type QuarterId, type SkillId } from '../content';
 import { LABELS, type Label } from '../content/labels';
 import { isNamed } from '../content/words';
-import { KIND_LOOKS } from '../content/looks';
+import { KIND_LOOKS, QUARTER_LOOKS } from '../content/looks';
 import { canBuy, cityProgress, costOf, idleRate, isOpen, isQuarterDone, isQuarterOpen, isReady, isVisible, level, maxLevel, nextGoal, quarterTotal, shownStats, type GameState, type Stats } from '../core/game';
 import { fmt, sentence } from '../core/format';
 import type { Stat } from '../data/balance';
 import { num, t } from '../lang';
 import { celebrate, purse } from './buyFx';
 import { $, el } from './dom';
-import { ICONS, iconUrl } from './icons';
+import { boltUrl, ICONS, iconUrl } from './icons';
+import { drawBoard } from './board';
+import { PART_PAD, partSize, partUrl, type PartShape, type PartState } from './parts';
 import { layoutTree } from './treeLayout';
 import { TreeList } from './treeList';
 
@@ -32,6 +34,8 @@ const MIN = 0.16;
 const MAX = 1.5;
 /** Darunter sind Namen zu klein zum Lesen und werden ausgeblendet. */
 const FAR = 0.52;
+/** Welches Bauteil ein Skill ist: neue Art = Prozessor, Schalter = Schalter, einmal kaufen = Kleinteil, sonst das Bauteil des Astes. */
+const shapeOf = (id: SkillId): PartShape => { const s = SKILLS[id]!; return s.unlocks ? 'chip' : s.switch ? 'switch' : maxLevel(id) === 1 ? 'mini' : s.branch; };
 const SVG = 'http://www.w3.org/2000/svg';
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -39,8 +43,8 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export class TreeView {
   private g!: GameState;
   private nodes = new Map<SkillId, HTMLButtonElement>();
-  private lines: { to: SkillId; from: SkillId | null; path: SVGPathElement }[] = [];
-  private rings: { quarter: QuarterId; line: SVGEllipseElement; name: HTMLElement }[] = [];
+  private lines: { to: SkillId; from: SkillId | null; path: SVGGElement }[] = [];
+  private rings: { quarter: QuarterId; name: HTMLElement }[] = [];
   private cam = { x: 0, y: 0, k: 0.85 };
   private moved = false;
   private shown: SkillId | null = null;
@@ -70,23 +74,24 @@ export class TreeView {
     svg.setAttribute('aria-hidden', 'true');
     this.board.append(svg);
     for (const r of LAYOUT.rings) {
-      const line = document.createElementNS(SVG, 'ellipse');
-      line.setAttribute('rx', String(r.rx));
-      line.setAttribute('ry', String(r.ry));
-      svg.append(line);
       const name = el('div', 'ring');
       name.style.transform = `translate(-50%, -50%) translate(0px, ${-r.ry}px)`;
       this.board.append(name);
-      this.rings.push({ quarter: r.quarter, line, name });
+      this.rings.push({ quarter: r.quarter, name });
     }
     for (const e of LAYOUT.edges) {
-      const path = document.createElementNS(SVG, 'path');
-      path.setAttribute('d', e.d);
+      // Eine Leiterbahn: breit und dunkel, darauf das Kupfer, darin der Strom.
+      const path = document.createElementNS(SVG, 'g');
+      for (let i = 0; i < 3; i++) {
+        const p = document.createElementNS(SVG, 'path');
+        p.setAttribute('d', e.d);
+        path.append(p);
+      }
       svg.append(path);
       this.lines.push({ from: e.from, to: e.to, path });
     }
     const hub = el('div', 'hub');
-    hub.append(iconImg('hub', ICONS.strom!, '#ffb255'));
+    hub.append(iconImg('hub', ICONS.strom!, '#fff1d6'));
     this.board.append(hub);
     for (const [id, s] of Object.entries(SKILLS)) {
       const at = LAYOUT.spots.get(id)!;
@@ -97,7 +102,15 @@ export class TreeView {
       b.style.top = at.y + 'px';
       b.style.setProperty('--c', BRANCHES[s.branch].color);
       const chip = el('span', 'chip');
-      chip.append(this.icon(id));
+      const { w, h } = partSize(shapeOf(id));
+      b.style.setProperty('--h', h / 2 + 'px');
+      chip.style.width = w + 'px';
+      chip.style.height = h + 'px';
+      const body = el('img', 'body');
+      body.alt = '';
+      body.draggable = false;
+      body.style.inset = `-${PART_PAD}px`;
+      chip.append(body, this.icon(id));
       const pips = el('span', 'pips');
       if (maxLevel(id) > 1) for (let i = 0; i < maxLevel(id); i++) pips.append(el('i'));
       b.append(chip, pips, el('b', '', s.name), el('em'));
@@ -105,10 +118,30 @@ export class TreeView {
       this.nodes.set(id, b);
     }
   }
+  private groundKey = '';
+  /** Die Platine darunter. Neu gemalt wird sie nur, wenn ein Viertel aufgeht oder ein Haus dazukommt. */
+  private ground(): void {
+    const { g } = this;
+    const zones = QUARTER_IDS.map((quarter) => ({ quarter, open: isQuarterOpen(g, quarter), lit: Math.floor(cityProgress(quarterTotal(g, quarter), quarter) + 1e-6) / QUARTERS[quarter].houses.length }));
+    const key = JSON.stringify(zones);
+    if (key === this.groundKey) return;
+    this.groundKey = key;
+    const { canvas, x, y, w, h } = drawBoard(LAYOUT, zones);
+    canvas.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+    const old = this.board.querySelector('canvas');
+    if (old) old.replaceWith(canvas); else this.board.prepend(canvas);
+  }
   icon(id: SkillId): HTMLImageElement {
     const s = SKILLS[id]!;
     if (s.unlocks) return iconImg('kind-' + s.unlocks, KIND_LOOKS[s.unlocks].rows, KIND_LOOKS[s.unlocks].colors);
-    const key = s.icon && ICONS[s.icon] ? s.icon : s.branch;
+    // „Mehr Strom von einer Art“ (Kennung auf _w) zeigt die Art selbst, mit einem Blitz davor.
+    const kind = (/^(\w+)_w$/.exec(id)?.[1] ?? '') as Kind;
+    if (!s.icon && Object.hasOwn(KIND_LOOKS, kind)) {
+      const img = iconImg('hub', ICONS.strom!, '#fff1d6');
+      img.src = boltUrl(kind, KIND_LOOKS[kind].rows, KIND_LOOKS[kind].colors);
+      return img;
+    }
+    const key = [s.icon, id].find((k) => k && ICONS[k]) ?? s.branch;
     return iconImg(key + BRANCHES[s.branch].color, ICONS[key]!, BRANCHES[s.branch].color);
   }
 
@@ -132,9 +165,13 @@ export class TreeView {
       const buyable = canBuy(g, id);
       const dark = !!s.quarter && !isQuarterOpen(g, s.quarter);
       if (buyable) can++;
-      b.className = ['nd', s.unlocks && 'new', s.switch && 'switch', g.plugged.includes(id) && 'plugged', dark ? 'dark' : [
+      b.className = ['nd', shapeOf(id), g.plugged.includes(id) && 'plugged', dark ? 'dark' : [
         lv >= max ? 'max' : buyable ? 'can' : isOpen(g, id) ? 'open' : 'lock', lv > 0 && 'own',
       ].filter(Boolean).join(' '), id === hit && 'hit', fresh.includes(id) && 'fresh', id === this.pointed && 'look'].filter(Boolean).join(' ');
+      const state: PartState = dark ? 'none' : lv >= max ? 'full' : buyable ? 'can' : lv ? 'on' : isOpen(g, id) ? 'off' : 'none';
+      const body = b.querySelector<HTMLImageElement>('.body')!;
+      const url = partUrl(shapeOf(id), state, BRANCHES[s.branch].color, g.plugged.includes(id));
+      if (body.src !== url) body.src = url;
       b.hidden = !isVisible(g, id);
       b.disabled = dark;
       if (buyable) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true');
@@ -145,19 +182,24 @@ export class TreeView {
     }
     for (const { from, to, path } of this.lines) {
       const s = SKILLS[to]!;
-      path.style.display = isVisible(g, to) && (!from || isVisible(g, from)) ? '' : 'none';
       const dark = !!s.quarter && !isQuarterOpen(g, s.quarter);
-      path.setAttribute('class', dark ? 'dark' : level(g, to) ? 'own' : isReady(g, to) ? 'on' : '');
+      const source = from ? SKILLS[from]!.quarter : undefined;
+      // Was in ein dunkles Viertel führt, kommt erst mit ihm. Sonst liefe eine tote Leitung quer durchs helle.
+      const early = dark && (!source || isQuarterOpen(g, source));
+      path.style.display = !early && isVisible(g, to) && (!from || isVisible(g, from)) ? '' : 'none';
+      const far = from && LAYOUT.spots.get(to)!.ring - LAYOUT.spots.get(from)!.ring > 1 ? 'under ' : '';
+      path.setAttribute('class', far + (dark ? 'dark' : level(g, to) ? 'own' : isReady(g, to) ? 'on' : ''));
       if (to === hit) { path.classList.add('hit'); }
     }
     let next = true;
-    for (const { quarter, line, name } of this.rings) {
+    this.ground();
+    for (const { quarter, name } of this.rings) {
       const open = isQuarterOpen(g, quarter);
-      line.setAttribute('class', open ? 'on' : '');
       const { name: title, after } = QUARTERS[quarter];
       // Der innerste Ring ist die Mitte selbst und braucht keinen Namen.
       name.textContent = !after ? '' : open ? title : next ? t.opensWhen(title, !!QUARTERS[quarter].many, QUARTERS[after].name, !!QUARTERS[after].many) : '';
       name.classList.toggle('dark', !open);
+      if (open) name.style.setProperty('--c', QUARTER_LOOKS[quarter].style.accent);
       if (!open) next = false;
     }
     $('go').classList.toggle('call', !can || !!info.move);

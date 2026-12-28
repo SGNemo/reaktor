@@ -29,16 +29,16 @@ const tracks = (chain: Chain) => new Set(chain.popped.flatMap(({ from }) => (fro
 export const quarter: QuarterInfo = {
   name: 'Bahnhof',
   after: 'hafen',
-  rule: 'Die Bahn kommt: Platzt etwas auf dem Gleis, fahren von dort zwei Bahnen los und nehmen auf dem Gleis alles mit. Jedes Gleis einmal pro Kette.',
+  rule: 'Was auf dem Gleis platzt, ruft zwei Bahnen, und die nehmen auf der Strecke alles mit. Jedes Gleis fährt einmal pro Kette.',
   houses: ['Stellwerk', 'Blumenladen', 'Wartehalle', 'Imbiss', 'Fahrradladen', 'Lokschuppen', 'Postamt', 'Güterhalle', 'Bahnhofshotel', 'Busbahnhof', 'Drehscheibe', 'Hauptbahnhof'],
   home: 'pfeil',
   gifts: { 12: 'Nach jeder Kette liegt ein Teilchen mehr im Feld, bis fünf über voll' },
   wishes: [
-    { text: '50 Teilchen mit der Bahn mitnehmen', per: 'ever', count: (c) => c.popped.filter((q) => q.from.source === 'bahn').length },
-    { text: 'Beide Gleise in einer Kette', per: 'chain', count: (c) => tracks(c) },
-    { text: 'Ein Pfeil trifft 3 Teilchen', per: 'chain', kind: 'pfeil', count: (c) => most(c, 'pfeil') },
-    { text: 'Eine Kette mit 45 Gliedern', per: 'chain', count: (c) => c.length },
-    { text: 'Eine Fahrt nimmt 5 Teilchen mit', per: 'chain', count: (c) => most(c, 'bahn') },
+    { says: 'Heute fährt hier mal etwas pünktlich.', text: '50 Teilchen mit der Bahn mitnehmen', per: 'ever', count: (c) => c.popped.filter((q) => q.from.source === 'bahn').length },
+    { says: 'Gleis 1 wartet. Gleis 2 wartet auch.', text: 'Beide Gleise in einer Kette', per: 'chain', count: (c) => tracks(c) },
+    { says: 'Drei Platten auf einen Schlag, das wäre ein Geschäft.', text: 'Ein Pfeil trifft 3 Teilchen', per: 'chain', kind: 'pfeil', count: (c) => most(c, 'pfeil') },
+    { says: '45 Briefe, eine Runde. Früher ging das zu Fuß.', text: 'Eine Kette mit 45 Teilchen', per: 'chain', count: (c) => c.length },
+    { says: 'Fünf Gäste auf einmal, und ich habe nur vier Kissen.', text: 'Eine Fahrt nimmt 5 Teilchen mit', per: 'chain', count: (c) => most(c, 'bahn') },
   ],
   field: {
     zones(st, w, h, rng) {
@@ -130,7 +130,7 @@ export const kinds = {
 
 export const combos = {
   wind: {
-    name: 'Windrose', parts: ['pfeil', 's'], reach: ['windRange'], grows: ['windRange'], text: 'Pfeil neben Splitter: Zum Finale schießen acht Strahlen in alle Richtungen.',
+    name: 'Windrose', parts: ['pfeil', 's'], reach: ['windRange'], grows: ['windRange'], text: 'Acht Strahlen schießen in alle Himmelsrichtungen.',
     finale(chain, at) {
       const range = chain.st.windRange;
       // Sie dreht sich so, dass die Strahlen möglichst viel treffen. Gerade bleibt sie, wenn das genauso gut ist.
@@ -146,7 +146,7 @@ export const combos = {
     },
   },
   walze: {
-    name: 'Dampfwalze', parts: ['pfeil', 'b'], reach: ['rollWidth'], grows: ['rollWidth'], text: 'Pfeil neben Brocken: Zum Finale rollt eine Walze in Flugrichtung bis zum Rand.',
+    name: 'Dampfwalze', parts: ['pfeil', 'b'], reach: ['rollWidth'], grows: ['rollWidth'], text: 'Eine Walze donnert in Flugrichtung bis zum Rand.',
     finale(chain, at) {
       const arrow = flown(chain).reduce<{ d: number; dir: Spot }>((best, p) => {
         const d = Math.hypot(p.x - at.x, p.y - at.y);
@@ -166,23 +166,23 @@ const here = { quarter: 'bahnhof' } as const;
 export const skills: Record<keyof typeof BAHNHOF_SKILLS, SkillInfo> = {
   regen: { name: 'Funkenregen', icon: 'regen', text: 'Viel mehr Funken, und alles bringt etwas mehr Strom.', branch: 'zuendung', ...here, need: { kasten: 1 }, switch: true },
   knall: { name: 'Großer Knall', icon: 'knall', text: 'Halb so viele Funken, aber riesige.', branch: 'zuendung', ...here, need: { kasten: 1 }, switch: true },
-  funke7: { name: 'Siebter Funke', icon: 'plus', text: 'Noch ein Funke mehr pro Run.', branch: 'zuendung', ...here, need: { funke: 1 } },
-  bahn: { name: 'Längere Strecke', icon: 'gleis', text: 'Die Bahnen fahren weiter.', branch: 'feld', ...here },
-  feld3: { name: 'Gleisvorfeld', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', ...here, need: { feld2: 2 } },
-  takt: { name: 'Dichter Takt', icon: 'uhr', text: 'Jedes Gleis fährt zweimal pro Kette.', branch: 'feld', ...here, need: { bahn: 3 } },
-  pfeil: { name: 'Pfeil', text: 'Pfeile fliegen jetzt in jedem Viertel mit.', branch: 'arten', ...here, unlocks: 'pfeil' },
-  pfeil_n: { name: 'Weiter Flug', icon: 'pfeil', text: 'Pfeile fliegen weiter.', branch: 'arten', ...here, need: { pfeil: 1 } },
-  mix5: { name: 'Fünfte Kiste', icon: 'kiste', text: 'Eine Sonderart mehr passt gleichzeitig ins Feld.', branch: 'arten', ...here, need: { pfeil: 1 } },
-  s_x: { name: 'Durchschuss', icon: 'stern', text: 'Geschosse der Splitter fliegen durch ihr Ziel hindurch und treffen, was dahinter liegt.', branch: 'arten', ...here, need: { s_n: 2 } },
-  pfeil_x: { name: 'Querschläger', icon: 'stern', text: 'Pfeile prallen am Rand ab und fliegen weiter.', branch: 'arten', ...here, need: { pfeil_n: 3 } },
-  s_w: { name: 'Splitter-Strom', text: 'Splitter bringen mehr Strom.', branch: 'strom', ...here, need: { b_w: 1 } },
-  wert2: { name: 'Silberdraht', text: 'Jedes Teilchen bringt mehr Strom.', branch: 'strom', ...here, need: { wert1: 5 } },
-  gold2: { name: 'Goldregen', icon: 'muenze', text: 'Gold kommt noch öfter.', branch: 'strom', ...here, need: { gold: 1 } },
-  m_w: { name: 'Magnet-Strom', text: 'Magnete bringen mehr Strom.', branch: 'strom', ...here, need: { s_w: 1 } },
-  kombo1: { name: 'Applaus', text: 'Jede Kombi bringt mehr Bonus.', branch: 'kombis', ...here, need: { s_n: 1 } },
-  wind: { name: 'Große Windrose', icon: 'rose', text: 'Die Strahlen reichen weiter.', branch: 'kombis', ...here, combo: 'wind' },
-  walze: { name: 'Schwere Walze', icon: 'walze', text: 'Die Walze wird breiter.', branch: 'kombis', ...here, combo: 'walze' },
-  idle2: { name: 'Nachtspeicher', icon: 'haus', text: 'Idle-Strom sammelt sich länger an, während das Spiel zu ist.', branch: 'netz', ...here, need: { idle1: 2 } },
+  funke7: { name: 'Siebter Funke', text: 'Gefunden in der Tasche vom Schaffner.', branch: 'zuendung', ...here, need: { funke: 1 } },
+  bahn: { name: 'Längere Strecke', icon: 'gleis', text: 'Die Bahn fährt ab heute bis zur nächsten Haltestelle.', branch: 'feld', ...here },
+  feld3: { name: 'Gleisvorfeld', text: 'Zwei Abstellgleise weg, schon ist Platz.', branch: 'feld', ...here, need: { feld2: 2 } },
+  takt: { name: 'Dichter Takt', icon: 'uhr', text: 'Jedes Gleis fährt zweimal pro Kette. Pünktlich, ehrlich.', branch: 'feld', ...here, need: { bahn: 3 } },
+  pfeil: { name: 'Pfeil', text: 'Pfeile halten sich an keine Viertelgrenze und fliegen jetzt überall mit.', branch: 'arten', ...here, unlocks: 'pfeil' },
+  pfeil_n: { name: 'Weiter Flug', icon: 'pfeil', text: 'Rückenwind. Pfeile kommen weiter.', branch: 'arten', ...here, need: { pfeil: 1 } },
+  mix5: { name: 'Fünfte Kiste', icon: 'kiste', text: 'Noch ein Sonderling mehr darf gleichzeitig ins Feld.', branch: 'arten', ...here, need: { pfeil: 1 } },
+  s_x: { name: 'Durchschuss', icon: 'stern', text: 'Geschosse der Splitter fliegen durch ihr Ziel und treffen, was dahinter steht.', branch: 'arten', ...here, need: { s_n: 2 } },
+  pfeil_x: { name: 'Querschläger', text: 'Pfeile prallen am Rand ab und fliegen weiter.', branch: 'arten', ...here, need: { pfeil_n: 3 } },
+  s_w: { name: 'Scharfe Kanten', text: 'Frisch geschliffen. Splitter sind jetzt mehr wert.', branch: 'strom', ...here, need: { b_w: 1 } },
+  wert2: { name: 'Silberdraht', text: 'Das gute Besteck ist jetzt in der Leitung.', branch: 'strom', ...here, need: { wert1: 5 } },
+  gold2: { name: 'Goldregen', text: 'Regenschirm aufspannen, umdrehen, sammeln. Gold kommt noch öfter.', branch: 'strom', ...here, need: { gold: 1 } },
+  m_w: { name: 'Altmetall', text: 'Was am Magneten klebt, zahlt der Schrotthändler jetzt besser.', branch: 'strom', ...here, need: { s_w: 1 } },
+  kombo1: { name: 'Applaus', text: 'Der ganze Bahnsteig klatscht. Jede Kombi gibt mehr Bonus.', branch: 'kombis', ...here, need: { s_n: 1 } },
+  wind: { name: 'Große Windrose', icon: 'rose', text: 'Alle acht Strahlen reichen weiter.', branch: 'kombis', ...here, combo: 'wind' },
+  walze: { name: 'Schwere Walze', icon: 'walze', text: 'Breitere Trommel, plattere Straße.', branch: 'kombis', ...here, combo: 'walze' },
+  idle2: { name: 'Nachtspeicher', text: 'Größere Tanks im Keller. Auch wenn du länger weg bist, geht nichts verloren.', branch: 'netz', ...here, need: { idle1: 2 } },
 };
 
 /** So heißen die Werte dieses Viertels im Baum. */

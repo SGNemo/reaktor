@@ -14,16 +14,16 @@ const reflect = (z: Zone, at: { x: number; y: number }) => (z.x === z.x2 ? { x: 
 export const quarter: QuarterInfo = {
   name: 'Rummel',
   after: 'fabrik',
-  rule: 'Spiegel: Dein Funke zündet auch an der gespiegelten Stelle, nur kleiner. Such eine Stelle, die auf beiden Seiten passt.',
+  rule: 'Dein Funke zündet auch auf der anderen Seite vom Spiegel, nur kleiner. Such eine Stelle, die auf beiden Seiten passt.',
   houses: ['Losbude', 'Zuckerwatte', 'Schießstand', 'Autoscooter', 'Geisterbahn', 'Spiegelpalast', 'Varieté', 'Zirkuszelt', 'Kettenkarussell', 'Tanzhalle', 'Achterbahn', 'Riesenrad'],
   home: 'disco',
   gifts: { 12: 'Jeder zehnte Run startet mit einer Goldkugel' },
   wishes: [
-    { text: '5 Discokugeln platzen lassen', per: 'ever', kind: 'disco', count: (c) => c.popped.filter((q) => q.p.kind === 'disco').length },
-    { text: 'Links und rechts vom Spiegel je 15 Teilchen in einer Kette', per: 'chain', count: (c) => { const left = c.popped.filter((q) => q.homeX < c.width / 2).length; return Math.min(left, c.length - left); } },
-    { text: '3 Jackpots', per: 'ever', count: (c) => c.jackpots },
-    { text: 'Eine Goldkugel platzen lassen', per: 'ever', kind: 'goldk', count: (c) => c.popped.filter((q) => q.p.kind === 'goldk').length },
-    { text: 'Eine Kette mit 55 Gliedern', per: 'chain', count: (c) => c.length },
+    { says: 'Hauptgewinn: fünf Kugeln mit Glitzer!', text: '5 Discokugeln platzen lassen', per: 'ever', kind: 'disco', count: (c) => c.popped.filter((q) => q.p.kind === 'disco').length },
+    { says: 'Links daneben, rechts daneben. Triff doch mal beides.', text: 'Links und rechts vom Spiegel je 15 Teilchen in einer Kette', per: 'chain', count: (c) => { const left = c.popped.filter((q) => q.homeX < c.width / 2).length; return Math.min(left, c.length - left); } },
+    { says: 'Hier schreit keiner mehr. Vielleicht bei drei Jackpots.', text: '3 Jackpots', per: 'ever', count: (c) => c.jackpots },
+    { says: 'Und nun, verehrtes Publikum, die goldene Kugel!', text: 'Eine Goldkugel platzen lassen', per: 'ever', kind: 'goldk', count: (c) => c.popped.filter((q) => q.p.kind === 'goldk').length },
+    { says: '55 Sitze hat mein Karussell. Heute will ich alle voll.', text: 'Eine Kette mit 55 Teilchen', per: 'chain', count: (c) => c.length },
   ],
   field: {
     zones: (st, w, h) => [
@@ -53,7 +53,7 @@ function moves(chain: Chain): Popped[] {
 
 export const kinds = {
   disco: {
-    name: 'Discokugel', hint: 'macht nach, was die letzte andere Sonderart der Kette gemacht hat',
+    name: 'Discokugel', hint: 'macht nach, was der letzte andere Sonderling der Kette gemacht hat',
     onPop(chain, me) {
       const list = moves(chain);
       chain.say('disco', { x: me.x, y: me.y, r: me.reach, kinds: list.map((q) => q.p.kind) });
@@ -82,7 +82,7 @@ export const APPLAUSE = 0.75;
 
 export const combos = {
   konf: {
-    name: 'Konfetti', parts: ['disco', 's'], reach: ['confettiReach'], text: 'Discokugel neben Splitter: Zum Finale regnen neue Teilchen ins Feld und gehen gleich mit hoch.', grows: ['confetti'],
+    name: 'Konfetti', parts: ['disco', 's'], reach: ['confettiReach'], text: 'Es regnet neue Teilchen, und die gehen gleich mit hoch.', grows: ['confetti'],
     finale(chain, at) {
       const { confetti: n, confettiReach, blast } = chain.st;
       const reach = confettiReach * blast;
@@ -96,7 +96,7 @@ export const combos = {
     },
   },
   zug: {
-    name: 'Zugabe', parts: ['disco', 'zwil'], reach: ['encoreReach'], text: 'Discokugel neben Zwilling: Zum Finale kommt das größte Finale noch einmal. Gab es keins, knallt es trotzdem.', late: true,
+    name: 'Zugabe', parts: ['disco', 'zwil'], reach: ['encoreReach'], text: 'Das größte Finale der Kette kommt noch einmal. Gab es keins, knallt es trotzdem.', late: true,
     finale(chain, at) {
       const { encoreSize, encoreReach, blast } = chain.st;
       const best = chain.acts.filter(({ combo: { id } }) => id !== 'zug' && !COMBOS[id].combos).sort((a, b) => b.hits - a.hits)[0];
@@ -115,27 +115,27 @@ export const rules: readonly ChainRule[] = [
 ];
 
 export const skills: Record<keyof typeof RUMMEL_SKILLS, SkillInfo> = {
-  disco: { name: 'Discokugel', text: 'Discokugeln tanzen jetzt in jedem Viertel mit.', branch: 'arten', quarter: 'rummel', unlocks: 'disco' },
-  spiegel: { name: 'Klarer Spiegel', icon: 'spiegel', text: 'Der gespiegelte Funke wird größer.', branch: 'zuendung', quarter: 'rummel' },
-  goldx: { name: 'Schweres Gold', icon: 'muenze', text: 'Gold bringt mehr Strom.', branch: 'strom', quarter: 'rummel', need: { gold2: 1 } },
-  goldk: { name: 'Goldkugel', text: 'Nach einem Funken liegt manchmal eine Goldkugel im Feld.', branch: 'arten', quarter: 'rummel', need: { goldx: 1 }, unlocks: 'goldk' },
-  mix6: { name: 'Sechste Kiste', icon: 'plus', text: 'Eine Sonderart mehr liegt gleichzeitig im Feld.', branch: 'arten', quarter: 'rummel', need: { mix5: 1 } },
-  dirig: { name: 'Dirigent', icon: 'dirigent', text: 'Jede Kombi darf zweimal pro Kette zünden, und ihre Teile dürfen weiter auseinander liegen. Dafür bringt jedes Teilchen weniger Strom.', branch: 'kombis', quarter: 'rummel', need: { slot2: 1 }, switch: true },
-  jack: { name: 'Jackpot', icon: 'jackpot', text: 'Mehrere Gold in einer Kette können einen Jackpot auslösen. Danach liegt jetzt auch eine Goldkugel im Feld.', branch: 'strom', quarter: 'rummel', need: { goldk: 1 } },
-  feld5: { name: 'Festwiese', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', quarter: 'rummel', need: { feld4: 2 } },
-  konf: { name: 'Mehr Konfetti', icon: 'konfetti', text: 'Es regnen mehr neue Teilchen.', branch: 'kombis', quarter: 'rummel', combo: 'konf' },
-  zug: { name: 'Laute Zugabe', icon: 'applaus', text: 'Die Zugabe wird größer als das Original.', branch: 'kombis', quarter: 'rummel', combo: 'zug' },
-  m_x: { name: 'Sammelpunkt', icon: 'sammeln', text: 'Magnete ziehen Sonderarten zuerst an, und alles Gezogene bringt mehr Strom.', branch: 'arten', quarter: 'rummel', need: { m_n: 3 } },
-  atem2: { name: 'Zweite Luft', icon: 'atem', text: 'Sehr späte Kettenglieder bringen noch mehr Strom.', branch: 'strom', quarter: 'rummel', need: { atem1: 3 } },
-  disco_w: { name: 'Disco-Strom', text: 'Discokugeln bringen mehr Strom.', branch: 'strom', quarter: 'rummel', need: { disco: 1 } },
-  goldk_n: { name: 'Kugelregen', icon: 'kugelregen', text: 'Goldkugeln kommen öfter.', branch: 'arten', quarter: 'rummel', need: { goldk: 1 } },
-  jack_w: { name: 'Dicker Jackpot', icon: 'jackpot', text: 'Der Jackpot bringt mehr Strom.', branch: 'strom', quarter: 'rummel', need: { jack: 1 } },
-  wert3: { name: 'Golddraht', text: 'Alles bringt mehr Strom.', branch: 'strom', quarter: 'rummel', need: { wert2: 5 } },
-  zurueck: { name: 'Freifahrt', icon: 'freifahrt', text: 'Ein leeres Feld gibt dir den Funken zurück.', branch: 'zuendung', quarter: 'rummel', need: { voll: 1 } },
-  idle4: { name: 'Lichterfest', icon: 'haus', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', quarter: 'rummel', need: { idle3: 2 } },
+  disco: { name: 'Discokugel', text: 'Discokugeln hängen jetzt in jedem Viertel, sogar im Büro.', branch: 'arten', quarter: 'rummel', unlocks: 'disco' },
+  spiegel: { name: 'Klarer Spiegel', icon: 'spiegel', text: 'Einmal geputzt, schon ist der zweite Funke größer.', branch: 'zuendung', quarter: 'rummel' },
+  goldx: { name: 'Schweres Gold', text: 'Diesmal ist es nicht nur angemalt.', branch: 'strom', quarter: 'rummel', need: { gold2: 1 } },
+  goldk: { name: 'Goldkugel', text: 'Manchmal rollt nach einem Funken eine vom Dosenwerfen ins Feld.', branch: 'arten', quarter: 'rummel', need: { goldx: 1 }, unlocks: 'goldk' },
+  mix6: { name: 'Sechste Kiste', text: 'Etwas enger zusammenrücken, dann passt noch ein Sonderling dazu.', branch: 'arten', quarter: 'rummel', need: { mix5: 1 } },
+  dirig: { name: 'Dirigent', icon: 'dirigent', text: 'Jede Kombi darf zweimal pro Kette, auch mit mehr Abstand. Dafür bringt jedes Teilchen weniger Strom.', branch: 'kombis', quarter: 'rummel', need: { slot2: 1 }, switch: true },
+  jack: { name: 'Jackpot', icon: 'jackpot', text: 'Viel Gold in einer Kette kann den Jackpot auslösen. Danach liegt auch eine Goldkugel im Feld.', branch: 'strom', quarter: 'rummel', need: { goldk: 1 } },
+  feld5: { name: 'Festwiese', text: 'Noch eine Reihe Buden, die Wiese ist groß genug.', branch: 'feld', quarter: 'rummel', need: { feld4: 2 } },
+  konf: { name: 'Mehr Konfetti', icon: 'konfetti', text: 'Das findest du noch im Sommer in den Schuhen.', branch: 'kombis', quarter: 'rummel', combo: 'konf' },
+  zug: { name: 'Laute Zugabe', icon: 'applaus', text: 'Die Zugabe übertönt jetzt das Original.', branch: 'kombis', quarter: 'rummel', combo: 'zug' },
+  m_x: { name: 'Sammelpunkt', icon: 'sammeln', text: 'Magnete holen Sonderlinge zuerst, und alles Gezogene ist mehr wert.', branch: 'arten', quarter: 'rummel', need: { m_n: 3 } },
+  atem2: { name: 'Zweite Luft', text: 'Ab dem 40. Teilchen einer Kette legst du noch einmal zu.', branch: 'strom', quarter: 'rummel', need: { atem1: 3 } },
+  disco_w: { name: 'Eintritt frei ab zwölf', text: 'Um Mitternacht ist es am vollsten. Discokugeln sind mehr wert.', branch: 'strom', quarter: 'rummel', need: { disco: 1 } },
+  goldk_n: { name: 'Kugelregen', icon: 'kugelregen', text: 'Dem Mann an der Wurfbude fallen dauernd welche runter.', branch: 'arten', quarter: 'rummel', need: { goldk: 1 } },
+  jack_w: { name: 'Dicker Jackpot', text: 'Die Glocke läutet länger und der Eimer ist voller.', branch: 'strom', quarter: 'rummel', need: { jack: 1 } },
+  wert3: { name: 'Golddraht', text: 'Protzig, leitet aber hervorragend.', branch: 'strom', quarter: 'rummel', need: { wert2: 5 } },
+  zurueck: { name: 'Freifahrt', icon: 'freifahrt', text: 'Feld leer geräumt? Dann geht der Funke aufs Haus.', branch: 'zuendung', quarter: 'rummel', need: { voll: 1 } },
+  idle4: { name: 'Lichterfest', text: 'Die Girlanden bleiben hängen. Fertige Viertel liefern von selbst mehr.', branch: 'netz', quarter: 'rummel', need: { idle3: 2 } },
   rush: { name: 'Goldrausch', icon: 'goldrausch', text: 'Direkt nach einem Gold ist das nächste viel wahrscheinlicher.', branch: 'strom', quarter: 'rummel', need: { slot2: 1 }, switch: true },
-  disco_x: { name: 'Zwei Takte', icon: 'takte', text: 'Discokugeln machen die letzten zwei Sonderarten nach.', branch: 'arten', quarter: 'rummel', need: { disco: 1 } },
-  funke8: { name: 'Achter Funke', icon: 'plus', text: 'Ein Funke mehr pro Run.', branch: 'zuendung', quarter: 'rummel', need: { funke7: 1 } },
+  disco_x: { name: 'Zwei Takte', icon: 'takte', text: 'Discokugeln merken sich die letzten zwei Sonderlinge und machen beide nach.', branch: 'arten', quarter: 'rummel', need: { disco: 1 } },
+  funke8: { name: 'Achter Funke', text: 'Gewonnen an der Losbude, kein Trostpreis.', branch: 'zuendung', quarter: 'rummel', need: { funke7: 1 } },
   kabinett: { name: 'Spiegelkabinett', icon: 'kabinett', text: 'Der Funke spiegelt sich auch oben und unten.', branch: 'zuendung', quarter: 'rummel', need: { spiegel: 4 } },
 };
 
@@ -153,6 +153,6 @@ export const labels: Labels = {
   confetti: ['Neue Teilchen im Konfetti', count],
   encoreSize: ['Stärke der Zugabe', percent],
   gather: ['Gezogene bringen zusätzlich', percent],
-  breath2: ['Mehr Strom ab Glied 40', percent],
+  breath2: ['Mehr Strom ab Teilchen 40', percent],
   freeRide: ['Funken zurück pro Run', count],
 };

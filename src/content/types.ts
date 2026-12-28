@@ -125,7 +125,9 @@ export interface QuarterInfo {
 }
 /** Wunsch eines Bewohners: kein Zeitlimit, kein Scheitern. Er verrät nie eine Kombi. */
 export interface WishInfo {
-  /** Zum Beispiel '3 Brocken in einer Kette'. */
+  /** Was der Bewohner sagt, eine Zeile mit Witz. Er wohnt in dem Haus, mit dem der Wunsch kommt. */
+  says: string;
+  /** Das Ziel dahinter, zum Beispiel '3 Brocken in einer Kette'. */
   text: string;
   /** chain = am Stück in einer Kette, run = in einem Run, ever = zählt über alle Runs weiter. */
   per: 'chain' | 'run' | 'ever';

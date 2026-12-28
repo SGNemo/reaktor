@@ -17,10 +17,15 @@ Eingetragen wird ein Viertel einmal unten in `balance.ts` und in `src/content/in
 - Der Platz im Fenster ergibt sich von selbst: Ast = Richtung, Viertel = Ring.
 - Eine id bleibt für immer, sie steht im Spielstand. „Jetzt“ und „danach“ zeigt das Fenster selbst, darum keine Zahlen in Texte schreiben.
 
+## Ton der Texte
+- Jeder Skill bekommt einen eigenen Satz mit einem Bild aus der Stadt, kein Muster wie „X bringen mehr Strom“. Die Wirkung steht als Zahl daneben, trotzdem muss man verstehen, worum es geht. Schalter erklären ihre Regel ganz klar, da hört der Witz auf.
+- Feldregeln: höchstens zwei kurze Sätze, kein „Stichwort: Erklärung“. Kombis: nur das Bild, das Rezept zeigen die Symbole. Bei zwei Kombis in einer Kette steht es im Text.
+- Wörter der Stadt statt Technik: Sonderlinge (alle Arten außer den normalen), Nachtstrom, „ab dem 20. Teilchen“. Englisch: oddballs, night power.
+
 ## Geschenke und Wünsche
 - **Geschenk:** in `_QUARTER` unter `gifts`, Hausnummer ab 1, Wirkung wie bei einem Skill. `...GIFTS` bringt die beiden Geschenke mit, die jedes Viertel hat (Haus 4 und 8), Haus 12 ist das eigene. Den Text macht das Spiel aus `labels`, ein eigener steht im Viertel unter `gifts`.
-- **Wunsch:** in `_QUARTER` unter `wishes` nur `{ goal, reward }` (rund 3 Runs Strom), im Viertel an derselben Stelle `{ text, per, count, kind? }`. `count(chain)` liest die fertige Kette: `popped`, `from.source`, `from.shot`, `fired`, `golds`, `jackpots`, `cleared` oder eigenes aus `chain.memo`. `per`: `chain` = in einer Kette, `run` = in einem Run, `ever` = über alle Runs. Mit `kind` wartet er, bis die Art im Feld ist.
-- Es ist immer ein Wunsch offen, ab Run 2. Die Belohnung geht in die Kasse und macht keine Häuser hell. Ein Wunsch darf nie eine Kombi verraten.
+- **Wunsch:** in `_QUARTER` unter `wishes` nur `{ goal, reward }` (rund 3 Runs Strom), im Viertel an derselben Stelle `{ says, text, per, count, kind? }`. `count(chain)` liest die fertige Kette: `popped`, `from.source`, `from.shot`, `fired`, `golds`, `jackpots`, `cleared` oder eigenes aus `chain.memo`. `per`: `chain` = in einer Kette, `run` = in einem Run, `ever` = über alle Runs. Mit `kind` wartet er, bis die Art im Feld ist.
+- Es ist immer ein Wunsch offen, ab Run 2. Die Belohnung geht in die Kasse und macht keine Häuser hell. Ein Wunsch darf nie eine Kombi verraten. `says` ist der Satz des Bewohners, er wohnt in Haus 1, 3, 5, 7 oder 9.
 - **Andenken:** in `look.ts` unter `keepsakes` ein Pixelbild je Wunsch, etwa 9 x 9. Es steht danach auf einer Kreuzung.
 - Nur für die erste Kette im Run: `firstSpark` (Faktor auf den Funken). `field.turn` zählt die Funken im Run.
 - Verbucht wird eine Kette mit `bank(g, chain)` aus `src/core/wishes.ts`, im Spiel und im Bot.

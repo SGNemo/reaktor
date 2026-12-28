@@ -27,16 +27,16 @@ export const quarter: QuarterInfo = {
   name: 'Hochhäuser',
   many: true,
   after: 'rummel',
-  rule: 'Stock für Stock: Türme platzen Stockwerk für Stockwerk, und jedes zählt als eigenes Kettenglied. Was stehen bleibt, wartet auf den nächsten Funken.',
+  rule: 'Türme platzen Stock für Stock, und jeder zählt einzeln. Was stehen bleibt, wartet auf den nächsten Funken.',
   houses: ['Café', 'Bankfiliale', 'Tiefgarage', 'Verlag', 'Versicherung', 'Kaufhaus', 'Kongresshalle', 'Sender', 'Börse', 'Luxushotel', 'Zwillingsturm', 'Sternwarte'],
   home: 'ant',
   gifts: { 12: 'Kombis zünden auch, wenn ihre Teile etwas weiter auseinander liegen' },
   wishes: [
-    { text: '25 Stockwerke platzen lassen', per: 'ever', count: (c) => c.popped.filter((q) => q.p.kind === 'turm').length },
-    { text: '10 Teilchen im Umkreis einer Antenne in einer Kette', per: 'chain', kind: 'ant', count: (c) => boosted(c).n },
-    { text: '3 Türme in einer Kette ganz abräumen', per: 'chain', count: (c) => c.popped.filter((q) => q.p.kind === 'turm' && !q.stays).length },
-    { text: '6 Sonderarten in einer Kette', per: 'chain', count: (c) => new Set(c.popped.map((q) => q.p.kind).filter(isSpecial)).size },
-    { text: 'Eine Kette mit 65 Gliedern', per: 'chain', count: (c) => c.length },
+    { says: 'Ein Cappuccino in den 25. Stock. Der Aufzug ist kaputt.', text: '25 Stockwerke platzen lassen', per: 'ever', count: (c) => c.popped.filter((q) => q.p.kind === 'turm').length },
+    { says: 'Kein Netz hier unten. Hört mich jemand?', text: '10 Teilchen im Umkreis einer Antenne in einer Kette', per: 'chain', kind: 'ant', count: (c) => boosted(c).n },
+    { says: 'Drei Türme? Moment, ich hole das Kleingedruckte.', text: '3 Türme in einer Kette ganz abräumen', per: 'chain', count: (c) => c.popped.filter((q) => q.p.kind === 'turm' && !q.stays).length },
+    { says: 'Sechs Redner, sechs Meinungen, ein Mikrofon.', text: '6 verschiedene Sonderlinge in einer Kette', per: 'chain', count: (c) => new Set(c.popped.map((q) => q.p.kind).filter(isSpecial)).size },
+    { says: 'Wir stehen bei 64. Wer bietet mehr?', text: 'Eine Kette mit 65 Teilchen', per: 'chain', count: (c) => c.length },
   ],
   field: {
     // Fehlt ein Turm, steht als Nächstes einer da. Angefangene bleiben stehen.
@@ -105,7 +105,7 @@ function richest(chain: Chain, r: number): Spot | null {
 
 export const combos = {
   satel: {
-    name: 'Satellit', parts: ['ant', 'm'], grows: ['satellites'], text: 'Antenne neben Magnet: Zum Finale schlägt es aus dem All ein, immer dort, wo am meisten übrig ist.',
+    name: 'Satellit', parts: ['ant', 'm'], grows: ['satellites'], text: 'Einschläge aus dem All, immer dort, wo am meisten übrig ist.',
     finale(chain) {
       const { st } = chain;
       const r = st.satelliteBlast * st.blast;
@@ -118,7 +118,7 @@ export const combos = {
     },
   },
   voll2: {
-    name: 'Volllast', parts: ['ant', 'akku'], reach: ['fullBlast'], grows: ['fullCells'], text: 'Antenne neben Akku: Zum Finale fährt das Netz hoch. Alles danach bringt mehr Strom, und Akkus werden voll.',
+    name: 'Volllast', parts: ['ant', 'akku'], reach: ['fullBlast'], grows: ['fullCells'], text: 'Das Netz fährt hoch: mehr Strom für alles danach, und Akkus werden voll.',
     finale(chain, at) {
       const { st } = chain;
       chain.amplify(1 + st.fullLoad);
@@ -178,25 +178,25 @@ export const rules: readonly ChainRule[] = [
 
 const hier = { quarter: 'hochhaus' } as const;
 export const skills: Record<keyof typeof HOCHHAUS_SKILLS, SkillInfo> = {
-  ant: { ...hier, name: 'Antenne', text: 'Antennen stehen jetzt in jedem Viertel.', branch: 'arten', unlocks: 'ant' },
-  turm: { ...hier, name: 'Mehr Türme', icon: 'turm', text: 'Im Feld steht ein Turm mehr.', branch: 'feld' },
-  sonder: { ...hier, name: 'Sonderzulage', icon: 'stern', text: 'Alle Sonderarten bringen mehr Strom.', branch: 'strom', needAny: { s_w: 3, aal_w: 3 } },
-  ant_n: { ...hier, name: 'Weiter Empfang', icon: 'funk', text: 'Antennen verstärken in größerem Umkreis.', branch: 'arten', need: { ant: 1 } },
-  ant_w: { ...hier, name: 'Starkes Signal', icon: 'signal', text: 'Antennen verstärken mehr.', branch: 'strom', need: { ant: 1 } },
-  slot3: { ...hier, name: 'Dritter Schalter', icon: 'kasten', text: 'Drei Schalter wirken gleichzeitig.', branch: 'netz', need: { slot2: 1 } },
-  stock: { ...hier, name: 'Aufstocken', icon: 'stock', text: 'Neue Türme sind ein Stockwerk höher, und jedes Stockwerk bringt mehr.', branch: 'feld', need: { turm: 2 } },
-  finale: { ...hier, name: 'Großes Finale', icon: 'finale', text: 'Je mehr verschiedene Kombis in einer Kette zünden, desto höher wird der Bonus jeder weiteren.', branch: 'kombis', need: { slot2: 1 }, switch: true },
-  satel: { ...hier, name: 'Mehr Satelliten', icon: 'satellit', text: 'Ein Einschlag mehr.', branch: 'kombis', combo: 'satel' },
-  voll2: { ...hier, name: 'Unter Volllast', icon: 'volllast', text: 'Nach der Volllast bringt der Rest der Kette noch mehr.', branch: 'kombis', combo: 'voll2' },
-  welle3: { ...hier, name: 'Fernwirkung', text: 'Alle Explosionen werden noch etwas größer.', branch: 'welle', need: { welle2: 2 } },
-  feld6: { ...hier, name: 'Hochbahn', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', need: { feld5: 2 } },
-  zwil_x: { ...hier, name: 'Drillinge', icon: 'drilling', text: 'Aus jedem Paar wird ein Dreier.', branch: 'arten', need: { zwil_w: 2 } },
+  ant: { ...hier, name: 'Antenne', text: 'Antennen haben jetzt überall Empfang und stehen in jedem Viertel.', branch: 'arten', unlocks: 'ant' },
+  turm: { ...hier, name: 'Mehr Türme', icon: 'turm', text: 'Baugenehmigung erteilt. Ein Turm mehr im Feld.', branch: 'feld' },
+  sonder: { ...hier, name: 'Sonderzulage', text: 'Alle Sonderlinge bekommen mehr, steht im Tarifvertrag.', branch: 'strom', needAny: { s_w: 3, aal_w: 3 } },
+  ant_n: { ...hier, name: 'Weiter Empfang', icon: 'funk', text: 'Antennen erreichen jetzt auch die Hinterhöfe.', branch: 'arten', need: { ant: 1 } },
+  ant_w: { ...hier, name: 'Starkes Signal', icon: 'signal', text: 'Fünf Balken. Was eine Antenne erreicht, bringt mehr.', branch: 'strom', need: { ant: 1 } },
+  slot3: { ...hier, name: 'Dritter Schalter', text: 'Der Elektriker schaut weg. Drei Schalter wirken gleichzeitig.', branch: 'netz', need: { slot2: 1 } },
+  stock: { ...hier, name: 'Aufstocken', icon: 'stock', text: 'Neue Türme bekommen ein Stockwerk mehr, und jedes lohnt sich mehr.', branch: 'feld', need: { turm: 2 } },
+  finale: { ...hier, name: 'Großes Finale', icon: 'finale', text: 'Je mehr verschiedene Kombis in einer Kette zünden, desto mehr Bonus gibt jede weitere.', branch: 'kombis', need: { slot2: 1 }, switch: true },
+  satel: { ...hier, name: 'Mehr Satelliten', icon: 'satellit', text: 'Da oben parkt noch einer.', branch: 'kombis', combo: 'satel' },
+  voll2: { ...hier, name: 'Unter Volllast', icon: 'volllast', text: 'Alle Regler auf Anschlag, die Kette läuft noch heißer.', branch: 'kombis', combo: 'voll2' },
+  welle3: { ...hier, name: 'Fernwirkung', text: 'Drei Straßen weiter klirren noch die Tassen.', branch: 'welle', need: { welle2: 2 } },
+  feld6: { ...hier, name: 'Hochbahn', text: 'Unten war voll, jetzt geht es oben weiter.', branch: 'feld', need: { feld5: 2 } },
+  zwil_x: { ...hier, name: 'Drillinge', icon: 'drilling', text: 'Überraschung auf der Station. Aus jedem Paar wird ein Dreier.', branch: 'arten', need: { zwil_w: 2 } },
   aal_x: { ...hier, name: 'Gabelung', icon: 'gabel', text: 'Am letzten Ziel teilt sich der Strom vom Zitteraal und springt in zwei Richtungen weiter.', branch: 'arten', need: { aal_n: 2 } },
   eng: { ...hier, name: 'Dicht an dicht', icon: 'eng', text: 'Gleich viele Teilchen auf weniger Platz, dafür bringen Kombis weniger Bonus.', branch: 'feld', need: { slot2: 1 }, switch: true },
-  kombo2: { ...hier, name: 'Standing Ovations', text: 'Jede Kombi bringt viel mehr Bonus.', branch: 'kombis', need: { kombo1: 5 } },
-  einsturz: { ...hier, name: 'Einsturz', icon: 'einsturz', text: 'Das letzte Stockwerk explodiert wie ein Brocken.', branch: 'feld', need: { stock: 1 } },
-  urknall: { ...hier, name: 'Großer Urknall', icon: 'nova', text: 'Mehr Raketen nach dem Urknall.', branch: 'kombis', combo: 'urknall' },
-  idle5: { ...hier, name: 'Börsenstrom', icon: 'haus', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', need: { idle4: 1 } },
+  kombo2: { ...hier, name: 'Standing Ovations', text: 'Jetzt stehen sie auf den Balkonen. Kombis geben viel mehr Bonus.', branch: 'kombis', need: { kombo1: 5 } },
+  einsturz: { ...hier, name: 'Einsturz', icon: 'einsturz', text: 'Das letzte Stockwerk geht hoch wie ein Brocken.', branch: 'feld', need: { stock: 1 } },
+  urknall: { ...hier, name: 'Großer Urknall', text: 'Danach fliegen noch mehr Raketen in alle Ecken.', branch: 'kombis', combo: 'urknall' },
+  idle5: { ...hier, name: 'Börsenstrom', text: 'Gekauft, verkauft, geliefert. Fertige Viertel bringen von selbst mehr.', branch: 'netz', need: { idle4: 1 } },
 };
 
 /** So heißen die Werte dieses Viertels im Baum. */
@@ -206,7 +206,7 @@ export const labels: Labels = {
   floorWorth: ['Strom je Stockwerk', (v) => t.times(count(v))],
   antennaRange: ['Umkreis der Antenne', count],
   antennaFactor: ['Strom unter einer Antenne', (v) => t.times(num(v, 1))],
-  specialWorth: ['Mehr Strom aus Sonderarten', percent],
+  specialWorth: ['Mehr Strom aus Sonderlingen', percent],
   satellites: ['Einschläge', count],
   fullLoad: ['Mehr Strom nach der Volllast', percent],
   bangRockets: ['Raketen nach dem Urknall', count],
