@@ -237,11 +237,11 @@ export class Chain {
   }
   /**
    * Trifft die n nächsten Teilchen, die weiter weg sind als min. Reicht das nicht, die n nächsten überhaupt.
-   * Mit pierce fliegt jedes Geschoss so weit durch sein Ziel hindurch und trifft auch, was dahinter liegt.
+   * Mit pierce fliegt jedes Geschoss so weit durch sein Ziel hindurch und trifft auch, was dahinter liegt. Weiter weg als max wird nichts anvisiert.
    */
-  shoot(from: { x: number; y: number }, n: number, min: number, rocket: boolean, pierce = 0): void {
-    const far = this.nearest(from.x, from.y, n, min);
-    const targets = far.length >= n ? far : this.nearest(from.x, from.y, n);
+  shoot(from: { x: number; y: number }, n: number, min: number, rocket: boolean, pierce = 0, max = Infinity): void {
+    const far = this.nearest(from.x, from.y, n, min, max);
+    const targets = far.length >= n ? far : this.nearest(from.x, from.y, n, -1, max);
     targets.forEach(({ q, d }, i) => {
       const wait = rocket ? i * 0.07 : 0;
       const time = (rocket ? 0.32 : 0.14) + d / 950;

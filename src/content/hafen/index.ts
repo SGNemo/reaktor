@@ -60,7 +60,7 @@ export const kinds = {
       const jump = (from: Pick<Particle, 'x' | 'y'>, left: number, fork: number) => {
         // Gabelung: Am letzten Ziel teilt sich der Strom noch einmal.
         if (!left) { if (fork) for (let i = 0; i < 2; i++) jump(from, fork, 0); return; }
-        const next = chain.nearest(from.x, from.y, 1)[0];
+        const next = chain.nearest(from.x, from.y, 1, -1, RULES.shotRange)[0];
         if (!next) return;
         const time = 0.12 + next.d / 1400;
         const to = { x: next.q.x, y: next.q.y };

@@ -43,7 +43,7 @@ Gemessen mit der echten Kette, 8 Zielversuche pro Funke, Magnet, Splitter und be
 | 50 | 66 % | 70 % | 84 % | 94 % | 100 % |
 | 100 | 26 % | 41 % | 52 % | 62 % | 75 % |
 
-- **Deckel:** „Alle Explosionen größer“ gibt es im ganzen Spiel zusammen nur bis etwa x1,31. Mehr nur für einzelne Arten.
+- **Deckel:** „Alle Explosionen größer“ gibt es im ganzen Spiel zusammen nur bis etwa x1,31. Mehr nur für einzelne Arten. Der Faktor `mul.blast` im Viertel zählt nicht dazu, er gleicht nur das größere Feld aus.
 - **Ziel:** Eine gut gezielte Kette holt 30 bis 60 % des Feldes. Leer wird es höchstens bei jedem zehnten Funken. Die Altstadt darf mehr.
 - Verteilt über das Spiel, abgestimmt mit dem Balancing: höchstens x1,12 bis zum Bahnhof, rund x1,21 nach der Fabrik, x1,31 nach den Hochhäusern. Den Rest machen neue Arten und Kombis.
 - Höchstens 8 Funken, sonst wird ein Run zu lang (Funkenregen ist die Ausnahme).

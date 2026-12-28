@@ -41,6 +41,12 @@ Eine Strecke gilt als Fehler, wenn mehr als 6 Runs lang nichts kaufbar ist, das 
 
 **Feldgröße.** In jedem Viertel wächst das Feld mit jedem Haus (`RULES.growArea`, `RULES.growHand`). Ziel: In den letzten 10 Runs eines Viertels leeren höchstens 15 % der Funken das Feld. Reicht das nicht, `mul.area` im Viertel anheben. Weil auf dem größeren Feld die Ketten kürzer werden, bringt jedes Haus auch mehr Strom (`RULES.growVolt`). Ohne das stand der Strom pro Run bis zu 70 % des Viertels still und sprang erst am Schluss.
 
+Platz allein ist aber die falsche Antwort: Das ganze Feld ist immer im Bild, je größer es ist, desto kleiner sieht jede Explosion aus. Bis Ende Dezember war der Rummel am Ende 14.500 breit und eine Explosion 6 Pixel weit. Vier Regeln halten das im Zaum:
+- Die Breite am Ende eines Viertels wächst langsam: 1.870 / 3.600 / 4.500 / 4.800 / 5.700 / 5.900 / 6.500. Am Anfang sind es rund 70 %.
+- Splitter und die Sprünge vom Zitteraal reichen nur bis `RULES.shotRange`. Ohne Grenze treffen sie quer durchs Feld, dann zählen Explosionen kaum.
+- Dafür macht `mul.blast` im Viertel alle Explosionen größer. Das gilt nur dort und nicht als Skill.
+- Feld-Skills bringen ab dem Rummel vor allem Teilchen und wenig Platz. Mehr Platz allein kostet Strom.
+
 **Glück.** Gold samt Jackpot bringt höchstens rund die Hälfte vom Strom, sonst zählt die Vorschau beim Zielen kaum. Stromwerte gehören in feste Werte. `npm run bot -- kurz` nennt Goldanteil, Jackpots pro Run und Kombis pro Kette.
 
 **Mischungen.** Haben nicht alle Arten Platz, wechselt die Automatik jeden Run. Ohne Ausgleich bringt die schwächste nur ein Fünftel der besten. `guest` im Viertel hebt darum die schwächeren Arten an, für die eigene Wahl genauso. Liegen mehrere davon im Feld, zählt der größte Ausgleich ganz und jeder weitere nur als Wurzel (`RULES.guestMore`). Ziel: Der übliche Run der schwächsten Mischung bringt mindestens zwei Drittel der besten.
