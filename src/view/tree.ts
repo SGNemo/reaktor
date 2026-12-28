@@ -322,7 +322,7 @@ export class TreeView {
   private mouse: { x: number; y: number } | null = null;
   private rest: { x: number; y: number } | null = null;
   private labelKey = '';
-  /** Lägen zwei Schilder aus der Ferne übereinander, behält das billigere seins. */
+  /** Lägen zwei Schilder aus der Ferne übereinander, behält das billigere seins. Kein Schild verdeckt ein anderes Bauteil, das man kaufen kann. */
   private labels(): void {
     const { k } = this.cam;
     const ids = k < FAR ? this.affordable() : [];
@@ -331,10 +331,12 @@ export class TreeView {
     this.labelKey = key;
     const kept: { x: number; y: number; w: number }[] = [];
     for (const b of this.nodes.values()) b.classList.remove('mute');
+    const chips = ids.map((id) => ({ id, x: LAYOUT.spots.get(id)!.x * k, y: LAYOUT.spots.get(id)!.y * k }));
     for (const id of ids) {
       const { x, y } = LAYOUT.spots.get(id)!;
       const me = { x: x * k, y: y * k, w: SKILLS[id]!.name.length * 4.2 + 6 };
-      if (kept.some((o) => Math.abs(o.x - me.x) < o.w + me.w && Math.abs(o.y - me.y) < 34)) this.nodes.get(id)!.classList.add('mute');
+      const covers = chips.some((o) => o.id !== id && Math.abs(o.x - me.x) < me.w + 26 * k && o.y > me.y + 6 && o.y < me.y + 40 + 60 * k);
+      if (covers || kept.some((o) => Math.abs(o.x - me.x) < o.w + me.w && Math.abs(o.y - me.y) < 34)) this.nodes.get(id)!.classList.add('mute');
       else kept.push(me);
     }
   }
