@@ -106,7 +106,7 @@ vec3 cityAt(vec2 uv){
   float cloud = 0.86 + 0.14 * sin(at.x * 0.013 + uClock * 0.21 + 1.7 * sin(at.y * 0.017 - uClock * 0.13));
   float glow = min(1.0, map.g * cloud);
   vec3 lit = texture(uLit, uv).rgb;
-  vec3 c = mix(texture(uDark, uv).rgb * uNight, lit, step(need, light.g) * clamp(uKeep * (0.25 + 1.3 * glow + 0.9 * map.b), 0.0, 1.0));
+  vec3 c = mix(texture(uDark, uv).rgb * uNight, lit, step(need, light.g) * clamp(uKeep * (0.25 + 1.3 * glow + 0.9 * map.b), 0.0, 0.88));
   c *= 1.0 - uShade;
   return mix(c, lit, step(need, light.r) * (1.0 - 0.3 * uShade));
 }

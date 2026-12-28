@@ -116,9 +116,31 @@ export function buildCity(w: number, h: number, style: QuarterStyle, plan: CityP
 /** Ausschnitt eines Viertels für die Karten am Ende: Winzig nachgebaut hätte es keinen Platz für seine Bauten. at = welcher Teil, 0 bis 1. */
 export function pieceOf(w: number, h: number, style: QuarterStyle, plan: CityPlan, at: readonly [number, number] = [0.5, 0.5]): City & { cx: number; cy: number } {
   const city = buildCity(Math.max(w, 440), Math.max(h, 270), style, plan);
+  poseWater(city, plan);
+  plan.poster?.(city.lit.getContext('2d')!, city);
   const [cx, cy] = [Math.round((city.w - w) * at[0]), Math.round((city.h - h) * at[1])];
   const cut = (from: HTMLCanvasElement) => { const c = makeCanvas(w, h); c.getContext('2d')!.drawImage(from, -cx, -cy); return c; };
   return { ...city, dark: cut(city.dark), lit: cut(city.lit), cx, cy };
+}
+
+/** Wasser fürs Schlussbild: Schaum am Ufer, dunkle Tiefe, kurze Glanzstriche. Im Spiel macht das der Shader. */
+function poseWater({ w, h, lit, wet, bank }: City, { water: q }: CityPlan): void {
+  if (!bank.length) return;
+  const g = lit.getContext('2d')!;
+  const mask = wet.getContext('2d')!.getImageData(0, 0, w, h).data;
+  const put = (x: number, y: number, c: string, a: number) => { g.globalAlpha = a; g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    if (!mask[i]) continue;
+    const depth = mask[i + 2]!;
+    const swell = Math.sin(y * 0.33 + Math.sin(x * 0.045) * 2.4) + Math.sin(x * 0.06 - y * 0.12);
+    const star = Math.sin(Math.floor((x + Math.floor(y / 3) * 3) / 8) * 127.1 + Math.floor(y / 3) * 311.7) * 43758.5;
+    if (depth < 1) put(x, y, q.glint, 0.45);
+    else if (y % 3 === 0 && (x + y) % 8 < 5 && star - Math.floor(star) > 0.86) put(x, y, q.glint, 0.75);
+    else if (depth > 3 && swell > 0.7 && (x + y) % 2) put(x, y, '#000000', 0.32);
+    else if (swell < -1.1 && (x + y) % 2) put(x, y, q.glint, 0.14);
+  }
+  g.globalAlpha = 1;
 }
 
 /** Straßenkarte und Autos. */
@@ -195,7 +217,8 @@ function lightOf(k: Kit, lamps: { x: number; y: number }[]): HTMLCanvasElement {
   for (const q of lamps) pool(q.x, q.y, 18, 0.5);
   for (const q of k.spots) pool(q.x, q.y + 4, Math.max(q.w, q.h) * 1.5 + 10, 0.75);
   g.fillStyle = '#0000ff';
-  for (const q of k.spots) g.fillRect(Math.round(q.x - q.w / 2), Math.round(q.y - q.h / 2), q.w, q.h);
+  // w und h sind halbe Maße.
+  for (const q of k.spots) g.fillRect(Math.round(q.x - q.w), Math.round(q.y - q.h), Math.round(q.w * 2), Math.round(q.h * 2));
   return c;
 }
 

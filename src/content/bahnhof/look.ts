@@ -57,13 +57,17 @@ export const look: QuarterLook = {
     for (const i of [0, 5, 10]) if (lit >= i + 1) smoke(p, city.spots[i]!.x + 14, city.spots[i]!.y - 8, now, i, '#dfe6f0', 1.2);
   },
   zone(p, { zone, x, y, r, scale, now }) {
-    // Gleis im Feld: Schotter, Schwellen, zwei blanke Schienen, Signale an den Enden.
+    // Gleis im Feld: eine Hochbahn. Der Schatten fällt auf die Stadt, darum darf sie über Dächer fahren.
+    // Schotter, Schwellen, zwei blanke Schienen, Signale an den Enden.
     const flat = zone.y === zone.y2;
     const length = (flat ? zone.x2! - zone.x : zone.y2! - zone.y) * scale;
     const bar = (at: number, off: number, long: number, wide: number, color: string, a = 1) => (flat
       ? p.ground.rect(x + at, Math.round((y + off - wide / 2) / 2) * 2, long, wide, color, a)
       : p.ground.rect(Math.round((x + off - wide / 2) / 2) * 2, y + at, wide, long, color, a));
-    bar(0, 0, length, r * 1.7, '#07080b', 0.82);
+    bar(0, r * 0.9 + 8, length, r * 1.5, '#04050a', 0.5);
+    for (let at = 40; at < length; at += 120) bar(at, r * 0.75, 12, r * 1.9, '#2c2a2a');
+    bar(0, 0, length, r * 1.9, '#8a7a5a');
+    bar(0, 0, length, r * 1.9 - 4, '#14151b');
     for (let at = 4; at < length - 4; at += 14) bar(at, 0, 6, r * 1.15, '#4a3823', 0.95);
     for (const side of [-1, 1]) { bar(0, side * r * 0.36, length, 4, '#6d7888'); bar(0, side * r * 0.36 - 1, length, 2, '#c9d2df'); }
     // Ein leiser Schimmer läuft über die Schienen und zeigt: Hier kommt gleich was.
