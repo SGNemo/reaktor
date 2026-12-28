@@ -48,8 +48,14 @@
 .kinds .lever::before, .kinds .pick.on .lever::before { inset: 4px; height: auto; animation: none }
 .kinds .pick:not(.on) .lever::before { background: #2b3835; box-shadow: none }
 .kinds .pick img { height: 38px }
-/* Das Schild unter den Schaltern erklärt, worüber die Maus steht. */
-#box .plate { position: sticky; bottom: -12px; z-index: 1; margin: 14px 0 0; min-height: 76px; padding: 12px 14px; color: #26312f; background: #d9cfae; box-shadow: 0 0 0 3px #05090a, inset 0 0 0 3px #f0e8cb; text-wrap: pretty }
+/* Niedrige Fenster: Hebel und Symbol nebeneinander, dann passen zwei Reihen hinein. */
+@media (max-height: 800px) {
+  .rail .pick { grid-template-columns: auto auto; justify-content: center; column-gap: 10px; row-gap: 2px }
+  .rail .pick img { margin: auto 0 }
+  .rail .pick :is(b, small) { grid-column: 1 / -1 }
+}
+/* Das Schild über den Schaltern erklärt, worüber die Maus steht. Oben verdeckt es keine Reihe, beim Blättern bleibt es stehen. */
+#box .plate { position: sticky; top: -18px; z-index: 1; margin: 0 0 14px; min-height: 76px; padding: 12px 14px; color: #26312f; background: #d9cfae; box-shadow: 0 0 0 3px #05090a, inset 0 0 0 3px #f0e8cb; text-wrap: pretty }
 .plate b { font: 400 23px/1 var(--f); display: inline-block; margin-right: 8px; border-bottom: 3px solid var(--c) }
 @media (max-width: 900px) {
   #bar { padding: 6px 10px 0; flex-wrap: wrap-reverse }
