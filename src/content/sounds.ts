@@ -1,5 +1,7 @@
 import type { Mood } from '../view/music';
 import { bell, boom, chord, hiss, step, tone } from '../view/sound';
+import { DARK_VOICES, HOUSE_VOICES, THEMES } from './cityVoices';
+import type { QuarterId } from './types';
 
 /**
  * Klang aller Inhalte, nachgeschlagen über ihre id. Hier steht auch schon, was laut docs/DESIGN.md erst noch kommt.
@@ -28,7 +30,8 @@ const LYDISCH = [0, 2, 4, 6, 7, 9, 11];
 const FIVE_MOLL = [0, 3, 5, 7, 10];
 const FIVE_DUR = [0, 2, 4, 7, 9];
 
-export const MOODS: Record<string, Mood> = {
+type Base = Omit<Mood, 'theme' | 'city' | 'dark'>;
+const BASES: Record<QuarterId, Base> = {
   // Nacht in der alten Stadt: warm, langsam, E-Piano.
   altstadt: {
     root: 57, scale: MOLL, five: FIVE_MOLL, bpm: 66, beats: 4, chords: [[0, 5, 2, 6], [3, 0, 5, 4]],
@@ -72,11 +75,15 @@ export const MOODS: Record<string, Mood> = {
     kick: [0, 2], hat: [1.5, 3.5], air: { from: 140, q: 2, gain: 0.05, speed: 0.525 },
   },
 };
+/** Musik, Melodie und Straßengeräusche jedes Viertels. */
+export const MOODS: Record<string, Mood> = Object.fromEntries((Object.keys(BASES) as QuarterId[]).map((id) => [id, { ...BASES[id], theme: THEMES[id], city: HOUSE_VOICES[id], dark: DARK_VOICES[id] }]));
 /** Musik zum großen Ende: Alles leuchtet, warm und in Dur. */
 export const ENDING: Mood = {
   root: 57, scale: DUR, five: FIVE_DUR, bpm: 70, beats: 4, chords: [[0, 4, 5, 3], [3, 0, 1, 4]],
   pad: { type: 'triangle', cut: 1700 }, bass: [0, 2, 3], arp: { voice: 'spieluhr', at: [0, 0.75, 1.5, 2.25, 3] }, lead: 'epiano',
   kick: [0, 2], hat: [1, 3], air: { from: 700, q: 0.5, gain: 0.01, speed: 0.06 },
+  // Aus jedem Viertel ein Haus: Die ganze Stadt ist wach.
+  theme: THEMES.altstadt, city: Object.values(HOUSE_VOICES).map((v) => v[9]!), dark: [],
 };
 
 /** Zusatz zum Kettenton, wenn diese Art platzt. */

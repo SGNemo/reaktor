@@ -126,6 +126,23 @@ export function panned(pan: number, level: number, fn: () => void): void {
   small = true;
   try { into(p, fn); } finally { small = false; }
 }
+/** Alles in fn klingt nach wait Sekunden, so laut und an diesem Ort. to = eigene Spur, dann gehört es zur Stadt im Hintergrund. */
+export function aside(pan: number, level: number, wait: number, fn: () => void, to?: AudioNode): void {
+  if (!running()) return;
+  const g = ctx!.createGain();
+  const p = ctx!.createStereoPanner();
+  g.gain.value = level;
+  p.pan.value = pan;
+  p.connect(g);
+  g.connect(to ?? dest);
+  const was = offset;
+  const wide = far;
+  offset += wait;
+  far ||= !!to;
+  try { into(p, fn); } finally { offset = was; far = wide; }
+}
+/** Spur neben den Gliedern: dip() drückt sie nicht weg. */
+export const solo = () => desk.fx;
 /** Akkorde und Schläge, die zur Kette gehören. */
 export function inChain(fn: () => void): void { if (ready()) into(desk.links, fn); }
 /** Die Kette tritt kurz zurück, damit eine Kombi einschlägt statt unterzugehen. */
@@ -159,10 +176,12 @@ export function duck(to: number, hold: number): void {
 /** Im Baum klingt die Musik wie aus dem Nebenraum. */
 export function muffle(v: boolean): void { if (ctx) desk.tone.frequency.setTargetAtTime(v ? 750 : 9000, now(), 0.25); }
 
-const ready = () => running() && vol.effects > 0;
+/** Gerade klingt die Stadt im Hintergrund: Sie hängt am Musikregler und nimmt den Effekten keine Stimme weg. */
+let far = false;
+const ready = () => running() && (far ? vol.music > 0 : vol.effects > 0);
 /** Belegt eine Stimme. false = voll. Musik (free) zählt nicht mit. */
 function claim(t: number, end: number, free: boolean): boolean {
-  if (free) return true;
+  if (free || far) return true;
   ends = ends.filter((e) => e > t);
   if (ends.length >= (small ? SMALL_VOICES : MAX_VOICES)) { dropped++; return false; }
   // Das letzte Drittel vom Ausklang ist kaum noch zu hören.
