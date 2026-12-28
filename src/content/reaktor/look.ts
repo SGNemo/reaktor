@@ -84,7 +84,7 @@ export const look: QuarterLook = {
     for (let i = 0; i < n; i++) {
       const a = ((i + 0.5) / 12) * TAU - Math.PI / 2;
       const beat = 0.75 + 0.25 * Math.sin(now * 1.6 - i * 0.52);
-      p.light(cx + Math.cos(a) * c * 0.7 * PIXEL, cy + Math.sin(a) * c * 0.7 * PIXEL, c * 0.3 * PIXEL);
+      p.light(cx + Math.cos(a) * c * 0.78 * PIXEL, cy + Math.sin(a) * c * 0.78 * PIXEL, c * 0.27 * PIXEL);
       for (let j = -2; j <= 2; j++) { const b = a + j * 0.075; p.cars.dot(cx + Math.cos(b) * c * 0.86 * PIXEL, cy + Math.sin(b) * c * 0.86 * PIXEL, 2 * PIXEL, j ? CORE : '#ffffff', beat); }
       p.addHalo(p.glow, CORE, cx + Math.cos(a) * c * 0.84 * PIXEL, cy + Math.sin(a) * c * 0.84 * PIXEL, c * 0.22 * PIXEL, 0.3 * beat);
     }
@@ -98,10 +98,12 @@ export const look: QuarterLook = {
 };
 
 /** Der Kern von oben: Brennstäbe im Becken, außen herum die Ladung, in der Mitte steht, wie viele Teilchen noch fehlen. */
-function drawCore(p: Painter, { zone, soon, x, y, r, scale, now }: { zone: Zone; soon?: Zone | undefined; x: number; y: number; r: number; scale: number; now: number }): void {
+function drawCore(p: Painter, { zone, soon, x, y, scale, now }: { zone: Zone; soon?: Zone | undefined; x: number; y: number; r: number; scale: number; now: number }): void {
   const { n = 0, need = 80, reach = 320, fired = 0 } = zone.data!;
-  const b = Math.max(26, r * 0.72);
+  // Er ist das Wahrzeichen: Er füllt den Schutzbau, und seine Zahl liest man von weitem.
+  const b = Math.max(30, zone.r * scale * 0.7);
   const near = clamp(n / need);
+  const full = n >= need;
   const fires = (soon?.data?.fired ?? 0) - fired;
   const beat = 0.5 + 0.5 * Math.sin(now * (2 + near * 7));
 
@@ -113,7 +115,7 @@ function drawCore(p: Painter, { zone, soon, x, y, r, scale, now }: { zone: Zone;
     for (let i = 0; i < dash; i++) if (i % 4) { const t = (i / dash) * TAU + now * 0.12; p.fx.dot(x + Math.cos(t) * far, y + Math.sin(t) * far, 5, HOT, 0.55 + 0.35 * beat); }
   }
   // Becken
-  p.addDisc(p.yards, '#020705', x, y + 3, b * 1.72, 0.9);
+  p.addDisc(p.yards, '#020705', x, y + 3, b * 1.56, 0.9);
   p.addDisc(p.bodies, '#16352a', x, y, b * 1.12);
   p.addDisc(p.bodies, '#062017', x, y, b);
   p.addDisc(p.bodies, DEEP, x, y, b * 0.9, 0.55 + 0.45 * near);
@@ -138,7 +140,14 @@ function drawCore(p: Painter, { zone, soon, x, y, r, scale, now }: { zone: Zone;
     p.bodies.dot(cx, cy, 6, on ? (near > 0.8 ? '#ffffff' : CORE) : next ? '#f4ffa0' : '#17402d', on ? 1 : next ? 0.55 + 0.45 * beat : 0.9);
     if (on) p.glow.dot(cx, cy, 10, CORE, 0.35);
   }
-  p.text.put(String(Math.max(0, need - n)), x, y, b * 0.86, fires > 0 ? '#f4ffa0' : '#ffffff', 1);
+  // Was über eine volle Ladung hinausgeht, füllt einen zweiten, goldenen Ring: Das bleibt für die nächste Zündung.
+  const spare = clamp((n - need) / need);
+  for (let i = 0; i < cells * spare; i++) { const t = ((i + 0.5) / cells) * TAU - Math.PI / 2; p.bodies.dot(x + Math.cos(t) * b * 1.22, y + Math.sin(t) * b * 1.22, 4, SUN, 1); }
+  if (full) {
+    // Geladen: Er wartet auf den nächsten Funken.
+    p.ring(p.fx, x, y, b * (1.05 + 0.06 * beat), 3, '#ffffff', 0.5 + 0.4 * beat);
+    p.text.put(say({ de: 'BEREIT', en: 'READY' }), x, y, b * 0.62, '#f4ffa0', 0.85 + 0.15 * beat);
+  } else p.text.put(String(need - n), x, y, b * (need - n > 99 ? 0.95 : 1.15), fires > 0 ? '#f4ffa0' : '#ffffff', 1);
 }
 
 /** Lichtpunkte auf einem Kreis, leicht unruhig. */
@@ -160,7 +169,7 @@ const slam = (fx: Effects, { x, y, r }: Pick<Blast, 'x' | 'y' | 'r'>, colors: re
   fx.ring(x, y, r, 0.8, '#ffffff', 12);
   fx.ring(x, y, r * 0.7, 0.6, colors[0], 8);
   fx.lamp(x, y, r * 1.7, 1.8);
-  fx.shocks.push({ x, y, t: 0, d: 0.8, r: r * 2.2 * fx.view.s, w: 28, screen: false }, { x, y, t: -0.14, d: 0.8, r: r * 1.5 * fx.view.s, w: 16, screen: false });
+  fx.shocks.push({ x, y, t: 0, d: 0.8, r: r * 2.2 * fx.view.s, w: 12, screen: false }, { x, y, t: -0.14, d: 0.8, r: r * 1.5 * fx.view.s, w: 8, screen: false });
   fx.burst(x, y, '#ffffff', 60, 2);
   fx.burst(x, y, colors[1], 80 * force, 2.6);
   fx.burst(x, y, colors[2], 60 * force, 1.8);
@@ -194,7 +203,11 @@ export const specials: Record<string, SpecialLook> = {
   },
 };
 export const blasts: Record<string, BlastLook> = {
-  kern: (fx, b) => { slam(fx, b, [CORE, CORE, '#f4ffa0'], 1); },
+  kern: (fx, b) => {
+    slam(fx, b, [CORE, CORE, '#f4ffa0'], 1);
+    // Er bricht aus dem Ring aus: Der Strom schießt durch Rohre und Straßen bis an den Stadtrand.
+    fx.rush = { x: b.x, y: b.y, t: 0, d: 1.1, color: CORE };
+  },
 };
 
 export const combos = {

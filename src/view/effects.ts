@@ -81,6 +81,8 @@ export class Effects {
   pulses: Pulse[] = [];
   wires: Wire[] = [];
   holes: Hole[] = [];
+  /** Strom schießt von hier durch alle Straßen der Stadt, auch durch die dunklen. x und y im Feld. */
+  rush: (Timed & { x: number; y: number; color: string }) | null = null;
   banner: (Timed & { text: string; sub: string; color: string }) | null = null;
   /** Namen von Kombis, die gerade von einer neueren abgelöst wurden. Sie bleiben klein darunter stehen. */
   past: (Timed & { text: string; color: string; /** Zum wievielten Mal in diesem Run. */ n?: number })[] = [];
@@ -106,7 +108,7 @@ export class Effects {
     this.surges = []; this.signs = []; this.tone = undefined;
     this.past = [];
     this.called.clear();
-    this.banner = this.payout = null;
+    this.banner = this.payout = this.rush = null;
     this.shake = this.flash = this.shade = this.shadeTo = this.zoom = this.punch = this.freeze = 0;
     this.seen = { flash: 0, shade: 0 };
   }
@@ -256,6 +258,7 @@ export class Effects {
     this.rings = live(this.rings); this.bits = live(this.bits); this.floats = live(this.floats); this.blooms = live(this.blooms);
     this.lamps = this.lamps.filter((o) => o.hold || o.t < o.d); this.shocks = live(this.shocks); this.strikes = live(this.strikes); this.pops = live(this.pops); this.surges = live(this.surges); this.signs = live(this.signs); this.splashes = live(this.splashes); this.bolts = live(this.bolts); this.pulses = live(this.pulses); this.streaks = live(this.streaks, 0.15);
     this.wires = this.wires.filter((w) => w.fade === null || w.fade > 0);
+    if (this.rush && (this.rush.t += dt) > this.rush.d) this.rush = null;
     if (this.banner && (this.banner.t += dt) > this.banner.d) this.banner = null;
     for (const o of this.past) o.t += dt;
     this.past = this.past.filter((o) => o.t < o.d);

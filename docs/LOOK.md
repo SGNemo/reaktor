@@ -37,7 +37,7 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Neues Haus, der beste Moment des Spiels: Der Block ist taghell, die Fenster springen Reihe für Reihe an, der Name steht groß daneben. Knapp zwei Sekunden läuft gleißender Strom durch die Straßen, Laterne für Laterne, und was er erreicht, bleibt hell (`districts.ts`). Dazu springt das Haus mit einer eigenen Bewegung an (`starts` im `look.ts`, gezeichnet in `starts.ts`) und macht danach leise weiter. Zielt gerade niemand, rückt die Kamera heran.
 - Stadtteile: Licht läuft auf Straßen schneller als über Höfe, darum sehen sie gewachsen aus. Jeder nimmt höchstens 15 % des Viertels ein (`SHARE`). Nur wo es hell ist, lebt etwas: Autos, Leute, Lieferwagen, Züge, Boote. Im Dunkeln steht alles still, so sieht man auf einen Blick, was geschafft ist.
 - Fertiges Viertel: erst das letzte Haus wie jedes andere, dann läuft ein goldener Ring durch alle Straßen, jedes Haus springt noch einmal an, wenn er vorbeikommt, und das Banner steht. Die Flächen der Feldregel ziehen sich solange zurück.
-- Im Reaktor ist der Schutzbau um den Kern das letzte Haus. Seine zwölf Kammern gehen mit den Häusern an.
+- Im Reaktor ist der Schutzbau um den Kern das letzte Haus. Seine zwölf Kammern gehen mit den Häusern an. Der Kern selbst wächst mit dem Feld mit (`coreShare`), die Zahl zeigt, was noch fehlt, voll steht dort BEREIT, und ein goldener Ring zeigt den Überschuss. Zündet er, schießt Strom durch alle Straßen bis an den Stadtrand (`fx.rush`).
 - Die Nacht ist immer gleich schwarz, auch in Ruhe und beim Zielen. Hell ist nur, was Strom hat: der Stadtteil um jedes fertige Haus (`districts.ts`) und die Spur der Kette. Nichts wird beim Klicken dunkler und danach wieder heller, nur eine Kombi dämpft das Dauerlicht halb (`HUSH`). Auch Fluss und Ufer sind ohne Strom dunkel. Teilchen und Maus werfen kein Licht. Ein Blitz hebt nur vorhandenes Licht, eine helle Fläche über dem ganzen Bild gibt es höchstens als Hauch (`VEIL` in `painter.ts`). Teilchen, die nicht drankommen, sind blass. Was eine Kombi erst noch holt, ist auch blass, sonst wäre sie verraten.
 - Leitungen werden wie auf einer Platine verlegt (`src/view/wiring.ts`): möglichst ohne Kreuzung, nie aufeinander, nicht durch fremde Teilchen. Vorschau und Kette nehmen dieselben Wege.
 - Ein Ring zeigt einmal kurz, wie weit eine Explosion reicht. Der Zähler steht oben am Rand, nie über dem Feld.
@@ -66,6 +66,8 @@ Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander
 - Jeder Ast hat ein eigenes Bauteil (`parts.ts`), neue Arten sind große Chips, Schalter haben einen Hebel, einzelne Stufen sind klein. Das Bild verrät also schon, was ein Skill ungefähr ist.
 - Jeder Skill hat sein eigenes Symbol in `icons.ts`, Kennung gleich Skill. „Mehr Strom von einer Art“ zeigt die Art mit einem Blitz davor.
 - Orange leuchtend = kaufbar, blauer Strom in der Leitung = gekauft, gestrichelter leerer Platz = Voraussetzung fehlt. Weit weg verschwinden die Namen.
+- Ein Kauf (`buyFx.ts`): Der letzte Schritt eines Skills lädt sich 0,28 s auf (`IMPACT`, passend zum Klang) und schlägt ein. Der Baum bleibt dabei stehen. Kleine Stufen schlagen sofort ein. Das Schild zeigt vorher und nachher und verdeckt nie die Karte.
+- Im ersten Run nach einem Kauf steht am Fadenkreuz grün, wie viel mehr genau dieser Funke dadurch bringt. Ein größerer Trefferkreis springt aus dem alten heraus, zusätzliche Teilchen kommen zuletzt.
 - Leitungen enden nie im Nichts. In ein dunkles Viertel führt noch keine.
 
 ## Oberfläche
@@ -75,6 +77,8 @@ Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander
 - Schaltkasten: Hebel klappen um und zeigen allein an und aus, der Text steht auf dem Schild darüber, sobald man einen Schalter ansieht.
 - Nichts künstlich fett: Die Schrift hat nur einen Schnitt, sonst sieht eine 6 aus wie eine 8. Namen und Preise im Baum liegen immer über den Nachbarn.
 - Merkheft: zwei Seiten Papier. `sketch.ts` zeichnet zu jeder entdeckten Kombi das Rezept.
+- Startbildschirm (`openTitle` in `director.ts`): die eigene Stadt, der Name, ein Knopf. Beim allerersten Mal ist sie hell und fällt Haus für Haus aus. Die Maus ist eine Taschenlampe, der Schriftzug wirft Licht auf die Dächer. Mit `?test` kommt er nur, wenn auch `&title` dasteht.
+- Fenster, die über die ganze Stadt gleiten, sind nie ganz deckend (`opacity: .999`). Sonst lässt der Browser die Stadt dahinter schwarz, bis sie zu sind.
 - Logo (`logo.ts`): Jeder Buchstabe ist ein Haus, die Fenster gehen von links nach rechts an. NIGHT mondblau, WATT bernstein.
 
 ## Spielgefühl

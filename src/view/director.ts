@@ -32,10 +32,10 @@ import { num, t as txt } from '../lang';
 /** Satz über ein Viertel: says('hafen', txt.nowOpen). */
 const says = (id: QuarterId, how: (name: string, many: boolean) => string): string => how(QUARTERS[id].name, !!QUARTERS[id].many);
 
-type Mode = 'arrive' | 'aim' | 'chain' | 'win' | 'flow' | 'shop';
+type Mode = 'title' | 'arrive' | 'aim' | 'chain' | 'win' | 'flow' | 'shop';
 interface Aim { x: number; y: number; chain: Chain; /** Was sicher zündet, und in welcher Farbe es markiert ist: weiß, oder in der Farbe der Kombi, die es holt. */ hits: Map<number, string>; /** Zeiger und Feld, für die das gilt. */ at: { x: number; y: number; id: number }; /** Blasse Leitungen der Vorschau und das Teilchen, zu dem sie führen. */ wires: { path: Path; to: number }[] }
 /** Was nur die Grafik über ein Teilchen wissen muss. */
-interface Look { born: number; phase: number; /** Beim Zielen tritt etwas zurück, was nicht getroffen wird. 1 = ganz da. */ back?: number; /** Wie weit es markiert ist, 0 bis 1, und in welcher Farbe. */ pick?: number; mark?: string; /** Seit wann die Vorschau es ohne Pause trifft. */ since?: number; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number }; /** Fällt von oben ein. Beim Aufkommen wird es false. */ drop?: boolean }
+interface Look { /** Durch einen Kauf dazugekommen. */ extra?: boolean; born: number; phase: number; /** Beim Zielen tritt etwas zurück, was nicht getroffen wird. 1 = ganz da. */ back?: number; /** Wie weit es markiert ist, 0 bis 1, und in welcher Farbe. */ pick?: number; mark?: string; /** Seit wann die Vorschau es ohne Pause trifft. */ since?: number; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number }; /** Fällt von oben ein. Beim Aufkommen wird es false. */ drop?: boolean }
 
 /** Alles, was die Vorschau sicher zählt. Wer eine bekannte Kombi auslöst oder von ihr geholt wird, trägt ihre Farbe. */
 function marksOf(chain: Chain): Map<number, string> {
@@ -68,6 +68,13 @@ const FALL = 0.26;
 const gapOf = (n: number) => Math.min(0.02, 0.4 / Math.max(1, n));
 /** Erste Ankunft in einem Viertel, und wie lange ein späterer Besuch dauert. */
 const ARRIVE = 2.6;
+/** Startbildschirm beim allerersten Mal: So lange ist die Stadt hell, und dann ist sie dunkel. */
+const LIGHTS_ON = 1;
+const OUTAGE = 3.2;
+/** So nah ist die Kamera auf dem Startbildschirm. */
+const NEAR = 0.14;
+/** Wie weit das Licht eines Hauses vor dem Ausfall reicht. */
+const GLOW = 1.1;
 const VISIT = 0.7;
 /** Der Klick hat den Schluss übersprungen. */
 const SKIP = 99;
@@ -143,6 +150,12 @@ export class Director {
   private star = 0;
   private aim: Aim | null = null;
   private aimKey = '';
+  /** Skills vor dem ersten Kauf in dieser Pause. */
+  private before: GameState['own'] | null = null;
+  /** Werte ohne die neuen Käufe, solange der erste Run mit ihnen läuft. So zeigt das Zielen, was sie bringen. */
+  private old: Stats | null = null;
+  /** Um wie viel der gezeigte Funke durch die neuen Käufe mehr bringt. */
+  private boost: { aim: Aim | null; more: number; cost: number } = { aim: null, more: 0, cost: 0 };
   /** Nach der Auszahlung verblassen die Leitungen. */
   private wireFade = 1;
   private bestAim = 0;
@@ -170,7 +183,7 @@ export class Director {
   /** Sekunden seit dem Start des Runs. Die Stadt leuchtet dann kurz auf. */
   private wake = 9;
   /** Kamera sinkt auf ein Viertel herab. first = Name und Regel stehen groß im Bild. */
-  private arrival = { t: 9, d: 0, first: false };
+  private arrival = { t: 9, d: 0, first: false, soft: false };
   /** Gold dieser Kette. Ab dem dritten steht es zusammen unter dem Zähler, statt das Feld zu verdecken. t = Sekunden seit dem letzten. */
   private gold = { n: 0, sum: 0, t: 9 };
   /** Haus, das gerade ans Netz gegangen ist, und die Sekunden seitdem. */
@@ -217,8 +230,48 @@ export class Director {
   set lean(v: boolean) { this.fx.lean = v; }
   get cityShown(): number { return this.city; }
 
+  // ---------- Startbildschirm ----------
+  /** t = Sekunden seit dem Öffnen. first = allererster Start: Die Stadt ist hell, dann fällt Haus für Haus der Strom aus. */
+  private title = { t: 0, first: false, x: 0, y: 0, drawn: false };
+  /** Wo der Schriftzug steht: Mitte unten und Breite. */
+  sign = { x: 0, y: 0, w: 0 };
+  /** Die Stadt des Viertels steht da, noch ohne Teilchen. Los geht es mit leaveTitle. */
+  openTitle(first: boolean): void {
+    this.showCity();
+    this.st = stats(this.g);
+    this.newField();
+    this.mode = 'title';
+    this.title = { t: first && !this.fx.calm ? 0 : OUTAGE, first, x: this.p.w * 0.5, y: this.p.h * 0.62, drawn: true };
+    document.body.classList.add('title', 'wait');
+  }
+  get titleReady(): boolean { return this.title.t >= OUTAGE; }
+  /** Der Ausfall läuft noch: gleich zum Ende springen. */
+  private hurryTitle(): void { this.title.t = Math.max(this.title.t, OUTAGE); this.lamps.clear(); }
+  /** Die Kamera sinkt auf die Stadt, die Teilchen kommen, der Run beginnt. */
+  private leaveTitle(): void {
+    this.start();
+    // Ein Viertel, das man noch nicht kennt, hat seinen eigenen Auftritt.
+    if (this.mode === 'arrive') return;
+    this.arrive(false);
+    this.arrival.soft = true;
+  }
+  /** Wann in Haus i der Strom ausfällt: vom Rand nach innen. */
+  private outageAt(i: number): number {
+    const { w, h, spots } = this.p.city;
+    const far = spots.map((s) => Math.hypot(s.x - w / 2, s.y - h * 0.4));
+    return LIGHTS_ON + (OUTAGE - LIGHTS_ON - 0.35) * (far.filter((v) => v > far[i]!).length / spots.length) ** 0.8;
+  }
+  /** Beim Ausfall flackert es zweimal, dann ist Schluss. */
+  private powered(i: number): boolean {
+    if (this.mode !== 'title' || !this.title.first) return false;
+    const k = this.title.t - this.outageAt(i);
+    return k < 0 || (k > 0.07 && k < 0.13) || (k > 0.2 && k < 0.24);
+  }
+
   // ---------- Run ----------
   start(): void {
+    document.body.classList.remove('title');
+    if (this.mode === 'title') this.mode = 'aim';
     this.st = stats(this.g);
     const moved = this.p.visit(this.g.quarter);
     if (moved) this.showCity();
@@ -240,7 +293,11 @@ export class Director {
     this.joined = before ? activeKinds(this.g).filter((k) => !before.includes(k) && this.g.seen[k]) : [];
     this.out = 0;
     this.wake = 0;
-    this.newField();
+    // Vom Startbildschirm kommend liegt das Feld schon da, sonst sprängen die Wasserbecken.
+    this.old = this.before && stats({ ...this.g, own: this.before });
+    this.before = null;
+    if (this.title.drawn && !moved) this.spread(); else this.newField();
+    this.title.drawn = false;
     this.field.turn = Math.max(0, this.st.sparks - this.left);
     const { rule } = QUARTERS[this.g.quarter];
     const first = !!rule && !this.g.seen['viertel:' + this.g.quarter];
@@ -259,7 +316,7 @@ export class Director {
   private arrive(first: boolean): void {
     this.mode = 'arrive';
     document.body.classList.add('wait');
-    this.arrival = { t: 0, d: first ? ARRIVE : VISIT, first };
+    this.arrival = { t: 0, d: first ? ARRIVE : VISIT, first, soft: false };
     this.wake = first ? 9 : 0;
     const late = this.arrival.d - 0.55;
     for (const l of this.looks.values()) l.born += late;
@@ -282,16 +339,23 @@ export class Director {
     const b = this.box();
     const { w, h } = fieldSize(clamp(b.w / b.h, 0.6, 2.6), this.st.area);
     this.field = makeField(this.st, w, h, this.rng, this.g.quarter);
+    this.spread();
+    this.fit();
+  }
+  private spread(): void {
+    const { w, h } = this.field;
     this.looks.clear();
     this.appear(this.field.ps, 0);
     // Das Feld geht in einer Welle an, von der Mitte nach außen.
     const far = Math.hypot(w, h) / 2;
     for (const q of this.field.ps) this.looks.get(q.id)!.born = this.now + 0.1 + (0.45 * Math.hypot(q.x - w / 2, q.y - h / 2)) / far;
-    this.fit();
+    // Was ein Kauf mehr ins Feld bringt, kommt zuletzt und einzeln.
+    const more = this.old ? clamp(Math.round(this.st.hand) - Math.round(this.old.hand), 0, 12) : 0;
+    this.field.ps.slice(this.field.ps.length - more).forEach((q, i) => { const l = this.looks.get(q.id)!; l.born = this.now + 0.75 + i * 0.09; l.extra = true; });
   }
   private appear(ps: Particle[], step: number): void {
     // Seltene Arten stehen nicht in der Mischung und stellen sich vor, wenn die erste auftaucht.
-    for (const { kind } of ps) if (KINDS[kind].chance && !this.g.seen[kind]) { this.g.seen[kind] = 1; ui.introduce(kind); }
+    if (this.mode !== 'title') for (const { kind } of ps) if (KINDS[kind].chance && !this.g.seen[kind]) { this.g.seen[kind] = 1; ui.introduce(kind); }
     ps.forEach((p, i) => this.looks.set(p.id, { born: this.now + i * step, phase: Math.random() * 7, drop: !this.fx.calm }));
   }
   fit(): void {
@@ -347,7 +411,7 @@ export class Director {
   private inField(x: number, y: number): boolean {
     return y > 0 && x > 0 && x < this.p.w && y < this.p.h;
   }
-  move(x: number, y: number, visible = true): void { this.pointer = { on: visible && this.inField(x, y), x, y }; ui.dodge(x, y); }
+  move(x: number, y: number, visible = true): void { this.pointer = { on: visible && this.inField(x, y), x, y }; this.movedAt = this.now; ui.dodge(x, y); }
   leave(): void { this.pointer.on = false; }
   get pointing(): boolean { return this.pointer.on; }
   nudge(dx: number, dy: number): void {
@@ -361,6 +425,7 @@ export class Director {
   get deaf(): boolean { return performance.now() < this.deafUntil; }
   /** Ein Klick: zündet beim Zielen, spult sonst vor. */
   press(): void {
+    if (this.mode === 'title') return this.titleReady ? this.leaveTitle() : this.hurryTitle();
     if (this.mode === 'aim') return this.deaf ? undefined : this.ignite();
     if (this.mode === 'chain' && this.chainTime > 0.3) this.hurry();
     else if (this.mode === 'flow' && this.settle > 0.25) { this.fx.payout = null; this.out = 1; this.settle = SKIP; }
@@ -830,6 +895,8 @@ export class Director {
     this.showTree();
     this.tree.opened();
   }
+  /** Baut den Baum schon mal im Verborgenen auf, damit er beim ersten Öffnen nicht hakt. */
+  warm(): void { if (this.mode === 'title' || this.mode === 'aim') this.showTree(); }
   private showTree(hit: string | null = null): void {
     const { g, midRun } = this;
     const last = g.hist[g.hist.length - 1] ?? 0;
@@ -846,7 +913,9 @@ export class Director {
   }
   private buySkill(id: string): boolean {
     if (this.mode !== 'shop') return false;
+    const own = { ...this.g.own };
     if (!buy(this.g, id)) { sfx.deny(); return false; }
+    this.before ??= own;
     saveGame(this.g);
     const level = this.g.own[id] ?? 1;
     const max = maxLevel(id);
@@ -926,6 +995,7 @@ export class Director {
       this.settle += dt;
       if (this.settle > WIN_TIME) { if (this.left) this.toAim(); else this.toFlow(); }
     }
+    if (this.mode === 'title') this.title.t += dt;
     this.lightCity(dt);
     // Fließt Strom zum Haus, gehen die Laternen am Weg mit an.
     for (const q of fx.pulses) if (q.t > 0) { const [x, y] = along(q.path, ease(q.t / q.d)); this.lamps.spark(x / PIXEL, y / PIXEL, 14, 0.35); }
@@ -1039,13 +1109,21 @@ export class Director {
     this.districts.update(p.city, this.reach.slice(0, p.city.spots.length));
     this.districts.draw(p);
     // Erst wenn das ganze Viertel am Netz ist, gehen auch die Ecken dazwischen an.
+    if (fx.rush) {
+      const k = fx.rush.t / fx.rush.d;
+      this.districts.surge(p, X(fx.rush.x) / PIXEL, Y(fx.rush.y) / PIXEL, (Math.hypot(p.city.w, p.city.h) / 2) * (1 - (1 - k) ** 2) + 80 * k, fx.rush.color, 60 + 90 * k);
+    }
     if (this.districts.whole) {
       const last = p.city.spots[this.houses.length - 1]!;
       const run = this.winT < 0 ? 1 : clamp((this.winT - SPREAD) / SURGE, 0, 1);
       if (run > 0) p.keep(last.x, last.y, Math.hypot(p.city.w, p.city.h) * 2.4 * run);
-      if (run > 0 && run < 1) this.districts.surge(p, last.x, last.y, this.surgeEnd() * run);
+      if (run > 0 && run < 1) this.districts.surge(p, last.x, last.y, this.surgeEnd() * run, p.style.gold);
     }
-    p.windows(p.city.windows.map((_, i) => this.districts.windows(i, clamp(this.city - i, 0, 1))));
+    // Nur auf dem Startbildschirm: was vor dem Ausfall noch hell war.
+    const powered = this.reach.map((_, i) => this.powered(i));
+    p.city.spots.forEach((s, i) => { if (powered[i]) p.keep(s.x, s.y, 14 + p.city.reach * GLOW); });
+    if (powered.length && powered.every(Boolean)) p.keep(p.city.w / 2, p.city.h / 2, Math.hypot(p.city.w, p.city.h) * 1.3);
+    p.windows(p.city.windows.map((w, i) => (powered[i] ? w.length : this.districts.windows(i, clamp(this.city - i, 0, 1)))));
     // Beim großen Moment leuchtet die Stadt kurz voll auf und bleibt dann gedimmt.
     // Ein Blitz hebt nur das Licht, das schon da ist. Die Nacht bleibt schwarz.
     p.keepAlpha = 0.6 * Math.min(0.6, fx.seen.flash) + (this.winT < 0 ? LIT : LIT + (1 - LIT) * clamp(this.winT * 1.5, 0, 1) * clamp((WIN_TIME - this.winT) / 1.2, 0, 1));
@@ -1057,7 +1135,8 @@ export class Director {
     this.drawStarts();
     p.look.life?.(p, { lit: this.city, now: fx.calm ? 0 : now, on: (x, y) => this.litAt(x, y), shine: (x, y) => this.districts.lit(x, y) });
     this.drawKeepsakes();
-    if (this.city < this.houses.length - 1e-6) this.drawTarget();
+    if (this.mode === 'title') this.drawTitle(u);
+    else if (this.city < this.houses.length - 1e-6) this.drawTarget();
 
     const a = this.takeAim();
     this.lapse = clamp(now - this.drawn, 0, 0.1);
@@ -1110,7 +1189,7 @@ export class Director {
     fx.drawWires();
     this.drawFest(u);
     if (this.replay) { const ps = this.stage.filter((q) => !this.gone.has(q.id)); for (const q of ps) this.drawParticle(q, null, ps); }
-    else if (this.mode !== 'win') for (const q of f.ps) this.drawParticle(q, a, f.ps);
+    else if (this.mode !== 'win' && this.mode !== 'title') for (const q of f.ps) this.drawParticle(q, a, f.ps);
     if (this.replay) for (const { c, start, said } of this.solos) {
       const look = COMBO_LOOKS[c.id];
       if (this.chainTime - start < (look.length ?? 2)) this.tinted(look, () => look.draw!(p, { combo: c, x: X(c.x), y: Y(c.y), scale: view.s, t: this.chainTime - start, now, fx, said }));
@@ -1138,8 +1217,24 @@ export class Director {
     const star = p.city.spots[Math.max(0, this.fest.i)]!;
     p.end({
       x: (p.w / 2 - star.x * PIXEL) * near + (sh ? (Math.random() - 0.5) * sh : 0), y: (p.h / 2 - star.y * PIXEL) * near + (sh ? (Math.random() - 0.5) * sh : 0),
-      zoom: lens + fx.zoom + sh * 0.0012 + (fx.calm ? 0 : 0.35 * (1 - ease(land * 1.4))), shade: Math.max(fx.seen.shade * HUSH, 1 - land * 4, land < 1 && this.arrival.first ? 0.35 : 0), flash: fx.seen.flash, flashColor: fx.flashColor,
+      zoom: lens + fx.zoom + sh * 0.0012 + (fx.calm ? 0 : this.mode === 'title' ? NEAR : (this.arrival.soft ? NEAR : 0.35) * (1 - ease(land * 1.4))), shade: Math.max(fx.seen.shade * HUSH, this.arrival.soft ? 0 : 1 - land * 4, land < 1 && this.arrival.first ? 0.35 : 0), flash: fx.seen.flash, flashColor: fx.flashColor,
     });
+  }
+  /** Startbildschirm: Der Schriftzug wirft Licht auf die Dächer, die Maus ist eine Taschenlampe. */
+  private drawTitle(u: number): void {
+    const { p, title, pointer } = this;
+    const { t, first } = title;
+    if (first && t < OUTAGE) p.city.spots.forEach((s, i) => { if (this.powered(i)) this.lamps.spark(s.x, s.y, p.city.reach, 0.05); });
+    const on = clamp((t - OUTAGE) / 0.9, 0, 1);
+    if (!on) return;
+    const near = this.fx.calm ? 1 : 1 + NEAR;
+    const glow = (x: number, y: number, r: number) => p.light(p.w / 2 + (x - p.w / 2) / near, p.h / 2 + (y - p.h / 2) / near, r * ease(on));
+    const { sign } = this;
+    for (let i = 0; i < 9; i++) glow(sign.x + sign.w * (i / 8 - 0.5) * 0.92, sign.y, sign.w * 0.09);
+    if (!pointer.on) return;
+    title.x += (pointer.x - title.x) * 0.16;
+    title.y += (pointer.y - title.y) * 0.16;
+    glow(title.x, title.y, 170 * u);
   }
   /** Neues Haus: Der Block ist taghell, die Fenster springen Reihe für Reihe an, daneben steht der Name. */
   private drawFest(u: number): void {
@@ -1337,7 +1432,8 @@ export class Director {
     let grow = look.drop ? 1 + high * 0.9 : age >= 1 ? 1 : 1 + Math.sin(age * Math.PI) * 0.35 - (1 - age) ** 2;
     if (look.drop && age >= 1) {
       look.drop = false;
-      if (ps.length <= CROWD) fx.ring(q.x, q.y, 20, 0.22, p.style.kinds[q.kind], 3);
+      if (look.extra) { fx.ring(q.x, q.y, 46, 0.45, '#7dff9a', 5); look.extra = false; }
+      else if (ps.length <= CROWD) fx.ring(q.x, q.y, 20, 0.22, p.style.kinds[q.kind], 3);
     }
     if (this.out > 0) {
       const home = this.home();
@@ -1510,13 +1606,30 @@ export class Director {
     });
     if (b.sub && b.t > 0.25) p.text.put(b.sub, p.w / 2, y + size * 0.75, 38 * u, p.style.ink, alpha);
   }
+  /** Was die neuen Käufe an genau diesem Funken ausmachen. Rechnet das lange, dann erst, wenn die Maus einen Moment steht. */
+  private moreBy(a: Aim): number {
+    if (!this.old) return 0;
+    if (this.boost.aim !== a) {
+      if (this.boost.cost > 3 && this.now - this.movedAt < 0.06) return 0;
+      const from = performance.now();
+      const { x, y } = a;
+      const then = predict(this.field, this.old, this.g.found, x, y).sure;
+      this.boost = { aim: a, more: then > 0 ? a.chain.sure / then - 1 : 0, cost: this.boost.cost * 0.7 + (performance.now() - from) * 0.3 };
+    }
+    return this.boost.more;
+  }
+  private movedAt = 0;
   private drawAim(a: Aim, u: number, words: boolean): void {
     const { p, fx, now } = this;
     const { style } = p;
     const { x: x0, y: y0 } = this.pointer;
     const c = a.chain;
     const r = sparkRadius(this.field, this.st) * fx.view.s;
-    p.reticle(p.over, x0, y0, r, 3, '#ffffff', 0.95);
+    const was = this.old ? sparkRadius(this.field, this.old) * fx.view.s : r;
+    // Größerer Trefferkreis gekauft: Der alte steht noch einen Moment, der neue springt daraus auf.
+    const pop = was < r - 1 && !fx.calm ? clamp((this.wake - 0.5) / 0.3, 0, 1) : 1;
+    if (was < r - 1 && this.wake < 2.4) p.reticle(p.over, x0, y0, was, 3, style.accent, 0.8 * clamp((2.4 - this.wake) / 0.5, 0, 1));
+    p.reticle(p.over, x0, y0, was + (r - was) * (pop < 1 ? ease(pop) + 0.35 * Math.sin(pop * Math.PI) : 1), 3, '#ffffff', 0.95);
     p.over.dot(x0, y0, 6, '#ffffff');
     if (!c.length || !words) return;
     const top = c.length >= this.bestAim && this.bestAim > 2;
@@ -1538,6 +1651,13 @@ export class Director {
     const sum = p.text.put(ui.fmt(c.sure) + ' kW', near, y, size * (1 + (fx.calm ? 0 : 0.06 * clamp(1 - (now - this.gain.t) / 0.14, 0, 1))), top ? style.accent : '#ffffff');
     p.inside(sum);
     const { x } = sum;
+    const more = this.moreBy(a);
+    if (more >= 0.01) {
+      const side = txt.boost(ui.fmt(more * 100));
+      const wide = textWidth(side) * size * 0.6;
+      const right = x + sum.width / 2 + wide / 2 + 12 * u;
+      p.text.put(side, right + wide / 2 < p.w - 8 ? right : x - sum.width / 2 - wide / 2 - 12 * u, y, size * 0.6, '#7dff9a');
+    }
     lines.forEach(([text, color], i) => p.inside(p.text.put(text, x, y + (up ? -1 : 1) * (size * 0.68 + i * step), (i ? 27 : 24) * u, color)));
     // Bekannte Kombis als kleine Schilder: die Arten, aus denen sie bestehen.
     const row = y + (up ? -1 : 1) * (size * 0.68 + (lines.length + 0.15) * step);
