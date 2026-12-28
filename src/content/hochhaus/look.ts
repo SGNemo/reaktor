@@ -76,6 +76,20 @@ export const look: QuarterLook = {
   keepsakes,
   style: { night: '#060a18', street: '#3f66b0', accent: '#8fc7ff', ink: '#eef5ff', outline: '#04060f', gold: '#ffd23c', unknown: '#ff7ae0' },
   city: map,
+  starts: [
+    { does: ['crowd', 'chimney'], color: '#ffd9a0' }, // Café
+    { does: ['sign', 'van'], color: '#7dffb0' }, // Bankfiliale
+    { does: ['van', 'sign'], color: '#ffd45a' }, // Tiefgarage
+    { does: ['floors', 'sign'], color: '#ff9ab0' }, // Verlag
+    { does: ['floors'], color: '#9fd0ff' }, // Versicherung
+    { does: ['sign', 'crowd'], color: '#ff7ad0' }, // Kaufhaus
+    { does: ['beam', 'crowd'], color: '#c8e0ff' }, // Kongresshalle
+    { does: ['waves', 'beam'], color: '#ff5a6a' }, // Sender
+    { does: ['ticker', 'floors'], color: '#7dffb0' }, // Börse
+    { does: ['floors', 'sign'], color: '#ffd98a' }, // Luxushotel
+    { does: ['floors', 'beam'], color: '#9fd0ff' }, // Zwillingsturm
+    { does: ['beam', 'waves'], color: '#c8d8ff' }, // Sternwarte
+  ],
   life(p, { lit, now }) {
     const { city } = p;
     const tops = city.marks.top ?? [];

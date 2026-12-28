@@ -289,6 +289,8 @@ export class Painter {
   });
   private keepKey = '';
   private keepShown = '';
+  private shineTex: Texture | null = null;
+  private shineShown = -1;
   /** Licht ist weich, ein Punkt je vier Bildschirmpunkte reicht, egal wie fein die Stadt ist. Hunderte große Kreise liegen hier übereinander. */
   private lightMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'linear' });
   /** Die fertige Stadt samt Fenstern, ein Bildpunkt je Stadtpixel. Ohne dynamic behält das Bild nach dem Ziehen am Fenster die alte Größe. */
@@ -455,6 +457,16 @@ export class Painter {
     if (r <= 1) return;
     this.lightsKeep.put(this.lamp, x - r, y - r, 2 * r, 2 * r, 0x00ff00);
     this.keepKey += `${x},${y},${r.toFixed(2)};`;
+  }
+  /** Dauerlicht der fertigen Stadtteile als Karte, weiß = hell. version zählt hoch, sobald sie sich ändert. */
+  shine(map: HTMLCanvasElement, version: number, w: number, h: number): void {
+    if (this.shineTex?.source.resource !== map) {
+      this.shineTex?.destroy(true);
+      this.shineTex = texOf(map, false);
+    } else if (this.shineShown !== version) this.shineTex.source.update();
+    this.shineShown = version;
+    this.lightsKeep.put(this.shineTex, 0, 0, w, h, 0x00ff00);
+    this.keepKey += `s${version};`;
   }
   /** Uhr für Wolken und Schimmer. */
   set time(v: number) { this.uniforms.uniforms.uClock = v; }

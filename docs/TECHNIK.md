@@ -78,7 +78,8 @@ Der Kern meldet, was passiert, das `look.ts` zeigt es zur richtigen Zeit. Am Erg
 - `chain.show('zone', zone)` nach jeder Änderung an `data`, dann zeichnet `zone()` den Stand, der gerade zu sehen ist. `soon` ist beim Zielen der Stand nach der Kette. Bei Teilchen `chain.show('particle', p)` und `KindLook.mark`.
 - Pflicht im `look`: `pop` je Art (wie sie zündet, Formen in `src/view/pops.ts`) und `sign` je Kombi (ihr Zeichen als Licht in der Stadt, `src/view/signs.ts`).
 - Kombi: `play` am Anfang, `draw` jedes Bild, `boom` je Explosion. Als `source` die id der Kombi nehmen, dann behalten die Treffer ihr Tempo. `loose: true` am Treffer lässt die Leitung weg.
-- `life(p, { lit, now, on })` im `look` (`on(x, y)`: ist es dort hell?, Bausteine Rauch und Züge in `src/view/life.ts`): Leben in der Stadt unter dem Feld, jedes Bild, zum Beispiel Schiffe oder ein Leuchtfeuer ab Haus 12.
+- `starts` im `look`: zu jedem der zwölf Häuser, womit es anspringt (Liste in `src/view/starts.ts`). Es soll zum Haus passen.
+- `life(p, { lit, now, on, shine })` im `look` (`on(x, y)`: ist es dort hell? `shine(x, y)`: wie hell, 0 bis 1, damit Fahrzeuge weich im Dunkeln verschwinden, Bausteine Rauch und Züge in `src/view/life.ts`): Leben in der Stadt unter dem Feld, jedes Bild, zum Beispiel Schiffe oder ein Leuchtfeuer ab Haus 12.
 - Wasser: Alles, was die Karte als `WATER` malt, lebt von selbst. `water.still: true` nimmt man für offenes Meer neben Becken der Feldregel, dann bleibt es dunkel und ruhig. Flächen der Feldregel werden mit `pools: true` und `p.water.pool(x, y, r, power)` in `zone` zu Wasser. `fx.splash` macht eine Welle, `fx.bolt(von, nach, becken)` lässt Strom übers Wasser springen.
 
 ## Karte eines Viertels

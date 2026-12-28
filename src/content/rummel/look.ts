@@ -114,11 +114,25 @@ export const look: QuarterLook = {
     night: '#0e0718', street: '#b83a94', accent: '#ff9adf', ink: '#ffeefb', outline: '#09040f', gold: GOLD, unknown: '#7affd4',
   },
   city: map,
+  starts: [
+    { does: ['sign', 'party'], color: '#ffd23c' }, // Losbude
+    { does: ['steam', 'sign'], color: '#ff9ad8' }, // Zuckerwatte
+    { does: ['sign', 'spin'], color: '#ff5a6a' }, // Schießstand
+    { does: ['spin', 'sign'], color: '#5fd8ff' }, // Autoscooter
+    { does: ['sign', 'arcs'], color: '#a4ff7a' }, // Geisterbahn
+    { does: ['beam', 'sign'], color: '#d8f4ff' }, // Spiegelpalast
+    { does: ['sign', 'crowd'], color: '#ff5fc8' }, // Varieté
+    { does: ['party', 'beam'], color: '#ffd23c' }, // Zirkuszelt
+    { does: ['spin', 'party'], color: '#ff9ad8' }, // Kettenkarussell
+    { does: ['beam', 'crowd'], color: '#c07aff' }, // Tanzhalle
+    { does: ['sign', 'party'], color: '#5fd8ff' }, // Achterbahn
+    { does: ['spin', 'party'], color: '#ffd23c' }, // Riesenrad
+  ],
   life(p, { lit, now, on }) {
     const { city } = p;
     // Lichterketten: rund ums Riesenrad und in Bögen über der Budengasse. Mit jedem Haus kommt ein Stück dazu.
     const share = Math.min(12, Math.floor(lit)) / 12;
-    const bulb = (x: number, y: number, i: number) => p.cars.dot(x * PIXEL, y * PIXEL - 4, 4, (i + Math.floor(now * 3)) % 3 ? party(i) : '#5a3a6a', 1);
+    const bulb = (x: number, y: number, i: number) => on(x, y) && p.cars.dot(x * PIXEL, y * PIXEL - 4, 4, (i + Math.floor(now * 3)) % 3 ? party(i) : '#5a3a6a', 1);
     const [mid, size] = city.marks.ring!;
     const n = Math.round((TAU * size!.x) / 7);
     for (let i = 0; i < n * share; i++) { const a = (i / n) * TAU - Math.PI / 2; bulb(mid!.x + Math.cos(a) * (size!.x + 7), mid!.y + Math.sin(a) * (size!.x + 7), i); }

@@ -49,7 +49,21 @@ export const look: QuarterLook = {
     night: '#0b0818', street: '#f08a3e', accent: '#ffb255', ink: '#fff1d6', outline: '#080512', gold: '#ffd23c', unknown: '#ff7ae0',
   },
   city: map,
-  life(p, { lit, now, on }) {
+  starts: [
+    { does: ['chimney', 'ember'], color: '#ffb45a' }, // Bäckerei
+    { does: ['floors', 'birds'], color: '#ffd98a' }, // Wohnblock
+    { does: ['sign', 'crowd'], color: '#5fe0d0' }, // Kiosk
+    { does: ['sign', 'crowd'], color: '#ff5a7a' }, // Kino
+    { does: ['floors', 'chimney'], color: '#ffd98a' }, // Altbau
+    { does: ['floors', 'sign'], color: '#ffc24a' }, // Hotel
+    { does: ['floors', 'van'], color: '#f8fbff' }, // Krankenhaus
+    { does: ['sign', 'party'], color: '#c07aff' }, // Spielhalle
+    { does: ['floors'], color: '#9fd8ff' }, // Bürohaus
+    { does: ['bell', 'birds'], color: '#ffd23c' }, // Rathaus
+    { does: ['floors', 'beam'], color: '#ffd98a' }, // Hochhaus
+    { does: ['waves', 'beam'], color: '#ff7a5a' }, // Funkturm
+  ],
+  life(p, { lit, now, on, shine }) {
     const { city } = p;
     // Aus manchen Schornsteinen steigt Rauch, sobald dort geheizt wird.
     (city.marks.chimney ?? []).forEach((c, i) => { if (i % 5 === 0 && on(c.x, c.y)) smoke(p, c.x, c.y, now, i, '#e8c9b8', 0.8); });
@@ -62,17 +76,18 @@ export const look: QuarterLook = {
       const f = along(way, now * 0.012);
       const flat = Math.abs(f.dx) > Math.abs(f.dy);
       const [l, b] = [13, 6];
-      const deck = (i: number, j: number, n: number, m: number, c: string) => { const [x, y, u, v] = flat ? [f.x + i, f.y + j, n, m] : [f.x + j, f.y + i, m, n]; p.cars.rect(Math.round(x) * PIXEL, Math.round(y) * PIXEL, u * PIXEL, v * PIXEL, c); };
+      const day = Math.min(1, shine(f.x, f.y) * 1.6);
+      const deck = (i: number, j: number, n: number, m: number, c: string) => { const [x, y, u, v] = flat ? [f.x + i, f.y + j, n, m] : [f.x + j, f.y + i, m, n]; p.cars.rect(Math.round(x) * PIXEL, Math.round(y) * PIXEL, u * PIXEL, v * PIXEL, c, day); };
       deck(-l / 2, -b / 2, l, b, '#7a3a34'); deck(-l / 2 + 1, -b / 2 + 1, l - 2, b - 2, '#f4e8d0'); deck(-3, -1, 6, 2, '#d8584a');
       for (let i = 0; i < 4; i++) deck(-5 + i * 3, i % 2 ? 1 : -2, 1, 1, '#ffd98a');
-      p.light(f.x * PIXEL, f.y * PIXEL, 22 * PIXEL);
+      p.light(f.x * PIXEL, f.y * PIXEL, 22 * PIXEL * day);
     }
-    // Die Straßenbahn fährt quer durch die Stadt, auch durch dunkle Straßen: Sie bringt ihr eigenes Licht mit.
+    // Die Straßenbahn fährt quer durch die Stadt, soweit die Straßen Strom haben.
     if (lit < 1) return;
     const [row, col] = [city.runs[0]!, city.runs[1]!];
     for (let k = 0; k < (lit < 6 ? 1 : 2); k++) {
       const dir = k ? -1 : 1;
-      train(p, { at: loop((now * 17 + 90 + k * 260) * dir, k ? city.h : city.w, 50), line: (k ? col : row).at - 2, vertical: !!k, dir, wagons: 2, size: [15, 5], body: '#ffd27a', roof: k ? '#4fa8a0' : '#d8463a', lamp: 26 });
+      train(p, { at: loop((now * 17 + 90 + k * 260) * dir, k ? city.h : city.w, 50), line: (k ? col : row).at - 2, vertical: !!k, dir, wagons: 2, size: [15, 5], body: '#ffd27a', roof: k ? '#4fa8a0' : '#d8463a', lamp: 26, shine });
     }
     // Ganz hell: Am Markt hängen Lichterketten, die langsam atmen.
     if (lit >= 12) for (const [i, q] of city.lamps.entries()) {

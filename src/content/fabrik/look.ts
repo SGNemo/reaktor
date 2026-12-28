@@ -56,7 +56,21 @@ export const look: QuarterLook = {
     night: '#120a0a', street: '#c4472a', accent: '#ff8a52', ink: '#ffeadb', outline: '#0b0606', gold: '#ffd23c', unknown: '#ff7ae0',
   },
   city: map,
-  life(p, { lit, now, on }) {
+  starts: [
+    { does: ['sign', 'van'], color: '#ffb04a' }, // Pförtnerhaus
+    { does: ['weld'], color: '#ffb04a' }, // Schlosserei
+    { does: ['chimney', 'crowd'], color: '#ffd08a' }, // Kantine
+    { does: ['van', 'floors'], color: '#d88a4a' }, // Lagerhalle
+    { does: ['ember', 'weld'], color: '#ff7a2a' }, // Gießerei
+    { does: ['floors', 'spin'], color: '#ffc890' }, // Weberei
+    { does: ['crane', 'chimney'], color: '#5a4a44' }, // Kohlebunker
+    { does: ['van', 'weld'], color: '#e8483a' }, // Autowerk
+    { does: ['ember', 'chimney'], color: '#ffa03a' }, // Glashütte
+    { does: ['steam', 'crowd'], color: '#ffe0a0' }, // Brauerei
+    { does: ['spin', 'ember'], color: '#7ab8ff' }, // Gasometer
+    { does: ['ember', 'steam'], color: '#ff5a1a' }, // Hochofen
+  ],
+  life(p, { lit, now, on, shine }) {
     const { city } = p;
     // Schlote am Netz glühen auf und ab und ziehen Rauchfahnen über die Dächer.
     city.marks.stack!.forEach((c, i) => {
@@ -74,12 +88,13 @@ export const look: QuarterLook = {
       const [a, b] = [rope[0]!, rope.at(-1)!];
       const t = back ? 1 - f : f;
       const [x, y] = [Math.round(a.x + (b.x - a.x) * t), Math.round(a.y + (b.y - a.y) * t + (back ? 2 : -1))];
+      if (!on(x, y)) continue;
       p.cars.rect(x * PIXEL, y * PIXEL, PIXEL, 3 * PIXEL, '#d8b0a0'); p.cars.rect((x - 2) * PIXEL, (y + 3) * PIXEL, 5 * PIXEL, 4 * PIXEL, '#ffb04a'); if (!back) p.cars.rect((x - 1) * PIXEL, (y + 3) * PIXEL, 3 * PIXEL, PIXEL, '#1c1416');
     }
     // Loren mit glühender Ladung rollen über das Werksgleis und leuchten die Straße aus.
     for (let k = 0; k < (lit < 1 ? 0 : lit < 7 ? 1 : 2); k++) {
       const at = loop(now * 20 + 60 + k * (city.w / 2 + 40), city.w, 60);
-      train(p, { at, line: city.marks.track![0]!.y - 2, vertical: false, dir: 1, wagons: 4, size: [8, 5], body: '#5a3228', roof: '#ff9a4a', lamp: 22 });
+      train(p, { at, line: city.marks.track![0]!.y - 2, vertical: false, dir: 1, wagons: 4, size: [8, 5], body: '#5a3228', roof: '#ff9a4a', lamp: 22, shine });
     }
   },
   zone: drawBoiler,

@@ -16,7 +16,9 @@ import { riches } from './pops';
 import { CROWD, linksOf, mainPath, record, type Moment, type Node, type Replay } from './replay';
 import { carAt } from './city';
 import { layWires, type Path } from './wiring';
+import { Districts } from './districts';
 import { Lanterns } from './lanterns';
+import { perform, wagon, walker } from './starts';
 import { LIT, PIXEL } from './style';
 import { muffle } from './sound';
 import * as sfx from './sfx';
@@ -48,8 +50,6 @@ const TOP = 56;
 const BOTTOM = 44;
 /** Die Nacht ist immer gleich dunkel. Nur eine Kombi dämpft das Dauerlicht, und auch das nur halb. */
 const HUSH = 0.5;
-/** So weit reicht das Licht eines Hauses: sein eigener Stadtteil, nicht der des Nachbarn. */
-const OWN = 0.72;
 /** So lange steht der Jackpot allein im Bild, bevor ausgezahlt wird. */
 const JACKPOT = 1.1;
 /** Farbe einer Leiterbahn, über die der Strom schon gelaufen ist. */
@@ -57,7 +57,7 @@ const TRACE = '#9a6a45';
 /** Bei so vielen Teilchen läuft eine Lichtwelle durch die Stadt. Ab 10 sind es die Marken des Klangs. */
 const MARKS = [4, 7, ...sfx.TIERS];
 /** So lange dauert der große Moment, wenn das Viertel fertig ist. */
-const WIN_TIME = 6;
+const WIN_TIME = 7;
 /** Nach dem letzten Funken gehen die übrigen Teilchen in dieser Zeit aus, dann kommt der Baum. */
 const LIGHTS_OUT = 0.45;
 /** Breite einer Zeile in der Spielschrift, in Schriftgrößen. */
@@ -77,7 +77,13 @@ const LONG = 2;
 /** So lange steht am Anfang des Runs, welche Arten diesmal neu dabei sind. */
 const LINEUP = 3.4;
 /** So lange muss ein neues Haus zu sehen sein, bevor der Baum kommt. */
-const FEST = 1.3;
+const FEST = 2.6;
+/** So lange läuft am Schluss der Lichtring durch das ganze Viertel. */
+const SURGE = 1.7;
+/** Lacke der Autos. */
+const PAINT = ['#d8dce4', '#e8584a', '#4a86d8', '#f0c040', '#58b08a', '#b89ad8', '#e8e4d8', '#8a94a8'];
+/** So lange läuft das Licht durch die Straßen, bis sein Stadtteil hell ist. */
+const SPREAD = 1.9;
 /** Die Demo merkt sich ihr Ende getrennt, sonst fehlte in der Vollversion später das große Ende. */
 const END = DEMO ? 'demoende' : 'ende';
 
@@ -150,7 +156,15 @@ export class Director {
   private city = 0;
   private cityTo = 0;
   private reach: number[] = [];
+  /** Seit wann jedes Haus am Netz ist, auf der Uhr now. */
+  private born: number[] = [];
+  private districts = new Districts();
+  private drawnCity: unknown = null;
+  /** Wege der Wagen und Leute, einmal gerechnet. */
+  private routes = new Map<string, readonly { x: number; y: number }[]>();
   private winT = -1;
+  /** Wie weit die Flächen der Feldregel da sind, 0 bis 1. */
+  private pools = 1;
   /** 0 bis 1: Nach dem letzten Funken gehen die übrigen Teilchen aus, vom Rand zum Haus hin. */
   private out = 0;
   /** Sekunden seit dem Start des Runs. Die Stadt leuchtet dann kurz auf. */
@@ -191,6 +205,8 @@ export class Director {
   private showCity(): void {
     this.city = this.cityTo = this.progress();
     this.reach = this.houses.map((_, i) => (this.city >= i + 1 ? 1 : 0));
+    this.born = this.houses.map(() => -99);
+    this.routes.clear();
     this.winT = -1;
     this.music();
   }
@@ -955,10 +971,10 @@ export class Director {
         const all = this.city >= this.houses.length;
         sfx.house(i, this.houses.length);
         sfx.cityLevel(this.city / this.houses.length);
-        // Ein Lichtstoß über den ganzen Block, der Name steht groß daneben.
+        // Der Block wird taghell, das Haus springt an, sein Licht läuft los. Der Name steht groß daneben.
         this.fest = { i, t: 0 };
-        if (!fx.calm) fx.strikes.push({ x: (x - fx.view.ox) / fx.view.s, y: (y - fx.view.oy) / fx.view.s, t: 0, d: 0.5, r: 260, color: p.style.accent });
-        fx.shocks.push({ x, y, t: 0, d: 0.45, r: 90, w: 8, screen: true }, { x, y, t: -0.1, d: 1, r: Math.hypot(p.w, p.h) * 0.8, w: 18, screen: true });
+        this.born[i] = this.now;
+        fx.shocks.push({ x, y, t: 0, d: 0.45, r: 90, w: 8, screen: true });
         if (this.mode !== 'chain') fx.kick(5);
         const gift = giftOf(this.g.quarter, i + 1);
         if (gift && this.mode !== 'shop') ui.tip(txt.gift(this.houses[i]!), txt.giftInfo(gift), 6000);
@@ -967,21 +983,33 @@ export class Director {
     }
     this.reach.forEach((r, i) => {
       const to = this.city >= i + 1 - 1e-6 ? 1 : 0;
-      this.reach[i] = to > r ? Math.min(1, r + dt * 1.1) : to;
-      if (to <= r) return;
-      // Das Licht läuft vom Haus nach außen, und an seiner Front springt Laterne für Laterne an.
-      const { x, y } = this.p.city.spots[i]!;
-      const far = this.p.city.reach * 1.5;
-      this.lamps.ring(x, y, ease(r) * far, ease(this.reach[i]!) * far, 0.45);
+      this.reach[i] = to > r ? Math.min(1, r + dt / SPREAD) : to;
+      // Das Licht läuft vom Haus durch die Straßen, und an seiner Spitze springt Laterne für Laterne an.
+      if (to > r) this.lamps.touch(this.districts.passed(i, r, this.reach[i]!), 0.7);
     });
-    if (this.winT >= 0) this.winT += dt;
+    // Zum Jubel ziehen sich die Flächen der Feldregel zurück, sie lägen sonst über der Stadt.
+    this.pools = clamp(this.pools + (this.mode === 'win' ? -dt : dt) / 0.6, 0, 1);
+    if (this.winT >= 0) {
+      const was = this.winT;
+      this.winT += dt;
+      // Ist das letzte Haus hell, läuft Strom von dort durch die ganze Stadt, und jedes Haus grüßt, wenn er vorbeikommt.
+      const { city } = this.p;
+      const from = city.spots[this.houses.length - 1]!;
+      city.spots.forEach((s, i) => { const at = SPREAD + SURGE * (Math.hypot(s.x - from.x, s.y - from.y) / this.surgeEnd()); if (was < at && this.winT >= at && i < this.houses.length - 1) this.born[i] = this.now; });
+    }
     this.checkEnding();
+  }
+  /** So weit läuft der Lichtring am Schluss, in Stadtpixeln: bis in die fernste Ecke. */
+  private surgeEnd(): number {
+    const { city } = this.p;
+    const s = city.spots[this.houses.length - 1]!;
+    return Math.hypot(Math.max(s.x, city.w - s.x), Math.max(s.y, city.h - s.y));
   }
   /** Alles leuchtet: einmal das große Ende zeigen, nach dem Jubel oder beim nächsten Start. */
   private checkEnding(): void {
     const { g, winT } = this;
     if (g.seen[END] || nextQuarter(g.quarter) || this.city < this.houses.length || this.mode === 'chain') return;
-    if (winT < 0 ? this.mode !== 'aim' : winT < 3.4) return;
+    if (winT < 0 ? this.mode !== 'aim' : winT < 5) return;
     g.seen[END] = 1;
     this.onEnding();
   }
@@ -994,10 +1022,8 @@ export class Director {
     fx.floats = [];
     fx.blink(0.5, p.style.accent);
     fx.kick(18);
-    fx.banner = { text: says(this.g.quarter, txt.shines), sub: next ? says(next, txt.nowOpen) : DEMO ? txt.demo.done : txt.allOnline, t: 0, d: WIN_TIME - 0.6, color: p.style.gold };
+    fx.banner = { text: says(this.g.quarter, txt.shines), sub: next ? says(next, txt.nowOpen) : DEMO ? txt.demo.done : txt.allOnline, t: -SPREAD, d: WIN_TIME - SPREAD - 0.6, color: p.style.gold };
     sfx.win();
-    for (let i = 0; i < 9; i++)
-      fx.shocks.push({ x: p.w / 2, y: p.h / 2, t: -i * 0.22, d: 1.1, r: Math.max(p.w, p.h) * 0.75, w: 14, screen: true });
   }
 
   // ---------- Bild ----------
@@ -1009,11 +1035,17 @@ export class Director {
     p.begin();
 
     // Stadt: Dauerlicht um fertige Häuser, einzelne Fenster beim nächsten.
-    p.city.spots.forEach((s, i) => p.keep(s.x, s.y, this.reach[i]! ? 14 + ease(this.reach[i]!) * p.city.reach * OWN : 0));
+    if (this.drawnCity !== p.city) { this.drawnCity = p.city; this.routes.clear(); }
+    this.districts.update(p.city, this.reach.slice(0, p.city.spots.length));
+    this.districts.draw(p);
     // Erst wenn das ganze Viertel am Netz ist, gehen auch die Ecken dazwischen an.
-    const whole = Math.min(...this.reach.slice(0, p.city.spots.length));
-    if (whole > 0) p.keep(p.city.w / 2, p.city.h / 2, Math.hypot(p.city.w, p.city.h) * 1.3 * ease(whole));
-    p.windows(p.city.windows.map((w, i) => Math.floor(clamp(this.city - i, 0, 1) * w.length + 1e-6)));
+    if (this.districts.whole) {
+      const last = p.city.spots[this.houses.length - 1]!;
+      const run = this.winT < 0 ? 1 : clamp((this.winT - SPREAD) / SURGE, 0, 1);
+      if (run > 0) p.keep(last.x, last.y, Math.hypot(p.city.w, p.city.h) * 2.4 * run);
+      if (run > 0 && run < 1) this.districts.surge(p, last.x, last.y, this.surgeEnd() * run);
+    }
+    p.windows(p.city.windows.map((_, i) => this.districts.windows(i, clamp(this.city - i, 0, 1))));
     // Beim großen Moment leuchtet die Stadt kurz voll auf und bleibt dann gedimmt.
     // Ein Blitz hebt nur das Licht, das schon da ist. Die Nacht bleibt schwarz.
     p.keepAlpha = 0.6 * Math.min(0.6, fx.seen.flash) + (this.winT < 0 ? LIT : LIT + (1 - LIT) * clamp(this.winT * 1.5, 0, 1) * clamp((WIN_TIME - this.winT) / 1.2, 0, 1));
@@ -1022,7 +1054,8 @@ export class Director {
     this.lamps.draw(p);
     this.drawLife();
     this.drawCars();
-    p.look.life?.(p, { lit: this.city, now: fx.calm ? 0 : now, on: (x, y) => this.litAt(x, y) });
+    this.drawStarts();
+    p.look.life?.(p, { lit: this.city, now: fx.calm ? 0 : now, on: (x, y) => this.litAt(x, y), shine: (x, y) => this.districts.lit(x, y) });
     this.drawKeepsakes();
     if (this.city < this.houses.length - 1e-6) this.drawTarget();
 
@@ -1030,7 +1063,7 @@ export class Director {
     this.lapse = clamp(now - this.drawn, 0, 0.1);
     this.drawn = now;
     if (a?.chain.length) this.aimedAt = now;
-    (this.replay ? this.zones : f.zones).forEach((zone, i) => p.look.zone?.(p, { zone, soon: a?.chain.zones[i], x: X(zone.x), y: Y(zone.y), r: zone.r * view.s, scale: view.s, now: fx.calm ? 0 : now, power: p.look.pools ? currentIn(fx, zone, now) : 0 }));
+    (this.replay ? this.zones : f.zones).forEach((zone, i) => p.look.zone?.(p, { zone, soon: a?.chain.zones[i], x: X(zone.x), y: Y(zone.y), r: zone.r * view.s * ease(this.pools), scale: view.s, now: fx.calm ? 0 : now, power: p.look.pools ? currentIn(fx, zone, now) : 0 }));
     p.water.frame(now, fx);
     drawBolts(p, fx);
     fx.drawLights();
@@ -1099,24 +1132,23 @@ export class Director {
     if (a) this.drawAim(a, u, !fx.payout || fx.payout.t > fx.payout.fly);
 
     const sh = fx.shake;
+    // Zielt gerade niemand, rückt die Kamera dem neuen Haus entgegen und danach wieder zurück.
+    const near = this.closeUp();
+    const lens = 1 + near;
+    const star = p.city.spots[Math.max(0, this.fest.i)]!;
     p.end({
-      x: sh ? (Math.random() - 0.5) * sh : 0, y: sh ? (Math.random() - 0.5) * sh : 0,
-      zoom: 1 + fx.zoom + sh * 0.0012 + (fx.calm ? 0 : 0.35 * (1 - ease(land * 1.4))), shade: Math.max(fx.seen.shade * HUSH, 1 - land * 4, land < 1 && this.arrival.first ? 0.35 : 0), flash: fx.seen.flash, flashColor: fx.flashColor,
+      x: (p.w / 2 - star.x * PIXEL) * near + (sh ? (Math.random() - 0.5) * sh : 0), y: (p.h / 2 - star.y * PIXEL) * near + (sh ? (Math.random() - 0.5) * sh : 0),
+      zoom: lens + fx.zoom + sh * 0.0012 + (fx.calm ? 0 : 0.35 * (1 - ease(land * 1.4))), shade: Math.max(fx.seen.shade * HUSH, 1 - land * 4, land < 1 && this.arrival.first ? 0.35 : 0), flash: fx.seen.flash, flashColor: fx.flashColor,
     });
   }
-  /** Neues Haus: Licht läuft Reihe für Reihe das Haus hinauf, der Block ist kurz taghell, daneben steht der Name. */
+  /** Neues Haus: Der Block ist taghell, die Fenster springen Reihe für Reihe an, daneben steht der Name. */
   private drawFest(u: number): void {
     const { p } = this;
     const { i, t } = this.fest;
-    if (i < 0 || t > 2) return;
+    if (i < 0 || t > FEST) return;
     const s = p.city.spots[i]!;
     const [x, y] = [s.x * PIXEL, s.y * PIXEL];
-    if (t < 0.9) p.light(x, y, p.city.reach * PIXEL * 1.2 * ease(t / 0.18) * Math.sqrt(1 - t / 0.9));
-    // Die Welle läuft durch die Stadt, und jedes Haus am Netz antwortet kurz.
-    p.city.spots.forEach((q, j) => {
-      const k = (t - 0.12 - (Math.hypot(q.x - s.x, q.y - s.y) * PIXEL) / 1500) / 0.55;
-      if (j !== i && this.reach[j]! && k > 0 && k < 1) p.light(q.x * PIXEL, q.y * PIXEL, p.city.reach * PIXEL * 0.8 * ease(k * 5) * Math.sqrt(1 - k));
-    });
+    p.light(x, y, Math.max(s.w, s.h) * PIXEL * 2.3 * ease(t / 0.18) * clamp((FEST - t) / 0.8, 0, 1));
     const lights = p.city.windows[i]!.slice(0, p.city.own[i]);
     const top = Math.min(...lights.map((w) => w.y));
     const high = Math.max(1, Math.max(...lights.map((w) => w.y)) - top);
@@ -1129,11 +1161,22 @@ export class Director {
     // Beim letzten Haus sagt das große Banner alles.
     if (i === this.houses.length - 1) return;
     // Unten links steht der Hinweis, darüber ist Platz.
-    const at = x < p.w * 0.35 ? Math.min(y, p.h * 0.69) : y;
-    const label = p.text.put(this.houses[i]!, x, at, size, p.style.accent, (2 - t) / 0.4);
-    label.x = x + (x < p.w / 2 ? 1 : -1) * (label.width / 2 + 56);
+    const at = clamp(y, 90 * u, x < p.w * 0.35 ? p.h * 0.69 : p.h - 70 * u);
+    // Die Schrift wächst nicht mit der Kamera, sie bleibt neben dem Haus stehen.
+    const z = 1 / (1 + this.closeUp());
+    const label = p.text.put(this.houses[i]!, x, at, size, p.style.accent, (FEST - t) / 0.4);
+    label.x = x + (x < p.w / 2 ? 1 : -1) * (label.width / 2 + 56 + s.w * PIXEL * (1 / z - 1));
     p.inside(label);
-    p.inside(p.text.put(txt.online, label.x, at + size * 0.62, 26 * u, p.style.ink, (2 - t) / 0.4));
+    const sub = p.text.put(txt.online, label.x, at + size * 0.62, 26 * u, p.style.ink, (FEST - t) / 0.4);
+    p.inside(sub);
+    for (const q of [label, sub]) { q.position.set(x + (q.x - x) * z, y + (q.y - y) * z); q.scale.set(q.scale.x * z); }
+  }
+  /** Wie nah die Kamera am neuen Haus ist, 0 = ganze Stadt. Beim Zielen bleibt sie stehen, sonst träfe man daneben. */
+  private closeUp(): number {
+    const { t } = this.fest;
+    if (this.fx.calm || t > FEST || (this.mode !== 'flow' && this.mode !== 'win')) return 0;
+    const k = clamp(t / 0.35, 0, 1) * clamp((FEST - t) / 1.1, 0, 1);
+    return 0.45 * k * k * (3 - 2 * k);
   }
   private drawKeepsakes(): void {
     const n = wishesDone(this.g);
@@ -1178,19 +1221,55 @@ export class Director {
       }
     }
   }
-  /** Liegt dieser Stadtpixel im Licht eines fertigen Hauses? */
-  private litAt(x: number, y: number): boolean {
-    const { city } = this.p;
-    return this.reach.every((r) => r > 0.9) || city.spots.some((s, i) => this.reach[i]! > 0.9 && Math.hypot(s.x - x, s.y - y) < city.reach * OWN * 0.75);
-  }
+  /** Liegt dieser Stadtpixel in einem hellen Stadtteil? Nur dort lebt etwas. */
+  private litAt(x: number, y: number): boolean { return this.districts.lit(x, y) > 0.5; }
+  /** Verkehr und Leute auf den hellen Straßen. Wo es dunkel ist, fährt und geht niemand. */
   private drawCars(): void {
-    const { city, cars } = this.p;
+    const { city } = this.p;
     if (this.city < 0.9) return;
-    for (const c of city.cars) {
-      const { x, y, flat, ahead } = carAt(c, this.now);
-      if (!this.litAt(x, y)) continue;
-      cars.rect((x | 0) * PIXEL, (y | 0) * PIXEL, flat ? PIXEL * 2 : PIXEL, flat ? PIXEL : PIXEL * 2, ahead ? '#fff6d8' : '#ff5a4a');
+    const { now } = this;
+    city.cars.forEach((c, i) => {
+      const { x, y, flat, ahead } = carAt(c, now);
+      const k = this.districts.lit(x, y);
+      if (k > 0.3) wagon(this.p, x + 1, y + 1, flat, ahead ? 1 : -1, PAINT[i % PAINT.length]!, i % 9 === 0 ? 6 : 4, k);
+    });
+    // Auf den Gehwegen geht man links und rechts, und mancher bleibt vor einem Schaufenster stehen.
+    const n = Math.min(170, city.runs.length * 7);
+    for (let i = 0; i < n; i++) {
+      const lane = city.runs[i % city.runs.length]!;
+      const len = lane.to - lane.from;
+      const walk = ((i * 0.618) % 1) * 997 + now * (2.2 + (i % 5) * 0.5) + 3 * Math.sin(now * 0.35 + i);
+      const q = lane.from + (i % 2 ? walk % len : len - (walk % len));
+      const side = lane.at + (i % 4 < 2 ? -1 : 1) * (Math.ceil(lane.size / 2) + 1);
+      const [x, y] = lane.vertical ? [side, q] : [q, side];
+      const k = this.districts.lit(x, y);
+      if (k > 0.5) walker(this.p, x, y, i, k);
     }
+  }
+  /** Die Häuser am Netz: Ein neues springt an, die anderen gehen ihrem Alltag nach. */
+  private drawStarts(): void {
+    const { p, now, fx } = this;
+    p.look.starts.forEach((start, i) => {
+      if (!this.reach[i]) return;
+      const spot = p.city.spots[i]!;
+      const own = p.city.windows[i]!.slice(0, p.city.own[i]);
+      // Die Fassade reicht so weit, wie das Haus Fenster hat.
+      const left = Math.min(spot.x - spot.w * 0.6, ...own.map((q) => q.x));
+      const right = Math.max(spot.x + spot.w * 0.6, ...own.map((q) => q.x + 2));
+      const top = Math.min(spot.y - spot.h * 0.6, ...own.map((q) => q.y - 3));
+      const foot = Math.max(spot.y + spot.h * 0.6, ...own.map((q) => q.y + 2));
+      const t = now - (this.born[i] ?? -99);
+      const party = this.winT >= 0 && this.winT < WIN_TIME && !start.does.includes('party');
+      perform(party ? { ...start, does: [...start.does, 'party'] } : start, {
+        p, i, x: left, y: top, w: right - left, h: foot - top, t, now: fx.calm ? 0 : now, calm: fx.calm, color: start.color ?? p.style.accent,
+        route: (pick) => {
+          const key = `${i},${pick.toFixed(4)}`;
+          let way = this.routes.get(key);
+          if (!way) this.routes.set(key, (way = this.districts.route(i, pick)));
+          return way;
+        },
+      });
+    });
   }
   /** Klammern um das Haus, das als Nächstes ans Netz geht. */
   private drawTarget(): void {
@@ -1405,7 +1484,7 @@ export class Director {
   }
   private drawBanner(u: number): void {
     const { p, fx, now } = this;
-    const b = fx.banner;
+    const b = fx.banner && fx.banner.t >= 0 ? fx.banner : null;
     if (!b && !fx.past.length) return;
     // Der Name weicht aus, wenn die Kombi oben zündet, sonst verdeckt er ihren Auftritt.
     const solo = this.solos.at(-1);

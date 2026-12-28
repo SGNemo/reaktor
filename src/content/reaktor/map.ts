@@ -13,7 +13,6 @@ const DROP = art({ b: '#5fe3ff', w: '#ffffff' }, '...b...', '..bbb..', '..bbb..'
 const BOLT = art({ y: '#ffe14a' }, '...yy', '..yy.', '.yyyy', '..yy.', '.yy..', 'yy...');
 const WRENCH = art({ w: '#ffd8a0' }, 'ww...ww..', '.ww..www.', '.wwwwwww.', '..wwwwww.', '......wwww', '.......www');
 const ATOM = art({ g: '#c8ff6a', w: '#ffffff' }, '..ggggg..', '.g.....g.', 'g.ggggg.g', 'g.g.w.g.g', 'g.ggggg.g', '.g.....g.', '..ggggg..');
-const SIGN = art({ y: '#ffd23c', k: '#1c2418' }, '..yyyyy..', '.yykykyy.', 'yykkykkyy', 'yyyykyyyy', 'yyykkkyyy', '.yykkkyy.', '..yyyyy..');
 
 /** Rohr mit Glanz, Schatten und Flanschen. */
 function pipe(k: Kit, x1: number, y1: number, x2: number, y2: number, size = 5, c: string = PIPE[0]): void {
@@ -65,14 +64,34 @@ function tanks(k: Kit, b: Box): void {
   k.rect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, '#2c5a48', OPEN);
   for (let x = b.x + r + 4; x + r + 3 < b.x + b.w; x += r * 2 + 8) { k.drum(x, b.y + b.h / 2 + 3, r, 8, k.pick(['#c8dcd0', '#8ab8c0', '#b8c88a'])); k.rect(x - 1, b.y + b.h / 2 - 5 - r + 3, 2, r * 2 - 6, '#5a8a78'); }
 }
-/** Was zwischen den besonderen Orten liegt: Hallen, Tanks oder einfach eine ruhige Wiese. */
+/** Rohrbrücke: Leitungen in drei Farben laufen quer über den Hof, dazwischen Pumpen. */
+function rack(k: Kit, b: Box): void {
+  k.square(b, '#234f3c', 6);
+  for (const [i, y] of Array.from({ length: Math.max(1, Math.floor((b.h - 16) / 26)) }, (_, q) => b.y + 12 + q * 26).entries()) {
+    for (const o of [0, 8]) pipe(k, b.x + 5, y + o, b.x + b.w - 5, y + o, 5, PIPE[(i + o / 8) % 3]);
+    for (let x = b.x + 16 + (i % 2) * 14; x < b.x + b.w - 14; x += 34) { k.shade(x + 3, y + 2, 9, 11, 0.6); k.rect(x, y - 2, 8, 16, '#52886a', BUILT); k.rect(x, y - 2, 8, 2, '#a8d8b8'); k.rect(x + 2, y + 4, 4, 4, i % 2 ? '#ff8a5a' : '#ffd23c'); }
+  }
+}
+/** Lagerplatz: Kisten und Fässer in Reihen, darüber ein Portalkran. */
+function stock(k: Kit, b: Box): void {
+  k.square(b, '#33564a', 5);
+  const tints = ['#d8a83c', '#4f94a0', '#b86a4a', '#8ab08a'];
+  for (let y = b.y + 9; y < b.y + b.h - 12; y += 15) for (let x = b.x + 9, i = 0; x < b.x + b.w - 16; x += 14, i++) {
+    if (i % 5 === 4) continue;
+    const c = tints[(Math.floor(i / 5) + Math.round((y - b.y) / 15)) % 4]!;
+    k.shade(x + 2, y + 2, 11, 9, 0.6); k.rect(x, y, 11, 8, c, BUILT); k.rect(x, y, 11, 2, tint(c, 1.35)); k.rect(x, y + 7, 11, 1, tint(c, 0.55)); k.rect(x + 5, y + 2, 1, 5, tint(c, 0.7));
+  }
+  if (b.w > 60 && b.h > 50) { const x = Math.round(b.x + b.w * 0.6); k.shade(x + 5, b.y + 6, 5, b.h - 12, 0.6); k.rect(x, b.y + 4, 5, b.h - 8, '#e0b040', BUILT); k.rect(x + 1, b.y + 4, 1, b.h - 8, '#ffe08a'); k.rect(x - 4, b.y + b.h * 0.4, 13, 9, '#d8dce4', BUILT); }
+}
+/** Was zwischen den besonderen Orten liegt: Hallen, Rohre, Lager, Tanks oder einfach eine ruhige Wiese. */
 function works(k: Kit, b: Box, i: number): void {
   if (b.w < 26 || b.h < 26) { k.lawn(b); return; }
   const kind = i % 7;
   if (kind === 1) { k.lawn(b); tanks(k, { ...b, h: Math.min(b.h, 38) }); if (b.h > 84) tanks(k, { ...b, y: b.y + b.h - 38, h: 38 }); if (b.h > 50) pipe(k, b.x + 8, b.y + 40, b.x + b.w - 8, b.y + 40, 4, PIPE[i % 2]); return; }
-  if (kind === 4) { k.lawn(b, '#2f5c30'); for (let y = b.y + 13; y < b.y + b.h - 8; y += 17) k.avenue(b.x + 5, y, b.x + b.w - 5, y, 17, 5); return; } // Obstwiese
+  if (kind === 4) { stock(k, b); return; }
   if (kind === 6) { k.lawn(b, '#34582c'); for (let x = b.x + 5; x < b.x + b.w - 5; x += 5) k.rect(x, b.y + 5, 2, b.h - 10, (x / 5) % 2 ? '#3f6a30' : '#2a4a26'); for (let q = 0; q < 4; q++) { const [x, y] = [Math.round(b.x + b.w * (0.2 + q * 0.2)), Math.round(b.y + b.h * (0.3 + (q % 2) * 0.4))]; k.shade(x - 2, y + 3, 9, 2); k.disc(x, y, 4, '#d8c058', BUILT); k.disc(x, y, 2, '#a88a3a'); } return; } // Acker mit Strohballen
-  if (kind === 2 || kind === 5) { k.lawn(b); k.avenue(b.x + 3, b.y + 6, b.x + b.w - 3, b.y + 6, 11, 4); k.avenue(b.x + 3, b.y + b.h - 7, b.x + b.w - 3, b.y + b.h - 7, 11, 4); return; }
+  if (kind === 2) { rack(k, b); return; }
+  if (kind === 5) { k.lawn(b); k.avenue(b.x + 3, b.y + 6, b.x + b.w - 3, b.y + 6, 11, 4); k.avenue(b.x + 3, b.y + b.h - 7, b.x + b.w - 3, b.y + b.h - 7, 11, 4); return; }
   k.square(b, '#275c3e', 6);
   const c = ROOF[(i >> 1) % 4]!;
   if (b.h > 58 && kind === 0) { const w = Math.min(b.w - 16, 96); const x = b.x + (b.w - w) / 2; k.saw(x, b.y + 20, w, b.h - 34, 12, c, 13); return; }
@@ -136,7 +155,7 @@ function build(k: Kit): void {
     const half = right - side - 8 >> 1;
     const spot = (b: Box, paint: Place) => paint(k, b, Math.round(b.x + b.w / 2), Math.round(b.y + b.h / 2));
     if (spare > 210) { spot({ x: mid + 16, y: 8, w: half - 34, h: spare * 0.5 }, sheep); spot({ x: mid + 16, y: 14 + spare * 0.5, w: half - 34, h: spare * 0.42 }, weather); } else spot({ x: mid + 16, y: 8, w: half - 34, h: spare - 8 }, weather);
-    spot({ x: side + 16, y: cross + R + 14, w: half - 30, h: Math.max(20, spare - 84) }, tulips);
+    spot({ x: side + 16, y: cross + R + 14, w: half - 30, h: Math.max(20, spare - 26) }, tulips);
     for (const x of [mid - 12, mid + 12, side + 11, right - 11]) for (const [a, b] of [[4, cross - R - 12], [cross + R + 12, S - 4]] as const) k.avenue(x, a, x, b, 13, 4);
   }
 
@@ -168,7 +187,6 @@ function build(k: Kit): void {
   const band = cross - R - 8;
   fixed(2, mid - R * 0.52, Math.max(20, band * 0.46), 46, Math.min(44, S * 0.13 + 6), (x, y) => { k.drum(x, y + 5, 14, 10, '#4ab088', { panes: true, dome: false }); k.disc(x, y - 5, 11, '#1a3a30'); k.stamp(x, y - 5, WAVE); k.panes(x - 18, y + 15, 37, 3, 5); }); // Messwarte
   fixed(5, mid + R * 0.79, S - 30, 44, 38, (x, y) => { k.flat(x - 18, y + 1, 36, 14, 10, '#3c8a98', { plain: true }); k.stamp(x - 9, y - 3, DROP); for (const s of [3, 11]) k.drum(x + s, y - 2, 3, 6, '#d0f0f4'); for (const s of [-12, 0, 12]) pipe(k, x + s, y + 14, x + s, y + 19, 3, PIPE[1]); }); // Pumpenhaus
-  fixed(11, mid - R * 0.52, S - 34, 68, 52, (x, y) => { k.flat(x - 31, y + 6, 62, 16, 11, '#6a8a78', { plain: true }); k.drum(x, y + 9, 16, 17, '#e4f4e8', { dome: true, panes: true }); for (const s of [-23, 23]) { k.disc(x + s, y + 2, 5, '#3a5a4c'); k.stamp(x + s, y + 2, SIGN); } }); // Reaktorblock
 
   // Drei Kühltürme: das Erkennungszeichen des Viertels.
   k.square(cool, '#2a5c46', 6);
@@ -198,12 +216,24 @@ function build(k: Kit): void {
   }
   for (const f of later) f();
   for (const f of todo) f();
-  // Der Schutzbau um den Kern: Betonring mit Ankern, darin steht das Becken.
+  // Der Schutzbau um den Kern ist das letzte Haus, der Reaktorblock: Betonring mit Fenstern, darin zwölf Kammern um das Becken.
   const c = Math.min(76, inner - 5);
-  k.hoop(cx, cy, c, 4, '#5aa87a', BUILT); k.hoop(cx, cy, c, 1, '#c0ffcf', BUILT); k.disc(cx, cy, c - 4, '#173f2c', BUILT);
-  // Innen ein Umlauf mit Stegen zum Becken.
-  if (c > 50) { k.hoop(cx, cy, Math.round(c * 0.76), 3, '#24583e'); for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * TAU; k.line(cx + Math.cos(a) * c * 0.5, cy + Math.sin(a) * c * 0.5, cx + Math.cos(a) * (c - 4), cy + Math.sin(a) * (c - 4), 3, '#2f6a4a'); } }
-  for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; k.rect(cx + Math.cos(a) * (c - 2) - 1, cy + Math.sin(a) * (c - 2) - 1, 3, 3, '#eaffe8'); }
+  k.house(11, cx, cy, Math.round(c * 1.5), Math.round(c * 1.5), () => {
+    k.shade(cx + 4, cy + c - 2, c * 0.7, 5, 0.6);
+    k.disc(cx, cy, c + 1, '#1a3a2c', BUILT); k.hoop(cx, cy, c, 7, '#6f9c86', BUILT); k.hoop(cx, cy, c, 1, '#d8ffe4', BUILT); k.hoop(cx, cy, c - 6, 1, '#2c5442', BUILT);
+    k.disc(cx, cy, c - 7, '#153a2a', BUILT);
+    const chamber = (a: number, d: number) => [cx + Math.cos(a) * d, cy + Math.sin(a) * d] as const;
+    for (let i = 0; i < 12; i++) {
+      const wall = (i / 12) * TAU;
+      k.line(...chamber(wall, c * 0.48), ...chamber(wall, c - 7), 3, '#3f7a5c', BUILT);
+      // In jeder Kammer ein Aggregat: Pumpe oder Wärmetauscher.
+      const [x, y] = chamber(((i + 0.5) / 12) * TAU, c * 0.7).map(Math.round) as [number, number];
+      if (c > 50) { if (i % 2) { k.disc(x, y, 5, '#2c6650', BUILT); k.disc(x, y, 3, '#7ab0c0', BUILT); k.rect(x, y, 1, 1, '#eafff4'); } else { k.rect(x - 4, y - 4, 9, 9, '#2c6650', BUILT); for (const o of [-3, 0, 3]) k.rect(x - 3, y + o, 7, 1, '#d8c878'); } }
+    }
+    k.hoop(cx, cy, Math.round(c * 0.5), 3, '#4f8c6c', BUILT); k.hoop(cx, cy, Math.round(c * 0.5), 1, '#b8f0cc', BUILT);
+    for (let i = 0; i < 36; i++) { const [x, y] = chamber(((i + 0.5) / 36) * TAU, c - 3.5); k.panes(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
+  }, false);
+  k.mark('hall', cx, cy); k.mark('hall', c, c);
 }
 
 export const map: CityPlan = {

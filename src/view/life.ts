@@ -13,8 +13,10 @@ export function smoke(p: Painter, x: number, y: number, now: number, seed: numbe
 }
 
 /** Wagen hintereinander auf einer geraden Linie, vorn ein Scheinwerfer, der die Stadt vor sich beleuchtet. */
-export function train(p: Painter, o: { at: number; line: number; vertical: boolean; dir: 1 | -1; wagons: number; size: [number, number]; body: string; roof: string; lamp: number }): void {
+export function train(p: Painter, o: { at: number; line: number; vertical: boolean; dir: 1 | -1; wagons: number; size: [number, number]; body: string; roof: string; lamp: number; shine: (x: number, y: number) => number }): void {
   const [long, wide] = o.size;
+  // Wo die Stadt dunkel ist, fährt nichts: Jeder Wagen taucht am Rand des Lichts auf und wieder unter.
+  const seen = (along: number) => { const s = o.at + along * o.dir; return Math.min(1, o.vertical ? o.shine(o.line + wide / 2, s) * 1.6 : o.shine(s, o.line + wide / 2) * 1.6); };
   const put = (along: number, off: number, l: number, w: number, c: string, a = 1) => {
     const s = Math.round(o.dir > 0 ? o.at + along : o.at - along - l);
     const t = Math.round(o.line + off);
@@ -28,13 +30,17 @@ export function train(p: Painter, o: { at: number; line: number; vertical: boole
   };
   for (let k = 0; k < o.wagons; k++) {
     const from = -k * (long + 1) - long;
-    put(from, 0, long, wide, o.body);
-    put(from + 1, 1, long - 2, wide - 2, o.roof);
-    for (let j = 2; j < long - 1; j += 3) { put(from + j, 0, 1, 1, '#fff3b0'); put(from + j, wide - 1, 1, 1, '#fff3b0'); }
-    lit(from + long / 2, o.lamp * 0.8);
+    const a = seen(from + long / 2);
+    if (a <= 0.05) continue;
+    put(from, 0, long, wide, o.body, a);
+    put(from + 1, 1, long - 2, wide - 2, o.roof, a);
+    for (let j = 2; j < long - 1; j += 3) { put(from + j, 0, 1, 1, '#fff3b0', a); put(from + j, wide - 1, 1, 1, '#fff3b0', a); }
+    lit(from + long / 2, o.lamp * 0.8 * a);
   }
-  put(-1, 0, 1, 1, '#ffffff'); put(-1, wide - 1, 1, 1, '#ffffff');
-  lit(9, o.lamp); lit(22, o.lamp * 0.75);
+  const a = seen(0);
+  if (a <= 0.05) return;
+  put(-1, 0, 1, 1, '#ffffff', a); put(-1, wide - 1, 1, 1, '#ffffff', a);
+  lit(9, o.lamp * a); lit(22, o.lamp * 0.75 * a);
 }
 
 /** Läuft von -pad bis len + pad und dann wieder von vorn. */

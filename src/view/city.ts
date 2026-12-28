@@ -155,7 +155,7 @@ export function finish(w: number, h: number, runs: Run[], rings: Kit['rings'], k
   const wide = runs.filter((q) => q.size >= 6 && q.to - q.from > 50);
   const sum = wide.reduce((n, q) => n + q.to - q.from, 0);
   const cars: Car[] = [];
-  if (sum) for (let i = 0; i < 46; i++) {
+  if (sum) for (let i = 0; i < Math.round(Math.min(150, sum / 26)); i++) {
     let at = r() * sum;
     const q = wide.find((a) => (at -= a.to - a.from) < 0) ?? wide[0]!;
     // Rechtsverkehr, auf breiten Straßen in mehreren Spuren.

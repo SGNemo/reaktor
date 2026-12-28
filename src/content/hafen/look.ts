@@ -41,7 +41,21 @@ export const look: QuarterLook = {
     night: '#06101a', street: '#2f9c96', accent: '#6ff0dc', ink: '#e8fff6', outline: '#040a10', gold: '#ffd23c', unknown: '#ff7ae0',
   },
   city: map,
-  life(p, { lit, now, on }) {
+  starts: [
+    { does: ['sign', 'birds'], color: '#5fe0d0' }, // Fischbude
+    { does: ['spray', 'birds'], color: '#8fe8ff' }, // Bootshaus
+    { does: ['floors', 'van'], color: '#ffa04a' }, // Netzlager
+    { does: ['sign', 'crowd'], color: '#ffb04a' }, // Hafenkneipe
+    { does: ['bell', 'van'], color: '#ffd23c' }, // Zollhaus
+    { does: ['weld', 'crane'], color: '#ff8a4a' }, // Werft
+    { does: ['steam', 'van'], color: '#dff4ff' }, // Kühlhaus
+    { does: ['crowd', 'birds'], color: '#ffffff' }, // Fischmarkt
+    { does: ['floors', 'sign'], color: '#7fe8d8' }, // Reederei
+    { does: ['spray', 'weld'], color: '#8fe8ff' }, // Trockendock
+    { does: ['crane'], color: '#ff7a4d' }, // Containerkran
+    { does: ['beam', 'birds'], color: '#fff0b0' }, // Leuchtturm
+  ],
+  life(p, { lit, now, on, shine }) {
     const { city } = p;
     // Schlepper fahren durch die Fahrrinne, sobald das erste Haus leuchtet.
     const lanes = city.marks.lane!;
@@ -49,21 +63,23 @@ export const look: QuarterLook = {
       const down = k % 2 ? 1 : -1;
       const y = mod(k * 170 + now * (5 + k * 1.5) * down, city.h + 60) - 30;
       const x = lanes[k]!.x + Math.sin(y / 38) * 5;
-      const box = (dx: number, dy: number, w: number, h: number, c: string) => p.cars.rect(Math.round(x + dx) * PIXEL, Math.round(y + dy * down) * PIXEL - (down < 0 ? h * PIXEL : 0), w * PIXEL, h * PIXEL, c);
+      const day = Math.min(1, shine(x + 4, y) * 1.6);
+      const box = (dx: number, dy: number, w: number, h: number, c: string) => p.cars.rect(Math.round(x + dx) * PIXEL, Math.round(y + dy * down) * PIXEL - (down < 0 ? h * PIXEL : 0), w * PIXEL, h * PIXEL, c, day);
       box(2, -9, 1, 5, '#2f8fb0'); box(6, -9, 1, 5, '#2f8fb0');
       box(1, -4, 7, 10, '#d8efe8'); box(2, 6, 5, 2, '#d8efe8'); box(3, 8, 3, 1, '#d8efe8');
       box(2, -2, 5, 4, ['#ff7a4d', '#ffd45a', '#4ad0c0'][k]!); box(4, 4, 1, 1, '#ffffff');
-      p.light(x * PIXEL + 8, y * PIXEL, 34);
+      p.light(x * PIXEL + 8, y * PIXEL, 34 * day);
     }
     // Segelboote kreuzen im Becken.
     for (const [i, q] of (city.marks.sail ?? []).entries()) if (lit > i * 3) {
       const t = now * 0.09 + i * 2;
       const [x, y, dir] = [Math.round(q.x + Math.cos(t) * city.w * 0.07), Math.round(q.y + Math.sin(t * 2) * 6), Math.sin(t) < 0 ? 1 : -1];
-      const dot = (a: number, b: number, w: number, h: number, c: string) => p.cars.rect((x + (dir > 0 ? a : -a - w)) * PIXEL, (y + b) * PIXEL, w * PIXEL, h * PIXEL, c);
+      const day = Math.min(1, shine(x, y) * 1.6);
+      const dot = (a: number, b: number, w: number, h: number, c: string) => p.cars.rect((x + (dir > 0 ? a : -a - w)) * PIXEL, (y + b) * PIXEL, w * PIXEL, h * PIXEL, c, day);
       dot(-5, 0, 10, 2, '#a85a4a'); dot(0, -11, 1, 11, '#8a6a4c');
       for (let j = 0; j < 9; j++) dot(1, -10 + j, 1 + Math.floor(j * 0.6), 1, '#f4fffb');
       for (let j = 2; j < 9; j++) dot(-1 - Math.floor(j * 0.45), -10 + j, Math.floor(j * 0.45) + 1, 1, '#ff9a6c');
-      p.light(x * PIXEL, y * PIXEL, 14 * PIXEL);
+      p.light(x * PIXEL, y * PIXEL, 14 * PIXEL * day);
     }
     // Windräder drehen sich, das große Schiff raucht.
     for (const [i, q] of (city.marks.rotor ?? []).entries()) if (on(q.x, q.y)) spokes(p, q.x, q.y, 13, 3, now * 0.9 + i, '#f4fffb', 1);

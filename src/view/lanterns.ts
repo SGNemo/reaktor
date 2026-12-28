@@ -39,14 +39,13 @@ export class Lanterns {
   }
   /** Alles, was noch glüht, leuchtet noch einmal voll auf. */
   flare(): void { this.fresh.fill(1); }
-  /** Ein Ring aus Licht läuft nach außen: zwischen den Abständen from und to. */
-  ring(x: number, y: number, from: number, to: number, time: number): void {
-    this.city?.lamps.forEach((q, i) => {
-      const d = Math.hypot(q.x - x, q.y - y);
-      if (d >= from && d < to && this.heat[i]! < 0.1) this.ink[i] = undefined;
-      if (d >= from && d < to) this.fresh[i] = 1;
-      if (d >= from && d < to) this.left[i] = Math.max(this.left[i]!, time);
-    });
+  /** Diese Laternen leuchten auf: Das Licht eines neuen Hauses kommt gerade vorbei. */
+  touch(which: readonly number[], time: number): void {
+    for (const i of which) {
+      if (this.heat[i]! < 0.1) this.ink[i] = undefined;
+      this.fresh[i] = 1;
+      this.left[i] = Math.max(this.left[i]!, time);
+    }
   }
   /** Die Kette ist vorbei: Das Licht läuft zum Haus. Je weiter weg, desto früher ist die Laterne aus. */
   drain(x: number, y: number, time: number): void {
