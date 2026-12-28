@@ -82,7 +82,7 @@ export class Effects {
   wires: Wire[] = [];
   holes: Hole[] = [];
   /** Strom schießt von hier durch alle Straßen der Stadt, auch durch die dunklen. x und y im Feld. */
-  rush: (Timed & { x: number; y: number; color: string }) | null = null;
+  rush: (Timed & { x: number; y: number; color: string; a: number }) | null = null;
   banner: (Timed & { text: string; sub: string; color: string }) | null = null;
   /** Namen von Kombis, die gerade von einer neueren abgelöst wurden. Sie bleiben klein darunter stehen. */
   past: (Timed & { text: string; color: string; /** Zum wievielten Mal in diesem Run. */ n?: number })[] = [];
@@ -151,6 +151,13 @@ export class Effects {
   }
   private beats: number[] = [];
   private clock = 0;
+  /** Startet ihn. Er zählt als großer heller Moment: Läuft schon einer oder ist gerade genug los, fällt er aus. Im ruhigen Modus langsam und matt. */
+  race(x: number, y: number, color: string): void {
+    if (this.rush || this.beat() < 1) return;
+    this.rush = { x, y, t: 0, d: this.calm ? 2.2 : 1.1, color, a: this.calm ? 0.3 : 0.7 };
+    // Er macht jede Straße einmal hell und wieder dunkel, darum zählt er doppelt.
+    this.beats.push(this.clock - 0.1);
+  }
   /** Was die Kamera zeigt. Im ruhigen Modus blenden Licht und Dunkel weich über, statt zu springen. */
   seen = { flash: 0, shade: 0 };
   stop(s: number): void { if (!this.calm) this.freeze = Math.max(this.freeze, s); }

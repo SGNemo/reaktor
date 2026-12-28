@@ -306,12 +306,12 @@ export const combos = {
             p.over.rect(ex + i2 * q, j2 > 0 ? ey + q - 12 : ey - q, 4, 12, '#ffffff', grow);
           }
         } else {
-          p.addHalo(p.fxGlow, '#c9d0ff', ex, ey, 130 * (1.6 - t), a);
+          p.addHalo(p.fxGlow, '#c9d0ff', ex, ey, 130 * (1.6 - t), a * (fx.calm ? 0.4 : 1));
           p.fxGlow.rect(ex - 3, ey - 90 * a, 6, 180 * a, '#ffffff', a);
           p.fxGlow.rect(ex - 90 * a, ey - 3, 180 * a, 6, '#ffffff', a);
         }
       });
-      p.addHalo(p.fxGlow, '#b8ff4a', x, y, 90 + 20 * Math.sin(now * 50), a);
+      p.addHalo(p.fxGlow, '#b8ff4a', x, y, 90 + 20 * Math.sin((fx.calm ? 0 : now) * 50), a);
       p.addDisc(p.over, '#ffffff', x, y, 11 * a);
     },
   },
@@ -324,7 +324,7 @@ export const specials: Record<string, SpecialLook> = {
       fx.blink(0.45, '#c9d0ff');
       fx.kick(16);
       fx.stop(0.08);
-      fx.lamp(x, y, 420, 0.9);
+      fx.lamp(x, y, 420, 0.9, fx.calm ? 0.35 : 1);
     },
   },
 };

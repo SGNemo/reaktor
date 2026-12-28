@@ -279,7 +279,7 @@ export class Districts {
   }
 
   /** Ein Ring aus Strom läuft durch alle Straßen der Stadt. r = wie weit er schon ist, in Stadtpixeln. */
-  surge(p: Painter, x: number, y: number, r: number, color: string, wide = 80): void {
+  surge(p: Painter, x: number, y: number, r: number, color: string, wide = 80, a = 1): void {
     const { way } = this.city!;
     for (let j = 0; j < way.length; j++) {
       if (way[j] !== 1) continue;
@@ -287,9 +287,9 @@ export class Districts {
       const back = r - Math.hypot(cx - x, cy - y);
       if (back < 0 || back > wide) continue;
       const k = 1 - back / wide;
-      p.cars.rect(cx * PIXEL, cy * PIXEL, 2 * PIXEL, 2 * PIXEL, back < 20 ? '#ffffff' : color, k);
-      if (j % 9 === 0) p.light(cx * PIXEL, cy * PIXEL, 34 * PIXEL * k);
-      if (j % 4 === 0 && back < 24) p.addHalo(p.glow, color, cx * PIXEL, cy * PIXEL, 20 * PIXEL, 0.6);
+      p.cars.rect(cx * PIXEL, cy * PIXEL, 2 * PIXEL, 2 * PIXEL, back < 20 && a > 0.5 ? '#ffffff' : color, k * a);
+      if (j % 9 === 0) p.light(cx * PIXEL, cy * PIXEL, 34 * PIXEL * k, undefined, a);
+      if (j % 4 === 0 && back < 24) p.addHalo(p.glow, color, cx * PIXEL, cy * PIXEL, 20 * PIXEL, 0.6 * a);
     }
   }
   /** Hebt den schon erreichten Teil eines Stadtteils an, als stünde er unter Überspannung. k = wie stark, 0 bis 1. */

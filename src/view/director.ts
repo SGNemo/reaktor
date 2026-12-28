@@ -1113,7 +1113,7 @@ export class Director {
     // Erst wenn das ganze Viertel am Netz ist, gehen auch die Ecken dazwischen an.
     if (fx.rush) {
       const k = fx.rush.t / fx.rush.d;
-      this.districts.surge(p, X(fx.rush.x) / PIXEL, Y(fx.rush.y) / PIXEL, (Math.hypot(p.city.w, p.city.h) / 2) * (1 - (1 - k) ** 2) + 80 * k, fx.rush.color, 60 + 90 * k);
+      this.districts.surge(p, X(fx.rush.x) / PIXEL, Y(fx.rush.y) / PIXEL, (Math.hypot(p.city.w, p.city.h) / 2) * (1 - (1 - k) ** 2) + 80 * k, fx.rush.color, 60 + 90 * k, fx.rush.a);
     }
     if (this.districts.whole) {
       const last = p.city.spots[this.houses.length - 1]!;

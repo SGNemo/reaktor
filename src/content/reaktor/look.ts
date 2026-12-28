@@ -206,7 +206,7 @@ export const blasts: Record<string, BlastLook> = {
   kern: (fx, b) => {
     slam(fx, b, [CORE, CORE, '#f4ffa0'], 1);
     // Er bricht aus dem Ring aus: Der Strom schießt durch Rohre und Straßen bis an den Stadtrand.
-    fx.rush = { x: b.x, y: b.y, t: 0, d: 1.1, color: CORE };
+    fx.race(b.x, b.y, CORE);
   },
 };
 
