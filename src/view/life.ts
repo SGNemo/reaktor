@@ -5,10 +5,10 @@ import { PIXEL } from './style';
 
 /** Rauchfahne, die aufsteigt und mit dem Wind nach rechts zieht. glow färbt den Anfang wie Glut. */
 export function smoke(p: Painter, x: number, y: number, now: number, seed: number, color: string, size = 1, glow = ''): void {
-  for (let i = 0; i < 6; i++) {
-    const k = (now * 0.13 + i / 6 + seed * 0.37) % 1;
+  for (let i = 0; i < 9; i++) {
+    const k = (now * 0.13 + i / 9 + seed * 0.37) % 1;
     const drift = k * 26 + Math.sin(seed * 5 + k * 5) * 5;
-    p.cars.dot((x + drift * size) * PIXEL, (y - k * 22 * size) * PIXEL, (5 + k * 15) * size, glow && k < 0.18 ? glow : color, 0.55 * Math.sin(Math.min(1, k * 5) * Math.PI / 2) * (1 - k));
+    p.cars.dot((x + drift * size) * PIXEL, (y - k * 22 * size) * PIXEL, (3 + k * 6) * size, glow && k < 0.18 ? glow : color, 0.42 * Math.sin(Math.min(1, k * 5) * Math.PI / 2) * (1 - k));
   }
 }
 

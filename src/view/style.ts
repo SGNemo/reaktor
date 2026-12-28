@@ -116,7 +116,7 @@ export type ComboLooks = Partial<Record<ComboId, ComboLook>>;
 export let PIXEL = 2;
 export function setPixel(v: number): void { PIXEL = v; }
 /** Deckkraft vom Dauerlicht fertiger Häuser. Mehr macht Teilchen unlesbar. */
-export const LIT = 0.58;
+export const LIT = 0.66;
 /** So viel bleibt von den Farben der unversorgten Stadt. */
-export const NIGHT = 0.55;
+export const NIGHT = 0.32;
 export const FONT = 'Jersey 15';
