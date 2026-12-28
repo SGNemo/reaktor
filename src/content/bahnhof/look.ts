@@ -1,5 +1,6 @@
 import { loop, smoke, train } from '../../view/life';
 import { map } from './map';
+import { PIXEL } from '../../view/style';
 import type { ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
 import { clamp, ease, type Effects } from '../../view/effects';
 import { RIDE } from '../../view/replay';
@@ -48,9 +49,9 @@ export const look: QuarterLook = {
         const gone = (at - q.x) * dir;
         const go = gone < 0 || gone > len + 40;
         const c = go ? '#59ff8a' : '#ff4d3a';
-        p.cars.rect(q.x * 2, q.y * 2, 6, 4, '#1c2029');
-        p.cars.rect(q.x * 2 + (go ? 4 : 0), q.y * 2, 2, 4, c);
-        p.addHalo(p.glow, c, q.x * 2 + 3, q.y * 2 + 2, 14, 0.7);
+        p.cars.rect(q.x * PIXEL, q.y * PIXEL, 6, 4, '#1c2029');
+        p.cars.rect(q.x * PIXEL + (go ? 4 : 0), q.y * PIXEL, 2, 4, c);
+        p.addHalo(p.glow, c, q.x * PIXEL + 3, q.y * PIXEL + 2, 14, 0.7);
       }
     }
     // Dampf über Stellwerk, Lokschuppen und Drehscheibe.

@@ -1,5 +1,6 @@
 import { art, type Box, BUILT, type Kit, OPEN, RAIL, tint } from '../../view/mapkit';
 import type { CityPlan } from '../../view/style';
+import { basins, bricks, chemistry, mill, mine, type Place, quarry, settlement, track, turbines } from './places';
 
 const RUST = ['#8a4030', '#7a3c34', '#94502f', '#6a4448'] as const;
 const PIPE = ['#b8704a', '#a08878', '#8a9a8c'] as const;
@@ -52,9 +53,9 @@ function hall(k: Kit, b: Box): void {
   if (w < 24 || d < 14) return yard(k, b, 3);
   if (k.r() < 0.65) k.saw(b.x + 5, b.y + 15, w, d, 11, roof, k.pick([9, 11, 13]));
   else { const m = Math.max(1, Math.round(d / 24)); for (let i = 0; i < m; i++) { k.gable(b.x + 5, b.y + 15 + (i * d) / m, w, d / m, 11, tint(roof, 1 - (i % 2) * 0.1), true, { blind: i < m - 1 }); for (let x = b.x + 12; x < b.x + w - 6; x += 16) k.rect(x, b.y + 5 + (i * d) / m, 9, 2, '#ffcf8a'); } }
-  const n = Math.round(1 + b.w / 45);
-  const from = b.x + 14 + k.r() * Math.max(0, b.w - 30 - n * 15);
-  for (let i = 0; i < n; i++) stack(k, from + i * 15, b.y + 24, 32 - i * 3, 4);
+  const q = k.r();
+  if (q < 0.34) { const n = b.w > 80 ? 2 : 1; for (let i = 0; i < n; i++) stack(k, b.x + b.w * 0.62 + i * 16, b.y + 26, 34 - i * 5, 4); }
+  else if (q < 0.7) for (let x = b.x + 16; x < b.x + b.w - 16; x += 21) { k.disc(x, b.y + 17, 4, '#3a2422', BUILT); k.disc(x, b.y + 16, 3, '#a08478'); k.rect(x, b.y + 14, 1, 5, '#5a4440'); }
   for (let x = b.x + 10; x < b.x + b.w - 16; x += 24) if (k.r() < 0.6) { k.rect(x, b.y + b.h - 8, 14, 5, k.pick(['#b84a3a', '#c8b0a0', '#d89a3c']), BUILT); k.rect(x + 15, b.y + b.h - 8, 4, 5, '#dcc8b8', BUILT); }
 }
 
@@ -81,12 +82,18 @@ function build(k: Kit): void {
   const low = ty + 20;
   const o = { min: 58, max: 128, size: () => 6, skew: 0.12 };
   const box = (x0: number, y0: number, x1: number, y1: number): Box => ({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
-  const blocks: Box[] = [
-    ...k.split(box(0, 0, V - 6, h * 0.27 - 4), o), ...k.split(box(0, h * 0.27 + 4, V - 6, H - 6), o),
-    box(V + 6, 0, cx - 4, H - 6), ...k.split(box(cx + 20, 0, V2 - 4, cy - 12), o), ...k.split(box(cx, cy + 30, V2 - 4, H - 6), o),
-    ...k.split(box(V2 + 4, 0, w, h * 0.33 - 4), o), ...k.split(box(V2 + 4, h * 0.33 + 4, w, H - 6), o),
-    ...k.split(box(0, low, V - 6, h), o), ...k.split(box(V + 6, low, V2 - 4, h), o), ...k.split(box(V2 + 4, low - 10, w, h), o),
-  ].filter((b) => b.w > 8 && b.h > 8);
+  // Erst große Felder für die besonderen Orte, der Rest wird in Höfe und Hallen geteilt.
+  const roomy = { min: 104, max: 190, size: () => 6, skew: 0.1 };
+  const fields: Box[] = [
+    box(0, 0, V - 6, h * 0.27 - 4), box(0, h * 0.27 + 4, V - 6, H - 6), box(cx + 20, 0, V2 - 4, cy - 12), box(cx, cy + 30, V2 - 4, H - 6),
+    box(V2 + 4, 0, w, h * 0.33 - 4), box(V2 + 4, h * 0.33 + 4, w, H - 6), box(0, low, V - 6, h), box(V + 6, low, V2 - 4, h), box(V2 + 4, low - 10, w, h),
+  ].flatMap((b) => k.split(b, roomy));
+  const later: (() => void)[] = [];
+  const at = (fx: number, fy: number, minW: number, minH: number, paint: Place) => { const b = k.take(fields, fx, fy, minW, minH); if (b) later.push(() => paint(k, b, Math.round(b.x + b.w / 2), Math.round(b.y + b.h / 2))); };
+  if (fields.length > 10) { at(0.08, 0.1, 110, 100, quarry); at(0.08, 0.42, 110, 90, mine); at(0.5, 0.55, 104, 80, mill); at(0.8, 0.45, 104, 80, chemistry); at(0.66, 0.12, 90, 60, basins); at(0.95, 0.1, 90, 70, bricks); at(0.05, 0.95, 90, 80, settlement); at(0.24, 0.95, 100, 56, track); at(0.5, 0.95, 90, 70, turbines); }
+  // Der Hochofen bekommt freie Fläche um sich, er ist das Wahrzeichen.
+  const free = k.take(fields, 0.9, 0.85, 110, 96);
+  const blocks: Box[] = [box(V + 6, 0, cx - 4, H - 6), ...(free ? [free] : []), ...fields.flatMap((b) => k.split(b, o))].filter((b) => b.w > 8 && b.h > 8);
   k.pave();
 
   const todo: (() => void)[] = [];
@@ -143,9 +150,12 @@ function build(k: Kit): void {
     k.rect(x - 9, y + 12, 8, 6, '#ffb04a'); k.rect(x - 7, y + 13, 4, 6, '#fff3d0'); k.rect(x - 6, y + 18, 3, 9, '#ff7a2e'); k.rect(x - 6, y + 25, 40, 4, '#ff7a2e'); k.rect(x - 6, y + 26, 40, 1, '#ffe3a0'); pipe(k, x - 2, y - 12, 44, true, 3); k.panes(x + 10, y + 13, 30, 6, 4, 4); k.lamp(x + 10, y + 27);
   }));
 
+  for (const f of later) f();
   for (const [i, b] of blocks.entries()) {
     if (k.wet(b) > 0.03) { k.lawn(b); continue; }
-    if (b.w > 44 && b.h > 44 && i % 3 !== 1) hall(k, b); else yard(k, b, i % 4);
+    // Der lange Streifen am Kanal ist das Stahllager.
+    if (b.y < 1 && b.h > h * 0.5) yard(k, b, 2);
+    else if (b.w > 44 && b.h > 44 && i % 3 !== 1) hall(k, b); else yard(k, b, i % 4);
   }
   // Loren auf dem Abstellgleis
   for (let x = w * 0.32; x < w * 0.62; x += 13) if (k.r() < 0.7 && k.at(x, ty + 12) === RAIL) { k.rect(x, ty + 8, 11, 8, '#6a4034', BUILT); k.rect(x + 1, ty + 9, 9, 5, k.pick(['#241a1c', '#ff9a4a', '#8a8088'])); }
@@ -153,13 +163,21 @@ function build(k: Kit): void {
   // Rohrbrücken laufen über Straßen und Kanal hinweg und halten das Werk zusammen.
   pipe(k, 6, H - 12, V + w * 0.26, true, 3); pipe(k, V + 10, 8, H - 20, false, 3, PIPE[1]); pipe(k, V2 - 10, h * 0.36, H - h * 0.36 - 9, false, 3, PIPE[2]); pipe(k, V2 - 8, H - 12, w - V2, true, 2, PIPE[1]);
   k.rect(cx + w * 0.13 + 14, cy + 2, 14, 10, '#8a5a48', OPEN);
+  // Die Seilbahn trägt Kohle von der Zeche zum Hochofen, quer über alle Dächer.
+  const [pit, oven] = [k.marks.wheel?.at(-1), k.marks.stack!.at(-2)!];
+  if (pit && fields.length > 0) {
+    const [x0, y0, x1, y1] = [pit.x + 40, pit.y + 34, oven.x - 34, oven.y + 6];
+    for (let i = 0; i <= 6; i++) { const [x, y] = [Math.round(x0 + ((x1 - x0) * i) / 6), Math.round(y0 + ((y1 - y0) * i) / 6)]; k.mark('rope', x, y - 14); k.shade(x + 3, y - 2, 7, 3); k.rect(x - 1, y - 14, 3, 16, '#c8a090', BUILT); k.rect(x - 5, y - 14, 11, 2, '#ffd27a', BUILT); }
+    for (const d of [-4, 4]) k.line(x0, y0 - 13 + d * 0.4, x1, y1 - 13 + d * 0.4, 1, '#d8b0a0');
+  }
 }
 
 export const map: CityPlan = {
   seed: 47,
+  zoom: 1.35,
   ground: '#552b24',
   main: '#c4472a', road: '#b04228', alley: '#8a3826', kerb: '#3a1c18', rail: '#e8946a', lane: '#ffbf8a', node: '#ffe0c8',
-  plaza: '#7a4234', pin: '#ffc79a', wall: '#3c1a18', park: '#4a3e2a', tree: '#6a5e34',
+  plaza: '#7a4234', wall: '#3c1a18', park: '#4a3e2a', tree: '#6a5e34',
   windows: ['#ffe3a0', '#ffb04a', '#ff7a3c'],
   shadow: 14,
   water: { color: '#2f4640', shore: '#a8583c', glint: '#ff9a5c', reach: 7 },

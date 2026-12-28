@@ -20,6 +20,8 @@ export interface QuarterStyle {
 /** Farben und Grundriss eines Viertels. Farben gelten im Licht, die dunkle Fassung rechnet der Baukasten (mapkit.ts) selbst aus. */
 export interface CityPlan {
   seed: number;
+  /** So groß ist ein Stadtpixel auf dem Bildschirm. Je kleiner, desto mehr Stadt passt ins Bild. Von Viertel zu Viertel fällt der Wert. Ohne Angabe 2. */
+  zoom?: number;
   ground: string;
   /** Breite Straße, normale Straße, Gasse. */
   main: string;
@@ -30,9 +32,8 @@ export interface CityPlan {
   rail: string;
   lane: string;
   node: string;
-  /** Sockel der zwölf Häuser und seine Beinchen. */
+  /** Sockel der zwölf Häuser. */
   plaza: string;
-  pin: string;
   wall: string;
   park: string;
   tree: string;
@@ -108,8 +109,12 @@ export interface ComboLook {
 }
 export type ComboLooks = Partial<Record<ComboId, ComboLook>>;
 
-/** Ein Bildpixel der Stadt ist so viele Bildschirmpixel groß. */
-export const PIXEL = 2;
+/**
+ * Ein Bildpixel der Stadt ist so viele Bildschirmpixel groß. Jedes Viertel hat seine eigene Größe (CityPlan.zoom), der Painter stellt sie um.
+ * Immer frisch lesen, nie in einer Konstante merken.
+ */
+export let PIXEL = 2;
+export function setPixel(v: number): void { PIXEL = v; }
 /** Deckkraft vom Dauerlicht fertiger Häuser. Mehr macht Teilchen unlesbar. */
 export const LIT = 0.66;
 /** So viel bleibt von den Farben der unversorgten Stadt. */

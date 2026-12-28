@@ -1,5 +1,6 @@
 import { art, type Box, BUILT, type Kit, OPEN, tint, WATER } from '../../view/mapkit';
 import type { CityPlan } from '../../view/style';
+import { barrels, brigade, cars, casks, diesel, fish, glass, grid, linac, type Place, pond, sheep, solar, torus, tulips, weather } from './places';
 
 const TAU = Math.PI * 2;
 const ROOF = ['#3c7a55', '#2f6650', '#52886a', '#4a6e70'] as const;
@@ -64,14 +65,20 @@ function tanks(k: Kit, b: Box): void {
   k.rect(b.x + 1, b.y + 1, b.w - 2, b.h - 2, '#2c5a48', OPEN);
   for (let x = b.x + r + 4; x + r + 3 < b.x + b.w; x += r * 2 + 8) { k.drum(x, b.y + b.h / 2 + 3, r, 8, k.pick(['#c8dcd0', '#8ab8c0', '#b8c88a'])); k.rect(x - 1, b.y + b.h / 2 - 5 - r + 3, 2, r * 2 - 6, '#5a8a78'); }
 }
+/** Was zwischen den besonderen Orten liegt: Hallen, Tanks oder einfach eine ruhige Wiese. */
 function works(k: Kit, b: Box, i: number): void {
-  if (b.w < 26 || b.h < 26) { k.lawn(b); k.grove(b, 2); return; }
-  if (i % 4 === 1) { tanks(k, { ...b, h: Math.min(b.h, 36) }); if (b.h > 60) { k.lawn({ ...b, y: b.y + 36, h: b.h - 36 }); k.grove({ ...b, y: b.y + 36, h: b.h - 36 }, 5); } return; }
-  if (i % 4 === 3) { yard(k, b); return; }
+  if (b.w < 26 || b.h < 26) { k.lawn(b); return; }
+  const kind = i % 7;
+  if (kind === 1) { k.lawn(b); tanks(k, { ...b, h: Math.min(b.h, 38) }); if (b.h > 84) tanks(k, { ...b, y: b.y + b.h - 38, h: 38 }); if (b.h > 50) pipe(k, b.x + 8, b.y + 40, b.x + b.w - 8, b.y + 40, 4, PIPE[i % 2]); return; }
+  if (kind === 4) { k.lawn(b, '#2f5c30'); for (let y = b.y + 13; y < b.y + b.h - 8; y += 17) k.avenue(b.x + 5, y, b.x + b.w - 5, y, 17, 5); return; } // Obstwiese
+  if (kind === 6) { k.lawn(b, '#34582c'); for (let x = b.x + 5; x < b.x + b.w - 5; x += 5) k.rect(x, b.y + 5, 2, b.h - 10, (x / 5) % 2 ? '#3f6a30' : '#2a4a26'); for (let q = 0; q < 4; q++) { const [x, y] = [Math.round(b.x + b.w * (0.2 + q * 0.2)), Math.round(b.y + b.h * (0.3 + (q % 2) * 0.4))]; k.shade(x - 2, y + 3, 9, 2); k.disc(x, y, 4, '#d8c058', BUILT); k.disc(x, y, 2, '#a88a3a'); } return; } // Acker mit Strohballen
+  if (kind === 2 || kind === 5) { k.lawn(b); k.avenue(b.x + 3, b.y + 6, b.x + b.w - 3, b.y + 6, 11, 4); k.avenue(b.x + 3, b.y + b.h - 7, b.x + b.w - 3, b.y + b.h - 7, 11, 4); return; }
   k.square(b, '#275c3e', 6);
-  const n = Math.max(1, Math.round(b.w / 56));
-  for (let q = 0; q < n; q++) { const [w, d] = [Math.min(b.w / n - 8, 48), Math.min(26, b.h - 20)]; k.flat(b.x + 4 + (q * b.w) / n, b.y + b.h - d - 5, w, d, Math.min(12, b.h - d - 6), k.pick(ROOF)); }
-  k.avenue(b.x + 3, b.y + 4, b.x + b.w - 3, b.y + 4, 9, 2);
+  const c = ROOF[(i >> 1) % 4]!;
+  if (b.h > 58 && kind === 0) { const w = Math.min(b.w - 16, 96); const x = b.x + (b.w - w) / 2; k.saw(x, b.y + 20, w, b.h - 34, 12, c, 13); return; }
+  const n = Math.max(1, Math.round(b.w / 70));
+  for (let q = 0; q < n; q++) { const [w, d] = [b.w / n - 10, Math.min(30, b.h - 22)]; k.flat(b.x + 5 + (q * b.w) / n, b.y + b.h - d - 5, w, d, Math.min(14, b.h - d - 6), tint(c, 1 - q * 0.12)); }
+  k.avenue(b.x + 3, b.y + 6, b.x + b.w - 3, b.y + 6, 11, 3);
 }
 
 function build(k: Kit): void {
@@ -80,7 +87,7 @@ function build(k: Kit): void {
   const [cx, cy] = [Math.round(w / 2), Math.round(h / 2) + 3];
   const S = Math.min(w, h);
   // Alles kreist um den Kern: Schutzbau, innerer Ring, Graben mit Ringleitung, äußerer Ring.
-  const R = Math.round(Math.min(S * 0.285, 104));
+  const R = Math.round(Math.min(S * 0.25, 172));
   const [moat, wide] = [R - 10, Math.max(8, Math.round(R * 0.22))];
   const inner = moat - wide - 7;
   const P = moat - (wide >> 1) + 1;
@@ -104,16 +111,34 @@ function build(k: Kit): void {
   const box = (u: number, v: number, lu: number, lv: number): Box => (turn ? { x: v, y: u, w: lv, h: lu } : { x: u, y: v, w: lu, h: lv });
   const side = mid - R - 21;
   const right = mid + R + 21;
-  const blocks: Box[] = [];
-  const lots = (b: Box) => blocks.push(...k.split(b, { min: 64, max: 118, size: (d) => (d ? 4 : 6), skew: 0.1 }));
+  // Erst große Felder für die besonderen Orte, der Rest wird in Werkhöfe geteilt.
+  const fields: Box[] = [];
+  const lots = (b: Box) => fields.push(...k.split(b, { min: 84, max: 165, size: (d) => (d ? 4 : 6), skew: 0.1 }));
   lots(box(0, 0, side, cross - 6)); lots(box(0, cross + 6, side, S - cross - 6));
-  const cool = box(right, 0, long - right, cross - 6);
-  const low = box(right, cross + 6, long - right, S - cross - 6);
-  if (low.w > 150 && low.h > 120) { const m = Math.round((low.y + low.h * 0.5) / 2) * 2; k.street(false, m, low.x, low.x + low.w + 4, 6); blocks.push({ ...low, h: m - 3 - low.y }); lots({ ...low, y: m + 3, h: low.y + low.h - m - 3 }); } else lots(low);
+  const all = box(right, 0, long - right, cross - 6);
+  const [tr, th] = [Math.round(Math.max(13, Math.min(58, all.w * 0.135, all.h * 0.155))), Math.round(Math.max(12, Math.min(88, all.h * 0.25)))];
+  // Über den Kühltürmen liegt alles, was die Abwärme nutzt.
+  const strip = turn ? 0 : Math.max(0, all.h - tr * 2 - th - 36);
+  const cool = strip > 80 ? { ...all, y: all.y + strip, h: all.h - strip } : all;
+  const warm: Box[] = strip > 80 ? k.split({ ...all, h: strip - 4 }, { min: 84, max: 230, size: () => 4, skew: 0.08 }) : [];
+  lots(box(right, cross + 6, long - right, S - cross - 6));
+  const later: (() => void)[] = [];
+  const at = (from: Box[], fx: number, fy: number, minW: number, minH: number, paint: Place) => { const b = k.take(from, fx, fy, minW * 1.5, minH * 1.2) ?? k.take(from, fx, fy, minW, minH); if (b) later.push(() => paint(k, b, Math.round(b.x + b.w / 2), Math.round(b.y + b.h / 2))); };
+  at(warm, 0.65, 0.1, 84, 76, fish); at(warm, 0.95, 0.1, 84, 76, glass); at(warm, 0.8, 0.1, 84, 76, pond);
+  if (fields.length > 16) { at(fields, 0.2, 0.6, 100, 84, solar); at(fields, 0.05, 0.62, 84, 84, casks); at(fields, 0.33, 0.4, 84, 84, torus); at(fields, 0.18, 0.28, 100, 64, linac); at(fields, 0.03, 0.05, 84, 80, brigade); at(fields, 0.3, 0.95, 84, 84, barrels); at(fields, 0.18, 0.95, 84, 80, cars); at(fields, 0.92, 0.92, 84, 84, grid); at(fields, 0.96, 0.62, 84, 80, diesel); }
+  const blocks: Box[] = [...warm, ...fields.flatMap((b) => k.split(b, { min: 66, max: 190, size: () => 4, skew: 0.1 }))];
   k.pave();
-  // Zwischen Ring und Zaun: Rasen, Bäume, ein paar Lampen.
+  // Zwischen Ring und Zaun: Alleen an den Straßen, dazwischen Wiesen mit wenigen Orten.
   const garden = box(side + 4, 0, right - side - 8, S);
   k.lawn(garden);
+  const spare = cross - R - 14;
+  if (!turn && spare > 90) {
+    const half = right - side - 8 >> 1;
+    const spot = (b: Box, paint: Place) => paint(k, b, Math.round(b.x + b.w / 2), Math.round(b.y + b.h / 2));
+    if (spare > 210) { spot({ x: mid + 16, y: 8, w: half - 34, h: spare * 0.5 }, sheep); spot({ x: mid + 16, y: 14 + spare * 0.5, w: half - 34, h: spare * 0.42 }, weather); } else spot({ x: mid + 16, y: 8, w: half - 34, h: spare - 8 }, weather);
+    spot({ x: side + 16, y: cross + R + 14, w: half - 30, h: Math.max(20, spare - 84) }, tulips);
+    for (const x of [mid - 12, mid + 12, side + 11, right - 11]) for (const [a, b] of [[4, cross - R - 12], [cross + R + 12, S - 4]] as const) k.avenue(x, a, x, b, 13, 4);
+  }
 
   const todo: (() => void)[] = [];
   const seat = (i: number, fx: number, fy: number, bw: number, bd: number, paint: (x: number, y: number) => void, fill = true) => {
@@ -147,8 +172,12 @@ function build(k: Kit): void {
 
   // Drei Kühltürme: das Erkennungszeichen des Viertels.
   k.square(cool, '#2a5c46', 6);
-  const [tr, th] = [Math.max(13, Math.min(33, cool.w * 0.17, cool.h * 0.2)), Math.max(12, Math.min(46, cool.h * 0.27))];
-  if (cool.w > 130) { cooler(k, cool.x + cool.w * 0.24, cool.y + cool.h - tr - 12, tr, th); cooler(k, cool.x + cool.w * 0.52, cool.y + cool.h * 0.52, tr * 0.86, th * 0.86); }
+  if (cool.w > 130) {
+    const base = cool.y + cool.h - tr - 14;
+    for (const [f, up] of [[0.18, 0], [0.5, 16]] as const) { const x = cool.x + cool.w * f; k.disc(Math.round(x), base - up, tr + 7, '#3f8a78', OPEN, 0.9); k.disc(Math.round(x), base - up, tr + 5, k.plan.water.color, OPEN, 0.9); cooler(k, Math.round(x), base - up, tr, th); }
+    // Dicke Rohre bringen das warme Wasser vom Ring herüber.
+    for (const [i, o] of [0, 9].entries()) pipe(k, cool.x + 2, cool.y + cool.h - 9 - o * 0.7, cool.x + cool.w * 0.72, cool.y + cool.h - 9 - o * 0.7, 5, PIPE[i + 1]);
+  }
   todo.push(() => {
     const [bw, bd] = [Math.round(tr * 2 + 12), Math.round(tr * 2 + th + 6)];
     k.house(3, cool.x + cool.w - bw / 2 - 6, cool.y + cool.h - bd / 2 - 5, bw, bd, (x, y) => { cooler(k, x, y + (bd >> 1) - Math.round(tr) - 5, tr, th); k.panes(x - tr * 0.6, y + (bd >> 1) - 5, tr * 1.2, 4, 4); });
@@ -167,19 +196,22 @@ function build(k: Kit): void {
     if (turn) pipe(k, cx + t * e, cy + s * (P * 0.78 - 2), cx + t * e, cy + s * (R + 23), 5, c);
     else pipe(k, cx + s * (P * 0.78 - 2), cy + t * e, cx + s * (R + 23), cy + t * e, 5, c);
   }
-  k.grove(garden, Math.round((garden.w * garden.h) / 620));
+  for (const f of later) f();
   for (const f of todo) f();
   // Der Schutzbau um den Kern: Betonring mit Ankern, darin steht das Becken.
-  const c = Math.min(44, inner - 5);
+  const c = Math.min(76, inner - 5);
   k.hoop(cx, cy, c, 4, '#5aa87a', BUILT); k.hoop(cx, cy, c, 1, '#c0ffcf', BUILT); k.disc(cx, cy, c - 4, '#173f2c', BUILT);
+  // Innen ein Umlauf mit Stegen zum Becken.
+  if (c > 50) { k.hoop(cx, cy, Math.round(c * 0.76), 3, '#24583e'); for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * TAU; k.line(cx + Math.cos(a) * c * 0.5, cy + Math.sin(a) * c * 0.5, cx + Math.cos(a) * (c - 4), cy + Math.sin(a) * (c - 4), 3, '#2f6a4a'); } }
   for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; k.rect(cx + Math.cos(a) * (c - 2) - 1, cy + Math.sin(a) * (c - 2) - 1, 3, 3, '#eaffe8'); }
 }
 
 export const map: CityPlan = {
   seed: 83,
+  zoom: 1.155,
   ground: '#275c3e',
   main: '#1f9a4a', road: '#1f8a46', alley: '#1c6f3c', kerb: '#123524', rail: '#c0ffcf', lane: '#d8ffd0', node: '#eaffe8',
-  plaza: '#2e6b48', pin: '#c0ffcf', wall: '#173c2a', park: '#2a5a34', tree: '#4a9a50',
+  plaza: '#2e6b48', wall: '#173c2a', park: '#2a5a34', tree: '#4a9a50',
   windows: ['#c8ffd8', '#f4ffa0', '#7dffb0'],
   shadow: 12,
   water: { color: '#0f6a58', shore: '#6ab89a', glint: '#6affd0', reach: 8 },

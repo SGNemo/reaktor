@@ -54,7 +54,7 @@ export const look: QuarterLook = {
       if (lit < 4 + (steam.length - 1 - q) * 3) return;
       for (let i = 0; i < 9; i++) {
         const k = (now * 0.16 + i / 9 + q * 0.37) % 1;
-        p.cars.dot(s.x * PIXEL + Math.sin(i * 2.4 + k * 3) * 10 * k + k * 34, s.y * PIXEL - k * 58, 8 + k * 18, '#dff5e6', 0.34 * (1 - k));
+        p.cars.dot(s.x * PIXEL + Math.sin(i * 2.4 + k * 3) * 14 * k + k * 50, s.y * PIXEL - k * 84, 12 + k * 26, '#dff5e6', 0.34 * (1 - k));
       }
     });
     // Strom kreist in der Ringleitung, je mehr Häuser, desto mehr.
