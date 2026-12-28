@@ -1087,6 +1087,8 @@ export class Director {
     const { style } = p;
     const u = clamp(Math.min(p.w / 900, p.h / 600), 0.62, 1.15);
     p.begin();
+    // Zahlen auf dem Feld, etwa am Reaktorkern, stünden auf dem Startbildschirm hinter dem Namen.
+    p.text.node.visible = this.mode !== 'title';
 
     // Stadt: Dauerlicht um fertige Häuser, einzelne Fenster beim nächsten.
     if (this.drawnCity !== p.city) { this.drawnCity = p.city; this.routes.clear(); }
@@ -1650,7 +1652,7 @@ export class Director {
     const { x } = sum;
     const more = this.moreBy(a);
     if (more >= 0.01) {
-      const side = txt.boost(ui.fmt(more * 100));
+      const side = more >= 2 ? '×' + num(Math.floor((1 + more) * 10) / 10, 1) : txt.boost(ui.fmt(more * 100));
       const wide = textWidth(side) * size * 0.6;
       const right = x + sum.width / 2 + wide / 2 + 12 * u;
       p.text.put(side, right + wide / 2 < p.w - 8 ? right : x - sum.width / 2 - wide / 2 - 12 * u, y, size * 0.6, '#7dff9a');
