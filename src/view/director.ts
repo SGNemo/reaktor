@@ -13,6 +13,7 @@ import { giftOf } from '../content/labels';
 import { along, clamp, COUNT, ease, Effects, FLY, TOTAL, type Payout } from './effects';
 import type { Painter } from './painter';
 import { CROWD, linksOf, mainPath, record, type Moment, type Node, type Replay } from './replay';
+import { carAt } from './city';
 import { layWires, type Path } from './wiring';
 import { Lanterns } from './lanterns';
 import { LIT, PIXEL } from './style';
@@ -197,6 +198,8 @@ export class Director {
   /** Musik des Viertels. Je mehr Häuser leuchten, desto voller klingt sie. */
   music(): void { muffle(this.mode === 'shop'); sfx.place(this.g.quarter, this.city / this.houses.length); }
   set calm(v: boolean) { this.fx.calm = this.lamps.calm = v; this.p.fxGlow.node.alpha = v ? 0.6 : 1; }
+  /** Schwacher Rechner: weniger Funkenflug. */
+  set lean(v: boolean) { this.fx.lean = v; }
   get cityShown(): number { return this.city; }
 
   // ---------- Run ----------
@@ -607,7 +610,9 @@ export class Director {
     fx.kick(again ? 8 : 11);
     if (again) fx.again(COMBOS[c.id].name, again + 1, look.color);
     else fx.name(COMBOS[c.id].name, isNew ? txt.newCombo : '', isNew ? 2.6 : 1.1, look.color);
-    if (isNew) ui.tip(txt.secretCombo, `${COMBOS[c.id].text} ${txt.comboSkill}`, 7000);
+    // Das Rezept steht erst jetzt da, wo man es selbst gefunden hat.
+    const recipe = COMBOS[c.id].parts?.map((k) => KINDS[k].name).join(' + ');
+    if (isNew) ui.tip(txt.secretCombo, `${recipe ? `${recipe}. ` : ''}${COMBOS[c.id].text} ${txt.comboSkill}`, 7000);
   }
   /** 0 = großer Auftritt: das erste Mal im Run, oder sie holt deutlich mehr als je zuvor. Sonst das wievielte Mal danach. */
   private again(c: Combo): number {
@@ -692,7 +697,7 @@ export class Director {
     }
     if (wish) {
       this.news.push(txt.wishNews(wish.text, ui.fmt(wish.reward)));
-      this.playWish(wish.text, wish.reward);
+      this.playWish(this.houses[wish.house - 1]!, wish.text, wish.reward);
     }
     fx.banner = null;
     fx.past = [];
@@ -751,10 +756,10 @@ export class Director {
     return { x: s.x * PIXEL, y: s.y * PIXEL };
   }
   /** Wunsch erfüllt: Münzen, Melodie, und auf einer Kreuzung steht ein kleines Andenken. */
-  private playWish(text: string, reward: number): void {
+  private playWish(who: string, text: string, reward: number): void {
     const { fx, p } = this;
     const at = p.city.keepsakes[wishesDone(this.g) - 1];
-    ui.tip(txt.wishDone, txt.wishDoneInfo(text, ui.fmt(reward)), 6000);
+    ui.tip(txt.wishDone(who), txt.wishDoneInfo(text, ui.fmt(reward)), 6000);
     sfx.wish();
     if (!at) return;
     const [x, y] = [at.x * PIXEL, at.y * PIXEL];
@@ -1119,7 +1124,7 @@ export class Director {
       const k = (t - 0.12 - (Math.hypot(q.x - s.x, q.y - s.y) * PIXEL) / 1500) / 0.55;
       if (j !== i && this.reach[j]! && k > 0 && k < 1) p.light(q.x * PIXEL, q.y * PIXEL, p.city.reach * PIXEL * 0.8 * ease(k * 5) * Math.sqrt(1 - k));
     });
-    const lights = p.city.windows[i]!.filter((w) => Math.hypot(w.x - s.x, w.y - s.y) < 26);
+    const lights = p.city.windows[i]!.slice(0, p.city.own[i]);
     const top = Math.min(...lights.map((w) => w.y));
     const high = Math.max(1, Math.max(...lights.map((w) => w.y)) - top);
     for (const w of lights) {
@@ -1166,14 +1171,15 @@ export class Director {
     });
     if (this.fx.calm) return;
     for (let i = 0; i < 9; i++) {
-      const vertical = i % 2 === 0;
-      const lanes = vertical ? city.streetsX : city.streetsY;
-      const len = (vertical ? city.h : city.w) + 60;
       const run = now * (70 + i * 7) + i * 331;
-      const line = lanes[(Math.floor(run / len) * 5 + i * 3) % lanes.length]!;
-      const head = (run % len) * (i % 3 ? 1 : -1) + (i % 3 ? 0 : len) - 30;
+      const turn = 460;
+      const lane = city.runs[(Math.floor(run / turn) * 5 + i * 3) % city.runs.length];
+      if (!lane) break;
+      const { vertical, at: line, from, to } = lane;
+      const head = i % 3 ? from + (run % turn) : to - (run % turn);
       for (let j = 0; j < 12; j++) {
         const q = head - j * 2 * (i % 3 ? 1 : -1);
+        if (q < from || q > to) continue;
         const [x, y] = vertical ? [line, q] : [q, line];
         if (this.litAt(x, y)) cars.rect(Math.round(x) * PIXEL, Math.round(y) * PIXEL, j < 2 ? 2 * PIXEL : PIXEL, j < 2 ? 2 * PIXEL : PIXEL, j < 2 ? '#ffffff' : p.style.ink, 0.9 - j * 0.07);
       }
@@ -1188,21 +1194,18 @@ export class Director {
     const { city, cars } = this.p;
     if (this.city < 0.9) return;
     for (const c of city.cars) {
-      const len = (c.vertical ? city.h : city.w) + 20;
-      const q = ((((c.phase + this.now * c.speed) % len) + len) % len) - 10;
-      const x = c.vertical ? c.line : q;
-      const y = c.vertical ? q : c.line;
+      const { x, y, flat, ahead } = carAt(c, this.now);
       if (!this.litAt(x, y)) continue;
-      cars.rect((x | 0) * PIXEL, (y | 0) * PIXEL, c.vertical ? PIXEL : PIXEL * 2, c.vertical ? PIXEL * 2 : PIXEL, c.speed > 0 ? '#fff6d8' : '#ff5a4a');
+      cars.rect((x | 0) * PIXEL, (y | 0) * PIXEL, flat ? PIXEL * 2 : PIXEL, flat ? PIXEL : PIXEL * 2, ahead ? '#fff6d8' : '#ff5a4a');
     }
   }
   /** Klammern um das Haus, das als Nächstes ans Netz geht. */
   private drawTarget(): void {
     const s = this.p.city.spots[Math.floor(this.city + 1e-6)]!;
-    const z = Math.round((30 + 3 * Math.sin(this.now * 4)) / 2) * 2;
+    const z = Math.round((3 * Math.sin(this.now * 4)) / 2) * 2;
     for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
-      const x = s.x * PIXEL + i * z;
-      const y = s.y * PIXEL + j * z;
+      const x = Math.round(s.x + i * s.w) * PIXEL + i * z;
+      const y = Math.round(s.y + j * s.h) * PIXEL + j * z;
       this.p.cars.rect(i > 0 ? x - 10 : x, y, 12, 2, this.p.style.accent, 0.8);
       this.p.cars.rect(x, j > 0 ? y - 10 : y, 2, 12, this.p.style.accent, 0.8);
     }
@@ -1311,10 +1314,11 @@ export class Director {
     const px = (fx.view.s > 0.78 ? 3 : 2) * (p.w < 640 && fx.view.s < 0.5 ? 0.75 : 1);
     const e = grow * px * ((hit ? 1.25 : 1) + beat);
     if (playing && !high) p.light(sx, sy, (hit ? 42 : 20) * Math.max(0.6, fx.view.s));
-    p.addDisc(p.yards, '#06040f', sx, ground, tex.width * e * 0.66 * (1 - 0.6 * high), 0.72 * dim);
+    p.addDisc(p.yards, '#06040f', sx, ground, (tex.width * 0.66 + 1) * e * (1 - 0.6 * high), 0.8 * dim);
     p.addHalo(p.glow, color, sx, sy, tex.width * e * (hit ? 1.7 : 1.15), (hit ? 1 : 0.6) * dim * dim);
     const mark = a?.hits.get(q.id);
-    if (mark) p.bodies.put(p.outlines[q.kind], sx - (tex.width / 2 + 1) * e, sy - (tex.height / 2 + 1) * e, (tex.width + 2) * e, (tex.height + 2) * e, mark);
+    // Ohne Markierung ist der Umriss dunkel: So hebt sich ein oranger Brocken auch von einer orangen Straße ab.
+    p.bodies.put(p.outlines[q.kind], sx - (tex.width / 2 + 1) * e, sy - (tex.height / 2 + 1) * e, (tex.width + 2) * e, (tex.height + 2) * e, mark || '#06040f', mark ? 1 : dim);
     p.bodies.put(tex, sx - (tex.width * e) / 2, sy - (tex.height * e) / 2, tex.width * e, tex.height * e, 0xffffff, dim);
     if (p.look.pools && !high && (this.replay ? this.zones : this.field.zones).some((z) => Math.hypot(z.x - q.x, z.y - q.y) < z.r - 12)) drawMirror(p, sx, sy, tex.width * e, p.style.kinds[q.kind], fx.calm ? 0 : now, dim);
     KIND_LOOKS[q.kind].mark?.(p, { q, x: sx, y: sy, size: tex.width * e, px: e, alpha: back < 1 ? dim * 0.5 : dim, now: fx.calm ? 0 : now, fx, ps });

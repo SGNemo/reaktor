@@ -19,10 +19,12 @@ export function tip(title: string, text = '', ms = 4200): void {
 }
 /** Der Hinweis wird durchsichtig, wenn dort gezielt wird. */
 export function dodge(x: number, y: number): void {
-  const e = $('tip');
-  if (!e.classList.contains('on')) return;
   const gap = 70;
-  e.classList.toggle('near', x < e.offsetLeft + e.offsetWidth + gap && y > e.offsetTop - gap);
+  for (const id of ['tip', 'flashes']) {
+    const e = $(id);
+    if (e.classList.contains('on') || id === 'flashes' && !e.hidden)
+      e.classList.toggle('near', x < e.offsetLeft + e.offsetWidth + gap && x > e.offsetLeft - gap && y > e.offsetTop - gap && y < e.offsetTop + e.offsetHeight + gap);
+  }
 }
 export const hideTip = () => $('tip').classList.remove('on');
 export const introduce = (kind: Kind) => tip(t.isNew(KINDS[kind].name), sentence(KINDS[kind].hint), 5000);
@@ -60,8 +62,10 @@ export function wish(g: GameState): void {
   const e = $('wish');
   e.hidden = !open;
   if (open) {
-    const { text, goal, reward } = open.wish;
-    e.replaceChildren(el('b', '', t.wish), t.wishText(text, fmt(open.have), fmt(goal), goal > 1, fmt(reward)));
+    const { says, text, goal, reward, house } = open.wish;
+    const line = el('p');
+    line.append(el('b', '', QUARTERS[g.quarter].houses[house - 1]), ` ${t.quote(says)}`);
+    e.replaceChildren(line, t.wishText(text, fmt(open.have), fmt(goal), goal > 1, fmt(reward)));
     if (open.have > 0 && wishKey) { e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); }
   }
   wishKey = key;

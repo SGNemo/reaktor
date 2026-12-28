@@ -35,6 +35,7 @@ function gapNear(chain: Chain, at: Spot, radii: readonly number[], taken: readon
   const all = chain.alive();
   const close = all.filter((q) => Math.abs(q.x - at.x) < 260 && Math.abs(q.y - at.y) < 260);
   const others = close.length ? close : all;
+  const [xs, ys, rs] = [others.map((q) => q.x), others.map((q) => q.y), others.map((q) => KIND_NUMBERS[q.kind].r)];
   let best: Spot = { x: at.x, y: at.y };
   let score = Infinity;
   for (const r of radii) for (let i = 0; i < 18; i++) {
@@ -47,11 +48,11 @@ function gapNear(chain: Chain, at: Spot, radii: readonly number[], taken: readon
     // Läuft in jeder Vorschau sehr oft: Was schon verloren hat, wird nicht zu Ende gerechnet.
     if (Math.max(0, 44 - mine) * 50 - 50 > score) continue;
     let next = 1e4;
-    for (const q of others) {
-      const dx = q.x - x;
-      const dy = q.y - y;
-      const far = next + KIND_NUMBERS[q.kind].r;
-      if (dx * dx + dy * dy < far * far) next = Math.sqrt(dx * dx + dy * dy) - KIND_NUMBERS[q.kind].r;
+    for (let k = 0; k < xs.length; k++) {
+      const dx = xs[k]! - x;
+      const dy = ys[k]! - y;
+      const far = next + rs[k]!;
+      if (dx * dx + dy * dy < far * far) next = Math.sqrt(dx * dx + dy * dy) - rs[k]!;
     }
     // Zu eng ist schlimmer als zu weit weg.
     const v = Math.max(0, 17 - next) * 50 + Math.max(0, 44 - mine) * 50 + next;
@@ -75,16 +76,16 @@ function decay(chain: Chain, me: Popped, n: number, parts: number): void {
 export const quarter: QuarterInfo = {
   name: 'Reaktor',
   after: 'hochhaus',
-  rule: 'Der Kern zählt jedes Teilchen, das im Run platzt. Ist er voll, zündet er am Ende der Kette. Was übrig ist, bleibt gespeichert.',
+  rule: 'Alles, was platzt, füttert den Kern. Ist er satt, zündet er am Ende der Kette, und der Rest bleibt gespeichert.',
   houses: ['Pförtnerloge', 'Umkleide', 'Messwarte', 'Kühlturm', 'Labor', 'Pumpenhaus', 'Turbinenhalle', 'Trafostation', 'Werkstatt', 'Forschungsbau', 'Kontrollraum', 'Reaktorblock'],
   home: 'spalt',
   gifts: { 12: 'Die ganze Stadt leuchtet' },
   wishes: [
-    { text: '5-mal den Kern zünden', per: 'ever', count: ignitions },
-    { text: '20 Teilchen zünden, die aus Spaltern kommen', per: 'ever', kind: 'spalt', count: (c) => c.popped.filter((q) => q.p.data?.spalt).length },
-    { text: 'Den Kern 2-mal in einem Run zünden', per: 'run', count: ignitions },
-    { text: '6 Sonderarten in einer Kette', per: 'chain', count: (c) => new Set(c.popped.map((q) => q.p.kind).filter((k) => k !== 'n')).size },
-    { text: 'Eine Kette mit 90 Gliedern', per: 'chain', count: (c) => c.length },
+    { says: 'Ausweis bitte. Und fünfmal zünden, dann darfst du rein.', text: '5-mal den Kern zünden', per: 'ever', count: ignitions },
+    { says: 'Die Kleinen zählen auch. Ich führe Liste.', text: '20 Teilchen zünden, die aus Spaltern kommen', per: 'ever', kind: 'spalt', count: (c) => c.popped.filter((q) => q.p.data?.spalt).length },
+    { says: 'Einmal ist Zufall. Zweimal ist Wissenschaft.', text: 'Den Kern 2-mal in einem Run zünden', per: 'run', count: ignitions },
+    { says: 'Immer nur geradeaus drehen ist langweilig. Bring mal Abwechslung.', text: '6 verschiedene Sonderlinge in einer Kette', per: 'chain', count: (c) => new Set(c.popped.map((q) => q.p.kind).filter((k) => k !== 'n')).size },
+    { says: 'Ich habe 90 Schrauben übrig. Das gehört bestimmt so.', text: 'Eine Kette mit 90 Teilchen', per: 'chain', count: (c) => c.length },
   ],
   field: {
     zones(st, w, h) {
@@ -132,7 +133,7 @@ export const kinds = {
 
 export const combos = {
   kspalt: {
-    name: 'Kernspaltung', parts: ['spalt', 'b'], reach: ['splitBlast'], text: 'Brocken neben Spalter: Zum Finale teilen sich die Teilchen ringsum, dann knallt es.',
+    name: 'Kernspaltung', parts: ['spalt', 'b'], reach: ['splitBlast'], text: 'Ringsum teilen sich die Teilchen, dann knallt es.',
     grows: ['splitCount'],
     finale(chain, at) {
       const near = chain.nearest(at.x, at.y, Math.round(chain.st.splitCount));
@@ -148,7 +149,7 @@ export const combos = {
     },
   },
   sonne: {
-    name: 'Zweite Sonne', parts: ['spalt', 'ant'], reach: ['sunBlast'], text: 'Spalter neben Antenne: Zum Finale geht eine Sonne auf und bringt neue Teilchen mit.',
+    name: 'Zweite Sonne', parts: ['spalt', 'ant'], reach: ['sunBlast'], text: 'Über den Dächern geht eine Sonne auf und bringt neue Teilchen mit.',
     finale(chain, at) {
       const spot = { x: at.x, y: at.y };
       chain.explode(chain.t + REAKTOR.sunDelay, { ...spot, r: chain.st.sunBlast, source: 'sonne' });
@@ -209,25 +210,25 @@ export const rules: readonly ChainRule[] = [
 ];
 
 export const skills: Record<keyof typeof REAKTOR_SKILLS, SkillInfo> = {
-  spalt: { name: 'Spalter', text: 'Spalter liegen jetzt in jedem Viertel und bringen viel mehr Strom.', branch: 'arten', quarter: 'reaktor', unlocks: 'spalt' },
-  spalt_n: { name: 'Mehr Splitterkerne', icon: 'zerfall', text: 'Ein Spalter zerfällt in mehr Teilchen.', branch: 'arten', quarter: 'reaktor', need: { spalt: 1 } },
-  spalt_x: { name: 'Enkel', icon: 'enkel', text: 'Die neuen Teilchen zerfallen selbst noch einmal, und für die übrigen ist mehr Platz im Feld.', branch: 'arten', quarter: 'reaktor', need: { spalt_n: 2 } },
-  akku_x: { name: 'Notstrom', icon: 'notstrom', text: 'Neue Akkus kommen schon geladen ins Feld.', branch: 'arten', quarter: 'reaktor', need: { akku_n: 3 } },
-  kern_n: { name: 'Schneller Kern', icon: 'kern', text: 'Der Kern zündet früher.', branch: 'feld', quarter: 'reaktor' },
-  kern_r: { name: 'Größerer Kern', icon: 'kernring', text: 'Die Kernzündung reicht weiter.', branch: 'feld', quarter: 'reaktor', need: { kern_n: 1 } },
-  kern_x: { name: 'Zweite Zündung', icon: 'kernzwei', text: 'Nach der Zündung reicht dem Kern in derselben Kette ein Drittel der Ladung, um noch einmal zu zünden.', branch: 'feld', quarter: 'reaktor', need: { kern_n: 4 } },
-  feld7: { name: 'Reaktorhof', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', quarter: 'reaktor', need: { feld6: 2 } },
-  wert4: { name: 'Supraleiter', text: 'Jedes Teilchen bringt mehr Strom.', branch: 'strom', quarter: 'reaktor', need: { wert3: 5 } },
-  spalt_w: { name: 'Spalter-Strom', text: 'Spalter bringen mehr Strom.', branch: 'strom', quarter: 'reaktor', need: { spalt: 1 } },
-  kern_w: { name: 'Kern-Strom', icon: 'kernstrom', text: 'Jede Kernzündung bringt Strom, mehr bei langer Kette.', branch: 'strom', quarter: 'reaktor', need: { kern_n: 1 } },
-  atem3: { name: 'Endloser Atem', text: 'Sehr späte Kettenglieder bringen noch mehr Strom.', branch: 'strom', quarter: 'reaktor', need: { atem2: 3 } },
-  ant_x: { name: 'Sendernetz', icon: 'funk', text: 'Antennen verstärken mehr, und bis zu drei verstärken dasselbe Teilchen.', branch: 'arten', quarter: 'reaktor', need: { ant_n: 3 } },
-  rein: { name: 'Reinform', icon: 'rein', text: 'Nur noch vier Sonderarten in der Mischung, dafür zählen normale Teilchen viel mehr.', branch: 'strom', quarter: 'reaktor', need: { slot2: 1 }, switch: true },
-  masse: { name: 'Kritische Masse', icon: 'masse', text: 'Späte Kettenglieder zählen noch einmal deutlich mehr.', branch: 'strom', quarter: 'reaktor', need: { slot3: 1 }, switch: true },
-  kspalt: { name: 'Volle Spaltung', icon: 'kspalt', text: 'Mehr Teilchen teilen sich.', branch: 'kombis', quarter: 'reaktor', combo: 'kspalt' },
-  sonne: { name: 'Hellere Sonne', icon: 'sonne', text: 'Die Sonne wird größer.', branch: 'kombis', quarter: 'reaktor', combo: 'sonne' },
-  sturm: { name: 'Sturmwarnung', icon: 'sturm', text: 'Welle und Walze werden breiter.', branch: 'kombis', quarter: 'reaktor', combo: 'sturm' },
-  dauer: { name: 'Endlosfeuer', icon: 'dauer', text: 'Beim Dauerfeuer kommen alle Finale stärker zurück.', branch: 'kombis', quarter: 'reaktor', combo: 'dauer' },
+  spalt: { name: 'Spalter', text: 'Spalter treiben sich jetzt in allen Vierteln herum, meistens zu mehreren.', branch: 'arten', quarter: 'reaktor', unlocks: 'spalt' },
+  spalt_n: { name: 'Mehr Splitterkerne', icon: 'zerfall', text: 'Aus einem Spalter kommt noch ein Teilchen mehr heraus.', branch: 'arten', quarter: 'reaktor', need: { spalt: 1 } },
+  spalt_x: { name: 'Enkel', icon: 'enkel', text: 'Die neuen Teilchen zerfallen selbst noch einmal. Das Viertel rückt zusammen, damit alle Platz haben.', branch: 'arten', quarter: 'reaktor', need: { spalt_n: 2 } },
+  akku_x: { name: 'Notstrom', icon: 'notstrom', text: 'Neue Akkus hingen die ganze Nacht am Kabel und kommen geladen ins Feld.', branch: 'arten', quarter: 'reaktor', need: { akku_n: 3 } },
+  kern_n: { name: 'Schneller Kern', icon: 'kern', text: 'Dem Kern reichen weniger Teilchen, dann zündet er.', branch: 'feld', quarter: 'reaktor' },
+  kern_r: { name: 'Größerer Kern', icon: 'kernring', text: 'Die Zündung reicht bis über den Zaun.', branch: 'feld', quarter: 'reaktor', need: { kern_n: 1 } },
+  kern_x: { name: 'Zweite Zündung', icon: 'kernzwei', text: 'Einmal warm, geht es schneller: In derselben Kette reicht dem Kern ein Drittel der Ladung, um noch einmal zu zünden.', branch: 'feld', quarter: 'reaktor', need: { kern_n: 4 } },
+  feld7: { name: 'Reaktorhof', text: 'Der Parkplatz wird nicht mehr gebraucht.', branch: 'feld', quarter: 'reaktor', need: { feld6: 2 } },
+  wert4: { name: 'Supraleiter', text: 'Eiskalt und ohne jeden Verlust.', branch: 'strom', quarter: 'reaktor', need: { wert3: 5 } },
+  spalt_w: { name: 'Halbe-Halbe', text: 'Spalter teilen alles, auch den Gewinn. Der ist jetzt größer.', branch: 'strom', quarter: 'reaktor', need: { spalt: 1 } },
+  kern_w: { name: 'Fernwärme', icon: 'kernstrom', text: 'Jede Zündung vom Kern liefert Strom, bei langer Kette mehr.', branch: 'strom', quarter: 'reaktor', need: { kern_n: 1 } },
+  atem3: { name: 'Endloser Atem', text: 'Ab dem 60. Teilchen einer Kette gibt es kein Halten mehr.', branch: 'strom', quarter: 'reaktor', need: { atem2: 3 } },
+  ant_x: { name: 'Sendernetz', text: 'Auf ein Teilchen passen jetzt drei Signale, eins von jeder Antenne in der Nähe, und jedes ist stärker.', branch: 'arten', quarter: 'reaktor', need: { ant_n: 3 } },
+  rein: { name: 'Reinform', icon: 'rein', text: 'Nur noch vier Sonderlinge in der Mischung, dafür zählen normale Teilchen viel mehr.', branch: 'strom', quarter: 'reaktor', need: { slot2: 1 }, switch: true },
+  masse: { name: 'Kritische Masse', icon: 'masse', text: 'Ab dem 80. Teilchen einer Kette zählt jedes noch einmal deutlich mehr.', branch: 'strom', quarter: 'reaktor', need: { slot3: 1 }, switch: true },
+  kspalt: { name: 'Volle Spaltung', icon: 'kspalt', text: 'Ringsum teilt sich noch mehr.', branch: 'kombis', quarter: 'reaktor', combo: 'kspalt' },
+  sonne: { name: 'Hellere Sonne', icon: 'sonne', text: 'Jetzt braucht wirklich niemand mehr eine Straßenlampe.', branch: 'kombis', quarter: 'reaktor', combo: 'sonne' },
+  sturm: { name: 'Sturmwarnung', icon: 'sturm', text: 'Wer am Fenster steht, tritt bitte zurück. Welle und Walze werden breiter.', branch: 'kombis', quarter: 'reaktor', combo: 'sturm' },
+  dauer: { name: 'Endlosfeuer', icon: 'dauer', text: 'Beim Dauerfeuer kommt jedes Finale stärker zurück.', branch: 'kombis', quarter: 'reaktor', combo: 'dauer' },
 };
 
 /** So heißen die Werte dieses Viertels im Baum. */
@@ -239,9 +240,9 @@ export const labels: Labels = {
   fission: ['Neue Teilchen je Spalter', count],
   grand: ['Enkel je Teilchen', count],
   value_spalt: ['Ein Spalter zählt wie', like(KIND_NUMBERS.spalt.value)],
-  breathLast: ['Mehr Strom ab Glied 60', percent],
+  breathLast: ['Mehr Strom ab Teilchen 60', percent],
   pure: ['Normale Teilchen zählen', (v) => t.times(count(v))],
-  critical: ['Mehr Strom ab Glied 80', (v) => percent(v - 1)],
+  critical: ['Mehr Strom ab Teilchen 80', (v) => percent(v - 1)],
   splitCount: ['So viele teilen sich', count],
   sunBlast: ['Größe der Sonne', count],
   volley: ['Stärke im Dauerfeuer', percent],

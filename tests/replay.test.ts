@@ -96,7 +96,12 @@ describe('Auftritte aus den Vierteln', () => {
 });
 
 describe('Leitungen', () => {
-  const city = { streetsX: [40, 130, 220, 310, 400, 490, 580], streetsY: [30, 100, 170, 240, 310] };
+  const city = {
+    runs: [
+      ...[40, 130, 220, 310, 400, 490, 580].map((at) => ({ vertical: true, at, from: 0, to: 400, size: 6 })),
+      ...[30, 100, 170, 240, 310].map((at) => ({ vertical: false, at, from: 0, to: 700, size: 6 })),
+    ],
+  };
   it('laufen in rechten Winkeln vom Auslöser zum Teilchen und hängen nur von früheren ab', () => {
     for (const { replay, stage } of chains) {
       const links = linksOf(replay.nodes.map((n) => n.q), (x) => x, (y) => y).map((l) => l.link);

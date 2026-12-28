@@ -31,14 +31,12 @@ export function serialize(g: GameState): string {
 
 function num(v: unknown, min = 0, fallback = min): number { return typeof v === 'number' && Number.isFinite(v) ? Math.max(min, v) : fallback; }
 
-/** Liest einen Spielstand. null = kein gültiger Stand. */
+/** Liest einen Spielstand. null = kein gültiger Stand. Wirft nie, egal was darin steht. */
 export function deserialize(text: string): GameState | null {
-  let data: { v?: unknown; game?: unknown } | null;
-  try {
-    data = JSON.parse(text) as typeof data;
-  } catch {
-    return null;
-  }
+  try { return parse(text); } catch { return null; }
+}
+function parse(text: string): GameState | null {
+  const data = JSON.parse(text) as { v?: unknown; game?: unknown } | null;
   if (!data || typeof data !== 'object' || !Number.isInteger(data.v) || !data.game || typeof data.game !== 'object') return null;
   let v = data.v as number;
   if (v < 1 || v > SAVE_VERSION) return null;
@@ -74,9 +72,8 @@ export function deserialize(text: string): GameState | null {
 }
 
 /** Text zum Sichern, ohne Umbrüche und Sonderzeichen. */
-export function exportText(g: GameState): string {
-  return PREFIX + btoa(serialize(g));
-}
+export const exportText = (g: GameState): string => wrapText(serialize(g));
+export const wrapText = (saved: string): string => PREFIX + btoa(saved);
 export function importText(text: string): GameState | null {
   const t = text.replace(/\s+/g, '');
   if (!t.startsWith(PREFIX)) return null;

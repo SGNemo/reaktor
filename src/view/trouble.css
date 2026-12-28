@@ -1,0 +1,8 @@
+#trouble { inset: 0; z-index: 9; translate: none; background: #05090aee }
+#trouble .in { max-width: 640px; background: #1c2629 }
+#trouble h2 { font: 400 44px/1 var(--f); margin: 0 0 8px; color: var(--hot) }
+#trouble p { margin: 0 0 6px }
+#troubleInfo, #troubleNote { color: var(--dim) }
+#troubleNote:empty { display: none }
+#trouble .row { align-items: center }
+#trouble .flat { min-height: 52px }

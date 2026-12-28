@@ -6,11 +6,13 @@ export interface Ring { quarter: QuarterId; rx: number; ry: number; outerX: numb
 export interface TreeLayout { spots: Map<SkillId, Spot>; edges: Edge[]; rings: Ring[] }
 
 /** Abstand zweier Skills, ohne die Streckung in die Breite. Bildschirme und Namen sind breiter als hoch. */
-const STEP = 104;
-const WIDE = 1.45;
-const FIRST = 140;
+const STEP = 120;
+export const WIDE = 1.45;
+const FIRST = 150;
 /** Zusätzlicher Platz zwischen zwei Ringen. */
 const GAP = 46;
+/** Abstand von der Mitte auf einer Platine mit schrägen Ecken statt auf einem Kreis. x ohne Streckung. */
+export const norm = (x: number, y: number): number => Math.max(Math.abs(x), Math.abs(y), (Math.abs(x) + Math.abs(y)) / 1.6);
 const round = (v: number) => Math.round(v / 4) * 4;
 
 /**
@@ -39,7 +41,8 @@ export function layoutTree(skills: Record<SkillId, SkillDef>, branches: readonly
           const off = ((i - (row.length - 1) / 2) * sector) / row.length;
           const a = -Math.PI / 2 + b * sector + off;
           turn.set(id, off);
-          spots.set(id, { x: round(Math.cos(a) * r * WIDE), y: round(Math.sin(a) * r), ring });
+          const far = r / norm(Math.cos(a), Math.sin(a));
+          spots.set(id, { x: round(Math.cos(a) * far * WIDE), y: round(Math.sin(a) * far), ring });
         });
         last = Math.max(last, r);
       }
@@ -52,8 +55,7 @@ export function layoutTree(skills: Record<SkillId, SkillDef>, branches: readonly
     const own = parents(skills, id);
     if (own.length) for (const from of own) edges.push({ from, to: id, d: trace(spots.get(from)!, to) });
     else {
-      const { rx, ry } = rings[to.ring]!;
-      const k = 1 / Math.hypot(to.x / rx, to.y / ry);
+      const k = rings[to.ring]!.ry / norm(to.x / WIDE, to.y);
       // Läge ein anderer Skill auf dem Weg, sähe es aus wie dessen Leitung. Dann lieber keine.
       if ([...spots].some(([other, q]) => other !== id && between({ x: to.x * k, y: to.y * k }, to, q))) continue;
       edges.push({ from: null, to: id, d: trace({ x: to.x * k, y: to.y * k }, to) });

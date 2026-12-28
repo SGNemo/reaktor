@@ -1,13 +1,11 @@
 @font-face { font-family: 'Jersey 15'; src: url('./assets/fonts/jersey-15-latin-400-normal.woff2') format('woff2'); font-display: block; }
-@font-face { font-family: 'Barlow'; font-weight: 500; src: url('./assets/fonts/barlow-latin-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Barlow'; font-weight: 600; src: url('./assets/fonts/barlow-latin-600-normal.woff2') format('woff2'); }
-:root { color-scheme: dark; --bg: #0b0818; --panel: #17122af0; --line: #4a3a5e; --ink: #fff1d6; --dim: #c5b5ca; --hot: #ffb255; --on: #5fe3ff; --dark: #2a1400; --f: 'Jersey 15', 'Trebuchet MS', sans-serif }
+:root { color-scheme: dark; --bg: #0b0818; --panel: #1c2629f2; --line: #45595c; --ink: #fff1d6; --dim: #b9c6be; --hot: #ffb255; --on: #5fe3ff; --dark: #2a1400; --f: 'Jersey 15', 'Trebuchet MS', sans-serif }
 * { box-sizing: border-box; min-width: 0 }
 html, body { height: 100%; margin: 0 }
 /* clip auf body: Sonst verschiebt ein Fokus im aufgehenden Fenster die ganze Seite. */
 html { overflow: hidden }
 body { position: relative; overflow: clip }
-body { background: var(--bg); color: var(--ink); font: 500 16px/1.35 'Barlow', 'Segoe UI', system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
+body { background: var(--bg); color: var(--ink); font: 400 19px/1.15 var(--f); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
 button { font: inherit; color: inherit; cursor: pointer }
 button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--on); outline-offset: 2px }
 #stage { position: absolute; inset: 0; touch-action: none; outline: 0; cursor: none }
@@ -27,55 +25,66 @@ body.between #hud { visibility: hidden }
 #rush { pointer-events: auto; border: 0; min-height: 32px; padding: 0 10px; background: var(--hot); color: var(--dark); font: 400 22px/1 var(--f); white-space: nowrap }
 #rush[hidden] { display: none }
 #tools { display: flex; gap: 6px; pointer-events: auto }
-.flat { background: var(--panel); border: 1px solid var(--line); min-height: 44px; padding: 0 14px; color: var(--ink); font-size: 15px; white-space: nowrap }
-.flat:hover { border-color: var(--on) }
-#tip { position: absolute; left: 16px; bottom: 56px; z-index: 2; max-width: min(420px, 46vw); opacity: 0; transition: opacity .25s; pointer-events: none; background: #0d0a1ce6; border-left: 4px solid var(--hot); padding: 8px 14px 10px }
+/* Fenster sind Schaltschranktüren: Blech mit vier Schrauben. */
+.in { --s: linear-gradient(#93a7a5 0 0); --k: linear-gradient(#2c3b3e 0 0); background-image: var(--k), var(--k), var(--k), var(--k), var(--s), var(--s), var(--s), var(--s) !important; background-repeat: no-repeat !important;
+  background-size: 8px 2px, 8px 2px, 8px 2px, 8px 2px, 8px 8px, 8px 8px, 8px 8px, 8px 8px !important; background-position: 5px 8px, calc(100% - 5px) 8px, 5px calc(100% - 8px), calc(100% - 5px) calc(100% - 8px), 5px 5px, calc(100% - 5px) 5px, 5px calc(100% - 5px), calc(100% - 5px) calc(100% - 5px) !important }
+/* Knöpfe sind Tasten aus Blech: Kante außen, Licht oben, Dicke unten. Gedrückt sinken sie ein. */
+.flat, .go, #tabs button, .place { border: 0; --e: #05090a; --hi: #5d7679; --lo: #1a2527; background: #34474a; margin: 3px;
+  box-shadow: 0 -3px 0 0 var(--e), 0 3px 0 0 var(--e), -3px 0 0 0 var(--e), 3px 0 0 0 var(--e), inset 0 3px 0 var(--hi), inset 0 -4px 0 var(--lo) }
+.flat { min-height: 41px; padding: 0 13px 2px; color: var(--ink); font-size: 20px; white-space: nowrap }
+.flat:hover { --hi: #8fb0b2; background: #41585b }
+:is(.flat, .go, .place):active:not(:disabled) { translate: 0 2px; --hi: var(--lo); --lo: transparent }
+#tip { position: absolute; left: 16px; bottom: 56px; z-index: 2; max-width: min(420px, 46vw); opacity: 0; transition: opacity .25s; pointer-events: none; background: #0b1113ec; box-shadow: 0 0 0 3px #05090a, 0 0 0 6px var(--hot), 0 0 0 9px #05090a; margin: 6px; padding: 8px 14px 10px }
 #tip.on { opacity: 1 }
 #tip.on.near { opacity: .12 }
 #tip b { font: 400 26px/1.1 var(--f); color: var(--hot); display: block }
-#logo { position: absolute; left: 0; right: 0; top: 9%; z-index: 2; margin: 0; text-align: center; font: 400 clamp(80px, 12vw, 160px)/1 var(--f); color: var(--hot); text-shadow: 0 0 40px #ff9d2e88, 0 6px 0 #3a1a08; pointer-events: none; animation: logo .5s ease-out }
+#logo { --z: min(2px, 90vw / 460); position: absolute; left: 0; right: 0; top: 11%; z-index: 2; margin: 0; display: flex; justify-content: center; pointer-events: none; animation: logo .5s ease-out }
 #logo[hidden] { display: none }
-#logo span { display: inline-block; transition: opacity .2s }
-#logo.dim span { opacity: .22 }
-#logo.off span { translate: var(--x) var(--y); rotate: var(--r); scale: .4; opacity: 0; transition: translate .6s cubic-bezier(.1, .8, .4, 1), rotate .6s, scale .6s, opacity .5s .1s }
+#logo canvas { width: calc(var(--w) * var(--z)); margin: 0 calc(-4 * var(--z)); image-rendering: pixelated; transition: opacity .2s }
+#logo.dim canvas { opacity: .22 }
+#logo.off canvas { translate: var(--x) var(--y); rotate: var(--r); scale: .4; opacity: 0; transition: translate .6s cubic-bezier(.1, .8, .4, 1), rotate .6s, scale .6s, opacity .5s .1s }
 @keyframes logo { from { opacity: 0; scale: 1.15 } }
-#next { position: absolute; left: 16px; bottom: 10px; z-index: 2; font-size: 15px; background: var(--panel); padding: 4px 10px; pointer-events: none }
+#next { position: absolute; left: 16px; bottom: 10px; z-index: 2; font-size: 19px; background: var(--panel); padding: 4px 10px; pointer-events: none }
 #next b { font: 400 22px var(--f); color: var(--hot) }
-#wish { position: absolute; right: 16px; bottom: 10px; z-index: 2; font-size: 15px; background: var(--panel); padding: 4px 10px; pointer-events: none; font-variant-numeric: tabular-nums }
+#wish { position: absolute; right: 16px; bottom: 10px; z-index: 2; font-size: 19px; background: var(--panel); padding: 4px 10px; pointer-events: none; font-variant-numeric: tabular-nums }
+#wish { max-width: min(560px, 60vw); text-align: right; text-wrap: balance }
+#wish p { margin: 0 0 1px }
 #wish b { font: 400 22px var(--f); color: var(--on) }
 #wish.hit { animation: hit .5s }
 @keyframes hit { 30% { scale: 1.07; background: var(--line) } }
 section { position: absolute; inset: 58px 0 0; z-index: 4; overflow: auto; padding: 6px 16px 16px; display: grid; visibility: hidden; pointer-events: none; opacity: 0; translate: 0 26px; transition: opacity .14s, translate .18s, visibility 0s .18s }
 section.on { visibility: visible; pointer-events: auto; opacity: 1; translate: 0 0; transition: opacity .14s, translate .24s cubic-bezier(.2, .9, .3, 1.15) }
-.in { width: 100%; max-width: 1060px; margin: auto; background: var(--panel); border: 2px solid var(--line); padding: 14px 18px 18px }
-#menu { z-index: 5; translate: none; background: #0b0818c0 }
-#menu .in { max-width: 580px; background: #17122a; box-shadow: 0 12px 60px #000c; display: grid; gap: 8px }
+.in { width: 100%; max-width: 1060px; margin: auto; background: var(--panel); border: 0; box-shadow: 0 0 0 3px #05090a, 0 0 0 6px var(--line), 0 0 0 9px #05090a, 14px 18px 0 6px #0008; padding: 14px 18px 18px }
+#menu { z-index: 5; translate: none; background: #05090ac8 }
+#menu .in { max-width: 580px; background: #1c2629; display: grid; gap: 8px }
 #menu .head { margin-bottom: 2px }
-.group { background: #100c20; border: 2px solid var(--line); padding: 10px 14px 8px }
+@media (max-width: 480px) { #menu .head { flex-wrap: wrap } #menu .head .go { flex: 1; order: 3; padding-inline: 10px } }
+.group { background: #111a1c; border: 0; box-shadow: inset 0 3px 0 #05090a, inset 3px 0 0 #0a1011, inset 0 -2px 0 #34474a; padding: 10px 14px 8px }
 #menu .group:last-of-type { padding-bottom: 10px }
-.keys { text-align: center; font-size: 14px }
-kbd { font: 600 13px 'Barlow', sans-serif; color: var(--ink); background: #2a2140; padding: 2px 7px; margin-left: 12px }
+.keys { text-align: center; font-size: 18px }
+kbd { font: 400 17px var(--f); color: var(--ink); background: #2c3b3e; padding: 2px 7px; margin-left: 12px }
 textarea[hidden] { display: none }
 /* Der Knopf zum offenen Fenster leuchtet, er schließt es auch wieder. */
-body:has(#shop.on) #bTree, body:has(#menu.on) #bMenu { border-color: var(--hot); color: var(--hot) }
+body:has(#shop.on) #bTree, body:has(#menu.on) #bMenu { --hi: #ffd9a0; --lo: #6b3a12; background: #8a5220; color: #fff1d6 }
 #menu p { margin: 0; color: var(--dim) }
 #menu h3 { font: 400 24px/1 var(--f); margin: 0 0 4px; color: var(--ink) }
 .slide { display: grid; grid-template-columns: 76px 1fr 56px; gap: 12px; align-items: center; min-height: 40px; cursor: pointer }
 .slide output { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums }
-.slide input { --v: 50%; appearance: none; width: 100%; height: 40px; margin: 0; cursor: pointer; background: linear-gradient(90deg, var(--hot) var(--v), #2e2445 0) center / 100% 10px no-repeat }
+.slide input { --v: 50%; appearance: none; width: 100%; height: 40px; margin: 0; cursor: pointer; background: linear-gradient(90deg, var(--hot) var(--v), #2a3a3c 0) center / 100% 10px no-repeat }
 .slide input::-webkit-slider-thumb { appearance: none; width: 16px; height: 28px; background: var(--ink); border: 3px solid var(--dark) }
 .slide input::-moz-range-thumb { width: 10px; height: 22px; border-radius: 0; background: var(--ink); border: 3px solid var(--dark) }
 .slide:hover input::-webkit-slider-thumb { background: #fff }
 .check { display: flex; gap: 12px; align-items: center; justify-content: space-between; min-height: 40px; cursor: pointer }
 .check[hidden] { display: none }
-#langRow { cursor: default }
-#langs { display: flex; gap: 6px }
-#langs button { min-height: 0; padding: 4px 12px }
-#langs button[aria-pressed=true] { border-color: var(--hot); color: var(--hot) }
+#langRow, #detailRow { cursor: default }
+:is(#langRow, #detailRow) > span { flex: none }
+#langs, #details { display: flex; gap: 2px }
+#langs button, #details button { flex: none; min-height: 28px; padding: 0 11px 2px }
+#langs button[aria-pressed=true], #details button[aria-pressed=true] { --hi: #ffd9a0; --lo: #6b3a12; background: #8a5220; color: #fff1d6 }
 /* Schalter in Pixeln: links aus, rechts an. */
 .check input { appearance: none; flex: none; width: 56px; height: 28px; margin: 0; cursor: pointer; border: 3px solid var(--line); background: linear-gradient(var(--dim) 0 0) 4px center / 18px 14px no-repeat #0b0818 }
 .check input:checked { border-color: var(--hot); background: linear-gradient(var(--hot) 0 0) 28px center / 18px 14px no-repeat #3a2524 }
-textarea { width: 100%; background: #0b0818; color: var(--ink); border: 1px solid var(--line); padding: 8px; font: 16px/1.3 monospace; margin-top: 8px; resize: vertical; user-select: text; -webkit-user-select: text }
+textarea { width: 100%; background: #0b1113; color: var(--ink); border: 0; box-shadow: inset 0 3px 0 #05090a, inset 0 -2px 0 #34474a; padding: 8px; font: 16px/1.3 monospace; margin-top: 8px; resize: vertical; user-select: text; -webkit-user-select: text }
 .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0 }
 #menuNote:empty { display: none }
 .row:not(:has(> :not([hidden]))) { display: none }
@@ -85,22 +94,24 @@ body.low #menu .group { padding: 7px 12px }
 body.low :is(.slide, .slide input, .check) { min-height: 32px; height: 32px }
 body.low #menu textarea { height: 62px }
 body.low #menu .in { max-width: 700px }
-body.low #checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px }
+@media (min-width: 701px) { body.low #checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px } }
+body.low #menu .row { margin-top: 6px }
+body.low #menu .row .flat { min-height: 30px; margin-block: 2px }
+body.low #menu .go { --e: #2a1400; --hi: #ffe2ac; --lo: #c06a24; background: var(--hot); color: var(--dark); min-height: 48px; padding: 0 24px 3px; font: 400 29px var(--f); white-space: nowrap }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px 22px; margin-bottom: 14px }
 .head h2 { font: 400 44px/1 var(--f); margin: 0; color: var(--hot) }
-.head p { margin: 2px 0 0; color: var(--dim); font-size: 15px }
-.purse { margin-left: auto; text-align: right; color: var(--dim); font-size: 14px; line-height: 1.1 }
+.head p { margin: 2px 0 0; color: var(--dim); font-size: 19px }
+.purse { margin-left: auto; text-align: right; color: var(--dim); font-size: 18px; line-height: 1.1 }
 .purse b { display: block; font: 400 34px/1 var(--f); color: var(--ink); font-variant-numeric: tabular-nums }
-.go { background: var(--hot); color: var(--dark); border: 0; min-height: 52px; padding: 0 24px; font: 400 28px var(--f); white-space: nowrap }
+.go { --e: #2a1400; --hi: #ffe2ac; --lo: #c06a24; background: var(--hot); color: var(--dark); min-height: 48px; padding: 0 24px 3px; font: 400 29px var(--f); white-space: nowrap }
 .go:hover { filter: brightness(1.12) }
-.go:active { translate: 0 2px }
 .go.call { animation: call 1.1s infinite }
-@keyframes call { 50% { box-shadow: 0 0 26px var(--hot) } }
+@keyframes call { 50% { filter: brightness(1.18) drop-shadow(0 0 12px #ffb255aa) } }
 @media (max-width: 700px) {
   header { padding: 6px 10px }
   #sum { font-size: 30px }
   #sparks { gap: 5px } #sparks i { width: 9px; height: 9px }
-  .flat { padding: 0 9px; font-size: 14px }
+  .flat { padding: 0 9px; font-size: 18px }
   section { padding: 4px 8px 12px }
   .in { padding: 10px 12px; margin-top: 0 }
   #next { left: 10px }
@@ -129,3 +140,18 @@ body.calm, body.calm * { transition: none !important; animation: none !important
   #endingText h2 { flex-basis: 100%; text-align: center }
 }
 @keyframes rise { from { scale: 1.6; opacity: 0 } }
+
+/* Kommt das Spiel nach einer Weile nicht hoch (Datei fehlt, Browser zu alt), steht das ohne ein Stück Code da. */
+#late { position: absolute; inset: 40% 16px auto; z-index: 1; margin: 0; text-align: center; color: var(--dim); opacity: 0; pointer-events: none; animation: late 0s 8s forwards !important }
+body.ready #late, body:has(#trouble.on) #late { display: none }
+@keyframes late { to { opacity: 1 } }
+#bCredits { flex: none; margin-left: auto; min-height: 30px; padding: 0 10px; font-size: 18px; color: var(--dim) }
+/* Hinweis auf Blitze beim allerersten Start. Verschwindet auch mit dem ersten Funken. */
+#flashes { position: absolute; pointer-events: none; right: 16px; bottom: 56px; z-index: 2; width: min(410px, 44vw); transition: opacity .25s; background: #0b1113ec; box-shadow: 0 0 0 3px #05090a, 0 0 0 6px var(--on), 0 0 0 9px #05090a; margin: 6px; padding: 10px 14px }
+#flashes.near { opacity: .45 }
+#flashes:hover { opacity: 1 }
+#flashes[hidden] { display: none }
+#flashes p { margin: 0 0 6px }
+#flashes :is(label, button) { pointer-events: auto }
+#flashes div { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between }
+@media (max-width: 700px) { #flashes { left: 10px; right: 10px; bottom: auto; top: 34vh; width: auto } }

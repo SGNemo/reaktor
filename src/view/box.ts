@@ -25,6 +25,10 @@ export class BoxView {
   private g?: GameState;
   private was: SkillId[] = [];
   private key = '';
+  /** Wer beim letzten Zeichnen an war. Nur was sich ändert, klappt sichtbar um. */
+  private lit = new Set<string>();
+  /** Worüber die Maus zuletzt stand. Das Schild darunter erklärt es, auch nach dem Neuzeichnen. */
+  private told: Record<string, string> = {};
 
   constructor(private act: BoxActions, private onTree: () => void) {
     $('tabTree').onclick = () => { this.show('tree'); this.onTree(); };
@@ -75,15 +79,17 @@ export class BoxView {
     $('box').replaceChildren(cols);
     if (focus && $('box').contains($(focus))) $(focus).focus({ preventScroll: true });
     this.was = [...g.plugged];
+    this.lit = new Set([...$('box').querySelectorAll('.pick.on')].map((b) => b.id));
   }
 
   private switches(g: GameState, mine: SkillId[], slots: number): HTMLElement {
-    const part = el('div');
+    const part = el('div', 'case');
     const title = el('h3', '', t.switches);
     if (slots) title.append(el('small', '', t.pluggedIn(g.plugged.length, slots)));
-    part.append(title, el('p', '', !slots ? t.switchFirst(SKILLS.kasten!.name)
+    const info = el('p', 'plate', !slots ? t.switchFirst(SKILLS.kasten!.name)
       : !mine.length ? t.switchNone
-        : t.switchInfo));
+        : t.switchInfo);
+    part.append(title);
     if (slots) {
       const row = el('div', 'sockets');
       for (let i = 0; i < slots; i++) {
@@ -99,23 +105,24 @@ export class BoxView {
         }
         row.append(s);
       }
-      part.append(row);
+      title.append(row);
     }
-    const list = el('div', 'picks');
+    const list = el('div', 'picks rail');
     for (const id of mine) {
       const s = SKILLS[id]!;
       const on = g.plugged.includes(id);
-      const b = this.pick('plug-' + id, this.act.icon(id), s.name, s.text, BRANCHES[s.branch].color, on, on ? t.on : t.off);
+      const b = this.pick('plug-' + id, this.act.icon(id), s.name, s.text, BRANCHES[s.branch].color, on, on ? t.on : t.off, info);
       b.disabled = !slots;
       b.onclick = () => this.act.plug(id);
       list.append(b);
     }
-    part.append(list);
+    if (mine.length) part.append(list);
+    part.append(info);
     return part;
   }
 
   private mixture(g: GameState, places: number): HTMLElement {
-    const part = el('div');
+    const part = el('div', 'case');
     const { home } = QUARTERS[g.quarter];
     const free = unlockedKinds(g);
     const active = activeKinds(g);
@@ -127,11 +134,12 @@ export class BoxView {
     auto.setAttribute('aria-pressed', String(!own));
     auto.onclick = () => this.act.auto();
     title.append(auto);
-    part.append(title, el('p', '', own ? t.mixOwn : t.mixAuto));
+    const info = el('p', 'plate', own ? t.mixOwn : t.mixAuto);
+    part.append(title);
     const list = el('div', 'picks kinds');
     const card = (k: Kind, on: boolean, state: string) => {
       const look = KIND_LOOKS[k];
-      const b = this.pick('mix-' + k, iconImg('kind-' + k, look.rows, look.colors), KINDS[k].name, sentence(KINDS[k].hint), look.color, on, state);
+      const b = this.pick('mix-' + k, iconImg('kind-' + k, look.rows, look.colors), KINDS[k].name, sentence(KINDS[k].hint), look.color, on, state, info);
       list.append(b);
       return b;
     };
@@ -140,18 +148,25 @@ export class BoxView {
     const first = focus > 1 ? favorite(g) : undefined;
     const state = (k: Kind) => (k === first ? t.asOften(num(focus, 1)) : active.includes(k) ? t.inField : t.pause);
     for (const k of free) card(k, active.includes(k), state(k)).onclick = () => this.act.kind(k);
-    part.append(list);
+    part.append(list, info);
     return part;
   }
 
-  private pick(id: string, img: HTMLImageElement, name: string, text: string, color: string, on: boolean, state: string): HTMLButtonElement {
-    const b = el('button', 'pick' + (on ? ' on' : ''));
+  /** Ein Schalter auf der Schiene oder ein Fach mit Teilchen. Was er macht, steht auf dem Schild darunter, sobald man ihn ansieht. */
+  private pick(id: string, img: HTMLImageElement, name: string, text: string, color: string, on: boolean, state: string, info: HTMLElement): HTMLButtonElement {
+    const b = el('button', 'pick' + (on ? ' on' : '') + (this.lit.size && this.lit.has(id) !== on ? ' flip' : ''));
     b.id = id;
     b.style.setProperty('--c', color);
     b.setAttribute('aria-pressed', String(on));
-    const head = el('b', '', name);
-    head.append(el('i', '', state));
-    b.append(img, head, el('span', '', text));
+    b.setAttribute('aria-label', `${name}, ${state}. ${text}`);
+    const tell = () => {
+      this.told[id.split('-')[0]!] = id;
+      info.style.setProperty('--c', color);
+      info.replaceChildren(el('b', '', name), ` ${text}`);
+    };
+    b.onpointerenter = b.onfocus = tell;
+    if (this.told[id.split('-')[0]!] === id) tell();
+    b.append(el('i', 'lever'), img, el('b', '', name), el('small', '', state));
     return b;
   }
 }

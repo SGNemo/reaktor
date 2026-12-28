@@ -40,7 +40,7 @@
   <div class="ends"><button class="flat" id="welcomeTree" data-t="toTree"></button><button class="go" id="welcomeGo" data-t="go"></button></div>
 </div></section>
 <section id="menu" role="dialog" data-label="menu"><div class="in">
-  <div class="head"><h2 data-t="menu"></h2><button class="go" id="menuClose" data-t="go"></button></div>
+  <div class="head"><h2 data-t="menu"></h2><button class="flat" id="bCredits"><span data-t="credits"></span> <small id="version"></small></button><button class="go" id="menuClose" data-t="go"></button></div>
   <div class="group"><h3 data-t="sound"></h3>
     <label class="slide"><span data-t="music"></span><input type="range" id="volMusic" min="0" max="100" step="5"><output id="volMusicValue"></output></label>
     <label class="slide"><span data-t="effects"></span><input type="range" id="volEffects" min="0" max="100" step="5"><output id="volEffectsValue"></output></label>
@@ -49,6 +49,7 @@
     <label class="check"><span data-t="calm"></span><input type="checkbox" role="switch" id="calm"></label>
     <label class="check" id="largeRow"><span data-t="large"></span><input type="checkbox" role="switch" id="large"></label>
     <label class="check" id="fullRow"><span data-t="full"></span><input type="checkbox" role="switch" id="full"></label>
+    <div class="check" id="detailRow"><span data-t="detail"></span><span id="details" role="group" data-label="detail"></span></div>
     <div class="check" id="langRow"><span data-t="language"></span><span id="langs" role="group" data-label="language"></span></div></div>
   </div>
   <div class="group"><h3 data-t="save"></h3>
@@ -60,10 +61,30 @@
   <div class="row"><button class="flat" id="bEnding" hidden data-t="showEnding"></button><button class="flat" id="bQuit" hidden data-t="quit"></button></div>
   <p class="keys"><kbd data-t="keySpace"></kbd> <span data-t="doFire"></span> <kbd data-t="keyArrows"></kbd> <span data-t="doAim"></span> <kbd>Esc</kbd> <span data-t="doClose"></span></p>
 </div></section>
+<section id="credits" role="dialog" data-label="credits"><div class="in">
+  <div class="head"><div><h2 id="creditsName"></h2><p id="creditsVersion"></p></div><button class="go" id="creditsClose" data-t="back"></button></div>
+  <dl><dt data-t="credIdea"></dt><dd id="creditsMaker"></dd><dt data-t="credMade"></dt><dd data-t="credMadeBy"></dd><dt data-t="credFonts"></dt><dd>Jersey 15</dd><dt data-t="credTech"></dt><dd id="creditsTech"></dd></dl>
+  <p data-t="credThanks"></p>
+  <pre id="licenses" tabindex="0" hidden></pre>
+  <div class="row"><button class="flat" id="bLicenses" data-t="licenses"></button></div>
+</div></section>
+<section id="trouble" role="alertdialog" data-label="trouble"><div class="in">
+  <h2 data-t="trouble"></h2>
+  <p id="troubleText"></p>
+  <p id="troubleInfo"></p>
+  <textarea id="troubleReport" rows="6" readonly spellcheck="false" data-label="report"></textarea>
+  <div class="row"><button class="go" id="troubleReload" data-t="reload"></button><button class="flat" id="troubleCopy" data-t="copyReport"></button><button class="flat" id="troubleSave" data-t="copySave"></button><button class="flat" id="troubleSafe" hidden></button><button class="flat" id="troubleOn" data-t="playAnyway"></button><button class="flat" id="troubleQuit" data-t="quit" hidden></button></div>
+  <p id="troubleNote" aria-live="polite"></p>
+</div></section>
 <section id="ending" data-label="ending">
   <div id="endingMap" aria-hidden="true"></div>
   <div id="endingText"><h2 data-t="ending"></h2><div id="endingFacts"></div><button class="go" id="endingGo" data-t="playOn"></button></div>
 </section>
+<div id="flashes" role="note" hidden>
+  <p data-t="flashes"></p>
+  <div><label class="check"><input type="checkbox" role="switch" id="flashCalm"><span data-t="calm"></span></label><button class="flat" id="flashOk" data-t="okay"></button></div>
+</div>
+<p id="late">Lädt noch … Wenn nichts passiert, lade die Seite neu.<br>Still loading … If nothing happens, reload the page.</p>
 <h1 id="logo" hidden></h1>
 <div id="next"></div>
 <div id="wish" hidden></div>

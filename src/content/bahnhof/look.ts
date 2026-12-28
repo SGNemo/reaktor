@@ -1,5 +1,5 @@
 import { loop, smoke, train } from '../../view/life';
-import type { ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
+import type { ComboLooks, KindLook, QuarterLook, SpecialLook, OldPlan } from '../../view/style';
 import { clamp, ease, type Effects } from '../../view/effects';
 import { RIDE } from '../../view/replay';
 import type { Batch, Painter } from '../../view/painter';
@@ -92,7 +92,7 @@ export const look: QuarterLook = {
   },
   life(p, { lit, now }) {
     const { city } = p;
-    const left = Math.round(city.w * look.city.water.at);
+    const left = Math.round(city.w * (look.city as OldPlan).water.at);
     const len = 4 * 23;
     const runs = lit < 1 ? 0 : lit < 5 ? 1 : 2;
     for (let k = 0; k < 2; k++) {

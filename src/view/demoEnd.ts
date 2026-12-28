@@ -4,7 +4,7 @@ import { QUARTER_LOOKS } from '../content/looks';
 import type { GameState } from '../core/game';
 import { SHOP } from '../data/name';
 import { t } from '../lang';
-import { buildCity, makeCanvas, type City } from './city';
+import { makeCanvas, pieceOf, type City } from './city';
 import { el } from './dom';
 import { DESKTOP, REST } from './edition';
 import * as sfx from './sfx';
@@ -108,7 +108,7 @@ export class DemoEnd {
     const place = ([x, y, pw, ph]: readonly [number, number, number, number], id: 'altstadt' | 'hafen', name: string, seed = 0, at?: number): Part => {
       const r = { x: Math.round(x * w), y: Math.round(y * h), w: Math.round((x + pw) * w) - Math.round(x * w), h: Math.round((y + ph) * h) - Math.round(y * h) };
       const { style, city: plan } = QUARTER_LOOKS[id];
-      const city = buildCity(r.w, r.h, { ...style, kinds: {} } as never, seed ? { ...plan, seed, water: { ...plan.water, at: [0.2, -1, 0.75, 0.45, -1][seed % 5]! } } : plan);
+      const city = pieceOf(r.w, r.h, { ...style, kinds: {} } as never, seed ? { ...plan, seed } : plan, seed ? [(seed * 0.37) % 1, (seed * 0.61) % 1] : undefined);
       const label = el('span', name === '?' ? 'dark' : '', name);
       label.style.cssText = `left:${(r.x + r.w / 2) * k}px;top:${(r.y + r.h / 2) * k}px;${name === '?' ? '' : `color:${style.accent}`}`;
       const part: Part = { ...r, city, label, next: 0, tiles: [], ...(at === undefined ? {} : { at }) };

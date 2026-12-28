@@ -28,9 +28,9 @@ const core: Labels = {
   comboMax: ['Zündungen je Kombi', count],
   comboBonus: ['Bonus je Kombi', percent],
   firstSpark: ['Erster Funke jedes Runs', percent],
-  idle: ['Idle-Strom', percent],
+  idle: ['Nachtstrom', percent],
   idleHours: ['Sammelt höchstens', hours],
-  mix: ['Sonderarten im Feld', count],
+  mix: ['Sonderlinge im Feld', count],
 };
 export const LABELS: Labels = { ...core, ...altstadt.labels, ...hafen.labels, ...bahnhof.labels, ...schalter.labels, ...fabrik.labels, ...rummel.labels, ...hochhaus.labels, ...reaktor.labels };
 

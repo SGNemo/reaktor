@@ -1,4 +1,5 @@
 import type { Painter } from '../../view/painter';
+import { map } from './map';
 import { PIXEL, type ComboLooks, type KindLook, type QuarterLook, type SpecialLook } from '../../view/style';
 import { ECHO_STEP, FLOOD_LEAD, FLOOD_TIME } from '.';
 
@@ -34,64 +35,15 @@ export const look: QuarterLook = {
   style: {
     night: '#06101a', street: '#2f9c96', accent: '#6ff0dc', ink: '#e8fff6', outline: '#040a10', gold: '#ffd23c', unknown: '#ff7ae0',
   },
-  city: {
-    seed: 29,
-    signs: ['#ff8a5c', '#ffd27a', '#7dff9a', '#ff5fc4', '#ffe9b0', '#ff6a5a', '#bfefff', '#5fe3ff', '#a06bff', '#ffb255', '#ffe14a', '#ffffff'],
-    roofs: [['#10202c', '#35706f'], ['#0e1b28', '#2c5a68'], ['#132632', '#4b8074'], ['#0c1824', '#74564a']],
-    lane: ['#122634', '#d6fff0'],
-    lot: ['#0b1722', '#2a5558'],
-    plaza: ['#0e1d2a', '#2f6163'],
-    wall: ['#081420', '#16343e'],
-    rim: ['#1d3646', '#b4ffe6'],
-    side: ['#1d3646', '#5cb8a8'],
-    shadow: ['#040a12', '#1c4a50'],
-    park: ['#0a1820', '#24504a'],
-    tree: ['#12281f', '#4c9a68'],
-    treeTop: ['#1b3a30', '#a4e08c'],
-    node: ['#1f3a4a', '#e8fff6'],
-    nodeCore: ['#06101a', '#2f9c96'],
-    windows: ['#9fefff', '#ffe3a0', '#ffc05a'],
-    water: { at: 0.6, width: 92, sway: [9, 2], bridges: false, color: ['#04121f', '#0f4d6e'], shore: ['#1a3040', '#8fd8c4'], glint: ['#0a2436', '#5fd6e0'] },
-    decorate(draw, { w, h, waterAt }, r) {
-      // Container am Kai, in Stapeln.
-      const paint = [['#2a1a1e', '#ff7a4d'], ['#122a30', '#4ad0c0'], ['#2a2514', '#ffd45a'], ['#1a1a34', '#8a8cff']] as const;
-      for (let y = 34; y < h - 20; y += 9) {
-        if (r() < 0.45) continue;
-        const x = waterAt(y);
-        for (let k = 0; k < 2; k++) if (x - 30 + k * 14 > 0) draw(x - 32 + k * 14, y, 12, 5, paint[(r() * 4) | 0]!);
-      }
-      // Kräne ragen übers Wasser.
-      for (let y = 46; y < h - 30; y += 84) {
-        const x = waterAt(y);
-        draw(x - 9, y, 7, 12, ['#33301c', '#ffd45a']);
-        draw(x - 14, y + 4, 52, 3, ['#403a20', '#ffe37a']);
-        for (let k = 0; k < 6; k++) draw(x + 2 + k * 6, y + 5, 2, 1, ['#1a1810', '#8a6a20']);
-        draw(x + 34, y + 7, 1, 7, ['#403a20', '#fff3c4']);
-        draw(x + 31, y + 14, 7, 4, ['#2a1a1e', '#ff7a4d']);
-      }
-      // Schiffe mit Deckslicht.
-      for (let y = 70, k = 0; y < h - 50; y += 78, k++) {
-        const x = waterAt(y) + (k % 2 ? 56 : 48);
-        const c = paint[(k + 1) % 4]!;
-        draw(x + 3, y, 9, 3, ['#1c3040', '#d6fff0']);
-        draw(x + 1, y + 3, 13, 30, ['#1c3040', '#d6fff0']);
-        draw(x + 3, y + 33, 9, 3, ['#1c3040', '#d6fff0']);
-        for (let j = 0; j < 3; j++) draw(x + 3, y + 6 + j * 7, 9, 5, j % 2 ? c : paint[k % 4]!);
-        draw(x + 4, y + 27, 7, 4, ['#26455a', '#ffffff']);
-      }
-      // Molen vom rechten Ufer.
-      for (let y = 60; y < h - 20; y += 96) draw(waterAt(y) + 74, y, 20, 4, ['#1a3040', '#c9a86a']);
-      void w;
-    },
-  },
+  city: map,
   life(p, { lit, now }) {
     const { city } = p;
-    // Schlepper fahren den Fluss entlang, sobald das erste Haus leuchtet.
-    const plan = look.city.water;
+    // Schlepper fahren durch die Fahrrinne, sobald das erste Haus leuchtet.
+    const lanes = city.marks.lane!;
     for (let k = 0; k < Math.min(3, Math.floor(lit)); k++) {
       const down = k % 2 ? 1 : -1;
       const y = mod(k * 170 + now * (5 + k * 1.5) * down, city.h + 60) - 30;
-      const x = city.w * plan.at + Math.sin(y / 38) * plan.sway[0] + Math.sin(y / 15) * plan.sway[1] + plan.width * (0.2 + 0.28 * k);
+      const x = lanes[k]!.x + Math.sin(y / 38) * 5;
       const box = (dx: number, dy: number, w: number, h: number, c: string) => p.cars.rect(Math.round(x + dx) * PIXEL, Math.round(y + dy * down) * PIXEL - (down < 0 ? h * PIXEL : 0), w * PIXEL, h * PIXEL, c);
       box(2, -9, 1, 5, '#2f8fb0'); box(6, -9, 1, 5, '#2f8fb0');
       box(1, -4, 7, 10, '#d8efe8'); box(2, 6, 5, 2, '#d8efe8'); box(3, 8, 3, 1, '#d8efe8');
@@ -100,7 +52,7 @@ export const look: QuarterLook = {
     }
     // Der Leuchtturm ist das Wahrzeichen: Sein Strahl streicht über den ganzen Hafen.
     if (lit < 12) return;
-    const s = city.spots[11]!;
+    const s = city.marks.beam![0]!;
     const [cx, cy] = [s.x * PIXEL, s.y * PIXEL];
     for (const turn of [0, Math.PI]) {
       const a = now * 0.5 + turn;
