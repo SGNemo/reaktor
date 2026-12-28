@@ -41,7 +41,7 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Beim nächsten Haus gehen Fenster einzeln an. Ist es fertig, bleibt das Licht mit 58 % Deckkraft (`LIT`) an, und kleine Autos fahren. Jedes Viertel hat dazu Eigenleben (`life`): Straßenbahn und Rauch in der Altstadt, fahrende Züge und Signale am Bahnhof, glühende Schlote und Loren in der Fabrik. Bausteine dafür liegen in `src/view/life.ts`.
 - Teilchen müssen immer lesbar sein: dunkler Hof, darüber farbiger Schein, dazu ein dunkler Umriss. Beim Zielen wird der Umriss zur Markierung.
 - Farben: Nacht #0b0818, Straßenlicht #f08a3e, Akzent #ffb255, Schrift #fff1d6, Teilchen #5fe3ff (Lampe), Brocken #ff8a3c (Block mit Blitz), Splitter #ff6ac8 (Stern), Magnet #ff4f5e (Hufeisen), Gold #ffd23c.
-- Schrift: Jersey 15, kleine Texte in Barlow. Beide liegen im Repo, Lizenz SIL Open Font License 1.1 (`src/assets/fonts`).
+- Schrift: nur Jersey 15, auch in kurzen Texten, nie kleiner als 17 Punkte. Liegt im Repo, Lizenz SIL Open Font License 1.1 (`src/assets/fonts`).
 
 Wasser (`src/view/water.ts`) lebt immer: Es bewegt sich in Ruhe, das Ufer steht zitternd Kopf darin, und jedes neue helle Fenster spiegelt sich mit. Dunkle Stadt heißt dunkles Wasser. Explosionen und landende Teilchen schlagen Wellen. In den Hafenbecken knistert der Strom leise, und springt er übers Wasser, zuckt er in Zacken bis an die Kaimauer und das ganze Becken glimmt auf. Es glimmt weich auf und ab, nur die dünnen Adern springen, so flackert nie eine große Fläche. Gerechnet wird ein Punkt je Stadtpixel, in Ruhe nur jedes zweite Bild.
 
@@ -51,7 +51,17 @@ Hochhäuser: kaltes Blau, Stadtautobahn, Hochhäuser mit langen Schatten, Warnli
 Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander auf eine Karte, ein Stadtpixel ist dort nur halb so groß. Das Licht läuft im selben Raster aus wie im Spiel.
 
 ## Skilltree
-Eine Leiterplatte: Skills sind Chips mit Pixelbild und Beinchen, Leitungen knicken in 45 Grad. Orange = kaufbar, blau = gekauft, gestrichelt = Voraussetzung fehlt, leere dunkle Chips = Ring noch verschlossen. Weit weg verschwinden die Namen, Kaufbares leuchtet dann stärker.
+- Der Baum ist eine echte Platine (`board.ts`): Jedes Viertel ist ein Achteck in seiner Farbe, mit Bohrungen, Leiterbahnen und Kleinkram. Dunkle Viertel sind nur vorgezeichnet. Leuchten Häuser, gehen kleine Lampen auf ihrer Fläche an.
+- Jeder Ast hat ein eigenes Bauteil (`parts.ts`), neue Arten sind große Chips, Schalter haben einen Hebel, einzelne Stufen sind klein. Das Bild verrät also schon, was ein Skill ungefähr ist.
+- Jeder Skill hat sein eigenes Symbol in `icons.ts`, Kennung gleich Skill. „Mehr Strom von einer Art“ zeigt die Art mit einem Blitz davor.
+- Leitungen enden nie im Nichts. In ein dunkles Viertel führt noch keine.
+
+## Oberfläche
+- Fenster sind Schaltschranktüren aus Blech mit Schrauben, Knöpfe Tasten mit dicker Kante, die beim Drücken einsinken. Keine dünnen Linien, keine runden Ecken, keine farbigen Balken am Rand. Rahmen entstehen nur aus `box-shadow` in ganzen Pixeln.
+- Orange ist der eine wichtige Knopf, Kupfer heißt gerade offen oder gewählt.
+- Schaltkasten: Hebel klappen um, der Text steht auf dem Schild darunter, sobald man einen Schalter ansieht.
+- Merkheft: Karopapier mit Ringen. `sketch.ts` zeichnet zu jeder entdeckten Kombi eine Skizze.
+- Logo (`logo.ts`): Jeder Buchstabe ist ein Haus, die Fenster gehen von links nach rechts an. NIGHT mondblau, WATT bernstein.
 
 ## Spielgefühl
 - Ketten starten langsam und ziehen an. Töne liegen auf festem Takt und steigen.
