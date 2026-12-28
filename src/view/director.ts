@@ -1135,6 +1135,8 @@ export class Director {
     if (this.drawnCity !== p.city) { this.drawnCity = p.city; this.routes.clear(); }
     this.districts.update(p.city, this.reach.slice(0, p.city.spots.length));
     this.districts.draw(p);
+    // Was als Nächstes angeht, wird in ruhigen Bildern vorbereitet, eins nach dem anderen.
+    if (this.mode !== 'chain') this.districts.prepare();
     // Erst wenn das ganze Viertel am Netz ist, gehen auch die Ecken dazwischen an.
     if (fx.rush) {
       const k = fx.rush.t / fx.rush.d;
@@ -1229,8 +1231,10 @@ export class Director {
     }
     fx.draw(now, u, this.chainTime, RULES.holeDelay);
     // Der Zähler sitzt oben am Rand und verdeckt keine Leitung.
-    if (this.replay && this.counter > 1) p.text.put(String(this.counter), p.w / 2, 46 * u, (56 + 64 * (1 - Math.exp(-this.counter / 30))) * u * (1 + fx.punch * 0.14), style.accent);
-    if (this.replay && this.gold.n > 2) p.text.put(txt.goldRow(this.gold.n, ui.fmt(this.gold.sum)), p.w / 2, 104 * u, 30 * u * (1 + 0.35 * clamp(1 - this.gold.t * 6, 0, 1)), style.gold, 1);
+    const tall = 56 + 64 * (1 - Math.exp(-this.counter / 30));
+    if (this.replay && this.counter > 1) p.text.put(String(this.counter), p.w / 2, 46 * u, tall * u * (1 + fx.punch * 0.14), style.accent);
+    // Der Zähler wächst mit der Kette, die Zeile darunter weicht ihm aus.
+    if (this.replay && this.gold.n > 2) p.text.put(txt.goldRow(this.gold.n, ui.fmt(this.gold.sum)), p.w / 2, Math.max(104, 74 + tall * 0.4) * u, 30 * u * (1 + 0.35 * clamp(1 - this.gold.t * 6, 0, 1)), style.gold, 1);
     this.drawPayout(u);
     if (this.mode === 'arrive' && this.arrival.first) this.drawArrival(u);
     this.drawBanner(u);
