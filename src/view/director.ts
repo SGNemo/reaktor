@@ -30,9 +30,12 @@ import { num, t as txt } from '../lang';
 const says = (id: QuarterId, how: (name: string, many: boolean) => string): string => how(QUARTERS[id].name, !!QUARTERS[id].many);
 
 type Mode = 'arrive' | 'aim' | 'chain' | 'win' | 'flow' | 'shop';
-interface Aim { x: number; y: number; /** Zeiger und Feld, für die das gilt. */ at: { x: number; y: number; id: number }; chain: Chain; /** Was sicher zündet, und in welcher Farbe es markiert ist: weiß, oder in der Farbe der Kombi, die es holt. */ hits: Map<number, string>; paths: Path[] }
+interface Aim { x: number; y: number; /** Zeiger und Feld, für die das gilt. */ at: { x: number; y: number; id: number }; chain: Chain; /** Seit wann. */ born: number; /** Was sicher zündet, und in welcher Farbe es markiert ist: weiß, oder in der Farbe der Kombi, die es holt. */ hits: Map<number, string>; paths: Path[] }
 /** Was nur die Grafik über ein Teilchen wissen muss. */
-interface Look { born: number; phase: number; /** Beim Zielen auf vollen Feldern tritt zurück, was nicht getroffen wird. 1 = ganz. */ back?: number; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number }; /** Fällt von oben ein. Beim Aufkommen wird es false. */ drop?: boolean; /** Seit wann der Funke es treffen würde. */ hitAt?: number }
+interface Look { born: number; phase: number; /** Beim Zielen tritt etwas zurück, was nicht getroffen wird. 1 = ganz da. */ back?: number; /** Wie weit es markiert ist, 0 bis 1, und in welcher Farbe. */ pick?: number; mark?: string; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number }; /** Fällt von oben ein. Beim Aufkommen wird es false. */ drop?: boolean }
+
+/** Wonach die Zielhilfe aussucht. */
+const worthOf = (chain: Chain): number => chain.sure * (chain.hasUnknown ? 1.3 : 1);
 
 /** Alles, was die Vorschau sicher zählt. Wer eine bekannte Kombi auslöst oder von ihr geholt wird, trägt ihre Farbe. */
 function marksOf(chain: Chain): Map<number, string> {
@@ -93,8 +96,9 @@ export class Director {
   /** main = gehört zum Hauptweg. fly = fliegt schräg, das zeigt schon der Auftritt der Art. Die Leitung kommt erst danach und liegt auf der Straße. */
   private wires: { node: Node; path: Path; main: boolean; fly: boolean }[] = [];
   private main = new Set<Node>();
-  /** Beim Zielen auf vollen Feldern wird die Stadt dunkler. */
-  private dusk = 0;
+  /** Zeit seit dem letzten Bild, für alles, was weich an- und ausgeht. */
+  private drawn = 0;
+  private lapse = 0;
   /** Teilchen, die beim Zielen erst ab der dritten Welle platzen. Ihre Hinweise bleiben weg. */
   private deep: { aim: Aim | null; at: Set<string> } = { aim: null, at: new Set() };
   /** Jackpots dieses Runs. Nur der erste bekommt den großen Auftritt, wenn der Kreis geschlossen ist. */
@@ -134,7 +138,7 @@ export class Director {
   private aim: Aim | null = null;
   private aimKey = '';
   /** Laufende Suche rund um den Zeiger: next = nächste Stelle, best = bisher bester Wert. */
-  private hunt = { x: 0, y: 0, next: 0, best: -1 };
+  private hunt: { x: number; y: number; next: number; best: number; found: { x: number; y: number; chain: Chain } | null } = { x: 0, y: 0, next: 0, best: -1, found: null };
   /** Nach der Auszahlung verblassen die Leitungen. */
   private wireFade = 1;
   private aimX = 0;
@@ -303,7 +307,13 @@ export class Director {
     const key = [Math.round(px / 3), Math.round(py / 3), f.nextId].join();
     if (key !== this.aimKey || !this.aim) {
       this.aimKey = key;
-      this.hunt = { x: px, y: py, next: 0, best: -1 };
+      this.hunt = { x: px, y: py, next: 0, best: -1, found: null };
+      // Das alte Ziel bleibt, solange es nah genug liegt und kein deutlich besseres da ist. Sonst springt die Markierung bei jeder kleinen Bewegung.
+      const old = this.aim;
+      if (old?.chain.length && old.at.id === f.nextId && Math.hypot(old.x - px, old.y - py) <= 16 / s) {
+        this.hunt.best = worthOf(old.chain) * 1.1;
+        old.at = { x: this.pointer.x, y: this.pointer.y, id: f.nextId };
+      }
     }
     const { hunt } = this;
     if (hunt.next > HELPERS) return this.aim;
@@ -312,7 +322,6 @@ export class Director {
     const r = 16 / s;
     const start = performance.now();
     let longest = 0;
-    let found: { x: number; y: number; chain: Chain } | null = null;
     do {
       const before = performance.now();
       const i = hunt.next++;
@@ -321,16 +330,20 @@ export class Director {
       const x = clamp(hunt.x + Math.cos(a) * q, 0, f.w);
       const y = clamp(hunt.y + Math.sin(a) * q, 0, f.h);
       const chain = predict(f, this.st, this.g.found, x, y);
-      const worth = chain.sure * (chain.hasUnknown ? 1.3 : 1) * (i ? 0.97 : 1);
-      if (worth > hunt.best) { hunt.best = worth; found = { x, y, chain }; }
+      const worth = worthOf(chain) * (i ? 0.97 : 1);
+      if (worth > hunt.best) { hunt.best = worth; hunt.found = { x, y, chain }; }
       longest = Math.max(longest, performance.now() - before);
     } while (hunt.next <= HELPERS && performance.now() - start + longest < budget);
-    if (!found) return this.aim;
+    // Zwischenstände nur zeigen, wenn das alte Ziel nicht mehr passt.
+    const stale = !this.aim || this.aim.at.id !== f.nextId || Math.hypot(this.aim.x - px, this.aim.y - py) > 16 / s;
+    const { found } = hunt;
+    if (!found || (hunt.next <= HELPERS && !stale)) return this.aim;
+    hunt.found = null;
     const { chain } = found;
     const old = this.aim?.chain.length ?? 0;
     const { X, Y } = this.fx;
     this.aim = {
-      ...found, at: { x: this.pointer.x, y: this.pointer.y, id: f.nextId }, hits: marksOf(chain),
+      ...found, at: { x: this.pointer.x, y: this.pointer.y, id: f.nextId }, born: this.now, hits: marksOf(chain),
       paths: this.lay(linksOf(this.early(chain), X, Y).map((l) => l.link), f.ps),
     };
     if (chain.length !== old && chain.length) sfx.aim(chain.length, chain.length > old, chain.length > this.bestAim);
@@ -1030,7 +1043,8 @@ export class Director {
     if (this.city < this.houses.length - 1e-6) this.drawTarget();
 
     const a = this.takeAim();
-    this.dusk += ((a ? (f.ps.length > CROWD ? 0.42 : 0.25) : 0) - this.dusk) * 0.15;
+    this.lapse = clamp(now - this.drawn, 0, 0.1);
+    this.drawn = now;
     (this.replay ? this.zones : f.zones).forEach((zone, i) => p.look.zone?.(p, { zone, soon: a?.chain.zones[i], x: X(zone.x), y: Y(zone.y), r: zone.r * view.s, scale: view.s, now: fx.calm ? 0 : now, power: p.look.pools ? currentIn(fx, zone, now) : 0 }));
     p.water.frame(now, fx);
     drawBolts(p, fx);
@@ -1047,16 +1061,16 @@ export class Director {
       p.light(this.aimX, this.aimY, sparkRadius(this.field, this.st) * view.s * 1.1);
       // Erst fließt der Strom der letzten Kette ab, dann kommen die blassen Leitungen der Vorschau.
       if (!fx.payout || fx.payout.t > 0.6) {
-        for (const path of a.paths) p.wire(path, 1, [[6, style.outline, 0.4], [2, style.ink, 0.65]]);
+        const on = clamp((now - a.born) / 0.15, 0, 1);
+        for (const path of a.paths) p.wire(path, 1, [[6, style.outline, 0.4 * on], [2, style.ink, 0.6 * on]]);
         // Kleine Funken laufen die Leitungen ab, erst die erste Welle, dann die zweite. So sieht man, was was auslöst.
-        const beat = (now * 1.1) % 1;
+        const beat = ((now - a.born) * 0.8) % 1;
         if (!fx.calm) for (const path of a.paths) {
           const [x0, y0] = path[0]!;
           const k = beat * 2 - (Math.hypot(x0 - x, y0 - y) < 4 ? 0 : 1);
           if (k <= 0 || k >= 1) continue;
           const at = along(path, k);
-          p.addHalo(p.fxGlow, style.accent, at[0], at[1], 14, 0.8);
-          p.fxGlow.dot(at[0], at[1], 6, '#ffffff', 1);
+          p.fx.dot(at[0], at[1], 4, style.accent, 1);
         }
       }
       // Bekannte Kombis: Wer zusammengehört, ist in ihrer Farbe verbunden.
@@ -1077,8 +1091,8 @@ export class Director {
         const at = d?.from ?? d;
         if (!this.deep.at.has(at?.x + '|' + at?.y)) SPECIAL_LOOKS[m.name]?.hint?.(p, fx, m.data);
       }
-      // Was die Kette neu ins Feld legt, ist als leerer Kreis zu sehen.
-      for (const { p: q } of a.chain.spawned) p.ring(p.fx, X(q.x), Y(q.y), 11 * Math.max(0.6, view.s), 3, style.kinds.n, 0.55);
+      // Was die Kette neu ins Feld legt, ist als vier leere Ecken zu sehen.
+      for (const { p: q } of a.chain.spawned) p.corners(p.fx, X(q.x), Y(q.y), 11 * Math.max(0.6, view.s), 2, style.kinds.n, 0.6);
     }
     this.drawCircuit();
     fx.drawWires();
@@ -1108,7 +1122,7 @@ export class Director {
     const sh = fx.shake;
     p.end({
       x: sh ? (Math.random() - 0.5) * sh : 0, y: sh ? (Math.random() - 0.5) * sh : 0,
-      zoom: 1 + fx.zoom + sh * 0.0012 + (fx.calm ? 0 : 0.35 * (1 - ease(land * 1.4))), shade: Math.max(fx.seen.shade, this.dusk, 1 - land * 4, land < 1 && this.arrival.first ? 0.35 : 0), flash: Math.min(0.62, fx.seen.flash), flashColor: fx.flashColor,
+      zoom: 1 + fx.zoom + sh * 0.0012 + (fx.calm ? 0 : 0.35 * (1 - ease(land * 1.4))), shade: Math.max(fx.seen.shade, 1 - land * 4, land < 1 && this.arrival.first ? 0.35 : 0), flash: Math.min(0.62, fx.seen.flash), flashColor: fx.flashColor,
     });
   }
   /** Neues Haus: Licht läuft Reihe für Reihe das Haus hinauf, der Block ist kurz taghell, daneben steht der Name. */
@@ -1262,7 +1276,6 @@ export class Director {
     let grow = look.drop ? 1 + high * 0.9 : age >= 1 ? 1 : 1 + Math.sin(age * Math.PI) * 0.35 - (1 - age) ** 2;
     if (look.drop && age >= 1) {
       look.drop = false;
-      look.hitAt = undefined;
       fx.lamp(q.x, q.y, 46, 0.4);
       if (ps.length <= CROWD) fx.ring(q.x, q.y, 20, 0.22, p.style.kinds[q.kind], 3);
     }
@@ -1297,14 +1310,13 @@ export class Director {
         y = node.q.y + (dx * Math.sin(w) + dy * Math.cos(w)) * (1 - e);
       }
     }
-    // Was neu ins Ziel kommt, springt kurz auf. Danach läuft ein ruhiger Puls vom Funken nach außen.
-    if (!hit || !a) look.hitAt = undefined;
-    else look.hitAt ??= now;
-    const since = look.hitAt === undefined ? 9 : now - look.hitAt;
-    const beat = !a || !hit || fx.calm ? 0 : 0.35 * Math.max(0, 1 - since / 0.16) + 0.09 * Math.max(0, Math.sin(now * 5.5 - Math.hypot(q.x - a.x, q.y - a.y) * 0.014)) ** 4;
-    // Nur was sicher zündet, bleibt hell.
-    const back = a?.chain.length && !hit ? (ps.length > CROWD ? 0.3 : 0.45) : 1;
-    look.back = (look.back ?? 1) + (back - (look.back ?? 1)) * 0.25;
+    // Markiert wird weich, zurück geht es noch weicher. Größe und Licht bleiben gleich, sonst blinkt das Feld, wenn die Maus wandert.
+    const toward = (v: number, to: number, time: number) => v + (to - v) * (1 - Math.exp(-this.lapse / time));
+    const found = a?.hits.get(q.id);
+    if (found) look.mark = found;
+    look.pick = toward(look.pick ?? 0, found ? 1 : 0, found ? 0.05 : 0.11);
+    look.back = toward(look.back ?? 1, a?.chain.length && !hit ? 0.62 : 1, 0.2);
+    const { pick } = look;
     const dim = playing ? look.back : 0.32;
     const sx = fx.X(x);
     const ground = fx.Y(y);
@@ -1312,20 +1324,25 @@ export class Director {
     const tex = p.sprites[q.kind];
     const color = p.style.kinds[q.kind];
     const px = (fx.view.s > 0.78 ? 3 : 2) * (p.w < 640 && fx.view.s < 0.5 ? 0.75 : 1);
-    const e = grow * px * ((hit ? 1.25 : 1) + beat);
-    if (playing && !high) p.light(sx, sy, (hit ? 42 : 20) * Math.max(0.6, fx.view.s));
-    p.addDisc(p.yards, '#06040f', sx, ground, (tex.width * 0.66 + 1) * e * (1 - 0.6 * high), 0.8 * dim);
-    p.addHalo(p.glow, color, sx, sy, tex.width * e * (hit ? 1.7 : 1.15), (hit ? 1 : 0.6) * dim * dim);
-    const mark = a?.hits.get(q.id);
-    // Ohne Markierung ist der Umriss dunkel: So hebt sich ein oranger Brocken auch von einer orangen Straße ab.
-    p.bodies.put(p.outlines[q.kind], sx - (tex.width / 2 + 1) * e, sy - (tex.height / 2 + 1) * e, (tex.width + 2) * e, (tex.height + 2) * e, mark || '#06040f', mark ? 1 : dim);
-    p.bodies.put(tex, sx - (tex.width * e) / 2, sy - (tex.height * e) / 2, tex.width * e, tex.height * e, 0xffffff, dim);
+    const struck = hit && !a;
+    const e = grow * px * (struck ? 1.25 : 1);
+    // Nur was getroffen ist, beleuchtet die Stadt. Sonst liegen Lichtkrümel um jedes Teilchen.
+    if (struck && playing && !high) p.light(sx, sy, 42 * Math.max(0.6, fx.view.s));
+    // Der Schatten am Boden gehört nur zum Nachschub, der noch fällt.
+    if (high) p.addDisc(p.yards, '#06040f', sx, ground, (tex.width * 0.6 + 1) * e * (1 - 0.6 * high), 0.7 * dim);
+    p.addHalo(p.glow, color, sx, sy, tex.width * e * (struck ? 1.7 : 1.1), struck ? 1 : (0.4 + 0.25 * pick) * dim * dim);
+    // Ganze Pixel, und blass wird über die Farbe: Durchsichtige Teilchen ließen Licht und Leitungen durchschimmern.
+    const left = Math.round(sx - (tex.width * e) / 2);
+    const top = Math.round(sy - (tex.height * e) / 2);
+    const layer = (t: typeof tex, rim: number, tint: string | number, alpha: number) => p.bodies.put(t, left - rim * e, top - rim * e, (tex.width + 2 * rim) * e, (tex.height + 2 * rim) * e, tint, alpha);
+    layer(p.feet[q.kind], 2, '#06040f', 1);
+    if (pick > 0.02) layer(p.outlines[q.kind], 1, look.mark!, pick);
+    layer(tex, 0, Math.round(255 * dim) * 0x10101, 1);
     if (p.look.pools && !high && (this.replay ? this.zones : this.field.zones).some((z) => Math.hypot(z.x - q.x, z.y - q.y) < z.r - 12)) drawMirror(p, sx, sy, tex.width * e, p.style.kinds[q.kind], fx.calm ? 0 : now, dim);
-    KIND_LOOKS[q.kind].mark?.(p, { q, x: sx, y: sy, size: tex.width * e, px: e, alpha: back < 1 ? dim * 0.5 : dim, now: fx.calm ? 0 : now, fx, ps });
+    KIND_LOOKS[q.kind].mark?.(p, { q, x: sx, y: sy, size: tex.width * e, px: e, alpha: dim, now: fx.calm ? 0 : now, fx, ps });
     const joined = this.wake < LINEUP && this.joined.includes(q.kind);
     if ((this.fresh === q.kind || joined) && this.mode === 'aim') {
-      const k = (now * 1.2) % 1;
-      p.ring(p.fx, sx, sy, 20 + 12 * k, 4, color, (1 - k) * dim * dim);
+p.corners(p.fx, sx, sy, (Math.max(tex.width, tex.height) / 2 + 4) * e, 2, color, 0.9 * dim);
     }
   }
   private drawPayout(u: number): void {
@@ -1442,9 +1459,8 @@ export class Director {
     const { aimX: x0, aimY: y0 } = this;
     const c = a.chain;
     const r = sparkRadius(this.field, this.st) * fx.view.s;
-    for (let i = 0; i < 16; i++) { const t = (i / 16) * Math.PI * 2 + (fx.calm ? 0 : now * 0.9); p.over.dot(x0 + Math.cos(t) * r, y0 + Math.sin(t) * r, 5, '#ffffff', 0.95); }
-    p.addHalo(p.fxGlow, style.accent, x0, y0, 18, 1);
-    p.over.dot(x0, y0, 7, '#ffffff');
+    p.corners(p.over, x0, y0, r, 3, '#ffffff', 0.9);
+    p.over.dot(x0, y0, 6, '#ffffff');
     if (!c.length || !words) return;
     const top = c.length >= this.bestAim && this.bestAim > 2;
     const lines: [string, string][] = [[txt.chain(c.length), '#ffffff']];
@@ -1462,7 +1478,7 @@ export class Director {
     const half = Math.max(90, (known.length * chip) / 2 + 10);
     const near = clamp(x0, half, p.w - half);
     const y = up ? y0 - r - size * 0.75 : y0 + r + size * 0.8;
-    const sum = p.text.put(ui.fmt(c.sure) + ' kW', near, y, size * (1 + (fx.calm ? 0 : 0.16 * clamp(1 - (now - this.gain.t) / 0.14, 0, 1))), top ? style.accent : '#ffffff');
+    const sum = p.text.put(ui.fmt(c.sure) + ' kW', near, y, size * (1 + (fx.calm ? 0 : 0.06 * clamp(1 - (now - this.gain.t) / 0.14, 0, 1))), top ? style.accent : '#ffffff');
     p.inside(sum);
     const { x } = sum;
     lines.forEach(([text, color], i) => p.inside(p.text.put(text, x, y + (up ? -1 : 1) * (size * 0.68 + i * step), (i ? 27 : 24) * u, color)));
