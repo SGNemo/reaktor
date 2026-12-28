@@ -93,6 +93,8 @@ export interface ChainRule {
   reach?(chain: Chain, p: Particle): number;
   /** Die normale Kette ist durch, die Kombis kommen erst noch. Einmal pro Kette. */
   onCalm?(chain: Chain): void;
+  /** Auch die bekannten Kombis sind durch. Kommt nach jeder unbekannten und nach jeder Zündung hier noch einmal, muss also selbst mitzählen. */
+  onEnd?(chain: Chain): void;
   /** Eine Kombi zündet jetzt wirklich, ihr Bonus ist schon gebucht. */
   onFinale?(chain: Chain, combo: Combo): void;
 }
