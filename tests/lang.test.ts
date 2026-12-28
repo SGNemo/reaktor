@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { COMBOS, KINDS, SKILLS } from '../src/content';
-import { describe as effect } from '../src/content/labels';
+import { describe as effect, LABELS } from '../src/content/labels';
 import { isNamed, speak, spoken } from '../src/content/words';
+import type { Stat } from '../src/data/balance';
 import { fmt } from '../src/core/format';
 import { guess, isLang, LANGS, t } from '../src/lang';
 
@@ -41,6 +42,11 @@ describe('Sprachen', () => {
     const names = Object.entries(KINDS).filter(([id]) => id !== 'n').map(([, k]) => k.name.toLowerCase());
     const small = flat(spoken()).filter(([, v]) => names.some((n) => new RegExp(`\\b${n}s?\\b`).test(v)));
     expect(small).toEqual([]);
+  });
+  it('Ein Skill ohne Text zeigt seine Wirkung immer als Zahl', () => {
+    const silent = Object.entries(SKILLS).filter(([, s]) => !s.text);
+    expect(silent.length).toBeGreaterThan(0);
+    expect(silent.filter(([, s]) => s.switch || s.unlocks || !Object.keys({ ...s.set, ...s.add, ...s.mul }).some((k) => LABELS[k as Stat])).map(([k]) => k)).toEqual([]);
   });
   it('Der Browser entscheidet, Unbekanntes wird Englisch', () => {
     expect(guess(['de-AT', 'en'])).toBe('de');

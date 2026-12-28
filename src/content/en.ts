@@ -18,6 +18,6 @@ export const en: Words = {
     firstSpark: 'First spark of every run',
     idle: 'Night power',
     idleHours: 'Stores up to',
-    mix: 'Oddballs in the field',
+    mix: 'Specials in the field',
   },
 };
