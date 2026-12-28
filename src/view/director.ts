@@ -609,7 +609,9 @@ export class Director {
     fx.kick(again ? 8 : 11);
     if (again) fx.again(COMBOS[c.id].name, again + 1, look.color);
     else fx.name(COMBOS[c.id].name, isNew ? txt.newCombo : '', isNew ? 2.6 : 1.1, look.color);
-    if (isNew) ui.tip(txt.secretCombo, `${COMBOS[c.id].text} ${txt.comboSkill}`, 7000);
+    // Das Rezept steht erst jetzt da, wo man es selbst gefunden hat.
+    const recipe = COMBOS[c.id].parts?.map((k) => KINDS[k].name).join(' + ');
+    if (isNew) ui.tip(txt.secretCombo, `${recipe ? `${recipe}. ` : ''}${COMBOS[c.id].text} ${txt.comboSkill}`, 7000);
   }
   /** 0 = großer Auftritt: das erste Mal im Run, oder sie holt deutlich mehr als je zuvor. Sonst das wievielte Mal danach. */
   private again(c: Combo): number {
@@ -694,7 +696,7 @@ export class Director {
     }
     if (wish) {
       this.news.push(txt.wishNews(wish.text, ui.fmt(wish.reward)));
-      this.playWish(wish.text, wish.reward);
+      this.playWish(this.houses[wish.house - 1]!, wish.text, wish.reward);
     }
     fx.banner = null;
     fx.past = [];
@@ -753,10 +755,10 @@ export class Director {
     return { x: s.x * PIXEL, y: s.y * PIXEL };
   }
   /** Wunsch erfüllt: Münzen, Melodie, und auf einer Kreuzung steht ein kleines Andenken. */
-  private playWish(text: string, reward: number): void {
+  private playWish(who: string, text: string, reward: number): void {
     const { fx, p } = this;
     const at = p.city.keepsakes[wishesDone(this.g) - 1];
-    ui.tip(txt.wishDone, txt.wishDoneInfo(text, ui.fmt(reward)), 6000);
+    ui.tip(txt.wishDone(who), txt.wishDoneInfo(text, ui.fmt(reward)), 6000);
     sfx.wish();
     if (!at) return;
     const [x, y] = [at.x * PIXEL, at.y * PIXEL];

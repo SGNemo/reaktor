@@ -47,6 +47,8 @@ body.between #hud { visibility: hidden }
 #next { position: absolute; left: 16px; bottom: 10px; z-index: 2; font-size: 19px; background: var(--panel); padding: 4px 10px; pointer-events: none }
 #next b { font: 400 22px var(--f); color: var(--hot) }
 #wish { position: absolute; right: 16px; bottom: 10px; z-index: 2; font-size: 19px; background: var(--panel); padding: 4px 10px; pointer-events: none; font-variant-numeric: tabular-nums }
+#wish { max-width: min(560px, 60vw); text-align: right; text-wrap: balance }
+#wish p { margin: 0 0 1px }
 #wish b { font: 400 22px var(--f); color: var(--on) }
 #wish.hit { animation: hit .5s }
 @keyframes hit { 30% { scale: 1.07; background: var(--line) } }

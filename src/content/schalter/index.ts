@@ -26,13 +26,13 @@ export const rules: ChainRule[] = [
 ];
 
 export const skills: Record<keyof typeof KASTEN_SKILLS, SkillInfo> = {
-  kasten: { name: 'Schaltkasten', icon: 'kasten', text: 'Platz für einen Schalter. Schalter verändern das Spielen stark und wirken nur eingesteckt.', branch: 'netz', quarter: 'hafen', needAny: { salz: 1, aal: 1 } },
+  kasten: { name: 'Schaltkasten', icon: 'kasten', text: 'Ein Kasten mit Platz für einen Schalter. Schalter krempeln das Spiel um, du kannst sie jederzeit tauschen.', branch: 'netz', quarter: 'hafen', needAny: { salz: 1, aal: 1 } },
   nach: { name: 'Nachzünder', icon: 'nach', text: 'Wo die Kette endet, zündet ein zweiter, größerer Funke.', branch: 'zuendung', quarter: 'hafen', need: { kasten: 1 }, switch: true },
-  domino: { name: 'Domino', icon: 'domino', text: 'Explosionen fangen kleiner an und werden mit jedem Glied der Kette größer.', branch: 'welle', quarter: 'hafen', need: { kasten: 1 }, switch: true },
+  domino: { name: 'Domino', icon: 'domino', text: 'Explosionen fangen kleiner an und werden mit jedem Teilchen der Kette größer.', branch: 'welle', quarter: 'hafen', need: { kasten: 1 }, switch: true },
 };
 
 export const labels: Labels = {
   slots: ['Schalterplätze', count],
   relight: ['Größe des zweiten Funkens', percent],
-  domino: ['Wachstum pro Glied', percent],
+  domino: ['Wachstum pro Teilchen', percent],
 };

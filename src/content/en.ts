@@ -16,8 +16,8 @@ export const en: Words = {
     comboMax: 'Triggers per combo',
     comboBonus: 'Bonus per combo',
     firstSpark: 'First spark of every run',
-    idle: 'Idle power',
+    idle: 'Night power',
     idleHours: 'Stores up to',
-    mix: 'Special particles in the field',
+    mix: 'Oddballs in the field',
   },
 };
