@@ -20,7 +20,7 @@ export const en: Words = {
     disco: { name: 'Disco Ball', text: 'Now shows up in every district.' },
     spiegel: { name: 'Clear Mirror' },
     goldx: { name: 'Heavy Gold' },
-    goldk: { name: 'Gold Ball', text: 'New special particle. Sometimes rolls into the field after a spark.' },
+    goldk: { name: 'Gold Ball', text: 'Sometimes rolls into the field after a spark.' },
     mix6: { name: 'Sixth Crate' },
     dirig: { name: 'Conductor', text: 'Every combo may go off twice per chain, even from farther apart. In return, each particle makes less power.' },
     jack: { name: 'Jackpot', text: 'Lots of gold in one chain can trigger the jackpot. It now leaves a Gold Ball in the field, too.' },

@@ -149,7 +149,6 @@ export class Director {
   /** Die Zahl beim Zielen zuckt, wenn sie steigt. */
   private gain = { sure: 0, t: 9 };
   private pointer = { on: false, x: 0, y: 0 };
-  private fresh: Kind | null = null;
   /** Arten, die im Run davor nicht in der Mischung waren. */
   private joined: Kind[] = [];
   private counter = 0;
@@ -221,7 +220,6 @@ export class Director {
     this.wires = [];
     this.counter = 0;
     this.shown = this.sum;
-    this.fresh = null;
     this.news = [];
     this.times.clear();
     this.lamps.clear();
@@ -243,7 +241,7 @@ export class Director {
     if (this.g.run === 1 && this.g.total === 0) ui.tip(txt.firstTip, txt.firstTipInfo(this.left), 9000);
     for (const k of activeKinds(this.g)) {
       // Brocken gibt es von Anfang an, sie brauchen keine Vorstellung.
-      if (k !== 'b' && !this.g.seen[k]) { this.g.seen[k] = 1; this.fresh = k; ui.introduce(k); }
+      if (k !== 'b' && !this.g.seen[k]) { this.g.seen[k] = 1; ui.introduce(k); }
     }
     if (first) this.g.seen['viertel:' + this.g.quarter] = 1;
   }
@@ -284,7 +282,7 @@ export class Director {
   }
   private appear(ps: Particle[], step: number): void {
     // Seltene Arten stehen nicht in der Mischung und stellen sich vor, wenn die erste auftaucht.
-    for (const { kind } of ps) if (KINDS[kind].chance && !this.g.seen[kind]) { this.g.seen[kind] = 1; this.fresh = kind; ui.introduce(kind); }
+    for (const { kind } of ps) if (KINDS[kind].chance && !this.g.seen[kind]) { this.g.seen[kind] = 1; ui.introduce(kind); }
     ps.forEach((p, i) => this.looks.set(p.id, { born: this.now + i * step, phase: Math.random() * 7, drop: !this.fx.calm }));
   }
   fit(): void {
@@ -418,7 +416,6 @@ export class Director {
     this.fast = false;
     this.debut = null;
     this.mode = 'chain';
-    this.fresh = null;
     this.fx.payout = null;
     this.fx.wires = [];
     this.aim = null;
@@ -1344,10 +1341,6 @@ export class Director {
     layer(tex, 0, Math.round(255 * dim) * 0x10101, 1);
     if (p.look.pools && !high && (this.replay ? this.zones : this.field.zones).some((z) => Math.hypot(z.x - q.x, z.y - q.y) < z.r - 12)) drawMirror(p, sx, sy, tex.width * e, p.style.kinds[q.kind], fx.calm ? 0 : now, dim);
     KIND_LOOKS[q.kind].mark?.(p, { q, x: sx, y: sy, size: tex.width * e, px: e, alpha: dim, now: fx.calm ? 0 : now, fx, ps });
-    const joined = this.wake < LINEUP && this.joined.includes(q.kind);
-    if ((this.fresh === q.kind || joined) && this.mode === 'aim') {
-p.corners(p.fx, sx, sy, (Math.max(tex.width, tex.height) / 2 + 4) * e, 2, color, 0.9 * dim);
-    }
   }
   private drawPayout(u: number): void {
     const { p, fx } = this;
