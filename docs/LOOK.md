@@ -64,7 +64,8 @@ Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander
 ## Oberfläche
 - Fenster sind Schaltschranktüren aus Blech mit Schrauben, Knöpfe Tasten mit dicker Kante, die beim Drücken einsinken. Keine dünnen Linien, keine runden Ecken, keine farbigen Balken am Rand. Rahmen entstehen nur aus `box-shadow` in ganzen Pixeln.
 - Orange ist der eine wichtige Knopf, Kupfer heißt gerade offen oder gewählt.
-- Schaltkasten: Hebel klappen um, der Text steht auf dem Schild darunter, sobald man einen Schalter ansieht.
+- Schaltkasten: Hebel klappen um, der Text steht auf dem Schild darüber, sobald man einen Schalter ansieht.
+- Nichts künstlich fett: Die Schrift hat nur einen Schnitt, sonst sieht eine 6 aus wie eine 8. Namen und Preise im Baum liegen immer über den Nachbarn.
 - Merkheft: Karopapier mit Ringen. `sketch.ts` zeichnet zu jeder entdeckten Kombi eine Skizze.
 - Logo (`logo.ts`): Jeder Buchstabe ist ein Haus, die Fenster gehen von links nach rechts an. NIGHT mondblau, WATT bernstein.
 
