@@ -149,6 +149,11 @@ async function boot(): Promise<void> {
   stage.addEventListener('pointerup', (e) => { if (finger) { finger = false; d.press(); } if (e.pointerType !== 'mouse') d.leave(); });
   stage.addEventListener('pointercancel', () => { finger = false; d.leave(); });
   stage.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') d.leave(); });
+  // Geht der Baum, das Menü oder ein Hinweis über der Maus zu, steht das Fadenkreuz sofort da und nicht erst nach der nächsten Bewegung.
+  let mouse: PointerEvent | null = null;
+  addEventListener('pointermove', (e) => { mouse = e.pointerType === 'mouse' ? e : null; }, true);
+  document.documentElement.addEventListener('pointerleave', () => { mouse = null; });
+  const resume = () => { if (mouse && d.mode === 'aim' && !d.pointing && document.elementFromPoint(mouse.clientX, mouse.clientY) === painter.canvas) move(mouse); };
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
 
   const menu = $('menu');
@@ -191,10 +196,10 @@ async function boot(): Promise<void> {
 
   const button = (id: string, run: () => void) => { $(id).onclick = () => { wake(); run(); }; };
   const toStage = () => stage.focus({ preventScroll: true });
-  button('go', () => { d.closeShop(); toStage(); });
+  for (const id of ['go', 'back']) button(id, () => { d.closeShop(); toStage(); });
   button('welcomeGo', () => { closeWelcome(); welcomeGo(); });
   button('welcomeTree', () => { closeWelcome(); d.openShop(); });
-  button('bTree', () => { if (d.mode === 'shop') d.closeShop(); else d.openShop(); });
+  button('bTree', () => d.openShop());
   const showSound = () => { $('bSound').replaceChildren(iconImg('ton' + settings.sound, ICONS[settings.sound ? 'ton' : 'stumm']!, settings.sound ? '#fff1d6' : '#8d7f9a')); $('bSound').setAttribute('aria-pressed', String(settings.sound)); };
   showSound();
   const applySound = () => { setVolume(settings); showSound(); saveSettings(settings); wake(); };
@@ -380,7 +385,8 @@ async function boot(): Promise<void> {
       greet();
       if (!inMenu() && !welcome.open) d.update(Math.min(0.05, Math.max(0, raw)));
       // Hinter dem Baum ist die Stadt kaum zu sehen, da reicht jedes vierte Bild.
-      if (d.mode !== 'shop' || ++idle4 % 4 === 0) d.draw();
+      resume();
+      if (d.mode !== 'shop' || d.sliding || ++idle4 % 4 === 0) d.draw();
     }
   });
   const frame = () => { draw(); requestAnimationFrame(frame); };

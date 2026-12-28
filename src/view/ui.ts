@@ -28,6 +28,11 @@ export function dodge(x: number, y: number): void {
       e.classList.toggle('near', x < e.offsetLeft + e.offsetWidth + gap && x > e.offsetLeft - gap && y > e.offsetTop - gap && y < e.offsetTop + e.offsetHeight + gap);
   }
 }
+/** Der Baum schiebt sich über alles, auch über die Leiste oben. Die darf dann nicht heimlich den Fokus bekommen. */
+export function cover(on: boolean): void {
+  $('shop').classList.toggle('on', on);
+  document.querySelector('header')!.inert = on;
+}
 export const hideTip = () => $('tip').classList.remove('on');
 /** Eine neue Art stellt sich mit Bild vor, dann findet man sie im Feld. */
 export function introduce(kind: Kind): void {
