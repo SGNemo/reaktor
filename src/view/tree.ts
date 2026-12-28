@@ -222,7 +222,7 @@ export class TreeView {
     // Der Klang des großen Kaufs schlägt erst nach dem Anlauf ein, das Bild auch.
     const hit = big ? IMPACT : 0;
     if (big) this.wayTo(id).forEach(({ path }, i, all) => flow(path, color, (i / all.length) * hit, hit / all.length + 60));
-    slam(this.board, chip, hit, big);
+    slam(chip, hit, big);
     for (const { from, to, path } of this.lines) if (from === id && (fresh.includes(to) || level(this.g, to))) flow(path, color, hit + 40, 340);
     if (!this.inView(id)) return;
     const at = LAYOUT.spots.get(id)!;

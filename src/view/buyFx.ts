@@ -21,13 +21,12 @@ export function flow(line: SVGGElement, color: string, delay: number, time: numb
     p.animate([{ strokeDashoffset: 45, opacity: 1 }, { strokeDashoffset: -55, opacity: 1, offset: 0.85 }, { strokeDashoffset: -100, opacity: 0 }], { duration: time, delay, easing: 'ease-in', fill: 'forwards' }).onfinish = () => p.remove();
   }
 }
-/** Das Bauteil schlägt auf die Platine, und die gibt nach. */
-export function slam(board: HTMLElement, chip: HTMLElement, delay: number, big: boolean): void {
+/** Das Bauteil schlägt auf der Platine ein. Der Baum selbst bleibt stehen, sonst wirkt es wie eine springende Kamera. */
+export function slam(chip: HTMLElement, delay: number, big: boolean): void {
   if (calm()) return;
-  const [high, deep] = big ? [1.9, 9] : [1.35, 4];
+  const high = big ? 1.9 : 1.4;
   if (big) chip.animate([{ scale: 1 }, { scale: high, filter: 'brightness(1.6)' }], { duration: delay, easing: 'cubic-bezier(.3, 0, .6, 1)' });
   chip.animate([{ scale: high, filter: 'brightness(4)' }, { scale: 0.86, filter: 'brightness(2.6)', offset: 0.22 }, { scale: 1.08, filter: 'brightness(1.4)', offset: 0.55 }, { scale: 1, filter: 'brightness(1)' }], { duration: big ? 420 : 260, delay, easing: 'ease-out' });
-  board.animate([{ translate: '0 0' }, { translate: `0 ${deep}px`, offset: 0.2 }, { translate: `0 ${-deep * 0.45}px`, offset: 0.5 }, { translate: '0 0' }], { duration: big ? 300 : 180, delay: delay + 40, easing: 'ease-out' });
 }
 
 let last: HTMLElement | null = null;

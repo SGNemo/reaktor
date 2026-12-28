@@ -5,6 +5,7 @@ import type { City } from './city';
 import type { Kit } from './mapkit';
 import type { Effects } from './effects';
 import type { Painter } from './painter';
+import type { Start } from './starts';
 
 /** Farben eines Viertels. */
 export interface QuarterStyle {
@@ -78,7 +79,9 @@ export interface QuarterLook {
   style: Omit<QuarterStyle, 'kinds'>;
   city: CityPlan;
   /** Leben in der Stadt, jedes Bild, unter dem Feld: Schiffe, Züge, Leuchtfeuer. lit = so viele Häuser leuchten. Orte in Stadtpixeln mal PIXEL. */
-  life?(p: Painter, c: { lit: number; now: number; on: (x: number, y: number) => boolean }): void;
+  life?(p: Painter, c: { lit: number; now: number; on: (x: number, y: number) => boolean; /** Wie hell es dort ist, 0 bis 1. Was fährt, verschwindet damit im Dunkeln. */ shine: (x: number, y: number) => number }): void;
+  /** Womit jedes der zwölf Häuser anspringt, der Reihe nach. */
+  starts: readonly Start[];
   /** Kleines Andenken für jeden erfüllten Wunsch, der Reihe nach. Steht auf einer Kreuzung, etwa 9 x 9 Stadtpixel. */
   keepsakes?: readonly PixelArt[];
   /** Zeichnet eine Fläche der Feldregel, unter den Teilchen. Alles in Bildschirmpixeln. soon = dieselbe Fläche, wie sie nach der gezielten Kette aussieht. */

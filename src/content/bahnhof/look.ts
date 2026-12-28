@@ -34,7 +34,21 @@ export const look: QuarterLook = {
     night: '#0b0d12', street: '#c8962f', accent: AMBER, ink: '#fff6dc', outline: '#07080c', gold: '#ffe14a', unknown: '#ff7ae0',
   },
   city: map,
-  life(p, { lit, now }) {
+  starts: [
+    { does: ['sign'], color: '#7dff9a' }, // Stellwerk
+    { does: ['party', 'birds'], color: '#ff9ac8' }, // Blumenladen
+    { does: ['floors', 'crowd'], color: '#ffe0a0' }, // Wartehalle
+    { does: ['sign', 'chimney'], color: '#ff8a4a' }, // Imbiss
+    { does: ['spin', 'crowd'], color: '#9fe0ff' }, // Fahrradladen
+    { does: ['steam', 'ember'], color: '#ff9a4a' }, // Lokschuppen
+    { does: ['van', 'bell'], color: '#ffcf3a' }, // Postamt
+    { does: ['crane', 'van'], color: '#c88a5a' }, // Güterhalle
+    { does: ['floors', 'sign'], color: '#ffd07a' }, // Bahnhofshotel
+    { does: ['van', 'crowd'], color: '#ff6a5a' }, // Busbahnhof
+    { does: ['spin', 'steam'], color: '#ffd07a' }, // Drehscheibe
+    { does: ['bell', 'crowd'], color: '#ffe08a' }, // Hauptbahnhof
+  ],
+  life(p, { lit, now, on, shine }) {
     const { city } = p;
     const len = 4 * 23;
     const runs = lit < 1 ? 0 : lit < 5 ? 1 : 2;
@@ -42,10 +56,10 @@ export const look: QuarterLook = {
     for (let k = 0; k < runs; k++) {
       const dir = k ? -1 : 1;
       const at = loop((now * (34 + k * 9) + 120 + k * 200) * dir, city.w, len + 30);
-      train(p, { at, line: city.marks.city![k]!.y - 5, vertical: false, dir, wagons: 4, size: [22, 10], body: k ? '#4fa8d8' : '#e04a36', roof: k ? '#6d8494' : '#94706a', lamp: 38 });
+      train(p, { at, line: city.marks.city![k]!.y - 5, vertical: false, dir, wagons: 4, size: [22, 10], body: k ? '#4fa8d8' : '#e04a36', roof: k ? '#6d8494' : '#94706a', lamp: 38, shine });
       // Signale: grün, bis der Zug daran vorbei ist, dann rot.
       for (const [i, q] of city.marks.signal!.entries()) {
-        if (i % 2 !== k) continue;
+        if (i % 2 !== k || !on(q.x, q.y)) continue;
         const gone = (at - q.x) * dir;
         const go = gone < 0 || gone > len + 40;
         const c = go ? '#59ff8a' : '#ff4d3a';

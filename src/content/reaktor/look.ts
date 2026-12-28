@@ -46,12 +46,26 @@ export const look: QuarterLook = {
     night: '#050f0b', street: '#1f9a4a', accent: CORE, ink: '#eaffe8', outline: '#030a07', gold: '#ffd23c', unknown: '#ff7ae0',
   },
   city: map,
-  life(p, { lit, now }) {
+  starts: [
+    { does: ['sign', 'van'], color: '#b8ff5a' }, // Pförtnerloge
+    { does: ['crowd', 'floors'], color: '#c8ffe0' }, // Umkleide
+    { does: ['ticker', 'waves'], color: '#7dffd0' }, // Messwarte
+    { does: ['steam'], color: '#dff5e6' }, // Kühlturm
+    { does: ['floors', 'arcs'], color: '#8affc0' }, // Labor
+    { does: ['spray'], color: '#7fd8ff' }, // Pumpenhaus
+    { does: ['spin', 'steam'], color: '#b8ff5a' }, // Turbinenhalle
+    { does: ['arcs'], color: '#9fe8ff' }, // Trafostation
+    { does: ['weld', 'van'], color: '#ffb04a' }, // Werkstatt
+    { does: ['floors', 'waves'], color: '#8affc0' }, // Forschungsbau
+    { does: ['sign', 'ticker'], color: '#b8ff5a' }, // Kontrollraum
+    { does: ['core', 'arcs'], color: '#8affc0' }, // Reaktorblock
+  ],
+  life(p, { lit, now, on }) {
     const { city } = p;
     // Dampf über dem Kühlturm, sobald er am Netz ist.
     const steam = city.marks.steam ?? [];
     steam.forEach((s, q) => {
-      if (lit < 4 + (steam.length - 1 - q) * 3) return;
+      if (!on(s.x, s.y)) return;
       for (let i = 0; i < 9; i++) {
         const k = (now * 0.16 + i / 9 + q * 0.37) % 1;
         p.cars.dot(s.x * PIXEL + Math.sin(i * 2.4 + k * 3) * 14 * k + k * 50, s.y * PIXEL - k * 84, 12 + k * 26, '#dff5e6', 0.34 * (1 - k));
@@ -61,6 +75,16 @@ export const look: QuarterLook = {
     const [at, size] = city.marks.ring!;
     const [cx, cy, R] = [at!.x * PIXEL, at!.y * PIXEL, size!.x * PIXEL];
     const n = Math.floor(lit);
+    // Zwölf Kammern um den Kern: Mit jedem Haus geht eine an. So sieht man den Stand im Reaktor selbst.
+    const [, hall] = city.marks.hall!;
+    const c = hall!.x;
+    for (let i = 0; i < n; i++) {
+      const a = ((i + 0.5) / 12) * TAU - Math.PI / 2;
+      const beat = 0.75 + 0.25 * Math.sin(now * 1.6 - i * 0.52);
+      p.light(cx + Math.cos(a) * c * 0.7 * PIXEL, cy + Math.sin(a) * c * 0.7 * PIXEL, c * 0.3 * PIXEL);
+      for (let j = -2; j <= 2; j++) { const b = a + j * 0.075; p.cars.dot(cx + Math.cos(b) * c * 0.86 * PIXEL, cy + Math.sin(b) * c * 0.86 * PIXEL, 2 * PIXEL, j ? CORE : '#ffffff', beat); }
+      p.addHalo(p.glow, CORE, cx + Math.cos(a) * c * 0.84 * PIXEL, cy + Math.sin(a) * c * 0.84 * PIXEL, c * 0.22 * PIXEL, 0.3 * beat);
+    }
     for (let i = 0; i < n; i++) {
       const a = (i / n) * TAU + now * 0.35;
       for (let j = 0; j < 5; j++) p.cars.dot(cx + Math.cos(a - j * 0.03) * R, cy + Math.sin(a - j * 0.03) * R, 6 - j, j ? CORE : '#ffffff', 0.8 - j * 0.14);
