@@ -126,7 +126,7 @@ export const skills: Record<keyof typeof HAFEN_SKILLS, SkillInfo> = {
   aal_n: { name: 'Weite Sprünge', text: 'Der Strom springt vom Zitteraal öfter weiter.', branch: 'arten', quarter: 'hafen', need: { aal: 1 } },
   salz: { name: 'Salzwasser', icon: 'wasser', text: 'Jedes Becken leitet öfter pro Kette.', branch: 'feld', quarter: 'hafen' },
   feld2: { name: 'Hafenbecken', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', quarter: 'hafen', need: { feld: 1 } },
-  idle1: { name: 'Hafenkraftwerk', icon: 'haus', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', quarter: 'hafen' },
+  idle1: { name: 'Hafenkraftwerk', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', quarter: 'hafen' },
   b_w: { name: 'Brocken-Strom', text: 'Brocken bringen mehr Strom.', branch: 'strom', quarter: 'hafen' },
   zwil: { name: 'Zwilling', text: 'Neu im Feld.', branch: 'arten', quarter: 'hafen', need: { aal: 1 }, unlocks: 'zwil' },
   flut: { name: 'Springflut', icon: 'flut', text: 'Die Flutwelle wird breiter.', branch: 'kombis', quarter: 'hafen', combo: 'flut' },

@@ -1,5 +1,5 @@
-#credits { inset: 0; z-index: 7; translate: none; background: #0b0818c0 }
-#credits .in { max-width: 620px; background: #17122a; box-shadow: 0 12px 60px #000c }
+#credits { inset: 0; z-index: 7; translate: none; background: #05090ac8 }
+#credits .in { max-width: 620px; background: #1c2629; box-shadow: 0 12px 60px #000c }
 #credits dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 22px }
 #credits dt { color: var(--dim) }
 #credits dd { margin: 0 }

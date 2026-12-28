@@ -17,6 +17,7 @@ import { calmDown, guard, inTrouble, setFacts, trouble, watchErrors } from './vi
 import { DemoEnd } from './view/demoEnd';
 import { DEMO, DESKTOP } from './view/edition';
 import { ICONS } from './view/icons';
+import { drawLogo } from './view/logo';
 import { FONT } from './view/style';
 import { iconImg } from './view/tree';
 import { el } from './view/dom';
@@ -88,12 +89,8 @@ async function boot(): Promise<void> {
   const logo = $('logo');
   if (game.run === 1 && !game.total && !game.current) {
     logo.setAttribute('aria-label', NAME);
-    logo.replaceChildren(...[...NAME].map((c, i, all) => {
-      const s = el('span', '', c);
-      s.style.cssText = `--x:${(i - (all.length - 1) / 2) * 90}px;--y:${-60 + (i * 53) % 140}px;--r:${(i % 2 ? 1 : -1) * (40 + i * 25)}deg`;
-      return s;
-    }));
     logo.hidden = false;
+    drawLogo(logo, NAME, settings.calm);
     // Wer dem System schon gesagt hat, dass sich wenig bewegen soll, braucht den Hinweis nicht.
     $('flashes').hidden = settings.calm;
   }

@@ -202,7 +202,7 @@ export const en: Texts = {
   switches: 'Switches',
   pluggedIn: (n, all) => `${n} of ${all} plugged in`,
   switchFirst: (skill) => `Buy your first slot in the skill tree: “${skill}”.`,
-  switchNone: 'You have a slot. Switches are the round skills in the tree.',
+  switchNone: 'You have a slot. In the tree, look for the parts with a little lever.',
   switchInfo: 'A switch changes the way you play. Swapping is free.',
   unplug: (name) => `Unplug ${name}`,
   empty: 'Free slot',
@@ -218,6 +218,7 @@ export const en: Texts = {
   youAreHere: 'you are here',
   goodToKnow: 'Good to know',
   foundCombos: 'Discovered combos',
+  nextCombo: 'Room for one more.',
   noCombos: 'None yet. If you see “+ ???” while aiming, one is waiting to happen.',
   basics: {
     chain: 'Chain',

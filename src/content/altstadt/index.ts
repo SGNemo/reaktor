@@ -73,7 +73,7 @@ export const skills: Record<keyof typeof ALTSTADT_SKILLS, SkillInfo> = {
   s: { name: 'Splitter', text: 'Neu im Feld.', branch: 'arten', need: { druck: 1 }, unlocks: 's' },
   s_n: { name: 'Mehr Geschosse', icon: 'geschosse', text: 'Splitter schießen öfter.', branch: 'arten', need: { s: 1 } },
   feld: { name: 'Größeres Feld', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', need: { druck: 1 } },
-  funke: { name: 'Sechster Funke', icon: 'plus', text: 'Ein Funke mehr pro Run.', branch: 'zuendung', need: { kerze: 1 } },
+  funke: { name: 'Sechster Funke', text: 'Ein Funke mehr pro Run.', branch: 'zuendung', need: { kerze: 1 } },
   feuer: { name: 'Feuerwerk XL', icon: 'rakete', text: 'Mehr Raketen.', branch: 'kombis', combo: 'feuer' },
   m: { name: 'Magnet', text: 'Neu im Feld.', branch: 'arten', need: { s: 1 }, unlocks: 'm' },
   m_n: { name: 'Starker Magnet', icon: 'zug', text: 'Magnete ziehen mehr Nachbarn von weiter her.', branch: 'arten', need: { m: 1 } },

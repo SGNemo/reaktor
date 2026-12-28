@@ -2,48 +2,80 @@
 #bar { grid-row: 2; display: flex; justify-content: space-between; align-items: end; gap: 6px 22px; padding: 7px 18px 0; background: var(--panel); border-bottom: 2px solid var(--line) }
 #tabs { display: flex; flex: none; gap: 4px }
 #bar[hidden], #box[hidden], #book[hidden], #tree[hidden], #tabs [hidden], #places[hidden] { display: none }
-#tabs button { background: #100c20; border: 2px solid var(--line); border-bottom: 0; min-height: 44px; padding: 0 20px; font: 400 23px/1 var(--f); color: var(--dim) }
+#tabs button { --hi: #45595c; background: #1c292b; margin: 3px 3px 0; min-height: 42px; padding: 0 20px; font: 400 23px/1 var(--f); color: var(--dim) }
 #tabs button:hover { color: var(--ink) }
-#tabs button[aria-selected=true] { background: #0d0a1c; color: var(--hot); border-color: var(--hot) }
-#tabs small { font: 600 13px 'Barlow', sans-serif; margin-left: 9px; color: var(--on) }
-:is(#box, #book) { grid-row: 3; overflow: auto; padding: 22px 18px 28px; background: radial-gradient(#2a214066 1.5px, transparent 1.5px) 0 0 / 26px 26px }
-:is(#box, #book) .cols { max-width: 1480px; margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 26px 34px }
-:is(#box, #book) h3 { font: 400 32px/1 var(--f); color: var(--ink); margin: 0; display: flex; align-items: center; gap: 12px; min-height: 44px }
-#box h3 small { font: 600 15px 'Barlow', sans-serif; color: var(--on) }
-#box h3 .flat { margin-left: auto; font: 600 15px 'Barlow', sans-serif }
-#box h3 .flat[aria-pressed=true] { border-color: var(--on); color: var(--on) }
-:is(#box, #book) p { margin: 4px 0 14px; color: var(--dim) }
-#box .note { grid-column: 1 / -1; margin: 0; color: var(--hot); font-weight: 600 }
-.sockets { display: flex; gap: 14px; margin-bottom: 16px }
-.socket { width: 96px; height: 96px; border-radius: 50%; border: 4px dashed var(--line); background: #0b0818; display: grid; place-items: center; position: relative; padding: 0 }
-.socket img { width: 45px; image-rendering: pixelated }
-.socket.on { border: 4px solid var(--c); background: #16344a; box-shadow: 0 0 26px color-mix(in srgb, var(--c) 55%, transparent) }
+#tabs button[aria-selected=true] { --hi: var(--hot); --lo: transparent; background: #0b1113; color: var(--hot) }
+#tabs small { font: 400 17px var(--f); margin-left: 9px; color: var(--on) }
+:is(#box, #book) { grid-row: 3; overflow: auto; padding: 24px 22px 30px }
+#box { background: #0b1113 linear-gradient(90deg, #ffffff06 3px, transparent 3px) 0 0 / 24px }
+:is(#box, #book) .cols { max-width: 1380px; margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 30px 34px; align-items: start }
+:is(#box, #book) h3 { font: 400 32px/1 var(--f); color: var(--ink); margin: 0 }
+#box .note { grid-column: 1 / -1; margin: 0; color: var(--hot) }
+/* Zwei offene Blechkästen: links Schalter auf der Schiene, rechts Fächer mit Teilchen. */
+.case { background: #2f4144; padding: 14px 16px 16px; box-shadow: 0 0 0 3px #05090a, 0 0 0 6px #5d7679, 0 0 0 9px #05090a, 12px 16px 0 6px #0007 }
+#box h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 56px; margin-bottom: 12px }
+#box h3 small { font: 400 19px var(--f); color: var(--on) }
+#box h3 .flat { margin-left: auto }
+#box h3 .flat[aria-pressed=true] { --hi: #b8f4ff; --lo: #1b4c5a; background: #2c7284; color: #eafcff }
+/* Schraubsicherungen: hier steckt, was gerade wirkt. */
+.sockets { display: flex; gap: 12px; margin-left: auto }
+.socket { width: 56px; height: 56px; border-radius: 50%; border: 4px solid #0b1113; background: #18211f; box-shadow: 0 0 0 3px #7d9391, inset 0 4px 0 #05090a; display: grid; place-items: center; padding: 0 }
+.socket img { height: 26px; image-rendering: pixelated }
+.socket.on { background: color-mix(in srgb, var(--c) 28%, #18211f); box-shadow: 0 0 0 3px #d7dfd2, 0 0 18px color-mix(in srgb, var(--c) 60%, transparent), inset 0 4px 0 color-mix(in srgb, var(--c) 55%, transparent) }
 .socket.new { animation: hit .35s }
-.picks { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr)) }
-.pick { display: grid; grid-template-columns: 46px 1fr; align-content: center; align-items: center; gap: 2px 12px; text-align: left; padding: 9px 12px; min-height: 66px; background: #100c20; border: 2px solid var(--line); color: var(--dim); line-height: 1.25; font-size: 15px }
-.pick img { grid-row: 1 / 3; justify-self: center; height: 34px; max-width: 42px; image-rendering: pixelated; opacity: .5 }
-.pick b { font: 400 24px/1 var(--f); display: flex; justify-content: space-between; gap: 8px }
-.pick i { font: 600 13px 'Barlow', sans-serif; align-self: center; white-space: nowrap }
-.pick span { display: block }
-.pick:hover:not(:disabled) { border-color: var(--ink) }
-.pick.on { border-color: var(--c); background: #1a1530 }
-.pick.on b { color: var(--c) }
-.pick.on span { color: var(--ink) }
-.pick.on img { opacity: 1 }
+.picks { display: grid; gap: 14px 6px; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); padding: 14px 10px; background: #111a1c; box-shadow: inset 0 4px 0 #05090a, inset 4px 0 0 #0a1011, inset 0 -3px 0 #45595c }
+.pick { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; border: 0; padding: 9px 5px 10px; color: #26312f; background: #a9b5aa; box-shadow: inset 0 3px 0 #cdd6c8, inset 0 -5px 0 #75847d, inset -3px 0 0 #8c9a91, 0 0 0 3px #05090a }
+.pick img { height: 30px; max-width: 54px; object-fit: contain; image-rendering: pixelated; padding: 0; box-sizing: content-box; filter: brightness(.35) saturate(.6); opacity: .75 }
+.pick b { font: 400 20px/1 var(--f); min-height: 40px; display: grid; place-items: center; text-align: center; overflow-wrap: anywhere; hyphens: auto }
+.pick small { font: 400 17px/1 var(--f); color: #43524e; padding-bottom: 3px }
+.pick.on { background: #dde3d2; box-shadow: inset 0 3px 0 #fff, inset 0 -5px 0 var(--c), inset -3px 0 0 #b9c4b6, 0 0 0 3px #05090a }
+.pick.on small { color: #1d2624 }
+.pick.on img { filter: none; opacity: 1; background: #16201f; box-shadow: 0 0 0 4px #16201f }
+.rail .pick img { height: 27px; margin: 7px 0 5px }
+.pick:hover:not(:disabled) { translate: 0 -2px }
 .pick:disabled { cursor: default }
-@media (max-width: 760px) {
+/* Der Hebel: oben an, unten aus. */
+.lever { position: relative; width: 34px; height: 50px; background: #16201f; box-shadow: inset 0 3px 0 #05090a, inset 3px 0 0 #05090a }
+.lever::before { content: ''; position: absolute; left: 5px; right: 5px; bottom: 4px; height: 22px; background: #5e6c68; box-shadow: inset 0 3px 0 #92a19b, inset 0 -5px 0 #333f3c }
+.pick.on .lever::before { bottom: 24px; background: var(--c); box-shadow: inset 0 3px 0 #ffffffa0, inset 0 -5px 0 #0005, 0 0 10px var(--c) }
+.pick.flip .lever::before { animation: flipOff .16s steps(4) }
+.pick.on.flip .lever::before { animation: flipOn .16s steps(4) }
+@keyframes flipOn { from { bottom: 4px } }
+@keyframes flipOff { from { bottom: 24px } }
+.kinds .lever { width: 56px; height: 14px }
+.kinds .lever::before, .kinds .pick.on .lever::before { inset: 4px; height: auto; animation: none }
+.kinds .pick:not(.on) .lever::before { background: #2b3835; box-shadow: none }
+.kinds .pick img { height: 38px }
+/* Das Schild unter den Schaltern erklärt, worüber die Maus steht. */
+#box .plate { margin: 14px 0 0; min-height: 76px; padding: 12px 14px; color: #26312f; background: #d9cfae; box-shadow: 0 0 0 3px #05090a, inset 0 0 0 3px #f0e8cb; text-wrap: pretty }
+.plate b { font: 400 23px/1 var(--f); display: inline-block; margin-right: 8px; border-bottom: 3px solid var(--c) }
+@media (max-width: 900px) {
   #bar { padding: 6px 10px 0; flex-wrap: wrap-reverse }
-  #box { padding: 14px 10px 20px }
+  #box, #book { padding: 18px 14px 26px }
   :is(#box, #book) .cols { grid-template-columns: minmax(0, 1fr) }
 }
 
-/* Merkheft */
-#book .stack { display: grid; gap: 26px; align-content: start }
-.notes { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr)); margin-top: 6px }
-.note-card { display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 2px 10px; padding: 9px 12px 10px; background: #100c20; border: 2px solid var(--line); border-left: 6px solid var(--c); line-height: 1.3; font-size: 15px }
-.note-card b { grid-column: 1; grid-row: 1; font: 400 24px/1.1 var(--f); color: var(--c); display: flex; align-items: center; gap: 10px }
-.note-card i { font: 600 13px 'Barlow', sans-serif; color: var(--ink) }
-.note-card .icons { grid-column: 2; grid-row: 1; display: flex; gap: 5px }
-.note-card img { height: 24px; image-rendering: pixelated }
-#book .note-card p { grid-column: 1 / -1; margin: 2px 0 0; color: var(--ink) }
-.note-card.here { background: #1a1530 }
+/* Merkheft: ein aufgeschlagenes Heft mit Karopapier und Ringen in der Mitte. */
+#book { background: repeating-linear-gradient(0deg, #0000 0 57px, #160d08 57px 60px), repeating-linear-gradient(90deg, #ffffff06 0 3px, #0000 3px 21px), #2b1d15 }
+#book .cols { gap: 0; align-items: stretch; box-shadow: 0 0 0 3px #1a100a, 0 0 0 9px #7c3b2b, 0 0 0 12px #1a100a, 14px 18px 0 10px #0007; position: relative }
+.leaf { --paper: #ece3c6; color: #2d3134; background: linear-gradient(#b9d0c855 1px, #0000 1px) 0 0 / 18px 18px, linear-gradient(90deg, #b9d0c855 1px, #0000 1px) 0 0 / 18px 18px, var(--paper); padding: 24px 28px 34px; display: grid; gap: 28px; align-content: start }
+.leaf:first-child { padding-right: 46px; box-shadow: inset -14px 0 0 #0000000d, inset -5px 0 0 #00000014 }
+.leaf + .leaf { padding-left: 46px; box-shadow: inset 14px 0 0 #0000000d, inset 5px 0 0 #00000014 }
+.leaf + .leaf::before { content: ''; position: absolute; left: calc(50% - 21px); width: 42px; top: 20px; bottom: 20px; background: linear-gradient(#0000 0 6px, #30363a 6px 9px, #c9d2d0 9px 12px, #7e8b8b 12px 15px, #30363a 15px 18px, #0000 18px) 0 0 / 100% 48px, radial-gradient(circle, #35241a 5px, #0000 5.5px) 0 0 / 100% 0; z-index: 1 }
+#book h3 { color: #7c2f22; font-size: 34px; margin-bottom: 14px; padding-bottom: 5px; background: linear-gradient(#7c2f22 0 0) 0 100% / min(100%, 230px) 3px no-repeat }
+#book p { margin: 0; color: #454b4e; text-wrap: pretty }
+.entries { display: grid; gap: 20px }
+.entry b { font: 400 25px/1.1 var(--f); color: #22282c; background: linear-gradient(color-mix(in srgb, var(--c) 62%, transparent) 0 0) 0 88% / 100% 9px no-repeat; padding: 0 5px; margin-left: -5px }
+.entry i { font: 400 18px var(--f); color: #a03a24; margin-left: 10px; white-space: nowrap }
+#book .entry p { margin-top: 5px }
+.entry.drawn { display: grid; grid-template-columns: 126px 1fr; gap: 0 16px; align-items: center }
+.entry.drawn:nth-child(even) .sketch { rotate: 1.4deg }
+.sketch { width: 126px; height: 84px; image-rendering: pixelated; rotate: -1.6deg; background: #faf6e6; box-shadow: 0 0 0 2px #b9ab84, 3px 4px 0 2px #0002; position: relative }
+.sketch img { width: 100%; height: 100%; display: block }
+.sketch::before { content: ''; position: absolute; left: 42px; top: -8px; width: 42px; height: 14px; background: #e0b95cb8 }
+.sketch.blank { background: none; box-shadow: none; border: 3px dashed #a99c79; rotate: none !important }
+.sketch.blank::before { display: none }
+@media (max-width: 900px) {
+  .leaf:first-child, .leaf + .leaf { padding: 20px 18px 26px; box-shadow: none }
+  .leaf + .leaf::before { display: none }
+}

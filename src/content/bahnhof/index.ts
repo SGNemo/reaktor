@@ -166,7 +166,7 @@ const here = { quarter: 'bahnhof' } as const;
 export const skills: Record<keyof typeof BAHNHOF_SKILLS, SkillInfo> = {
   regen: { name: 'Funkenregen', icon: 'regen', text: 'Viel mehr Funken, und alles bringt etwas mehr Strom.', branch: 'zuendung', ...here, need: { kasten: 1 }, switch: true },
   knall: { name: 'Großer Knall', icon: 'knall', text: 'Halb so viele Funken, aber riesige.', branch: 'zuendung', ...here, need: { kasten: 1 }, switch: true },
-  funke7: { name: 'Siebter Funke', icon: 'plus', text: 'Noch ein Funke mehr pro Run.', branch: 'zuendung', ...here, need: { funke: 1 } },
+  funke7: { name: 'Siebter Funke', text: 'Noch ein Funke mehr pro Run.', branch: 'zuendung', ...here, need: { funke: 1 } },
   bahn: { name: 'Längere Strecke', icon: 'gleis', text: 'Die Bahnen fahren weiter.', branch: 'feld', ...here },
   feld3: { name: 'Gleisvorfeld', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', ...here, need: { feld2: 2 } },
   takt: { name: 'Dichter Takt', icon: 'uhr', text: 'Jedes Gleis fährt zweimal pro Kette.', branch: 'feld', ...here, need: { bahn: 3 } },
@@ -174,15 +174,15 @@ export const skills: Record<keyof typeof BAHNHOF_SKILLS, SkillInfo> = {
   pfeil_n: { name: 'Weiter Flug', icon: 'pfeil', text: 'Pfeile fliegen weiter.', branch: 'arten', ...here, need: { pfeil: 1 } },
   mix5: { name: 'Fünfte Kiste', icon: 'kiste', text: 'Eine Sonderart mehr passt gleichzeitig ins Feld.', branch: 'arten', ...here, need: { pfeil: 1 } },
   s_x: { name: 'Durchschuss', icon: 'stern', text: 'Geschosse der Splitter fliegen durch ihr Ziel hindurch und treffen, was dahinter liegt.', branch: 'arten', ...here, need: { s_n: 2 } },
-  pfeil_x: { name: 'Querschläger', icon: 'stern', text: 'Pfeile prallen am Rand ab und fliegen weiter.', branch: 'arten', ...here, need: { pfeil_n: 3 } },
+  pfeil_x: { name: 'Querschläger', text: 'Pfeile prallen am Rand ab und fliegen weiter.', branch: 'arten', ...here, need: { pfeil_n: 3 } },
   s_w: { name: 'Splitter-Strom', text: 'Splitter bringen mehr Strom.', branch: 'strom', ...here, need: { b_w: 1 } },
   wert2: { name: 'Silberdraht', text: 'Jedes Teilchen bringt mehr Strom.', branch: 'strom', ...here, need: { wert1: 5 } },
-  gold2: { name: 'Goldregen', icon: 'muenze', text: 'Gold kommt noch öfter.', branch: 'strom', ...here, need: { gold: 1 } },
+  gold2: { name: 'Goldregen', text: 'Gold kommt noch öfter.', branch: 'strom', ...here, need: { gold: 1 } },
   m_w: { name: 'Magnet-Strom', text: 'Magnete bringen mehr Strom.', branch: 'strom', ...here, need: { s_w: 1 } },
   kombo1: { name: 'Applaus', text: 'Jede Kombi bringt mehr Bonus.', branch: 'kombis', ...here, need: { s_n: 1 } },
   wind: { name: 'Große Windrose', icon: 'rose', text: 'Die Strahlen reichen weiter.', branch: 'kombis', ...here, combo: 'wind' },
   walze: { name: 'Schwere Walze', icon: 'walze', text: 'Die Walze wird breiter.', branch: 'kombis', ...here, combo: 'walze' },
-  idle2: { name: 'Nachtspeicher', icon: 'haus', text: 'Idle-Strom sammelt sich länger an, während das Spiel zu ist.', branch: 'netz', ...here, need: { idle1: 2 } },
+  idle2: { name: 'Nachtspeicher', text: 'Idle-Strom sammelt sich länger an, während das Spiel zu ist.', branch: 'netz', ...here, need: { idle1: 2 } },
 };
 
 /** So heißen die Werte dieses Viertels im Baum. */

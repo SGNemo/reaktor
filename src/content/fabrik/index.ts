@@ -134,19 +134,19 @@ export const skills: Record<keyof typeof FABRIK_SKILLS, SkillInfo> = {
   aal_w: { name: 'Aal-Strom', text: 'Zitteraale bringen mehr Strom.', branch: 'strom', quarter: 'fabrik', need: { pfeil: 1 } },
   akku_n: { name: 'Mehr Zellen', icon: 'zellen', text: 'Akkus fassen mehr Ladungen und kommen vorgeladen ins Feld.', branch: 'arten', quarter: 'fabrik', need: { akku: 1 } },
   ventil: { name: 'Lockeres Ventil', icon: 'ventil', text: 'Kessel knallen früher.', branch: 'feld', quarter: 'fabrik', need: { kessel: 1 } },
-  slot2: { name: 'Zweiter Schalter', icon: 'kasten', text: 'Zwei Schalter wirken gleichzeitig.', branch: 'netz', quarter: 'fabrik', need: { kasten: 1 } },
+  slot2: { name: 'Zweiter Schalter', text: 'Zwei Schalter wirken gleichzeitig.', branch: 'netz', quarter: 'fabrik', need: { kasten: 1 } },
   spez: { name: 'Spezialist', icon: 'ziel', text: 'Die Art, die du in der Mischung zuerst anklickst, kommt viel öfter, die anderen etwas seltener.', branch: 'arten', quarter: 'fabrik', need: { kasten: 1 }, switch: true },
   welle2: { name: 'Dicke Luft', text: 'Alle Explosionen werden noch etwas größer.', branch: 'welle', quarter: 'fabrik', need: { druck: 1 } },
   akku_w: { name: 'Akku-Strom', text: 'Akkus bringen mehr Strom, mit jeder Ladung.', branch: 'strom', quarter: 'fabrik', need: { akku: 1 } },
   super: { name: 'Größere Supernova', icon: 'nova', text: 'Die Supernova reicht weiter.', branch: 'kombis', quarter: 'fabrik', combo: 'super' },
-  kurz: { name: 'Fetter Kurzschluss', icon: 'strom', text: 'Der Kurzschluss trifft mehr Sonderarten.', branch: 'kombis', quarter: 'fabrik', combo: 'kurz' },
+  kurz: { name: 'Fetter Kurzschluss', text: 'Der Kurzschluss trifft mehr Sonderarten.', branch: 'kombis', quarter: 'fabrik', combo: 'kurz' },
   feld4: { name: 'Werksgelände', text: 'Mehr Teilchen auf mehr Platz.', branch: 'feld', quarter: 'fabrik', need: { feld3: 2 } },
   b_x: { name: 'Trümmer', icon: 'truemmer', text: 'Brocken schleudern Trümmer auf entfernte Teilchen.', branch: 'arten', quarter: 'fabrik', need: { brock: 1 } },
   pfeil_w: { name: 'Pfeil-Strom', text: 'Pfeile bringen mehr Strom.', branch: 'strom', quarter: 'fabrik', need: { pfeil: 1 } },
   rausch: { name: 'Kombi-Rausch', text: 'Nach jeder Kombi bringt der Rest der Kette mehr Strom.', branch: 'kombis', quarter: 'fabrik', need: { kombo1: 3 } },
   beben: { name: 'Nachbeben', icon: 'beben', text: 'In festem Takt ist eine Explosion der Kette viel größer.', branch: 'welle', quarter: 'fabrik', need: { slot2: 1 }, switch: true },
   dampf: { name: 'Dampfmaschine', icon: 'dampf', text: 'Jeder Kesselknall bringt Strom, je länger die Kette, desto mehr.', branch: 'strom', quarter: 'fabrik', need: { ventil: 1 } },
-  idle3: { name: 'Schichtbetrieb', icon: 'haus', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', quarter: 'fabrik', need: { idle1: 4 } },
+  idle3: { name: 'Schichtbetrieb', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', quarter: 'fabrik', need: { idle1: 4 } },
 };
 
 /** So heißen die Werte dieses Viertels im Baum. */

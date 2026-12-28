@@ -180,10 +180,10 @@ const hier = { quarter: 'hochhaus' } as const;
 export const skills: Record<keyof typeof HOCHHAUS_SKILLS, SkillInfo> = {
   ant: { ...hier, name: 'Antenne', text: 'Antennen stehen jetzt in jedem Viertel.', branch: 'arten', unlocks: 'ant' },
   turm: { ...hier, name: 'Mehr Türme', icon: 'turm', text: 'Im Feld steht ein Turm mehr.', branch: 'feld' },
-  sonder: { ...hier, name: 'Sonderzulage', icon: 'stern', text: 'Alle Sonderarten bringen mehr Strom.', branch: 'strom', needAny: { s_w: 3, aal_w: 3 } },
+  sonder: { ...hier, name: 'Sonderzulage', text: 'Alle Sonderarten bringen mehr Strom.', branch: 'strom', needAny: { s_w: 3, aal_w: 3 } },
   ant_n: { ...hier, name: 'Weiter Empfang', icon: 'funk', text: 'Antennen verstärken in größerem Umkreis.', branch: 'arten', need: { ant: 1 } },
   ant_w: { ...hier, name: 'Starkes Signal', icon: 'signal', text: 'Antennen verstärken mehr.', branch: 'strom', need: { ant: 1 } },
-  slot3: { ...hier, name: 'Dritter Schalter', icon: 'kasten', text: 'Drei Schalter wirken gleichzeitig.', branch: 'netz', need: { slot2: 1 } },
+  slot3: { ...hier, name: 'Dritter Schalter', text: 'Drei Schalter wirken gleichzeitig.', branch: 'netz', need: { slot2: 1 } },
   stock: { ...hier, name: 'Aufstocken', icon: 'stock', text: 'Neue Türme sind ein Stockwerk höher, und jedes Stockwerk bringt mehr.', branch: 'feld', need: { turm: 2 } },
   finale: { ...hier, name: 'Großes Finale', icon: 'finale', text: 'Je mehr verschiedene Kombis in einer Kette zünden, desto höher wird der Bonus jeder weiteren.', branch: 'kombis', need: { slot2: 1 }, switch: true },
   satel: { ...hier, name: 'Mehr Satelliten', icon: 'satellit', text: 'Ein Einschlag mehr.', branch: 'kombis', combo: 'satel' },
@@ -195,8 +195,8 @@ export const skills: Record<keyof typeof HOCHHAUS_SKILLS, SkillInfo> = {
   eng: { ...hier, name: 'Dicht an dicht', icon: 'eng', text: 'Gleich viele Teilchen auf weniger Platz, dafür bringen Kombis weniger Bonus.', branch: 'feld', need: { slot2: 1 }, switch: true },
   kombo2: { ...hier, name: 'Standing Ovations', text: 'Jede Kombi bringt viel mehr Bonus.', branch: 'kombis', need: { kombo1: 5 } },
   einsturz: { ...hier, name: 'Einsturz', icon: 'einsturz', text: 'Das letzte Stockwerk explodiert wie ein Brocken.', branch: 'feld', need: { stock: 1 } },
-  urknall: { ...hier, name: 'Großer Urknall', icon: 'nova', text: 'Mehr Raketen nach dem Urknall.', branch: 'kombis', combo: 'urknall' },
-  idle5: { ...hier, name: 'Börsenstrom', icon: 'haus', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', need: { idle4: 1 } },
+  urknall: { ...hier, name: 'Großer Urknall', text: 'Mehr Raketen nach dem Urknall.', branch: 'kombis', combo: 'urknall' },
+  idle5: { ...hier, name: 'Börsenstrom', text: 'Fertige Viertel liefern mehr Idle-Strom.', branch: 'netz', need: { idle4: 1 } },
 };
 
 /** So heißen die Werte dieses Viertels im Baum. */

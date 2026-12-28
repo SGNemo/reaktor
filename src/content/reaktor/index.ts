@@ -221,7 +221,7 @@ export const skills: Record<keyof typeof REAKTOR_SKILLS, SkillInfo> = {
   spalt_w: { name: 'Spalter-Strom', text: 'Spalter bringen mehr Strom.', branch: 'strom', quarter: 'reaktor', need: { spalt: 1 } },
   kern_w: { name: 'Kern-Strom', icon: 'kernstrom', text: 'Jede Kernzündung bringt Strom, mehr bei langer Kette.', branch: 'strom', quarter: 'reaktor', need: { kern_n: 1 } },
   atem3: { name: 'Endloser Atem', text: 'Sehr späte Kettenglieder bringen noch mehr Strom.', branch: 'strom', quarter: 'reaktor', need: { atem2: 3 } },
-  ant_x: { name: 'Sendernetz', icon: 'funk', text: 'Bis zu drei Antennen verstärken dasselbe Teilchen.', branch: 'arten', quarter: 'reaktor', need: { ant_n: 3 } },
+  ant_x: { name: 'Sendernetz', text: 'Bis zu drei Antennen verstärken dasselbe Teilchen.', branch: 'arten', quarter: 'reaktor', need: { ant_n: 3 } },
   rein: { name: 'Reinform', icon: 'rein', text: 'Nur noch vier Sonderarten in der Mischung, dafür zählen normale Teilchen viel mehr.', branch: 'strom', quarter: 'reaktor', need: { slot2: 1 }, switch: true },
   masse: { name: 'Kritische Masse', icon: 'masse', text: 'Späte Kettenglieder zählen noch einmal deutlich mehr.', branch: 'strom', quarter: 'reaktor', need: { slot3: 1 }, switch: true },
   kspalt: { name: 'Volle Spaltung', icon: 'kspalt', text: 'Mehr Teilchen teilen sich.', branch: 'kombis', quarter: 'reaktor', combo: 'kspalt' },

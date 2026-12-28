@@ -1,6 +1,6 @@
 import './tree.css';
 import { percent } from '../content/format';
-import { BRANCHES, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type BranchId, type QuarterId, type SkillId } from '../content';
+import { BRANCHES, KINDS, QUARTER_IDS, QUARTERS, SKILLS, type BranchId, type Kind, type QuarterId, type SkillId } from '../content';
 import { LABELS, type Label } from '../content/labels';
 import { isNamed } from '../content/words';
 import { KIND_LOOKS, QUARTER_LOOKS } from '../content/looks';
@@ -10,7 +10,7 @@ import type { Stat } from '../data/balance';
 import { num, t } from '../lang';
 import { celebrate, purse } from './buyFx';
 import { $, el } from './dom';
-import { ICONS, iconUrl } from './icons';
+import { boltUrl, ICONS, iconUrl } from './icons';
 import { drawBoard } from './board';
 import { PART_PAD, partSize, partUrl, type PartShape, type PartState } from './parts';
 import { layoutTree } from './treeLayout';
@@ -134,7 +134,14 @@ export class TreeView {
   icon(id: SkillId): HTMLImageElement {
     const s = SKILLS[id]!;
     if (s.unlocks) return iconImg('kind-' + s.unlocks, KIND_LOOKS[s.unlocks].rows, KIND_LOOKS[s.unlocks].colors);
-    const key = s.icon && ICONS[s.icon] ? s.icon : s.branch;
+    // „Mehr Strom von einer Art“ (Kennung auf _w) zeigt die Art selbst, mit einem Blitz davor.
+    const kind = (/^(\w+)_w$/.exec(id)?.[1] ?? '') as Kind;
+    if (!s.icon && Object.hasOwn(KIND_LOOKS, kind)) {
+      const img = iconImg('hub', ICONS.strom!, '#fff1d6');
+      img.src = boltUrl(kind, KIND_LOOKS[kind].rows, KIND_LOOKS[kind].colors);
+      return img;
+    }
+    const key = [s.icon, id].find((k) => k && ICONS[k]) ?? s.branch;
     return iconImg(key + BRANCHES[s.branch].color, ICONS[key]!, BRANCHES[s.branch].color);
   }
 

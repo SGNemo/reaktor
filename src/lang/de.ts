@@ -212,7 +212,7 @@ export const de = {
   switches: 'Schalter',
   pluggedIn: (n: number, all: number) => `${n} von ${all} eingesteckt`,
   switchFirst: (skill: string) => `Den ersten Platz kaufst du im Baum mit „${skill}“.`,
-  switchNone: 'Der Platz ist da. Schalter findest du im Baum, dort sind sie rund.',
+  switchNone: 'Der Platz ist da. Schalter findest du im Baum, es sind die Bauteile mit dem Hebel.',
   switchInfo: 'Ein Schalter verändert, wie du spielst. Umstecken kostet nichts.',
   unplug: (name: string) => `${name} herausnehmen`,
   empty: 'Freier Platz',
@@ -229,6 +229,7 @@ export const de = {
   youAreHere: 'hier bist du',
   goodToKnow: 'Gut zu wissen',
   foundCombos: 'Entdeckte Kombis',
+  nextCombo: 'Hier ist noch Platz.',
   noCombos: 'Noch keine. Steht beim Zielen „+ ???“ dabei, liegt eine in der Luft.',
   basics: {
     chain: 'Kette',
