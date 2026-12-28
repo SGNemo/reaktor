@@ -97,9 +97,12 @@ function drawBoiler(p: Painter, { zone, soon, x, y, r, scale, now }: { zone: Zon
   // Körper
   const b = 30 * z;
   p.addDisc(p.yards, '#070303', x, y + 3, b * 1.72, 0.85);
-  p.addDisc(p.bodies, '#4a2a24', x, y, b);
-  p.addDisc(p.bodies, '#8d4a38', x - 1, y - 2, b * 0.86);
-  p.addDisc(p.bodies, '#b86a4a', x - 2, y - 4, b * 0.62);
+  // Er glüht immer ein wenig, damit man ihn nie für einen Tank der Stadt hält.
+  p.addHalo(p.glow, '#ff7a2e', x, y, b * 2.6, 0.55);
+  p.addDisc(p.bodies, '#ffb04a', x, y, b * 1.08);
+  p.addDisc(p.bodies, '#6a3428', x, y, b);
+  p.addDisc(p.bodies, '#c4603c', x - 1, y - 2, b * 0.86);
+  p.addDisc(p.bodies, '#f0935a', x - 2, y - 4, b * 0.62);
   for (let i = 0; i < 10; i++) { const t = (i / 10) * TAU; p.bodies.dot(x + Math.cos(t) * b * 0.88, y + Math.sin(t) * b * 0.88, 2, '#ffcf9a'); }
   // Schauglas: Je voller, desto heller die Glut.
   p.addDisc(p.bodies, '#1a0705', x, y, b * 0.46);

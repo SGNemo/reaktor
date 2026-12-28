@@ -130,7 +130,7 @@ function build(k: Kit): void {
   const g: Box = k.seat(blocks, 0.48, 0.1, 40, 56);
   k.square(g, '#5a2e26', 6);
   todo.push(() => k.house(10, g.x + g.w / 2, Math.max(54, g.y + g.h * 0.45), Math.min(58, Math.max(50, g.w - 2)), 60, (x, y) => {
-    k.drum(x, y + 9, 23, 22, '#8a9aa8', { wall: '#5a6a78', dome: true }); for (let i = -20; i <= 20; i += 8) { const e = Math.round(Math.sqrt(23 * 23 - i * i)); k.rect(x + i, y + 9 + e - 32, 1, 32, '#c8b0a0', BUILT); } k.hoop(x, y - 13, 24, 1, '#ffcf9a'); k.panes(x - 18, y + 20, 37, 3, 5); for (const j of [2, 10]) k.panes(x - 14, y + j + 14, 29, 2, 7);
+    k.drum(x, y + 9, 23, 22, '#66605e', { wall: '#4a4442' }); for (let a = 0; a < 6.28; a += 0.524) k.line(x, y - 13, x + Math.cos(a) * 20, y - 13 + Math.sin(a) * 20, 1, '#4e4846'); for (let i = -20; i <= 20; i += 8) { const e = Math.round(Math.sqrt(23 * 23 - i * i)); k.rect(x + i, y + 9 + e - 32, 1, 32, '#94786a', BUILT); } k.hoop(x, y - 13, 24, 1, '#ffcf9a'); k.panes(x - 18, y + 20, 37, 3, 5); for (const j of [2, 10]) k.panes(x - 14, y + j + 14, 29, 2, 7);
   }));
   // Hochofen: der größte Bau, mit Winderhitzern, Schrägaufzug und Abstich
   const f: Box = k.seat(blocks, 0.88, 0.9, 96, 66);

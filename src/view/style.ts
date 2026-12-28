@@ -1,6 +1,7 @@
 import type { Blast, Combo } from '../core/chain';
 import type { Particle } from '../core/field';
 import type { ComboId, Kind, Zone } from '../content';
+import type { City } from './city';
 import type { Kit } from './mapkit';
 import type { Effects } from './effects';
 import type { Painter } from './painter';
@@ -42,6 +43,8 @@ export interface CityPlan {
   water: { color: string; shore: string; glint: string; reach?: number; still?: boolean };
   /** Der Grundriss. Er malt alles und setzt genau zwölf Häuser. */
   build(k: Kit): void;
+  /** Was sich im Spiel bewegt und auf dem Schlussbild stillsteht, zum Beispiel das Riesenrad. In Stadtpixeln auf die helle Fassung. */
+  poster?(g: CanvasRenderingContext2D, city: Pick<City, 'spots' | 'marks'>): void;
 }
 /** Pixelbild: Jedes Zeichen ist ein Pixel, Punkt bleibt leer. */
 export interface PixelArt { rows: readonly string[]; colors: Record<string, string> }

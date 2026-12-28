@@ -25,7 +25,7 @@ export const kinds = {
       'aaaaaaaaaaaaa', 'abbbbbbbbbbba', 'abcccccccccba', 'abcddccrccgba', 'abcddcccccgba', 'abcccccccccba', 'aaaaaaaaaaaaa',
       'ayykyykyykyya', 'ayykyykyykyya', 'aaaaaaaaaaaaa',
     ],
-    colors: { a: '#26386a', b: '#ffffff', c: '#a9c2f2', d: '#7d9bdc', r: '#ff4d5e', g: '#5f7fc4', y: '#ffe08a', k: '#3b5391' },
+    colors: { a: '#8fe6ff', b: '#ffffff', c: '#5f9cff', d: '#2f6fe0', r: '#ff4d5e', g: '#2f6fe0', y: '#ffffff', k: '#2350c8' },
     mark(p, { q, x, y, size, px, alpha, now }) {
       const n = Math.max(1, q.data?.floors ?? 1);
       // Langer Schatten nach rechts unten, je höher, desto länger.
