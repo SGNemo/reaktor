@@ -18,11 +18,12 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: '**/package-lock.json' }
       - run: npm ci
-      - run: npm run desktop
+      # Mit der Steam-Bibliothek und Valves Testnummer: Ohne laufendes Steam muss das Spiel normal starten.
+      - run: npm run desktop -- steamprobe
       - run: npm run desktop -- demo
       - run: npx tsx desktop/test.ts
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: bilder, path: desktop/out/shots, retention-days: 14 }
       - uses: actions/upload-artifact@v7
-        with: { name: windows, path: 'desktop/out/*-win32-x64', retention-days: 14 }
+        with: { name: windows, path: 'desktop/out/*Demo-win32-x64', retention-days: 14 }
