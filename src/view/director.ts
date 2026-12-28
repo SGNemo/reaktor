@@ -1021,11 +1021,15 @@ export class Director {
     this.districts.update(p.city, this.reach.slice(0, p.city.spots.length));
     this.districts.draw(p);
     // Erst wenn das ganze Viertel am Netz ist, gehen auch die Ecken dazwischen an.
+    if (fx.rush) {
+      const k = fx.rush.t / fx.rush.d;
+      this.districts.surge(p, X(fx.rush.x) / PIXEL, Y(fx.rush.y) / PIXEL, (Math.hypot(p.city.w, p.city.h) / 2) * (1 - (1 - k) ** 2) + 80 * k, fx.rush.color, 60 + 90 * k);
+    }
     if (this.districts.whole) {
       const last = p.city.spots[this.houses.length - 1]!;
       const run = this.winT < 0 ? 1 : clamp((this.winT - SPREAD) / SURGE, 0, 1);
       if (run > 0) p.keep(last.x, last.y, Math.hypot(p.city.w, p.city.h) * 2.4 * run);
-      if (run > 0 && run < 1) this.districts.surge(p, last.x, last.y, this.surgeEnd() * run);
+      if (run > 0 && run < 1) this.districts.surge(p, last.x, last.y, this.surgeEnd() * run, p.style.gold);
     }
     p.windows(p.city.windows.map((_, i) => this.districts.windows(i, clamp(this.city - i, 0, 1))));
     // Beim großen Moment leuchtet die Stadt kurz voll auf und bleibt dann gedimmt.

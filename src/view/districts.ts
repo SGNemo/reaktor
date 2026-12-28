@@ -224,18 +224,17 @@ export class Districts {
   }
 
   /** Ein Ring aus Strom läuft durch alle Straßen der Stadt. r = wie weit er schon ist, in Stadtpixeln. */
-  surge(p: Painter, x: number, y: number, r: number): void {
+  surge(p: Painter, x: number, y: number, r: number, color: string, wide = 80): void {
     const { way } = this.city!;
-    const wide = 80;
     for (let j = 0; j < way.length; j++) {
       if (way[j] !== 1) continue;
       const [cx, cy] = [(j % this.w) * 2, Math.floor(j / this.w) * 2];
       const back = r - Math.hypot(cx - x, cy - y);
       if (back < 0 || back > wide) continue;
       const k = 1 - back / wide;
-      p.cars.rect(cx * PIXEL, cy * PIXEL, 2 * PIXEL, 2 * PIXEL, back < 20 ? '#ffffff' : p.style.gold, k);
+      p.cars.rect(cx * PIXEL, cy * PIXEL, 2 * PIXEL, 2 * PIXEL, back < 20 ? '#ffffff' : color, k);
       if (j % 9 === 0) p.light(cx * PIXEL, cy * PIXEL, 34 * PIXEL * k);
-      if (j % 4 === 0 && back < 24) p.addHalo(p.glow, p.style.gold, cx * PIXEL, cy * PIXEL, 20 * PIXEL, 0.6);
+      if (j % 4 === 0 && back < 24) p.addHalo(p.glow, color, cx * PIXEL, cy * PIXEL, 20 * PIXEL, 0.6);
     }
   }
   draw(p: Painter): void {
