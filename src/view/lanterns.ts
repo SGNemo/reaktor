@@ -59,7 +59,7 @@ export class Lanterns {
       const k = this.heat[i]!;
       if (k <= 0) return;
       const [x, y] = [q.x * PIXEL, q.y * PIXEL];
-      p.light(x, y, 58 * k);
+      p.light(x, y, 72 * k);
       p.addHalo(p.glow, p.style.accent, x, y, 30 * k, 0.55 * k);
       p.glow.dot(x, y, 4, '#ffffff', k);
     });

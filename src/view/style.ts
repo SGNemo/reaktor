@@ -111,7 +111,7 @@ export type ComboLooks = Partial<Record<ComboId, ComboLook>>;
 /** Ein Bildpixel der Stadt ist so viele Bildschirmpixel groß. */
 export const PIXEL = 2;
 /** Deckkraft vom Dauerlicht fertiger Häuser. Mehr macht Teilchen unlesbar. */
-export const LIT = 0.58;
+export const LIT = 0.66;
 /** So viel bleibt von den Farben der unversorgten Stadt. */
-export const NIGHT = 0.55;
+export const NIGHT = 0.32;
 export const FONT = 'Jersey 15';
