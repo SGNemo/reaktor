@@ -1,7 +1,7 @@
 import 'pixi.js/unsafe-eval';
 import {
   Application, BitmapFont, BitmapText, Color, Container, Filter, GlProgram, Mesh, MeshGeometry, RenderTexture,
-  Shader, Sprite, Texture, UniformGroup, type BLEND_MODES,
+  Shader, Sprite, Texture, UniformGroup, type BLEND_MODES, type TextureSource,
 } from 'pixi.js';
 import type { Kind } from '../core/field';
 import { buildCity, makeCanvas, type City } from './city';
@@ -211,6 +211,8 @@ export class Painter {
   private windowCanvas = makeCanvas(1, 1);
   private windowTex: Texture | null = null;
   private windowSprite: Sprite | null = null;
+  /** Bilder der jetzigen Stadt im Grafikspeicher. */
+  private plans: Texture[] = [];
   private windowsShown: number[] = [];
   /** Weniger Details: Stadt und Wasser nur jedes zweite Bild. */
   lean = false;
@@ -303,7 +305,12 @@ export class Painter {
     for (const c of this.cityRoot.removeChildren()) c.destroy({ children: true });
     const res = this.uniforms.uniforms;
     (res.uSize as Float32Array).set([cw, ch]);
-    const [uDark, uLit, uLight, uMap] = [texOf(this.city.dark).source, texOf(this.city.lit).source, this.lightMap.source, texOf(this.city.map, false).source];
+    // Pixi gibt Grafikspeicher nicht von selbst frei. Ohne das hier wächst er mit jedem Viertelwechsel und jedem Ziehen am Fenster.
+    for (const t of this.plans) t.destroy(true);
+    const { dark, lit, map, wet } = this.city;
+    this.plans = [texOf(dark), texOf(lit), texOf(map, false), texOf(wet)];
+    const [uDark, uLit, uMap, uMask] = this.plans.map((t) => t.source) as [TextureSource, TextureSource, TextureSource, TextureSource];
+    const uLight = this.lightMap.source;
     const shader = Shader.from({
       gl: { vertex: CITY_VERT, fragment: CITY_FRAG, name: 'stadt' },
       resources: { uDark, uLit, uLight, uMap, city: this.uniforms },
@@ -318,7 +325,7 @@ export class Painter {
     this.cityMap.resize(cw, ch);
     this.cityLayer.scale.set(PIXEL);
     this.cityRoot.addChild(new Mesh({ geometry, shader }), windows);
-    this.water.build(cw, ch, this.look.city.water, CITY_VERT, { uCity: this.cityMap.source, uLight, uMask: texOf(this.city.wet).source, uWindows: this.windowTex.source }, this.uniforms);
+    this.water.build(cw, ch, this.look.city.water, CITY_VERT, { uCity: this.cityMap.source, uLight, uMask, uWindows: this.windowTex.source }, this.uniforms);
   }
 
   begin(): void {
