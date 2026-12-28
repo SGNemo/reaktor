@@ -4,6 +4,7 @@ import { loop, smoke, train } from '../../view/life';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
 import { map } from './map';
+import { PIXEL } from '../../view/style';
 import type { BlastLook, ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
 import { num, say } from '../../lang';
 
@@ -59,8 +60,8 @@ export const look: QuarterLook = {
       if (!on(c.x, c.y)) return;
       const heat = 0.6 + 0.4 * Math.sin(now * 1.3 + i * 2.1);
       smoke(p, c.x, c.y, now, i, '#c9a89a', 1.25, '#ff9a4a');
-      p.addHalo(p.glow, '#ff7a2e', c.x * 2, c.y * 2, 22 + 8 * heat, 0.35 + 0.35 * heat);
-      p.cars.rect(c.x * 2 - 2, c.y * 2 - 2, 4, 4, '#ffe9b0', heat);
+      p.addHalo(p.glow, '#ff7a2e', c.x * PIXEL, c.y * PIXEL, 22 + 8 * heat, 0.35 + 0.35 * heat);
+      p.cars.rect(c.x * PIXEL - 2, c.y * PIXEL - 2, 4, 4, '#ffe9b0', heat);
     });
     // Loren mit glühender Ladung rollen über das Werksgleis und leuchten die Straße aus.
     for (let k = 0; k < (lit < 1 ? 0 : lit < 7 ? 1 : 2); k++) {

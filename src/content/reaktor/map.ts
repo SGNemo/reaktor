@@ -179,7 +179,7 @@ export const map: CityPlan = {
   seed: 83,
   ground: '#275c3e',
   main: '#1f9a4a', road: '#1f8a46', alley: '#1c6f3c', kerb: '#123524', rail: '#c0ffcf', lane: '#d8ffd0', node: '#eaffe8',
-  plaza: '#2e6b48', pin: '#c0ffcf', wall: '#173c2a', park: '#2a5a34', tree: '#4a9a50',
+  plaza: '#2e6b48', wall: '#173c2a', park: '#2a5a34', tree: '#4a9a50',
   windows: ['#c8ffd8', '#f4ffa0', '#7dffb0'],
   shadow: 12,
   water: { color: '#0f6a58', shore: '#6ab89a', glint: '#6affd0', reach: 8 },

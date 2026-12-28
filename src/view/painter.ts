@@ -9,7 +9,8 @@ import { KIND_LOOKS, QUARTER_LOOKS, styleOf } from '../content/looks';
 import type { QuarterId } from '../content';
 import { BAYER, Water } from './water';
 import { tint } from './mapkit';
-import { FONT, LIT, NIGHT, PIXEL, type PixelArt, type QuarterLook, type QuarterStyle } from './style';
+import { quads, sharpMesh, sharpness } from './sharp';
+import { FONT, LIT, NIGHT, PIXEL, setPixel, type PixelArt, type QuarterLook, type QuarterStyle } from './style';
 
 /** Farben als Zahl. Pixi würde jede Farbe bei jedem Sprite neu lesen, das war fast ein Drittel der Zeichenzeit. */
 const inks = new Map<string, number>();
@@ -188,7 +189,7 @@ export class Painter {
   /** Flächen der Feldregel, zum Beispiel Wasserbecken. */
   readonly ground = new Batch();
   readonly cars = new Batch();
-  readonly water = new Water();
+  readonly water = new Water(CITY_VERT);
   readonly big = new Labels();
   readonly wires = new Batch();
   readonly yards = new Batch();
@@ -214,7 +215,7 @@ export class Painter {
   /** Die fertige Stadt samt Fenstern, ein Bildpunkt je Stadtpixel. */
   private cityMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'nearest' });
   private cityRoot = new Container();
-  private cityLayer = new Sprite(this.cityMap);
+  private cityLayer = sharpMesh(CITY_VERT, this.cityMap.source);
   private windowCanvas = makeCanvas(1, 1);
   private windowTex: Texture | null = null;
   private windowSprite: Sprite | null = null;
@@ -244,7 +245,7 @@ export class Painter {
     this.quarter = quarter;
     this.style = styleOf(quarter);
     this.look = QUARTER_LOOKS[quarter];
-    this.newCity(this.city.w, this.city.h);
+    this.fit();
     return true;
   }
 
@@ -296,11 +297,18 @@ export class Painter {
     this.app.renderer.resolution = Math.min(2, window.devicePixelRatio || 1) * quality;
     this.app.renderer.resize(w, h);
     this.scene.filterArea = this.app.screen;
-    const cw = Math.ceil(w / PIXEL);
-    const ch = Math.ceil(h / PIXEL);
-    if (this.city?.w === cw && this.city.h === ch) return;
+    this.fit();
+  }
+  /** Stadt in der Größe des Viertels bauen, falls sie nicht schon so dasteht. */
+  private fit(): void {
+    setPixel(this.look.city.zoom ?? 2);
+    sharpness.uniforms.uStep = Math.max(1, PIXEL * this.app.renderer.resolution);
+    const [cw, ch] = [Math.ceil(this.w / PIXEL), Math.ceil(this.h / PIXEL)];
+    if (this.built === this.quarter && this.city.w === cw && this.city.h === ch) return;
+    this.built = this.quarter;
     this.newCity(cw, ch);
   }
+  private built: QuarterId | null = null;
   private newCity(cw: number, ch: number): void {
     this.water.drop();
     this.fresh = true;
@@ -330,6 +338,7 @@ export class Painter {
     const windows = (this.windowSprite = new Sprite(this.windowTex));
     // Die Stadt entsteht in Stadtpixeln und wird dann groß gezogen. Das spart drei Viertel der Arbeit, auf großen Monitoren noch mehr.
     this.cityMap.resize(cw, ch);
+    Object.assign(this.cityLayer.geometry, quads([[0, 0, cw, ch]], cw, ch));
     this.cityLayer.scale.set(PIXEL);
     this.cityRoot.addChild(new Mesh({ geometry, shader }), windows);
     this.water.build(cw, ch, waterOf(this.look.city), this.city.bank, CITY_VERT, { uCity: this.cityMap.source, uLight, uMask, uWindows: this.windowTex.source }, this.uniforms);

@@ -126,8 +126,8 @@ export const look: QuarterLook = {
     if (lit >= 11 && ride.length > 20) for (let j = 0; j < 6; j++) {
       const at = Math.floor(now * 34) - j * 3;
       const q = ride[((at % ride.length) + ride.length) % ride.length]!;
-      p.cars.rect(q.x * 2 - 4, q.y * 2 - 4, 10, 8, j ? party(j) : '#ffffff');
-      if (!j) p.light(q.x * 2, q.y * 2, 34);
+      p.cars.rect(q.x * PIXEL - 4, q.y * PIXEL - 4, 10, 8, j ? party(j) : '#ffffff');
+      if (!j) p.light(q.x * PIXEL, q.y * PIXEL, 34);
     }
     const big = city.spots[11];
     if (big) wheel(p, big.x * PIXEL, big.y * PIXEL - 12, now, lit >= 12);

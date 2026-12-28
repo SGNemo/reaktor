@@ -39,3 +39,20 @@ export function train(p: Painter, o: { at: number; line: number; vertical: boole
 
 /** Läuft von -pad bis len + pad und dann wieder von vorn. */
 export const loop = (v: number, len: number, pad: number) => { const n = len + 2 * pad; return (((v % n) + n) % n) - pad; };
+
+/** Speichen um eine Nabe: Mühlrad, Windmühle. n Arme, Länge r in Stadtpixeln, wide = Breite am Ende. */
+export function spokes(p: Painter, x: number, y: number, r: number, n: number, turn: number, color: string, wide = 1): void {
+  for (let i = 0; i < n; i++) {
+    const a = turn + (i / n) * Math.PI * 2;
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    for (let d = 1; d <= r; d++) for (let q = 0; q < (d > r * 0.35 ? wide : 1); q++) p.cars.rect(Math.round(x + c * d - s * q) * PIXEL, Math.round(y + s * d + c * q) * PIXEL, PIXEL, PIXEL, color, q ? 0.7 : 1);
+  }
+}
+
+/** Fährt eine Punktreihe hin und zurück ab. t = 1 ist einmal hin. Sagt auch, wohin es gerade geht. */
+export function along(way: readonly { x: number; y: number }[], t: number): { x: number; y: number; dx: number; dy: number } {
+  const u = Math.abs((((t % 2) + 2) % 2) - 1) * (way.length - 1);
+  const i = Math.min(way.length - 2, Math.floor(u));
+  const [a, b] = [way[i]!, way[i + 1]!];
+  return { x: a.x + (b.x - a.x) * (u - i), y: a.y + (b.y - a.y) * (u - i), dx: b.x - a.x, dy: b.y - a.y };
+}

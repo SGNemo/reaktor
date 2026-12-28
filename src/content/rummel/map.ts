@@ -126,7 +126,7 @@ export const map: CityPlan = {
   seed: 71,
   ground: '#33283f',
   main: '#b83a94', road: '#a43686', alley: '#7a3070', kerb: '#331a40', rail: '#ff9adf', lane: '#ffb8e8', node: '#ffd8f4',
-  plaza: '#5c2f6c', pin: '#ffb0ea', wall: '#371a4c', park: '#2c3a38', tree: '#4a7a5a',
+  plaza: '#5c2f6c', wall: '#371a4c', park: '#2c3a38', tree: '#4a7a5a',
   windows: ['#ffe3a0', '#ff9ad8', '#9fefff'],
   shadow: 7,
   water: { color: '#2a2f86', shore: '#a8609c', glint: '#8f9bff', reach: 12 },

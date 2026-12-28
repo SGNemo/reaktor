@@ -3,6 +3,7 @@ import type { Blast } from '../../core/chain';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
 import { map } from './map';
+import { PIXEL } from '../../view/style';
 import type { ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
 import type { Cell, Floor, Radio, Strike } from './index';
 import { num, say } from '../../lang';
@@ -77,7 +78,7 @@ export const look: QuarterLook = {
     // Warnlichter auf den Dächern
     if (lit >= 1) tops.slice(0, Math.ceil((tops.length * lit) / 12)).forEach((t, i) => {
       const on = Math.sin(now * 2.2 + i * 1.9) > 0.35;
-      if (on) { p.cars.rect(t.x * 2, t.y * 2, 4, 4, '#ff4d5e'); p.addHalo(p.glow, '#ff4d5e', t.x * 2 + 2, t.y * 2 + 2, 16, 0.55); }
+      if (on) { p.cars.rect(t.x * PIXEL, t.y * PIXEL, 4, 4, '#ff4d5e'); p.addHalo(p.glow, '#ff4d5e', t.x * PIXEL + 2, t.y * PIXEL + 2, 16, 0.55); }
     });
     if (lit < 6) return;
     // Ein Hubschrauber mit Suchscheinwerfer dreht seine Runden.
@@ -93,7 +94,7 @@ export const look: QuarterLook = {
     const s = city.marks.beam![0]!;
     for (const side of [-1, 1]) {
       const t = -Math.PI / 2 + side * (0.5 + 0.35 * Math.sin(now * 0.4));
-      for (let d = 24; d < Math.hypot(p.w, p.h); d *= 1.16) p.light(s.x * 2 + Math.cos(t) * d, s.y * 2 + Math.sin(t) * d, 10 + d * 0.09);
+      for (let d = 24; d < Math.hypot(p.w, p.h); d *= 1.16) p.light(s.x * PIXEL + Math.cos(t) * d, s.y * PIXEL + Math.sin(t) * d, 10 + d * 0.09);
     }
   },
 };
