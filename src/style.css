@@ -85,7 +85,10 @@ body.low #menu .group { padding: 7px 12px }
 body.low :is(.slide, .slide input, .check) { min-height: 32px; height: 32px }
 body.low #menu textarea { height: 62px }
 body.low #menu .in { max-width: 700px }
-body.low #checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px }
+@media (min-width: 701px) { body.low #checks { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px } }
+body.low #menu .row { margin-top: 6px }
+body.low #menu .row .flat { min-height: 34px }
+body.low #menu .go { min-height: 42px }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px 22px; margin-bottom: 14px }
 .head h2 { font: 400 44px/1 var(--f); margin: 0; color: var(--hot) }
 .head p { margin: 2px 0 0; color: var(--dim); font-size: 15px }
@@ -129,3 +132,18 @@ body.calm, body.calm * { transition: none !important; animation: none !important
   #endingText h2 { flex-basis: 100%; text-align: center }
 }
 @keyframes rise { from { scale: 1.6; opacity: 0 } }
+
+/* Kommt das Spiel nach einer Weile nicht hoch (Datei fehlt, Browser zu alt), steht das ohne ein Stück Code da. */
+#late { position: absolute; inset: 40% 16px auto; z-index: 1; margin: 0; text-align: center; color: var(--dim); opacity: 0; pointer-events: none; animation: late 0s 8s forwards !important }
+body.ready #late, body:has(#trouble.on) #late { display: none }
+@keyframes late { to { opacity: 1 } }
+#bCredits { margin-left: auto; min-height: 34px; padding: 0 10px; font-size: 14px; color: var(--dim) }
+/* Hinweis auf Blitze beim allerersten Start. Verschwindet auch mit dem ersten Funken. */
+#flashes { position: absolute; pointer-events: none; right: 16px; bottom: 56px; z-index: 2; width: min(410px, 44vw); transition: opacity .25s; background: #0d0a1ce6; border-left: 4px solid var(--on); padding: 10px 14px }
+#flashes.near { opacity: .45 }
+#flashes:hover { opacity: 1 }
+#flashes[hidden] { display: none }
+#flashes p { margin: 0 0 6px }
+#flashes :is(label, button) { pointer-events: auto }
+#flashes div { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between }
+@media (max-width: 700px) { #flashes { left: 10px; right: 10px; bottom: auto; top: 34vh; width: auto } }

@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 import { Pace } from '../src/view/pace';
 
 /** Spielt so viele Sekunden, cost = Bildzeit je Stufe in Millisekunden. */
-const play = (p: Pace, seconds: number, cost: [number, number, number]) => {
-  for (let t = 0; t < seconds;) { const dt = cost[p.stage] / 1000; p.frame(dt); t += dt; }
+const play = (p: Pace, seconds: number, cost: number[]) => {
+  for (let t = 0; t < seconds;) { const dt = cost[p.stage]! / 1000; p.frame(dt); t += dt; }
   return p.stage;
 };
 
@@ -27,11 +27,19 @@ it('War es nur kurz langsam, wird es nach einer Weile wieder schön', () => {
 it('Bleibt es langsam, wird nur einmal neu probiert', () => {
   const p = new Pace('auto');
   let ups = 0;
-  for (let t = 0, was = 0; t < 900;) { const dt = [0.04, 0.017, 0.017][p.stage]!; p.frame(dt); t += dt; if (p.stage < was) ups++; was = p.stage; }
+  for (let t = 0, was = 0; t < 900;) { const dt = [0.04, 0.017, 0.017, 0.017][p.stage]!; p.frame(dt); t += dt; if (p.stage < was) ups++; was = p.stage; }
   expect([p.stage, ups]).toEqual([1, 1]);
 });
 it('Von Hand gewählt: Hoch bleibt hoch, Niedrig wird nie wieder hoch', () => {
   expect(play(new Pace('high'), 60, [90, 40, 20])).toBe(0);
   expect(play(new Pace('low'), 400, [17, 17, 17])).toBe(1);
   expect(play(new Pace('low'), 20, [80, 45, 20])).toBe(2);
+});
+it('Ohne Grafikkarte: geht bis ganz unten und meldet, dass es nicht reicht', () => {
+  const p = new Pace('auto');
+  expect(play(p, 40, [400, 250, 150, 80])).toBe(3);
+  expect(p.stuck).toBe(true);
+  const ok = new Pace('auto');
+  play(ok, 40, [400, 250, 40, 20]);
+  expect([ok.stage, ok.stuck]).toEqual([2, false]);
 });

@@ -7,6 +7,9 @@
 /** Karussell: So viele Lichter pro Ring, Sekunden für eine Runde, bis zum Start und bis zum nächsten Ring. */
 export const KARU = { lights: 6, round: 1.1, wait: 0.25, next: 0.3, /** Hier darf der Ring liegen, als Faktor auf seinen Radius. */ spots: [1, 0.7, 0.85, 1.15, 1.3, 1.45, 1.6] };
 
+/** Schwellen der Meilensteine (src/core/milestones.ts). Die Kennungen heißen nach ihnen, also nur ergänzen. */
+export const MILES = { runs: [100, 500], stages: [100, 250], combos: [5, 10], power: [1e6, 1e9, 1e12] } as const;
+
 export const RULES = {
   sparkRadius: 50,
   /** Ein Teilchen wird getroffen, wenn Abstand <= Explosionsradius + Anteil * eigener Radius. */

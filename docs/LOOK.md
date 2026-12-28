@@ -71,4 +71,4 @@ Eine Leiterplatte: Skills sind Chips mit Pixelbild und Beinchen, Leitungen knick
 
 ## Tempo
 - Stadt und Wasser entstehen in Stadtpixeln (`cityMap` in `painter.ts`, `water.ts`) und werden dann groß gezogen, das Licht in halber Auflösung davon. Neue Shader gehören dorthin, nie auf die volle Bildschirmgröße. Fluss und Becken wechseln sich Bild für Bild ab.
-- `pace.ts` misst die Bildzeit. Unter 42 Bildern pro Sekunde geht es eine Stufe herunter: erst Stadt und Wasser nur jedes zweite Bild und weniger Funken, dann weniger Bildpunkte. Bringt das nichts, geht es zurück. Im Menü unter „Details“ kann man es festlegen.
+- `pace.ts` misst die Bildzeit. Unter 42 Bildern pro Sekunde geht es eine Stufe herunter: erst Stadt und Wasser nur jedes zweite Bild und weniger Funken, dann in zwei Schritten weniger Bildpunkte. Reicht auch das nicht, sagt ein Hinweis, woran es liegt. Bringt das nichts, geht es zurück. Im Menü unter „Details“ kann man es festlegen.

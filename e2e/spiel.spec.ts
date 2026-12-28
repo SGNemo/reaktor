@@ -607,3 +607,85 @@ test('Details: Niedrig gilt sofort und bleibt gemerkt', async ({ page }) => {
   await page.click('#detail-high');
   expect(await lean()).toBe(false);
 });
+
+test('Halb geschriebener Spielstand: Die Sicherung springt ein und sagt Bescheid', async ({ page }) => {
+  const save = (run: number, total: number) => JSON.stringify({ v: 3, game: { run, total, strom: 300, quarters: { altstadt: { total, wonAt: 0, lit: 1 } } } });
+  await page.addInitScript(([half, good]) => {
+    if (sessionStorage.getItem('da')) return;
+    sessionStorage.setItem('da', '1');
+    localStorage.setItem('reaktor-spielstand', half!);
+    localStorage.setItem('reaktor-spielstand-sicher', good!);
+  }, [save(9, 900).slice(0, 40), save(8, 800)]);
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  expect(await state(page)).toMatchObject({ run: 8, total: 800, strom: 300 });
+  await expect(page.locator('#tip')).toContainText('Spielstand gerettet');
+});
+
+test('Fehler im Spiel: Fenster mit Bericht statt eingefrorenem Bild, der Stand bleibt', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  await page.evaluate(() => { const { d } = (window as any).reaktor; d.g.total = d.g.strom = 700; d.g.run = 4; d.openShop(); d.closeShop(); window.dispatchEvent(new Event('pagehide')); });
+  const box = page.locator('#trouble');
+  // Ein einzelner Aussetzer hält nichts an.
+  await page.evaluate(() => { const { d } = (window as any).reaktor; const real = d.draw.bind(d); let n = 0; (window as any).drawn = () => n; d.draw = () => { if (++n === 1) throw new Error('einmal'); real(); }; });
+  await expect.poll(() => page.evaluate(() => (window as any).drawn()), { timeout: 20_000 }).toBeGreaterThan(3);
+  await expect(box).toBeHidden();
+  await page.evaluate(() => { const { d } = (window as any).reaktor; d.g.total = 1; d.draw = () => { throw new TypeError('Testfehler in https://example.org/geheim/spiel.js:1:2'); }; });
+  await expect(box).toBeVisible({ timeout: 20_000 });
+  const report = await page.locator('#troubleReport').inputValue();
+  expect(report).toMatch(/Nightwatt \d+\.\d+\.\d+/);
+  expect(report).toContain('TypeError: Testfehler in spiel.js:1:2');
+  expect(report).toContain('altstadt, Run 4');
+  expect(report).not.toMatch(/example\.org|localhost|127\.0/);
+  await expect(page.locator('#troubleSafe')).toBeHidden();
+  await page.locator('#troubleReload').click();
+  await expect(page.locator('body.ready')).toBeVisible();
+  // Der kaputte Zustand wurde beim Neuladen nicht gespeichert.
+  expect(await state(page)).toMatchObject({ total: 700, run: 4 });
+  // Hält es gleich wieder an, hilft die Sicherung.
+  await page.evaluate(() => { localStorage.setItem('reaktor-spielstand-sicher', localStorage.getItem('reaktor-spielstand')!.replace('"run":4', '"run":3')); (window as any).reaktor.d.draw = () => { throw new Error('schon wieder'); }; });
+  await expect(page.locator('#troubleSafe')).toHaveText('Sicherung laden (Run 3)', { timeout: 20_000 });
+  await page.locator('#troubleSafe').click();
+  await expect(page.locator('body.ready')).toBeVisible();
+  expect((await state(page)).run).toBe(3);
+});
+
+test('Zweites Fenster: Das ältere überschreibt den neueren Stand nicht', async ({ page, context }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  const other = await context.newPage();
+  await other.goto('/?seed=7&test');
+  await expect(other.locator('body.ready')).toBeVisible();
+  const reloaded = page.waitForEvent('load');
+  await other.evaluate(() => { const { d } = (window as any).reaktor; d.g.total = d.g.strom = 700; d.g.run = 4; window.dispatchEvent(new Event('pagehide')); });
+  // Playwright gibt jeder Seite den Fokus, darum lädt das ältere sofort neu.
+  await reloaded;
+  await expect(page.locator('body.ready')).toBeVisible();
+  expect(await state(page)).toMatchObject({ total: 700, run: 4 });
+});
+
+test('Erster Start: Hinweis auf Blitze mit Schalter, danach nie wieder. Im Menü Version und Mitwirkende', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  const note = page.locator('#flashes');
+  await expect(note).toBeVisible();
+  await page.locator('#flashCalm').click();
+  await expect(page.locator('body')).toHaveClass(/calm/);
+  await page.locator('#flashOk').click();
+  await expect(note).toBeHidden();
+  await page.locator('#bMenu').click();
+  await expect(page.locator('#calm')).toBeChecked();
+  await expect(page.locator('#version')).toHaveText(/^\d+\.\d+\.\d+$/);
+  await page.locator('#bCredits').click();
+  await expect(page.locator('#credits')).toBeVisible();
+  await page.locator('#bLicenses').click();
+  await expect(page.locator('#licenses')).toContainText('pixi.js');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#credits')).toBeHidden();
+  await expect(page.locator('#menu')).toBeVisible();
+  await page.evaluate(() => { const { d } = (window as any).reaktor; d.g.total = 700; d.g.run = 4; window.dispatchEvent(new Event('pagehide')); });
+  await page.reload();
+  await expect(page.locator('body.ready')).toBeVisible();
+  await expect(note).toBeHidden();
+});
