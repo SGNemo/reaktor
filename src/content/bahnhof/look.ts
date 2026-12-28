@@ -1,6 +1,8 @@
 import { loop, smoke, train } from '../../view/life';
 import { map } from './map';
 import { PIXEL } from '../../view/style';
+import { beam } from '../../view/pops';
+import { compass, rails } from '../../view/signs';
 import type { ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
 import { clamp, ease, type Effects } from '../../view/effects';
 import { RIDE } from '../../view/replay';
@@ -14,6 +16,7 @@ const AMBER = '#ffcf5a';
 export const kinds = {
   pfeil: {
     color: VIOLET,
+    pop: beam,
     rows: ['......aa.....', '......aba....', 'aaaaaaabba...', 'abbbbbbbbba..', 'abwwwwwwbbba.', 'abbbbbbbbbbca', 'abccccccbbca.', 'abbbbbbbbca..', 'aaaaaaabca...', '......aca....', '......aa.....'],
     colors: { a: '#3d2a80', b: VIOLET, w: '#ffffff', c: '#8263e0' },
   },
@@ -310,6 +313,7 @@ export const specials: Record<string, SpecialLook> = {
 export const combos = {
   wind: {
     color: VIOLET,
+    sign: compass,
     spot: { glow: VIOLET, core: '#ffffff' },
     shade: 0.74,
     stop: [0.4, 0.12],
@@ -329,6 +333,7 @@ export const combos = {
   },
   walze: {
     color: AMBER,
+    sign: rails,
     spot: { glow: '#ff8a3c', core: '#fff6dc' },
     shade: 0.66,
     stop: [0.4, 0.12],

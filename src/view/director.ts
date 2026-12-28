@@ -12,6 +12,7 @@ import { bank, wishesDone } from '../core/wishes';
 import { giftOf } from '../content/labels';
 import { along, clamp, COUNT, ease, Effects, FLY, TOTAL, type Payout } from './effects';
 import type { Painter } from './painter';
+import { riches } from './pops';
 import { CROWD, linksOf, mainPath, record, type Moment, type Node, type Replay } from './replay';
 import { carAt } from './city';
 import { layWires, type Path } from './wiring';
@@ -58,6 +59,8 @@ const OWN = 0.72;
 const JACKPOT = 1.1;
 /** Farbe einer Leiterbahn, über die der Strom schon gelaufen ist. */
 const TRACE = '#9a6a45';
+/** Bei so vielen Teilchen läuft eine Lichtwelle durch die Stadt. Ab 10 sind es die Marken des Klangs. */
+const MARKS = [4, 7, ...sfx.TIERS];
 /** So lange dauert der große Moment, wenn das Viertel fertig ist. */
 const WIN_TIME = 6;
 /** Nach dem letzten Funken gehen die übrigen Teilchen in dieser Zeit aus, dann kommt der Baum. */
@@ -508,10 +511,12 @@ export class Director {
       const { x, y, r, source } = m.blast;
       // Andere Kombis kennen ihre Explosionen schon beim Zünden und haben sie im eigenen Klang.
       if (source === 'hole') sfx.blast(this.counter);
-      const own = COMBO_LOOKS[source as ComboId]?.boom;
-      if (own) return own(fx, m.blast, m.i);
+      const look = COMBO_LOOKS[source as ComboId];
+      const own = look?.boom;
+      if (own) return this.tinted(look, () => own(fx, m.blast, m.i));
       fx.ring(x, y, r, 0.9, style.ink, 12);
-      fx.lamp(x, y, r * 1.25, 1.6);
+      fx.lamp(x, y, r * 1.25, 1.6, 1, false, COMBO_LOOKS.loch.spot.glow);
+      fx.surge(x, y, Math.hypot(this.field.w, this.field.h), COMBO_LOOKS.loch.spot.glow, 1, 1.3);
       fx.holes = fx.holes.filter((h) => h.armed);
       fx.shade = 0;
       fx.zoom = 0.1;
@@ -554,15 +559,15 @@ export class Director {
     const heavy = q.p.kind === 'b' || q.gold;
     const small = fx.crowded && !this.main.has(n);
     fx.burst(q.x, q.y, c, q.gold && this.gold.n < 2 ? 24 : small ? 5 : heavy ? 14 : 9, 0.8 + 0.4 * warm);
-    fx.lamp(q.x, q.y, small ? 44 : 52 + 30 * warm, 0.5);
+    if (small) fx.lamp(q.x, q.y, 44, 0.5, 1, false, c); else fx.splash(q.x, q.y, 0.5 + 0.3 * warm);
     // Der Strom läuft in die Straße: Die Laternen ringsum gehen an und bleiben es bis zur Auszahlung.
-    this.lamps.spark(X(q.x) / PIXEL, Y(q.y) / PIXEL, small ? 16 : 24 + 14 * warm, 30);
-    if (!small) fx.pops.push({ x: q.x, y: q.y, t: 0, d: heavy ? 0.3 : 0.22, size: heavy ? 26 : 17 + 5 * warm, color: c, heavy });
+    this.lamps.spark(X(q.x) / PIXEL, Y(q.y) / PIXEL, small ? 16 : 24 + 14 * warm, 30, c);
+    if (!small) fx.pops.push({ x: q.x, y: q.y, t: 0, d: heavy ? 0.6 : 0.45, size: 40 + 18 * warm, color: c, seed: q.p.id, look: q.gold && q.p.kind !== 'b' ? riches : KIND_LOOKS[q.p.kind].pop });
     if (q.from.source === 'rocket') {
       const k = fx.blooms.length % 3;
       const color = [style.gold, style.kinds.s, style.kinds.n][k]!;
       fx.bloom(q.x, q.y, color, k === 1 ? style.gold : '#ffffff');
-      fx.lamp(q.x, q.y, 260, 1.1);
+      fx.lamp(q.x, q.y, 260, 1.1, 1, false, color);
       fx.kick(9);
       fx.blink(k ? 0.05 : 0.16);
       fx.stop(0.03);
@@ -584,6 +589,9 @@ export class Director {
       fx.kick(3 + k);
       fx.punch = 1.8;
     }
+    // Jede Marke schickt eine Welle durch die Stadt, jede größer als die davor. Kleine Ketten haben ihre eigenen Marken.
+    const mark = MARKS.indexOf(i);
+    if (mark >= 0) fx.surge(q.x, q.y, (190 + 130 * mark) / fx.view.s, c, 0.7 + 0.05 * Math.min(6, mark), 0.6 + 0.07 * mark);
     for (const a of arm) {
       fx.holes.push({ ...a, armed: true, t: 0, start: 0 });
       sfx.arm(a.id);
@@ -610,7 +618,9 @@ export class Director {
     const again = this.again(c);
     fx.stop(isNew ? look.stop[0] : look.stop[1] / this.replay!.pace);
     fx.shadeTo = look.shade;
-    look.play(fx, c, m.t, m.rockets);
+    this.tinted(look, () => look.play(fx, c, m.t, m.rockets));
+    // Ihr Zeichen läuft als Licht durch die Straßen: beim ersten Mal quer über das Bild, danach kleiner.
+    fx.mark(c.x, c.y, Math.min(this.p.w, this.p.h) * (isNew ? 0.46 : again ? 0.2 : 0.34), look.sign, look.spot.glow);
     sfx.combo(c.id, isNew, this.counter, Math.max(0, fx.freeze), this.rate(), m.rockets, this.boomsOf(m), again);
     if (look.draw) this.solos.push({ c, start: m.t, said: m.said });
     // Jede Kombi schlägt erst einmal ein, dann beginnt ihr eigener Auftritt.
@@ -623,6 +633,12 @@ export class Director {
     // Das Rezept steht erst jetzt da, wo man es selbst gefunden hat.
     const recipe = COMBOS[c.id].parts?.map((k) => KINDS[k].name).join(' + ');
     if (isNew) ui.tip(txt.secretCombo, `${recipe ? `${recipe}. ` : ''}${COMBOS[c.id].text} ${txt.comboSkill}`, 7000);
+  }
+  /** Alles Licht aus paint hat die Farbe dieser Kombi, wenn es keine eigene mitbringt. */
+  private tinted(look: { spot: { glow: string } }, paint: () => void): void {
+    this.fx.tone = this.p.tone = look.spot.glow;
+    paint();
+    this.fx.tone = this.p.tone = undefined;
   }
   /** 0 = großer Auftritt: das erste Mal im Run, oder sie holt deutlich mehr als je zuvor. Sonst das wievielte Mal danach. */
   private again(c: Combo): number {
@@ -637,7 +653,7 @@ export class Director {
     const { fx } = this;
     const { color } = COMBO_LOOKS[c.id];
     fx.ring(c.x, c.y, 60, 0.35, color, 6);
-    fx.lamp(c.x, c.y, 120, 0.4);
+    fx.lamp(c.x, c.y, 120, 0.4, 1, false, color);
     fx.burst(c.x, c.y, color, 16, 1);
     fx.float(COMBOS[c.id].name, c.x, c.y - 20, 34, color, 0.8);
     fx.kick(3);
@@ -650,7 +666,8 @@ export class Director {
     const look = COMBO_LOOKS[c.id];
     const rockets = lastAct?.rockets ?? [];
     const late = t - (lastAct?.t ?? t);
-    look.play(fx, c, t, rockets);
+    this.tinted(look, () => look.play(fx, c, t, rockets));
+    fx.mark(c.x, c.y, Math.min(this.p.w, this.p.h) * 0.3, look.sign, look.spot.glow);
     fx.kick(9);
     const again = this.times.get(c.id) ?? 0;
     this.times.set(c.id, again + 1);
@@ -667,7 +684,8 @@ export class Director {
   private closeCircuit(): void {
     this.closing = 0;
     this.fx.shadeTo = 0;
-    for (const n of this.replay!.nodes) this.fx.lamp(n.q.x, n.q.y, 62, 1, 1, true);
+    for (const n of this.replay!.nodes) this.fx.lamp(n.q.x, n.q.y, 62, 1, 1, true, n.q.gold ? this.p.style.gold : this.p.style.kinds[n.q.p.kind]);
+    this.lamps.flare();
     sfx.circuit(this.counter);
     if (this.jackpot) this.playJackpot(this.jackpot);
   }
@@ -1102,7 +1120,7 @@ export class Director {
     else if (this.mode !== 'win') for (const q of f.ps) this.drawParticle(q, a, f.ps);
     if (this.replay) for (const { c, start, said } of this.solos) {
       const look = COMBO_LOOKS[c.id];
-      if (this.chainTime - start < (look.length ?? 2)) look.draw!(p, { combo: c, x: X(c.x), y: Y(c.y), scale: view.s, t: this.chainTime - start, now, fx, said });
+      if (this.chainTime - start < (look.length ?? 2)) this.tinted(look, () => look.draw!(p, { combo: c, x: X(c.x), y: Y(c.y), scale: view.s, t: this.chainTime - start, now, fx, said }));
     }
     if (this.replay) for (const m of this.shows) {
       const k = (this.chainTime - m.t) / m.time;
@@ -1111,7 +1129,7 @@ export class Director {
     }
     fx.draw(now, u, this.chainTime, RULES.holeDelay);
     // Der Zähler sitzt oben am Rand und verdeckt keine Leitung.
-    if (this.replay && this.counter > 1) p.text.put(String(this.counter), p.w / 2, 46 * u, (56 + Math.min(24, this.counter)) * u * (1 + fx.punch * 0.12), style.accent);
+    if (this.replay && this.counter > 1) p.text.put(String(this.counter), p.w / 2, 46 * u, (56 + 64 * (1 - Math.exp(-this.counter / 30))) * u * (1 + fx.punch * 0.14), style.accent);
     if (this.replay && this.gold.n > 2) p.text.put(txt.goldRow(this.gold.n, ui.fmt(this.gold.sum)), p.w / 2, 104 * u, 30 * u * (1 + 0.35 * clamp(1 - this.gold.t * 6, 0, 1)), style.gold, 1);
     this.drawPayout(u);
     if (this.mode === 'arrive' && this.arrival.first) this.drawArrival(u);
@@ -1250,7 +1268,10 @@ export class Director {
     for (const { path, node, main, fly } of lit) {
       const on = sweep < 0 ? 1 : clamp((sweep * 1.3 - node.hit / last) * 5, 0, 1);
       const k = sweep < 0 ? clamp((t - node.start) / ((node.hit - node.start) * (node.q.from.pulled ? 0.5 : 1)), 0, 1) : 1;
-      const color = on > 0.5 ? accent : TRACE;
+      // Der Strom hat die Farbe von dem, der ihn losgeschickt hat.
+      const from0 = node.parent && 'q' in node.parent ? node.parent.q : null;
+      const tone = !from0 ? accent : from0.gold ? p.style.gold : p.style.kinds[from0.p.kind];
+      const color = on > 0.5 ? tone : TRACE;
       if (fly && sweep < 0) { if (k >= 1) pad(...path[path.length - 1]!, 8, '#ffffff', fade); continue; }
       if (!main) {
         p.wire(path, k, [[6, outline, 0.7 * fade], [2, color, fade]]);
@@ -1264,7 +1285,7 @@ export class Director {
       const [from, to] = [path[0]!, path[path.length - 1]!];
       pad(from[0], from[1], size + 4, color, fade);
       if (k >= 1) pad(to[0], to[1], size + 4, '#ffffff', fade);
-      else { const [x, y] = along(path, k); p.addHalo(p.fxGlow, accent, x, y, 34, 1); p.fxGlow.dot(x, y, 14, '#ffffff', 1); p.light(x, y, 30); }
+      else { const [x, y] = along(path, k); p.addHalo(p.fxGlow, tone, x, y, 40, 1); p.fxGlow.dot(x, y, 14, '#ffffff', 1); p.light(x, y, 48, tone); }
     }
   }
   private drawParticle(q: Particle, a: Aim | null, ps: readonly Particle[]): void {
@@ -1330,7 +1351,7 @@ export class Director {
     const struck = hit && !a;
     const e = grow * px * (struck ? 1.25 : 1);
     // Nur was getroffen ist, beleuchtet die Stadt. Sonst liegen Lichtkrümel um jedes Teilchen.
-    if (struck && playing && !high) p.light(sx, sy, 42 * Math.max(0.6, fx.view.s));
+    if (struck && playing && !high) p.light(sx, sy, 42 * Math.max(0.6, fx.view.s), color);
     p.addHalo(p.glow, color, sx, sy, tex.width * e * (struck ? 1.7 : 1.1), struck ? 1 : (0.4 + 0.25 * pick) * dim * dim);
     // Ganze Pixel, und blass wird über die Farbe: Durchsichtige Teilchen ließen Licht und Leitungen durchschimmern.
     const left = Math.round(sx - (tex.width * e) / 2);

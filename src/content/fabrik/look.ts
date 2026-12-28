@@ -4,6 +4,8 @@ import { loop, smoke, spokes, train } from '../../view/life';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
 import { map } from './map';
+import { cells } from '../../view/pops';
+import { bolt, star } from '../../view/signs';
 import { PIXEL } from '../../view/style';
 import type { BlastLook, ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
 import { num, say } from '../../lang';
@@ -19,6 +21,7 @@ const dice = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return
 export const kinds = {
   akku: {
     color: VOLT,
+    pop: cells,
     rows: [
       '....aaaaa....', '....abbba....', '.aaaaaaaaaaa.', '.abbbbbbbbba.', '.abkkkkkkkca.', '.abkkkkkkkca.', '.abkkkkkkkca.', '.abkkkkkkkca.',
       '.abkkkkkkkca.', '.abkkkkkkkca.', '.abkkkkkkkca.', '.abkkkkkkkca.', '.abccccccca.'.padEnd(13, '.'), '.aaaaaaaaaaa.',
@@ -179,6 +182,7 @@ const shell = (p: Painter, x: number, y: number, r: number, n: number, size: num
 export const combos = {
   super: {
     color: '#fff3c4',
+    sign: star(8, 0.45),
     spot: { glow: VOLT, core: '#ffffff' },
     shade: 0.86,
     stop: [0.3, 0.1],
@@ -242,6 +246,7 @@ export const combos = {
   },
   kurz: {
     color: '#c9d0ff',
+    sign: bolt,
     spot: { glow: '#b8ff4a', core: '#ffffff' },
     shade: 0.88,
     stop: [0.28, 0.08],

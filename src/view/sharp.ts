@@ -12,9 +12,9 @@ uniform sampler2D uImage; uniform float uStep;
 void main(){
   // Die Grafikkarte mischt selbst: Wir schieben den Punkt in die Mitte des Pixels, außer kurz vor dem Rand. Ein Griff ins Bild statt vier.
   vec2 size = vec2(textureSize(uImage, 0));
-  vec2 p = vUV * size - 0.5;
-  vec2 i = floor(p);
-  finalColor = texture(uImage, (i + 0.5 + clamp((p - i - 0.5) * uStep + 0.5, 0.0, 1.0)) / size);
+  vec2 p = vUV * size;
+  vec2 edge = floor(p + 0.5);
+  finalColor = texture(uImage, (edge + clamp((p - edge) * uStep, -0.5, 0.5)) / size);
 }`;
 
 /** Bildschirmpunkte je Stadtpixel, gilt für alle Ebenen der Stadt. */

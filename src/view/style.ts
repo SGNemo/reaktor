@@ -5,6 +5,8 @@ import type { City } from './city';
 import type { Kit } from './mapkit';
 import type { Effects } from './effects';
 import type { Painter } from './painter';
+import type { PopLook } from './pops';
+import type { Sign } from './signs';
 
 /** Farben eines Viertels. */
 export interface QuarterStyle {
@@ -51,6 +53,8 @@ export interface CityPlan {
 export interface PixelArt { rows: readonly string[]; colors: Record<string, string> }
 export interface KindLook extends PixelArt {
   color: string;
+  /** So platzt sie: Form und Licht aus src/view/pops.ts. */
+  pop: PopLook;
   /** Zeichnet Zustand (data) oder Zubehör. Die Ebene wählt man selbst: p.fx liegt über, p.wires unter den Teilchen, zum Beispiel Ladung oder Stockwerke. Bildschirmpixel, size = Breite des Bildes. */
   mark?(p: Painter, m: { q: Particle; x: number; y: number; size: number; px: number; alpha: number; now: number; fx: Effects; /** Alles, was gerade noch zu sehen ist. */ ps: readonly Particle[] }): void;
 }
@@ -89,6 +93,8 @@ export interface QuarterLook {
 /** Auftritt einer Kombi. Ändert nur das Bild, nie das Ergebnis. Der Ton steht in content/sounds.ts. */
 export interface ComboLook {
   color: string;
+  /** Ihr Zeichen aus src/view/signs.ts. Beim Zünden läuft es als Licht durch die Straßen, in der Farbe von spot.glow. */
+  sign: Sign;
   /** Ein Punkt markiert, wo sie gleich zündet. */
   spot: { glow: string; core: string };
   /** Zusatz, wenn beide Teile geplatzt sind. Der Ton steht in content/sounds.ts. */

@@ -2,27 +2,33 @@ import { KARU } from '../../data/balance';
 import { along, loop, smoke, spokes, train } from '../../view/life';
 import { map } from './map';
 import { PIXEL } from '../../view/style';
+import { blast, needles, pull, spark } from '../../view/pops';
+import { burst, carousel, swirl } from '../../view/signs';
 import type { ComboLooks, KindLook, QuarterLook } from '../../view/style';
 
 /** Lampe, Block mit Blitz, Stern, Hufeisen. */
 export const kinds = {
   n: {
     color: '#5fe3ff',
+    pop: spark,
     rows: ['...aaa...', '..abbba..', '.abbbbba.', 'abbwwbbba', 'abbwwbbba', 'abbbbbbca', '.abbbbca.', '..abcca..', '...aaa...'],
     colors: { a: '#0f5f86', b: '#5fe3ff', w: '#ffffff', c: '#2aa9d0' },
   },
   b: {
     color: '#ff8a3c',
+    pop: blast,
     rows: ['..aaaaaaaaa..', '.abbbbbbbbba.', 'abbwwbbbkkbba', 'abwwbbbkkbbba', 'abbbbbkkbbbba', 'abbbbkkkkkbba', 'abbbbbbkkbbba', 'abbbbbkkbbbca', 'abbbbkkbbbcca', 'abbbbkbbbbcca', 'abbbbbbbbccca', '.abbbbbcccca.', '..aaaaaaaaa..'],
     colors: { a: '#7a2f0c', b: '#ff8a3c', w: '#ffe3c2', c: '#d2601c', k: '#fff3c4' },
   },
   s: {
     color: '#ff6ac8',
+    pop: needles,
     rows: ['.....a.....', '.....a.....', '..a.aba.a..', '...abbba...', '..abwwbba..', 'aabbwwbbbaa', '..abbbbca..', '...abbca...', '..a.aca.a..', '.....a.....', '.....a.....'],
     colors: { a: '#ffa8e2', b: '#ff6ac8', w: '#ffffff', c: '#c42f8c' },
   },
   m: {
     color: '#ff4f5e',
+    pop: pull,
     rows: ['..aaaaaaa..', '.abbbbbbba.', 'abbwbbbbbca', 'abwbaaabbca', 'abba...abca', 'abba...abca', 'abba...abca', 'awwa...awwa', 'awwa...awwa', 'aaaa...aaaa'],
     colors: { a: '#7e1220', b: '#ff4f5e', w: '#ffffff', c: '#cc2f3a' },
   },
@@ -79,6 +85,7 @@ export const look: QuarterLook = {
 export const combos = {
   loch: {
     color: '#fff1d6',
+    sign: swirl(3, 0.55, 1.1, 0.3),
     spot: { glow: '#b9a5ff', core: '#000000' },
     shade: 0.78,
     stop: [0.32, 0.12],
@@ -89,6 +96,7 @@ export const combos = {
   },
   feuer: {
     color: '#ffd23c',
+    sign: burst(12, 0.6, 0.3),
     spot: { glow: '#ffd23c', core: '#fff3c4' },
     shade: 0.62,
     stop: [0.45, 0.15],
@@ -101,6 +109,7 @@ export const combos = {
   },
   karu: {
     color: '#ff8fd8',
+    sign: carousel,
     spot: { glow: '#ff6ac8', core: '#ffffff' },
     shade: 0.68,
     stop: [0.4, 0.12],

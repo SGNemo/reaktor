@@ -3,6 +3,8 @@ import type { Blast } from '../../core/chain';
 import type { Zone } from '../types';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
+import { wedges } from '../../view/pops';
+import { endless, sun, swirl, trefoil } from '../../view/signs';
 import { PIXEL, type BlastLook, type ComboLooks, type KindLook, type QuarterLook, type SpecialLook } from '../../view/style';
 import { map } from './map';
 import type { Ignition, Split, Storm } from './index';
@@ -21,6 +23,7 @@ const dice = (n: number) => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5453; r
 export const kinds = {
   spalt: {
     color: '#9dffcf',
+    pop: wedges,
     // Eine Kugel mit glühendem Riss, die nur noch lose zusammenhält. Der dunkle Rand macht ihn auch ohne Farbe sichtbar.
     rows: ['....aaaka....', '..aabbbkaca..', '.abwwbkaccca.', '.abwbbkaccca.', 'abbbbbkabbcca', 'abbbbbbkabbca', 'abbbbbkabbbca', 'abbbbkabbbbca', 'abbbbbkabbcca', '.abbbbbkabca.', '.abbbbkabcca.', '..aabbkacaa..', '....akaaa....'],
     colors: { a: '#0b4a2f', b: '#9dffcf', c: '#3fbf88', w: '#ffffff', k: '#f4ff8a' },
@@ -173,6 +176,7 @@ export const blasts: Record<string, BlastLook> = {
 export const combos = {
   kspalt: {
     color: '#c8ffe4',
+    sign: trefoil,
     spot: { glow: '#9dffcf', core: '#f4ff8a' },
     shade: 0.84,
     stop: [0.3, 0.1],
@@ -219,6 +223,7 @@ export const combos = {
   },
   sonne: {
     color: '#ffd98a',
+    sign: sun,
     spot: { glow: SUN, core: '#fff6d8' },
     shade: 0.9,
     stop: [0.4, 0.14],
@@ -253,6 +258,7 @@ export const combos = {
   },
   dauer: {
     color: '#fff3c4',
+    sign: endless,
     spot: { glow: '#ff5fc4', core: '#ffffff' },
     shade: 0.8,
     stop: [0.4, 0.14],
@@ -280,6 +286,7 @@ export const combos = {
   },
   sturm: {
     color: '#a8f0ff',
+    sign: swirl(2, 1.3, 1.1, 0.2),
     spot: { glow: '#5fd6ff', core: '#ffffff' },
     shade: 0.88,
     stop: [0.45, 0.16],
