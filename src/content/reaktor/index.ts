@@ -100,20 +100,21 @@ export const quarter: QuarterInfo = {
       chain.show('zone', z);
       // Zweite Zündung: Er hat in dieser Kette schon gezündet und ist wieder voll.
       const n = ignitions(chain);
-      if (n && n < chain.st.coreTimes && z.data.n >= z.data.need) ignite(chain, z, me);
+      const need = Math.ceil(z.data.need * chain.st.coreAgain);
+      if (n && n < chain.st.coreTimes && z.data.n >= need) ignite(chain, z, me, need);
     },
     onCalm(chain) {
       const z = chain.zones[0] as Core | undefined;
       const last = chain.popped[chain.popped.length - 1];
-      if (z?.data && last && z.data.n >= z.data.need) ignite(chain, z, last);
+      if (z?.data && last && z.data.n >= z.data.need) ignite(chain, z, last, z.data.need);
     },
     onTurn(f) { for (const z of f.zones) if (z.data) z.data.fired = 0; },
   },
 };
 
-function ignite(chain: Chain, z: Core, by: Popped): void {
+function ignite(chain: Chain, z: Core, by: Popped, need: number): void {
   const { st } = chain;
-  z.data.n -= z.data.need;
+  z.data.n -= need;
   z.data.fired++;
   chain.memo('kern', none).n++;
   chain.say('kernladen', { x: z.x, y: z.y, r: st.coreBlast } satisfies Ignition);
@@ -211,17 +212,17 @@ export const rules: readonly ChainRule[] = [
 export const skills: Record<keyof typeof REAKTOR_SKILLS, SkillInfo> = {
   spalt: { name: 'Spalter', text: 'Spalter treiben sich jetzt in allen Vierteln herum, meistens zu mehreren.', branch: 'arten', quarter: 'reaktor', unlocks: 'spalt' },
   spalt_n: { name: 'Mehr Splitterkerne', icon: 'zerfall', text: 'Aus einem Spalter kommt noch ein Teilchen mehr heraus.', branch: 'arten', quarter: 'reaktor', need: { spalt: 1 } },
-  spalt_x: { name: 'Enkel', icon: 'enkel', text: 'Die neuen Teilchen zerfallen selbst noch einmal.', branch: 'arten', quarter: 'reaktor', need: { spalt_n: 2 } },
+  spalt_x: { name: 'Enkel', icon: 'enkel', text: 'Die neuen Teilchen zerfallen selbst noch einmal. Das Viertel rückt zusammen, damit alle Platz haben.', branch: 'arten', quarter: 'reaktor', need: { spalt_n: 2 } },
   akku_x: { name: 'Notstrom', icon: 'notstrom', text: 'Neue Akkus hingen die ganze Nacht am Kabel und kommen geladen ins Feld.', branch: 'arten', quarter: 'reaktor', need: { akku_n: 3 } },
   kern_n: { name: 'Schneller Kern', icon: 'kern', text: 'Dem Kern reichen weniger Teilchen, dann zündet er.', branch: 'feld', quarter: 'reaktor' },
   kern_r: { name: 'Größerer Kern', icon: 'kernring', text: 'Die Zündung reicht bis über den Zaun.', branch: 'feld', quarter: 'reaktor', need: { kern_n: 1 } },
-  kern_x: { name: 'Zweite Zündung', icon: 'kernzwei', text: 'Wird der Kern in derselben Kette noch einmal voll, zündet er noch einmal.', branch: 'feld', quarter: 'reaktor', need: { kern_n: 4 } },
+  kern_x: { name: 'Zweite Zündung', icon: 'kernzwei', text: 'Einmal warm, geht es schneller: In derselben Kette reicht dem Kern ein Drittel der Ladung, um noch einmal zu zünden.', branch: 'feld', quarter: 'reaktor', need: { kern_n: 4 } },
   feld7: { name: 'Reaktorhof', text: 'Der Parkplatz wird nicht mehr gebraucht.', branch: 'feld', quarter: 'reaktor', need: { feld6: 2 } },
   wert4: { name: 'Supraleiter', text: 'Eiskalt und ohne jeden Verlust.', branch: 'strom', quarter: 'reaktor', need: { wert3: 5 } },
   spalt_w: { name: 'Halbe-Halbe', text: 'Spalter teilen alles, auch den Gewinn. Der ist jetzt größer.', branch: 'strom', quarter: 'reaktor', need: { spalt: 1 } },
   kern_w: { name: 'Fernwärme', icon: 'kernstrom', text: 'Jede Zündung vom Kern liefert Strom, bei langer Kette mehr.', branch: 'strom', quarter: 'reaktor', need: { kern_n: 1 } },
   atem3: { name: 'Endloser Atem', text: 'Ab dem 60. Teilchen einer Kette gibt es kein Halten mehr.', branch: 'strom', quarter: 'reaktor', need: { atem2: 3 } },
-  ant_x: { name: 'Sendernetz', text: 'Bis zu drei Antennen verstärken dasselbe Teilchen.', branch: 'arten', quarter: 'reaktor', need: { ant_n: 3 } },
+  ant_x: { name: 'Sendernetz', text: 'Auf ein Teilchen passen jetzt drei Signale, eins von jeder Antenne in der Nähe, und jedes ist stärker.', branch: 'arten', quarter: 'reaktor', need: { ant_n: 3 } },
   rein: { name: 'Reinform', icon: 'rein', text: 'Nur noch vier Sonderlinge in der Mischung, dafür zählen normale Teilchen viel mehr.', branch: 'strom', quarter: 'reaktor', need: { slot2: 1 }, switch: true },
   masse: { name: 'Kritische Masse', icon: 'masse', text: 'Ab dem 80. Teilchen einer Kette zählt jedes noch einmal deutlich mehr.', branch: 'strom', quarter: 'reaktor', need: { slot3: 1 }, switch: true },
   kspalt: { name: 'Volle Spaltung', icon: 'kspalt', text: 'Ringsum teilt sich noch mehr.', branch: 'kombis', quarter: 'reaktor', combo: 'kspalt' },

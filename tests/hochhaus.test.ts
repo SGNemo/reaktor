@@ -133,7 +133,9 @@ it('Hochhäuser: Die Vorschau stimmt auch voll ausgebaut mit allen Schaltern', (
   const rng = makeRng(77);
   const own = Object.fromEntries(Object.keys(SKILLS).map((id) => [id, maxLevel(id)]));
   const fired = new Set<string>();
-  for (let i = 0; i < 120; i++) {
+  // Der Urknall ist selten: weitersuchen, bis jede Kombi dabei war.
+  const all = () => ['satel', 'voll2', 'urknall'].every((id) => fired.has(id));
+  for (let i = 0; i < 120 || (!all() && i < 900); i++) {
     const known = COMBO_IDS.filter(() => rng() < 0.6);
     const st = stats({ own, quarter: 'hochhaus', plugged: Object.keys(SKILLS).filter((id) => SKILLS[id]!.switch && rng() < 0.3), mix: ['ant', ...KIND_IDS.filter((k) => k !== 'ant' && rng() < 0.55)] });
     const f = makeField(st, Math.sqrt(st.area * 1.7), Math.sqrt(st.area / 1.7), rng, 'hochhaus');
@@ -148,4 +150,4 @@ it('Hochhäuser: Die Vorschau stimmt auch voll ausgebaut mit allen Schaltern', (
     }
   }
   for (const id of ['satel', 'voll2', 'urknall']) expect(fired).toContain(id);
-}, 30_000);
+}, 60_000);

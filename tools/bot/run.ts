@@ -156,6 +156,17 @@ async function report(probe: boolean, tune?: Tune[], mode?: 'kurz' | 'schnell'):
         `${names.map((_, k) => Math.round(mid(rs, k, (s) => s.minutes))).join(' / ')} Min., Feld am Ende leer ${names.map((_, k) => Math.round(mid(rs, k, (s) => s.clearedEnd) * 100)).join(' / ')} %${undone ? `, ${undone} von ${rs.length} nicht fertig` : ''}`,
     );
   });
+  // Längste Zeit ohne etwas Neues. Das Ende des Spiels zählt als neu.
+  const stale = (r: Result, k: number): number => {
+    const list = [{ at: 0, quarter: 0 }, ...r.log.news, { at: r.log.seconds, quarter: names.length - 1 }];
+    return Math.max(0, ...list.slice(1).map((n, i) => (n.quarter === k ? n.at - list[i]!.at : 0))) / 60;
+  };
+  console.log('\nLängste Zeit ohne etwas Neues (Art, Kombi, Viertel, Skill mit neuer Wirkung), je Viertel in Minuten, jeweils das schlechteste Spiel:');
+  ways.forEach((way, i) => {
+    const worst = names.map((_, k) => Math.max(...of(i).map((r) => stale(r, k))));
+    console.log(`  zielt ${way.style.padEnd(6)} kauft ${way.buyer.padEnd(6)} ${worst.map((m) => Math.round(m)).join(' / ')}`);
+    if (i === 0 && !probe) worst.forEach((m, k) => { if (m > 40) notes.push(`${names[k]}: ${Math.round(m)} Min. ohne etwas Neues`); });
+  });
   console.log(`\nKombis gefunden je Spiel: ${res.map((r) => r.log.found.length).join(', ')}`);
   console.log(`\nVorschau zu hoch ${lies} von ${res.reduce((s, r) => s + r.log.shots, 0)}`);
   console.log(notes.length ? `Auffällig:\n${notes.map((n) => `  ${n}`).join('\n')}` : 'Nichts auffällig.');

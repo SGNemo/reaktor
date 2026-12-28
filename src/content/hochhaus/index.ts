@@ -194,7 +194,7 @@ export const skills: Record<keyof typeof HOCHHAUS_SKILLS, SkillInfo> = {
   aal_x: { ...hier, name: 'Gabelung', icon: 'gabel', text: 'Am letzten Ziel teilt sich der Strom vom Zitteraal und springt in zwei Richtungen weiter.', branch: 'arten', need: { aal_n: 2 } },
   eng: { ...hier, name: 'Dicht an dicht', icon: 'eng', text: 'Gleich viele Teilchen auf weniger Platz, dafür bringen Kombis weniger Bonus.', branch: 'feld', need: { slot2: 1 }, switch: true },
   kombo2: { ...hier, name: 'Standing Ovations', text: 'Jetzt stehen sie auf den Balkonen. Kombis geben viel mehr Bonus.', branch: 'kombis', need: { kombo1: 5 } },
-  einsturz: { ...hier, name: 'Einsturz', icon: 'einsturz', text: 'Das letzte Stockwerk geht hoch wie ein Brocken.', branch: 'feld', need: { stock: 1 } },
+  einsturz: { ...hier, name: 'Einsturz', icon: 'einsturz', text: 'Das letzte Stockwerk geht hoch wie ein Brocken, und alle darunter sind mehr wert.', branch: 'feld', need: { stock: 1 } },
   urknall: { ...hier, name: 'Großer Urknall', text: 'Danach fliegen noch mehr Raketen in alle Ecken.', branch: 'kombis', combo: 'urknall' },
   idle5: { ...hier, name: 'Börsenstrom', text: 'Gekauft, verkauft, geliefert. Fertige Viertel bringen von selbst mehr.', branch: 'netz', need: { idle4: 1 } },
 };
