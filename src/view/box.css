@@ -5,7 +5,9 @@
 #tabs button { --hi: #45595c; background: #1c292b; margin: 3px 3px 0; min-height: 42px; padding: 0 20px; font: 400 23px/1 var(--f); color: var(--dim) }
 #tabs button:hover { color: var(--ink) }
 #tabs button[aria-selected=true] { --hi: var(--hot); --lo: transparent; background: #0b1113; color: var(--hot) }
-#tabs small { font: 400 17px var(--f); margin-left: 9px; color: var(--on) }
+/* Das Schildchen klebt auf dem Reiter. Bräuchte es eigenen Platz, bräche die Zeile um und der Baum rutschte. */
+#tabs button { position: relative }
+#tabs small { position: absolute; right: 4px; top: -13px; padding: 1px 6px 2px; font: 400 17px/1 var(--f); color: #0b1113; background: var(--on); box-shadow: 0 0 0 3px #05090a }
 :is(#box, #book) { grid-row: 3; overflow: auto; padding: 24px 22px 30px }
 #box { background: #0b1113 linear-gradient(90deg, #ffffff06 3px, transparent 3px) 0 0 / 24px }
 :is(#box, #book) .cols { max-width: 1380px; margin: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 30px 34px; align-items: start }
