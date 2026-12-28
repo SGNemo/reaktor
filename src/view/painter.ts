@@ -84,6 +84,8 @@ class Labels {
 
 /** So hell darf ein Blitz das ganze Bild höchstens überdecken. */
 const VEIL = 0.1;
+/** Bildschirmpunkte je Punkt der Lichtkarte. */
+const LIGHT = 4;
 
 const CITY_VERT = `#version 300 es
 precision highp float; precision highp int;
@@ -91,13 +93,25 @@ in vec2 aPosition; in vec2 aUV; out vec2 vUV;
 uniform mat3 uProjectionMatrix; uniform mat3 uWorldTransformMatrix; uniform mat3 uTransformMatrix;
 void main(){ vUV = aUV; gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(aPosition, 1.0)).xy, 0.0, 1.0); }`;
 
+// Grund der Lichtkarte: grün das Dauerlicht der Häuser, blau die Wolken. Sie ziehen als breite Schatten über die helle Stadt
+// und sind so weich, dass die grobe Karte reicht. Rot und weiteres Licht kommen danach obendrauf.
+const BASE_FRAG = `#version 300 es
+precision highp float; precision highp int;
+in vec2 vUV; out vec4 finalColor;
+uniform sampler2D uSteady; uniform vec2 uSize; uniform float uClock;
+void main(){
+  vec2 at = vUV * uSize;
+  float cloud = 0.86 + 0.14 * sin(at.x * 0.013 + uClock * 0.21 + 1.7 * sin(at.y * 0.017 - uClock * 0.13));
+  finalColor = vec4(0.0, texelFetch(uSteady, ivec2(gl_FragCoord.xy), 0).g, cloud, 1.0);
+}`;
+
 // Das Markenzeichen: Licht ist gerastert (Bayer-Matrix 4 x 4), in vier Stufen von schwarz bis hell.
 // Mit nur an und aus stehen am Rand grelle Einzelpunkte im Dunkeln, das sieht nach Bildfehler aus.
 const CITY_FRAG = `#version 300 es
 precision highp float; precision highp int;
 in vec2 vUV; out vec4 finalColor;
-uniform sampler2D uDark; uniform sampler2D uLit; uniform sampler2D uLight; uniform sampler2D uMap;
-uniform vec2 uSize; uniform float uKeep; uniform float uNight; uniform float uShade; uniform float uClock;${BAYER}
+uniform sampler2D uWindows; uniform sampler2D uDark; uniform sampler2D uLit; uniform sampler2D uLight; uniform sampler2D uMap;
+uniform vec2 uSize; uniform float uKeep; uniform float uNight; uniform float uShade;${BAYER}
 // Licht läuft zuerst die Straßen entlang, dann erst über Höfe und Dächer. Darum brauchen Blöcke mehr davon als Straßen.
 // map.b markiert die zwölf Häuser: Am Netz leuchten sie in ihrer eigenen Farbe, der Rest bleibt gedämpft.
 // Gerastert wird nur auf den Straßen. Auf Dächern sähe das Punktgitter nach Bildfehler aus, dort läuft das Licht weich aus.
@@ -107,18 +121,21 @@ float steps(float v, float road, float b){
 }
 vec3 cityAt(vec2 uv){
   vec2 at = floor(uv * uSize);
-  float b = bayer(ivec2(at));
   vec4 light = texture(uLight, uv);
-  vec3 map = texture(uMap, uv).rgb;
-  // Wolken ziehen als breite Schatten über die helle Stadt.
-  float cloud = 0.86 + 0.14 * sin(at.x * 0.013 + uClock * 0.21 + 1.7 * sin(at.y * 0.017 - uClock * 0.13));
-  float glow = min(1.0, map.g * cloud);
-  vec3 lit = texture(uLit, uv).rgb;
-  vec3 c = mix(texture(uDark, uv).rgb * uNight, lit, steps(light.g, map.r, b) * clamp(uKeep * (0.25 + 1.3 * glow + 0.9 * map.b), 0.0, 0.88));
+  // Wo kein Licht hinkommt, ist nur Nacht. Das ist oft der größte Teil des Bildes und so fast umsonst.
+  if (light.r + light.g <= 0.0) return texelFetch(uDark, ivec2(at), 0).rgb * uNight * (1.0 - uShade);
+  float b = bayer(ivec2(at));
+  vec3 map = texelFetch(uMap, ivec2(at), 0).rgb;
+  float glow = min(1.0, map.g * light.b);
+  vec3 lit = texelFetch(uLit, ivec2(at), 0).rgb;
+  vec3 c = mix(texelFetch(uDark, ivec2(at), 0).rgb * uNight, lit, steps(light.g, map.r, b) * clamp(uKeep * (0.25 + 1.3 * glow + 0.9 * map.b), 0.0, 0.88));
   c *= 1.0 - uShade;
   return mix(c, lit, steps(light.r, map.r, b) * (1.0 - 0.3 * uShade));
 }
-void main(){ finalColor = vec4(cityAt(vUV), 1.0); }`;
+void main(){
+  vec4 w = texelFetch(uWindows, ivec2(vUV * uSize), 0);
+  finalColor = vec4(w.a >= 1.0 ? w.rgb * (1.0 - uShade) : cityAt(vUV) * (1.0 - w.a) + w.rgb * (1.0 - uShade), 1.0);
+}`;
 
 const FILTER_VERT = `#version 300 es
 precision highp float; precision highp int;
@@ -228,16 +245,23 @@ export class Painter {
   private lightsNow = new Batch('add');
   private lightsKeep = new Batch('add');
   private lightRoot = new Container();
-  /** Licht ist weich, halbe Auflösung der Stadt reicht. Hunderte große Kreise liegen hier übereinander. */
-  private lightMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'linear' });
+  /** Das Dauerlicht der Häuser für sich: Es ändert sich nur, wenn ein Haus angeht, und muss sonst nicht neu gemischt werden. */
+  private keepMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'nearest', dynamic: true });
   private uniforms = new UniformGroup({ uSize: { value: new Float32Array([1, 1]), type: 'vec2<f32>' }, uKeep: { value: LIT, type: 'f32' }, uNight: { value: NIGHT, type: 'f32' }, uShade: { value: 0, type: 'f32' }, uClock: { value: 0, type: 'f32' } });
+  private base = new Mesh({
+    geometry: new MeshGeometry(quads([[0, 0, 1, 1]], 1, 1)),
+    shader: Shader.from({ gl: { vertex: CITY_VERT, fragment: BASE_FRAG, name: 'grund' }, resources: { uSteady: this.keepMap.source, city: this.uniforms } }),
+  });
+  private keepKey = '';
+  private keepShown = '';
+  /** Licht ist weich, ein Punkt je vier Bildschirmpunkte reicht, egal wie fein die Stadt ist. Hunderte große Kreise liegen hier übereinander. */
+  private lightMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'linear' });
   /** Die fertige Stadt samt Fenstern, ein Bildpunkt je Stadtpixel. Ohne dynamic behält das Bild nach dem Ziehen am Fenster die alte Größe. */
   private cityMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'linear', dynamic: true });
   private cityRoot = new Container();
   private cityLayer = sharpMesh(CITY_VERT, this.cityMap.source);
   private windowCanvas = makeCanvas(1, 1);
   private windowTex: Texture | null = null;
-  private windowSprite: Sprite | null = null;
   /** Bilder der jetzigen Stadt im Grafikspeicher. */
   private plans: Texture[] = [];
   private windowsShown: number[] = [];
@@ -301,7 +325,8 @@ export class Painter {
     this.outlines = Object.fromEntries(Object.entries(KIND_LOOKS).map(([k, look]) => [k, outlineOf(look)])) as Record<Kind, Texture>;
     this.feet = Object.fromEntries(Object.entries(KIND_LOOKS).map(([k, look]) => [k, footOf(look)])) as Record<Kind, Texture>;
     this.warp = new Filter({ glProgram: GlProgram.from({ vertex: FILTER_VERT, fragment: WARP_FRAG, name: 'loch' }), resources: { warp: this.warpUniforms }, resolution: 'inherit' });
-    this.lightRoot.addChild(this.lightsKeep.node, this.lightsNow.node);
+    this.base.blendMode = 'none';
+    this.lightRoot.addChild(this.base, this.lightsNow.node);
     this.scene.addChild(
       this.cityLayer, this.water.river, this.cars.node, this.water.pools, this.ground.node, this.water.shine, this.big.node, this.wires.node, this.yards.node, this.glow.node, this.bodies.node,
       this.fx.node, this.fxGlow.node, this.over.node, this.text.node,
@@ -335,8 +360,12 @@ export class Painter {
     this.city = buildCity(cw, ch, this.style, this.look.city);
     for (const t of this.keepsakes) t.destroy(true);
     this.keepsakes = (this.look.keepsakes ?? []).map(spriteOf);
-    this.lightMap.resize(Math.ceil(cw / 2), Math.ceil(ch / 2));
-    this.lightRoot.scale.set(Math.ceil(cw / 2) / cw, Math.ceil(ch / 2) / ch);
+    const [lw, lh] = [Math.ceil((cw * PIXEL) / LIGHT), Math.ceil((ch * PIXEL) / LIGHT)];
+    this.lightMap.resize(lw, lh);
+    this.keepMap.resize(lw, lh);
+    for (const node of [this.lightsKeep.node, this.lightsNow.node]) node.scale.set(lw / cw, lh / ch);
+    this.base.scale.set(lw, lh);
+    this.keepShown = '';
     // Erst der Shader, dann seine Bilder.
     for (const c of this.cityRoot.removeChildren()) { const q = c instanceof Mesh ? c.shader : null; c.destroy({ children: true }); q?.destroy(); }
     const res = this.uniforms.uniforms;
@@ -344,29 +373,32 @@ export class Painter {
     // Pixi gibt Grafikspeicher nicht von selbst frei. Ohne das hier wächst er mit jedem Viertelwechsel und jedem Ziehen am Fenster.
     for (const t of this.plans) t.destroy(true);
     const { dark, lit, map, wet } = this.city;
-    this.plans = [texOf(dark), texOf(lit), texOf(map, false), texOf(wet)];
+    this.plans = [texOf(dark), texOf(lit), texOf(map), texOf(wet)];
     const [uDark, uLit, uMap, uMask] = this.plans.map((t) => t.source) as [TextureSource, TextureSource, TextureSource, TextureSource];
     const uLight = this.lightMap.source;
-    const shader = Shader.from({
-      gl: { vertex: CITY_VERT, fragment: CITY_FRAG, name: 'stadt' },
-      resources: { uDark, uLit, uLight, uMap, city: this.uniforms },
-    });
-    const geometry = new MeshGeometry({ positions: new Float32Array([0, 0, cw, 0, cw, ch, 0, ch]), uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) });
     this.windowCanvas = makeCanvas(cw, ch);
     this.windowTex?.destroy(true);
     this.windowTex = texOf(this.windowCanvas);
     this.windowsShown = [];
-    const windows = (this.windowSprite = new Sprite(this.windowTex));
+    const shader = Shader.from({
+      gl: { vertex: CITY_VERT, fragment: CITY_FRAG, name: 'stadt' },
+      resources: { uDark, uLit, uLight, uMap, uWindows: this.windowTex.source, city: this.uniforms },
+    });
+    const geometry = new MeshGeometry(quads([[0, 0, cw, ch]], cw, ch));
     // Die Stadt entsteht in Stadtpixeln und wird dann groß gezogen. Das spart drei Viertel der Arbeit, auf großen Monitoren noch mehr.
     this.cityMap.resize(cw, ch);
     Object.assign(this.cityLayer.geometry, quads([[0, 0, cw, ch]], cw, ch));
     this.cityLayer.scale.set(PIXEL);
-    this.cityRoot.addChild(new Mesh({ geometry, shader }), windows);
+    const streets = new Mesh({ geometry, shader });
+    // Die Stadt deckt alles, da gibt es nichts zu mischen.
+    streets.blendMode = this.cityLayer.blendMode = 'none';
+    this.cityRoot.addChild(streets);
     this.water.build(cw, ch, waterOf(this.look.city), this.city.bank, CITY_VERT, { uCity: this.cityMap.source, uLight, uMask, uWindows: this.windowTex.source }, this.uniforms);
   }
 
   begin(): void {
     for (const b of this.batches()) b.begin();
+    this.keepKey = '-';
     this.water.begin();
   }
   private batches() {
@@ -378,7 +410,9 @@ export class Painter {
   }
   /** Dauerlicht um ein Haus, in Stadtpixeln. */
   keep(x: number, y: number, r: number): void {
-    if (r > 1) this.lightsKeep.put(this.lamp, x - r, y - r, 2 * r, 2 * r, 0x00ff00);
+    if (r <= 1) return;
+    this.lightsKeep.put(this.lamp, x - r, y - r, 2 * r, 2 * r, 0x00ff00);
+    this.keepKey += `${x},${y},${r.toFixed(2)};`;
   }
   /** Uhr für Wolken und Schimmer. */
   set time(v: number) { this.uniforms.uniforms.uClock = v; }
@@ -461,12 +495,14 @@ export class Painter {
     this.scene.position.set(cam.x - (this.w * (cam.zoom - 1)) / 2, cam.y - (this.h * (cam.zoom - 1)) / 2);
     this.uniforms.uniforms.uShade = cam.shade;
     const grey = Math.round(255 * (1 - cam.shade));
-    for (const node of [this.cars.node, this.ground.node, this.water.river, this.water.pools, this.windowSprite]) if (node) node.tint = (grey << 16) | (grey << 8) | grey;
+    for (const node of [this.cars.node, this.ground.node, this.water.river, this.water.pools]) node.tint = (grey << 16) | (grey << 8) | grey;
     // Mit weniger Details wechseln sich Stadt und Wasser ab, sonst kommt die Stadt in jedem Bild frisch.
     this.turn = !this.turn;
     const { renderer } = this.app;
     const fresh = !this.lean || this.fresh || this.turn;
     if (fresh) {
+      if (this.keepKey !== this.keepShown) renderer.render({ container: this.lightsKeep.node, target: this.keepMap, clear: true });
+      this.keepShown = this.keepKey;
       renderer.render({ container: this.lightRoot, target: this.lightMap, clear: true });
       renderer.render({ container: this.cityRoot, target: this.cityMap, clear: true });
     }
