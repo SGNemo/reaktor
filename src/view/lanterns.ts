@@ -31,13 +31,8 @@ export class Lanterns {
       this.left[i] = Math.max(this.left[i]!, time);
     });
   }
-  /** Ein Ring aus Licht läuft nach außen: zwischen den Abständen from und to. */
-  ring(x: number, y: number, from: number, to: number, time: number): void {
-    this.city?.lamps.forEach((q, i) => {
-      const d = Math.hypot(q.x - x, q.y - y);
-      if (d >= from && d < to) this.left[i] = Math.max(this.left[i]!, time);
-    });
-  }
+  /** Diese Laternen leuchten auf: Das Licht eines neuen Hauses kommt gerade vorbei. */
+  touch(which: readonly number[], time: number): void { for (const i of which) this.left[i] = Math.max(this.left[i]!, time); }
   /** Die Kette ist vorbei: Das Licht läuft zum Haus. Je weiter weg, desto früher ist die Laterne aus. */
   drain(x: number, y: number, time: number): void {
     const { city } = this;
