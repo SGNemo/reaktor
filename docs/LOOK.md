@@ -55,18 +55,18 @@ Hochhäuser: kaltes Blau, Stadtautobahn, Hochhäuser mit langen Schatten, Warnli
 Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander auf eine Karte, ein Stadtpixel ist dort nur halb so groß. Das Licht läuft im selben Raster aus wie im Spiel.
 
 ## Skilltree
-- Der Baum ist eine echte Platine (`board.ts`): Jedes Viertel ist ein Achteck in seiner Farbe, mit Bohrungen, Leiterbahnen und Kleinkram. Dunkle Viertel sind nur vorgezeichnet. Leuchten Häuser, gehen kleine Lampen auf ihrer Fläche an.
+- Der Baum ist eine echte Platine (`board.ts`): Jedes Viertel ist ein Achteck in seiner Farbe, dazu ein paar dunkle Leiterbahnen. Dunkle Viertel sind nur vorgezeichnet. Nichts auf der Fläche darf aussehen wie ein Skill.
 - Jeder Ast hat ein eigenes Bauteil (`parts.ts`), neue Arten sind große Chips, Schalter haben einen Hebel, einzelne Stufen sind klein. Das Bild verrät also schon, was ein Skill ungefähr ist.
 - Jeder Skill hat sein eigenes Symbol in `icons.ts`, Kennung gleich Skill. „Mehr Strom von einer Art“ zeigt die Art mit einem Blitz davor.
 - Orange leuchtend = kaufbar, blauer Strom in der Leitung = gekauft, gestrichelter leerer Platz = Voraussetzung fehlt. Weit weg verschwinden die Namen.
 - Leitungen enden nie im Nichts. In ein dunkles Viertel führt noch keine.
 
 ## Oberfläche
-- Fenster sind Schaltschranktüren aus Blech mit Schrauben, Knöpfe Tasten mit dicker Kante, die beim Drücken einsinken. Keine dünnen Linien, keine runden Ecken, keine farbigen Balken am Rand. Rahmen entstehen nur aus `box-shadow` in ganzen Pixeln.
+- Deko, die nichts zeigt, kommt nicht hinein. Fenster sind schlichtes Blech, Knöpfe Tasten mit dicker Kante, die beim Drücken einsinken. Keine dünnen Linien, keine runden Ecken, keine farbigen Balken am Rand. Rahmen entstehen nur aus `box-shadow` in ganzen Pixeln.
 - Orange ist der eine wichtige Knopf, Kupfer heißt gerade offen oder gewählt.
-- Schaltkasten: Hebel klappen um, der Text steht auf dem Schild darüber, sobald man einen Schalter ansieht.
+- Schaltkasten: Hebel klappen um und zeigen allein an und aus, der Text steht auf dem Schild darüber, sobald man einen Schalter ansieht.
 - Nichts künstlich fett: Die Schrift hat nur einen Schnitt, sonst sieht eine 6 aus wie eine 8. Namen und Preise im Baum liegen immer über den Nachbarn.
-- Merkheft: Karopapier mit Ringen. `sketch.ts` zeichnet zu jeder entdeckten Kombi eine Skizze.
+- Merkheft: zwei Seiten Papier. `sketch.ts` zeichnet zu jeder entdeckten Kombi das Rezept.
 - Logo (`logo.ts`): Jeder Buchstabe ist ein Haus, die Fenster gehen von links nach rechts an. NIGHT mondblau, WATT bernstein.
 
 ## Spielgefühl

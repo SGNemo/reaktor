@@ -30,7 +30,7 @@ const core: Labels = {
   firstSpark: ['Erster Funke jedes Runs', percent],
   idle: ['Nachtstrom', percent],
   idleHours: ['Sammelt höchstens', hours],
-  mix: ['Sonderlinge im Feld', count],
+  mix: ['Spezialteilchen im Feld', count],
 };
 export const LABELS: Labels = { ...core, ...altstadt.labels, ...hafen.labels, ...bahnhof.labels, ...schalter.labels, ...fabrik.labels, ...rummel.labels, ...hochhaus.labels, ...reaktor.labels };
 

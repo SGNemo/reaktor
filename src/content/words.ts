@@ -15,10 +15,10 @@ import * as schalter from './schalter';
 /** Alle Texte eines Ordners in einer anderen Sprache. Die Schlüssel sind dieselben wie in index.ts, dort steht das Deutsche. */
 export interface Words {
   /** many = Der Name ist in dieser Sprache Mehrzahl. */
-  quarter?: { name: string; many?: boolean; rule?: string; houses: readonly string[]; gifts?: Record<number, string>; wishes: readonly string[]; says: readonly string[] };
+  quarter?: { name: string; many?: boolean; rule?: string; houses: readonly string[]; gifts?: Record<number, string>; wishes: readonly string[] };
   kinds?: Record<string, { name: string; hint: string }>;
   combos?: Record<string, { name: string; text: string }>;
-  skills?: Record<string, { name: string; text: string }>;
+  skills?: Record<string, { name: string; text?: string }>;
   labels?: Partial<Record<Stat, string>>;
   branches?: Record<BranchId, string>;
 }
@@ -33,12 +33,12 @@ const pack = (): (readonly [string, Words])[] => [
   ['', {
     kinds: only(KINDS, ({ name, hint }) => ({ name, hint })),
     combos: only(COMBOS, ({ name, text }) => ({ name, text })),
-    skills: only(SKILLS, ({ name, text }) => ({ name, text })),
+    skills: only(SKILLS, ({ name, text }) => ({ name, ...(text ? { text } : {}) })),
     labels: only(LABELS as Record<string, Label>, ([name]) => name) as Partial<Record<Stat, string>>,
     branches: only(BRANCHES, ({ name }) => name),
   }],
   ...Object.entries(QUARTERS).map(([id, { name, many, rule, houses, giftTexts, wishes }]) =>
-    [id, { quarter: { name, houses, gifts: giftTexts, wishes: wishes.map((w) => w.text), says: wishes.map((w) => w.says), ...(many ? { many } : {}), ...(rule ? { rule } : {}) } }] as const),
+    [id, { quarter: { name, houses, gifts: giftTexts, wishes: wishes.map((w) => w.text), ...(many ? { many } : {}), ...(rule ? { rule } : {}) } }] as const),
 ];
 function only<K extends string, T, R>(o: Record<K, T>, f: (v: T) => R): Record<K, R> {
   return Object.fromEntries((Object.entries(o) as [K, T][]).map(([k, v]) => [k, f(v)])) as Record<K, R>;
@@ -50,10 +50,10 @@ function lay(id: string, w: Words): void {
     for (const [k, v] of Object.entries(by)) if (all[k]) Object.assign(all[k], v);
   };
   if (w.quarter) {
-    const { gifts = {}, wishes, says, many, rule, ...rest } = w.quarter;
+    const { gifts = {}, wishes, many, rule, ...rest } = w.quarter;
     const q = QUARTERS[id as QuarterId];
     Object.assign(q, rest, { giftTexts: gifts, many, rule });
-    q.wishes.forEach((wish, i) => { wish.text = wishes[i] ?? wish.text; wish.says = says[i] ?? wish.says; });
+    q.wishes.forEach((wish, i) => { wish.text = wishes[i] ?? wish.text; });
   }
   over(KINDS, w.kinds);
   over(COMBOS, w.combos);

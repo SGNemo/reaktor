@@ -83,7 +83,7 @@ export class TreeList {
     if (max > 1) name.append(el('small', '', `${level(g, id)}/${max}`));
     const [first] = full || s.unlocks || s.switch ? [] : changes(g, id).filter(([, now, then]) => now !== then);
     // Was danach gilt, ist grün, wie in der Karte.
-    const what = el('span', '', first ? first[1] ? `${t.value(first[0], first[1])} → ` : '' : s.unlocks ? sentence(KINDS[s.unlocks].hint) : s.text);
+    const what = el('span', '', first ? first[1] ? `${t.value(first[0], first[1])} → ` : '' : s.unlocks ? sentence(KINDS[s.unlocks].hint) : s.text ?? '');
     if (first) what.append(el('strong', '', first[2]), first[1] ? '' : t.gain('', first[0], isNamed(first[0])));
     b.append(this.act.icon(id), name, el('em', '', full ? t.bought : fmt(costOf(g, id))), what);
     if (full) b.classList.add('full');
