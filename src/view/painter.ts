@@ -136,6 +136,8 @@ vec3 cityAt(vec2 uv){
   vec4 light = texture(uLight, uv);
   float now = max(light.r, max(light.g, light.b));
   // Wo kein Licht hinkommt, ist nur Nacht. Das ist oft der größte Teil des Bildes und so fast umsonst.
+  // Ein Hauch von Licht käme beim Rastern ohnehin nicht an, etwa am Rand einer großen Welle.
+  if (now < 0.02) now = 0.0;
   if (now + light.a <= 0.0) return texelFetch(uDark, ivec2(at), 0).rgb * uNight * (1.0 - uShade);
   float b = bayer(ivec2(at));
   vec3 map = texelFetch(uMap, ivec2(at), 0).rgb;

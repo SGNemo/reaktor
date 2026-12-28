@@ -13,8 +13,8 @@ const around = <T>(n: number, f: (a: number, i: number) => T) => Array.from({ le
 export const swirl = (arms: number, turns: number, from = 1, to = 0.12): Sign => around(arms, (a) => curve(26, (t) => polar(from + (to - from) * t, a + t * turns * TAU)));
 /** Strahlen aus der Mitte, abwechselnd lang und kurz. */
 export const burst = (n: number, short = 0.6, inner = 0.22): Sign => around(n, (a, i) => [polar(inner, a), polar(i % 2 ? short : 1, a)]);
-/** Karussell: Ring, Speichen, Gondeln. */
-export const carousel: Sign = [circle(0.8), ...around(6, (a) => { const [x, y] = polar(0.8, a); return [[0, 0], [x, y]] as [number, number][]; }), ...around(6, (a) => { const [x, y] = polar(0.98, a); return circle(0.13, x, y, 8); })];
+/** Karussell: Ring und Gondeln. Keine Speichen, dort kreisen schon die Lichter. */
+export const carousel: Sign = [circle(0.8), ...around(6, (a) => { const [x, y] = polar(0.98, a); return circle(0.13, x, y, 8); })];
 /** Drei Wellen. */
 export const waves: Sign = [-0.55, 0, 0.55].map((y) => curve(30, (t) => [t * 2.6 - 1.3, y + 0.2 * Math.sin(t * TAU * 2)]));
 /** Ringe ineinander. */
@@ -77,7 +77,7 @@ export function drawSign(p: Painter, sign: Sign, o: { x: number; y: number; r: n
     if (age <= 0 || age > GLOW) return;
     const a = 1 - age / GLOW;
     const [x, y] = [o.x + q.x * o.r, o.y + q.y * o.r];
-    if (i % 2 === 0) p.light(x, y, wide * (1.5 + a), o.color, a);
+    if (i % 2 === 0) p.light(x, y, wide * (1.5 + a), o.color, 0.8 * a);
     const hot = !o.calm && age < 0.09;
     p.fxGlow.dot(x, y, hot ? 12 : 4 + 4 * a, hot ? '#ffffff' : o.color, a * (o.calm ? 0.5 : 0.9));
   });
