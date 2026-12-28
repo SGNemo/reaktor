@@ -48,8 +48,14 @@
 .kinds .lever::before, .kinds .pick.on .lever::before { inset: 4px; height: auto; animation: none }
 .kinds .pick:not(.on) .lever::before { background: #2b3835; box-shadow: none }
 .kinds .pick img { height: 38px }
-/* Das Schild unter den Schaltern erklärt, worüber die Maus steht. */
-#box .plate { position: sticky; bottom: -12px; z-index: 1; margin: 14px 0 0; min-height: 76px; padding: 12px 14px; color: #26312f; background: #d9cfae; box-shadow: 0 0 0 3px #05090a, inset 0 0 0 3px #f0e8cb; text-wrap: pretty }
+/* Niedrige Fenster: Hebel und Symbol nebeneinander, dann passen zwei Reihen hinein. */
+@media (max-height: 800px) {
+  .rail .pick { grid-template-columns: auto auto; justify-content: center; column-gap: 10px; row-gap: 2px }
+  .rail .pick img { margin: auto 0 }
+  .rail .pick :is(b, small) { grid-column: 1 / -1 }
+}
+/* Das Schild über den Schaltern erklärt, worüber die Maus steht. Oben verdeckt es keine Reihe, beim Blättern bleibt es stehen. */
+#box .plate { position: sticky; top: -18px; z-index: 1; margin: 0 0 14px; min-height: 76px; padding: 12px 14px; color: #26312f; background: #d9cfae; box-shadow: 0 0 0 3px #05090a, inset 0 0 0 3px #f0e8cb; text-wrap: pretty }
 .plate b { font: 400 23px/1 var(--f); display: inline-block; margin-right: 8px; border-bottom: 3px solid var(--c) }
 @media (max-width: 900px) {
   #bar { padding: 6px 10px 0; flex-wrap: wrap-reverse }
@@ -57,27 +63,22 @@
   :is(#box, #book) .cols { grid-template-columns: minmax(0, 1fr) }
 }
 
-/* Merkheft: ein aufgeschlagenes Heft mit Karopapier und Ringen in der Mitte. */
-#book { background: repeating-linear-gradient(0deg, #0000 0 57px, #160d08 57px 60px), repeating-linear-gradient(90deg, #ffffff06 0 3px, #0000 3px 21px), #2b1d15 }
-#book .cols { gap: 0; align-items: stretch; box-shadow: 0 0 0 3px #1a100a, 0 0 0 9px #7c3b2b, 0 0 0 12px #1a100a, 14px 18px 0 10px #0007; position: relative }
-.leaf { --paper: #ece3c6; color: #2d3134; background: linear-gradient(#b9d0c855 1px, #0000 1px) 0 0 / 18px 18px, linear-gradient(90deg, #b9d0c855 1px, #0000 1px) 0 0 / 18px 18px, var(--paper); padding: 24px 28px 34px; display: grid; gap: 28px; align-content: start }
-.leaf:first-child { padding-right: 46px; box-shadow: inset -14px 0 0 #0000000d, inset -5px 0 0 #00000014 }
-.leaf + .leaf { padding-left: 46px; box-shadow: inset 14px 0 0 #0000000d, inset 5px 0 0 #00000014 }
-.leaf + .leaf::before { content: ''; position: absolute; left: calc(50% - 21px); width: 42px; top: 20px; bottom: 20px; background: linear-gradient(#0000 0 6px, #30363a 6px 9px, #c9d2d0 9px 12px, #7e8b8b 12px 15px, #30363a 15px 18px, #0000 18px) 0 0 / 100% 48px, radial-gradient(circle, #35241a 5px, #0000 5.5px) 0 0 / 100% 0; z-index: 1 }
+/* Merkheft: zwei Seiten Papier. */
+#book { background: #0b1113 }
+#book .cols { gap: 0; align-items: stretch; box-shadow: 0 0 0 3px #05090a; position: relative }
+.leaf { --paper: #ece3c6; color: #2d3134; background: var(--paper); padding: 24px 28px 34px; display: grid; gap: 28px; align-content: start }
+.leaf:first-child { padding-right: 38px; box-shadow: inset -3px 0 0 #0002 }
+.leaf + .leaf { padding-left: 38px }
 #book h3 { color: #7c2f22; font-size: 34px; margin-bottom: 14px; padding-bottom: 5px; background: linear-gradient(#7c2f22 0 0) 0 100% / min(100%, 230px) 3px no-repeat }
 #book p { margin: 0; color: #454b4e; text-wrap: pretty }
 .entries { display: grid; gap: 20px }
-.entry b { font: 400 25px/1.1 var(--f); color: #22282c; background: linear-gradient(color-mix(in srgb, var(--c) 62%, transparent) 0 0) 0 88% / 100% 9px no-repeat; padding: 0 5px; margin-left: -5px }
+.entry b { font: 400 25px/1.1 var(--f); color: #22282c; }
 .entry i { font: 400 18px var(--f); color: #a03a24; margin-left: 10px; white-space: nowrap }
 #book .entry p { margin-top: 5px }
 .entry.drawn { display: grid; grid-template-columns: 126px 1fr; gap: 0 16px; align-items: center }
-.entry.drawn:nth-child(even) .sketch { rotate: 1.4deg }
-.sketch { width: 126px; height: 84px; image-rendering: pixelated; rotate: -1.6deg; background: #faf6e6; box-shadow: 0 0 0 2px #b9ab84, 3px 4px 0 2px #0002; position: relative }
+.sketch { width: 126px; height: 84px; image-rendering: pixelated; background: #faf6e6; box-shadow: 0 0 0 2px #b9ab84; position: relative }
 .sketch img { width: 100%; height: 100%; display: block }
-.sketch::before { content: ''; position: absolute; left: 42px; top: -8px; width: 42px; height: 14px; background: #e0b95cb8 }
-.sketch.blank { background: none; box-shadow: none; border: 3px dashed #a99c79; rotate: none !important }
-.sketch.blank::before { display: none }
+.sketch.blank { background: none; box-shadow: none; border: 3px dashed #a99c79 }
 @media (max-width: 900px) {
   .leaf:first-child, .leaf + .leaf { padding: 20px 18px 26px; box-shadow: none }
-  .leaf + .leaf::before { display: none }
 }

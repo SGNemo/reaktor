@@ -4,7 +4,7 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 
 - Feld und Stadt sind ein Bild. Keine Leiste, die das Feld verdeckt.
 - Alles aus Code. Ein Bildpixel ist 2 x 2 Bildschirmpixel groß, ohne Weichzeichnen. Die 12 Häuser sind größer, haben eine eigene Form und Beinchen wie ein Chip. An Kreuzungen sitzen Lötpunkte.
-- Die Stadt gibt es zweimal, dunkel und beleuchtet. Licht deckt die beleuchtete Fassung gerastert auf (Bayer-Matrix 4 x 4): Jeder Pixel ist an oder aus. Das ist das Markenzeichen. Licht läuft zuerst die Straßen entlang und erst dann über Höfe und Dächer.
+- Die Stadt gibt es zweimal, dunkel und beleuchtet. Licht deckt die beleuchtete Fassung auf, auf den Straßen gerastert in vier Stufen (Bayer-Matrix 4 x 4). Das ist das Markenzeichen. Auf Dächern und Höfen läuft es weich aus, dort sähe ein Punktgitter nach Bildfehler aus. Licht läuft zuerst die Straßen entlang und erst dann über Höfe und Dächer.
 - Die dunkle Stadt ist fast schwarz (`NIGHT`). Hell ist nie eine gleichmäßige Fläche: Eine Lichtkarte (`lightMapOf` in `city.ts`) legt Kegel unter jede Laterne und vor jedes Haus, dazwischen liegt Schatten.
 - Laternen (`lanterns.ts`) gehen an, wo Strom vorbeikommt, auch in der dunklen Stadt. In der Kette bleiben sie an, bei der Auszahlung läuft ihr Licht zum Haus, ein neues Haus schickt einen Ring aus Laternen nach außen.
 - Strom läuft in rechten Winkeln und nimmt eine Straße, wenn eine auf dem Weg liegt. Die Vorschau zeigt die Leitungen blass.
@@ -12,15 +12,15 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Es gibt nur drei Zustände: laufende Welle dick und fast weiß, alles davor eine schmale matte Leiterbahn, der Rest dunkel. Keine Farbe je Auslöser, kein Regenbogen.
 - Beim Zielen haben nur die ersten zwei Wellen Leitungen, danach leuchten bloß die getroffenen Teilchen. Alles, was die Vorschau sicher zählt, hat einen Pixelrand: weiß, oder in der Farbe der bekannten Kombi, die es auslöst oder holt. Bekannte Kombis stehen als kleine Schilder da, nicht als Namen. Die Vorschau bleibt immer ganz im Bild.
 - In der Kette bleiben die letzten zwei Wellen als Leitung stehen, ältere sinken auf ein Viertel. Beim Schlusslicht kommen alle zurück. Gold steht ab dem dritten Treffer zusammen unter dem Zähler.
-- Ab 100 Gliedern (`CROWD` in `replay.ts`) ist nur der Hauptweg dick: was selbst noch mindestens drei andere auslöst. Nebentreffer sind dünn und verschwinden mit ihrer Welle. Schräge Flüge zeigt der Pfeil selbst, die Leitung danach liegt auf der Straße. Beim Zielen wird die Stadt dunkler und alles Ungetroffene blass, bei mehr als 100 Teilchen noch stärker.
+- Ab 100 Gliedern (`CROWD` in `replay.ts`) ist nur der Hauptweg dick: was selbst noch mindestens drei andere auslöst. Nebentreffer sind dünn und verschwinden mit ihrer Welle. Schräge Flüge zeigt der Pfeil selbst, die Leitung danach liegt auf der Straße. Beim Zielen wird alles Ungetroffene etwas blasser.
 - Der Jackpot kommt groß erst, wenn der Kreis geschlossen ist, und nur einmal pro Run. „Feld leer!“ steht über der Auszahlung.
-- Zielen: Auf den blassen Leitungen laufen kleine Funken, erst die erste Welle, dann die zweite. Was neu ins Ziel kommt, springt kurz auf, danach läuft ein ruhiger Puls nach außen. Steigt die Zahl, zuckt sie.
+- Zielen: Auf den blassen Leitungen laufen kleine Funken, erst die erste Welle, dann die zweite. Nichts springt, pulst oder leuchtet auf: Der Rand geht in Sekundenbruchteilen weich an und aus, Größe und Licht bleiben gleich. Ein Ziel bleibt, solange in seiner Nähe kein deutlich besseres liegt. Um Teilchen und Funken gibt es keine Kreise, nur eine dunkle Kante in ihrer Form und beim Funken vier Ecken.
 - Jedes Teilchen platzt mit grellem Kern und einem aufspringenden Rahmen aus Pixeln, schwere mit zweien. Jedes Glied ist bis zum 16. etwas heller, damit auch kleine Ketten sich steigern. Ab `CROWD` nur auf dem Hauptweg.
 - Nachschub fällt von oben ein: groß und hoch, mit Schatten am Boden, dann schlägt er auf. Alles liegt nach spätestens 0,7 Sekunden, zielen und zünden geht sofort.
 - Helle Stadtteile leben: Fenster gehen aus und an, und ab und zu läuft ein Stromstoß durch die Straßen. Beides bleibt unter den Teilchen.
 - Zündung: Der Funke schlägt als Lichtkreuz entlang der Straßen ein, mit Druckwelle und kurzem Stillstand. Die Wucht richtet sich nach der Kette aus der Vorschau, nie nach dem echten Ergebnis, sonst wäre Glück vorher verraten.
 - Jede Kombi schlägt erst mit einer Welle ein, dann beginnt ihr eigener Auftritt. Der Name steht nach einer Viertelsekunde ganz da.
-- Auszahlung: Die Zahl zählt hoch, steht kurz und fliegt ins Haus, dort blitzt es. Solange sie steht, zeigt die neue Vorschau nur Kreis und Treffer, keine zweite Zahl.
+- Auszahlung: Die Zahl zählt hoch, steht kurz und fliegt ins Haus, dort blitzt es. Solange sie steht, zeigt die neue Vorschau nur Ecken und Treffer, keine zweite Zahl.
 - Run-Ende: Die Zahl der letzten Kette zählt weiter zur Summe des Runs, die übrigen Teilchen gehen vom Rand zum Haus hin aus, dann kommt der Baum. Rund zwei Sekunden, ein Klick überspringt es.
 - Reicht der Strom nach dem Run für nichts, steht unter der Summe ein Balken bis zum nächsten Skill. Der helle Teil ist, was dieser Run gebracht hat.
 - Geht mit dem letzten Funken ein Haus ans Netz, wartet der Baum, bis der Auftritt 1,3 Sekunden zu sehen war. Beim letzten Haus eines Viertels steht nur das große Banner.
@@ -32,14 +32,14 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Ein Klick zündet genau das, was gerade angezeigt ist.
 - Run-Start: Alle Häuser am Netz leuchten kurz auf, dann geht das Feld von der Mitte nach außen an.
 - Neues Haus: Licht läuft die Fensterreihen hinauf, der Block ist kurz taghell, der Name steht groß daneben. Eine Welle läuft durch die ganze Stadt, und jedes Haus am Netz antwortet mit einem Aufleuchten.
-- Die Stadt ist während der Kette fast aus (72 % dunkler). Verdunkelt wird nur, was gerade nicht beleuchtet ist, darum leuchtet jede Explosion voll in die Nacht. Teilchen, die nicht drankommen, sind blass. Was eine Kombi erst noch holt, ist auch blass, sonst wäre sie verraten.
+- Die Nacht ist immer gleich schwarz, auch in Ruhe und beim Zielen. Hell ist nur, was Strom hat: der Stadtteil um jedes fertige Haus (`OWN` in `director.ts`) und die Spur der Kette. Nichts wird beim Klicken dunkler und danach wieder heller, nur eine Kombi dämpft das Dauerlicht halb (`HUSH`). Auch Fluss und Ufer sind ohne Strom dunkel. Teilchen und Maus werfen kein Licht. Ein Blitz hebt nur vorhandenes Licht, eine helle Fläche über dem ganzen Bild gibt es höchstens als Hauch (`VEIL` in `painter.ts`). Teilchen, die nicht drankommen, sind blass. Was eine Kombi erst noch holt, ist auch blass, sonst wäre sie verraten.
 - Leitungen werden wie auf einer Platine verlegt (`src/view/wiring.ts`): möglichst ohne Kreuzung, nie aufeinander, nicht durch fremde Teilchen. Vorschau und Kette nehmen dieselben Wege.
 - Ein Ring zeigt einmal kurz, wie weit eine Explosion reicht. Der Zähler steht oben am Rand, nie über dem Feld.
 - Zum Schluss ist der Stromkreis geschlossen: Alle Leitungen leuchten einmal vom Funken aus auf, und die Stadt geht wieder an.
 - Nach der Kette bündeln sich die Zuleitungen auf der Straße zu einer Leitung bis ins nächste Haus.
 - Jede Explosion beleuchtet kurz die Häuser um sich herum.
-- Beim nächsten Haus gehen Fenster einzeln an. Ist es fertig, bleibt das Licht mit 58 % Deckkraft (`LIT`) an, und kleine Autos fahren. Jedes Viertel hat dazu Eigenleben (`life`): Straßenbahn und Rauch in der Altstadt, fahrende Züge und Signale am Bahnhof, glühende Schlote und Loren in der Fabrik. Bausteine dafür liegen in `src/view/life.ts`.
-- Teilchen müssen immer lesbar sein: dunkler Hof, darüber farbiger Schein, dazu ein dunkler Umriss. Beim Zielen wird der Umriss zur Markierung.
+- Beim nächsten Haus gehen Fenster einzeln an. Ist es fertig, bleibt das Licht mit 66 % Deckkraft (`LIT`) an, und kleine Autos fahren. Jedes Viertel hat dazu Eigenleben (`life`): Straßenbahn und Rauch in der Altstadt, fahrende Züge und Signale am Bahnhof, glühende Schlote und Loren in der Fabrik. Bausteine dafür liegen in `src/view/life.ts`.
+- Teilchen müssen immer lesbar sein: eine dunkle Kante in ihrer eigenen Form, dahinter ein schwacher farbiger Schein. Blass wird über die Farbe, nie durchsichtig. Beim Zielen kommt ein heller Rand dazu.
 - Jedes Viertel hat einen eigenen Grundriss (`src/content/<viertel>/map.ts`, Baukasten in `src/view/mapkit.ts`). Man muss es auch in Graustufen sofort erkennen. Altstadt: Gassen ohne Raster, Marktplatz mit Kirche, der Fluss als Schleife. Hafen: offene Küste mit Piers, Speicher am Fleet, Schiffe. Das offene Meer bleibt dunkel und ruhig, nur die Becken der Feldregel leuchten elektrisch. Bahnhof: ein Fächer aus Gleisen quer durch die Stadt, Halle und Drehscheibe. Fabrik: riesige Hallen, Rohrbrücken, Schlote mit langen Schatten. Rummel: keine Blöcke, sondern Festplatz mit Budengasse, Achterbahn als geschlossene Schleife, See mit Tanzhalle. Hochhäuser: wenige große Blöcke, breite Alleen, Türme mit langen Schatten, Park und geschwungene Hochstraße. Reaktor: alles in Ringen um den Kern, Kühltürme, Rohre, Umspannwerk.
 - Die zwölf Häuser leuchten am Netz heller als ihre Nachbarn und in ihrer eigenen Farbe.
 - Jede Karte braucht Hauptstraße und Gasse, dichte und leere Stellen und ein klares Wahrzeichen. Nie überall gleich dicht.
@@ -55,17 +55,18 @@ Hochhäuser: kaltes Blau, Stadtautobahn, Hochhäuser mit langen Schatten, Warnli
 Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander auf eine Karte, ein Stadtpixel ist dort nur halb so groß. Das Licht läuft im selben Raster aus wie im Spiel.
 
 ## Skilltree
-- Der Baum ist eine echte Platine (`board.ts`): Jedes Viertel ist ein Achteck in seiner Farbe, mit Bohrungen, Leiterbahnen und Kleinkram. Dunkle Viertel sind nur vorgezeichnet. Leuchten Häuser, gehen kleine Lampen auf ihrer Fläche an.
+- Der Baum ist eine echte Platine (`board.ts`): Jedes Viertel ist ein Achteck in seiner Farbe, dazu ein paar dunkle Leiterbahnen. Dunkle Viertel sind nur vorgezeichnet. Nichts auf der Fläche darf aussehen wie ein Skill.
 - Jeder Ast hat ein eigenes Bauteil (`parts.ts`), neue Arten sind große Chips, Schalter haben einen Hebel, einzelne Stufen sind klein. Das Bild verrät also schon, was ein Skill ungefähr ist.
 - Jeder Skill hat sein eigenes Symbol in `icons.ts`, Kennung gleich Skill. „Mehr Strom von einer Art“ zeigt die Art mit einem Blitz davor.
 - Orange leuchtend = kaufbar, blauer Strom in der Leitung = gekauft, gestrichelter leerer Platz = Voraussetzung fehlt. Weit weg verschwinden die Namen.
 - Leitungen enden nie im Nichts. In ein dunkles Viertel führt noch keine.
 
 ## Oberfläche
-- Fenster sind Schaltschranktüren aus Blech mit Schrauben, Knöpfe Tasten mit dicker Kante, die beim Drücken einsinken. Keine dünnen Linien, keine runden Ecken, keine farbigen Balken am Rand. Rahmen entstehen nur aus `box-shadow` in ganzen Pixeln.
+- Deko, die nichts zeigt, kommt nicht hinein. Fenster sind schlichtes Blech, Knöpfe Tasten mit dicker Kante, die beim Drücken einsinken. Keine dünnen Linien, keine runden Ecken, keine farbigen Balken am Rand. Rahmen entstehen nur aus `box-shadow` in ganzen Pixeln.
 - Orange ist der eine wichtige Knopf, Kupfer heißt gerade offen oder gewählt.
-- Schaltkasten: Hebel klappen um, der Text steht auf dem Schild darunter, sobald man einen Schalter ansieht.
-- Merkheft: Karopapier mit Ringen. `sketch.ts` zeichnet zu jeder entdeckten Kombi eine Skizze.
+- Schaltkasten: Hebel klappen um und zeigen allein an und aus, der Text steht auf dem Schild darüber, sobald man einen Schalter ansieht.
+- Nichts künstlich fett: Die Schrift hat nur einen Schnitt, sonst sieht eine 6 aus wie eine 8. Namen und Preise im Baum liegen immer über den Nachbarn.
+- Merkheft: zwei Seiten Papier. `sketch.ts` zeichnet zu jeder entdeckten Kombi das Rezept.
 - Logo (`logo.ts`): Jeder Buchstabe ist ein Haus, die Fenster gehen von links nach rechts an. NIGHT mondblau, WATT bernstein.
 
 ## Spielgefühl

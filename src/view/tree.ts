@@ -119,10 +119,10 @@ export class TreeView {
     }
   }
   private groundKey = '';
-  /** Die Platine darunter. Neu gemalt wird sie nur, wenn ein Viertel aufgeht oder ein Haus dazukommt. */
+  /** Die Platine darunter. Neu gemalt wird sie nur, wenn ein Viertel aufgeht. */
   private ground(): void {
     const { g } = this;
-    const zones = QUARTER_IDS.map((quarter) => ({ quarter, open: isQuarterOpen(g, quarter), lit: Math.floor(cityProgress(quarterTotal(g, quarter), quarter) + 1e-6) / QUARTERS[quarter].houses.length }));
+    const zones = QUARTER_IDS.map((quarter) => ({ quarter, open: isQuarterOpen(g, quarter) }));
     const key = JSON.stringify(zones);
     if (key === this.groundKey) return;
     this.groundKey = key;
@@ -272,6 +272,7 @@ export class TreeView {
       if (then !== now) dd.append(el('strong', '', then));
       rows.append(el('dt', '', name), dd);
     }
+    const about = [s.text, s.unlocks && sentence(KINDS[s.unlocks].hint)].filter(Boolean).join(' ');
     const cost = costOf(g, id);
     const foot = el('p', 'foot');
     if (lv >= max) foot.textContent = !s.switch ? t.cardMax : g.plugged.includes(id) ? t.plugged : t.unplugged;
@@ -281,7 +282,7 @@ export class TreeView {
     card.style.setProperty('--c', BRANCHES[s.branch].color);
     card.replaceChildren(
       el('h3', '', s.name), ...(max > 1 ? [el('small', '', t.level(lv, max))] : s.switch ? [el('small', '', t.switchOnly)] : []),
-      el('p', '', s.unlocks ? `${s.text} ${sentence(KINDS[s.unlocks].hint)}` : s.text), ...(rows.childElementCount ? [rows] : []), foot,
+      ...(about ? [el('p', '', about)] : []), ...(rows.childElementCount ? [rows] : []), foot,
     );
     card.classList.add('on');
     this.placeCard();

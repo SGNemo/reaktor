@@ -81,13 +81,17 @@ class Labels {
   end(): void { for (let i = this.n; i < this.node.children.length; i++) this.node.children[i]!.visible = false; }
 }
 
+/** So hell darf ein Blitz das ganze Bild höchstens überdecken. */
+const VEIL = 0.1;
+
 const CITY_VERT = `#version 300 es
 precision highp float; precision highp int;
 in vec2 aPosition; in vec2 aUV; out vec2 vUV;
 uniform mat3 uProjectionMatrix; uniform mat3 uWorldTransformMatrix; uniform mat3 uTransformMatrix;
 void main(){ vUV = aUV; gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(aPosition, 1.0)).xy, 0.0, 1.0); }`;
 
-// Das Markenzeichen: Licht ist gerastert. Jeder Stadtpixel ist an oder aus (Bayer-Matrix 4 x 4), nie halb.
+// Das Markenzeichen: Licht ist gerastert (Bayer-Matrix 4 x 4), in vier Stufen von schwarz bis hell.
+// Mit nur an und aus stehen am Rand grelle Einzelpunkte im Dunkeln, das sieht nach Bildfehler aus.
 const CITY_FRAG = `#version 300 es
 precision highp float; precision highp int;
 in vec2 vUV; out vec4 finalColor;
@@ -95,20 +99,23 @@ uniform sampler2D uDark; uniform sampler2D uLit; uniform sampler2D uLight; unifo
 uniform vec2 uSize; uniform float uKeep; uniform float uNight; uniform float uShade; uniform float uClock;${BAYER}
 // Licht läuft zuerst die Straßen entlang, dann erst über Höfe und Dächer. Darum brauchen Blöcke mehr davon als Straßen.
 // map.b markiert die zwölf Häuser: Am Netz leuchten sie in ihrer eigenen Farbe, der Rest bleibt gedämpft.
-// Die Kette verdunkelt nur, was gerade nicht beleuchtet wird: So leuchtet jede Explosion wirklich in die Nacht.
+// Gerastert wird nur auf den Straßen. Auf Dächern sähe das Punktgitter nach Bildfehler aus, dort läuft das Licht weich aus.
+float steps(float v, float road, float b){
+  float block = smoothstep(0.2, 0.95, v);
+  return mix(floor(block * 12.0 + 0.5) / 12.0, floor(min(1.0, v * 1.5) * 4.0 + b * 0.99) / 4.0, step(0.5, road));
+}
 vec3 cityAt(vec2 uv){
   vec2 at = floor(uv * uSize);
   float b = bayer(ivec2(at));
   vec4 light = texture(uLight, uv);
   vec3 map = texture(uMap, uv).rgb;
-  float need = mix(0.35 + 0.65 * b, 0.6 * b + 0.02, map.r);
   // Wolken ziehen als breite Schatten über die helle Stadt.
   float cloud = 0.86 + 0.14 * sin(at.x * 0.013 + uClock * 0.21 + 1.7 * sin(at.y * 0.017 - uClock * 0.13));
   float glow = min(1.0, map.g * cloud);
   vec3 lit = texture(uLit, uv).rgb;
-  vec3 c = mix(texture(uDark, uv).rgb * uNight, lit, step(need, light.g) * clamp(uKeep * (0.25 + 1.3 * glow + 0.9 * map.b), 0.0, 0.88));
+  vec3 c = mix(texture(uDark, uv).rgb * uNight, lit, steps(light.g, map.r, b) * clamp(uKeep * (0.25 + 1.3 * glow + 0.9 * map.b), 0.0, 0.88));
   c *= 1.0 - uShade;
-  return mix(c, lit, step(need, light.r) * (1.0 - 0.3 * uShade));
+  return mix(c, lit, steps(light.r, map.r, b) * (1.0 - 0.3 * uShade));
 }
 void main(){ finalColor = vec4(cityAt(vUV), 1.0); }`;
 
@@ -172,6 +179,17 @@ function outlineOf({ rows, colors }: PixelArt): Texture {
   return spriteOf({ rows: line, colors: { w: '#ffffff' } });
 }
 
+/** Das Teilchen samt zwei Pixeln drumherum als eine Fläche. Dunkel darunter gelegt, steht es auf jeder Straße frei, ohne Kreis. */
+function footOf({ rows, colors }: PixelArt): Texture {
+  const [w, h] = [rows[0]!.length + 4, rows.length + 4];
+  const near = (i: number, j: number) => {
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++)
+      if (Math.abs(dx) + Math.abs(dy) < 4 && colors[rows[j - 2 + dy]?.[i - 2 + dx] ?? '']) return true;
+    return false;
+  };
+  return spriteOf({ rows: Array.from({ length: h }, (_, j) => Array.from({ length: w }, (_, i) => (near(i, j) ? 'w' : '.')).join('')), colors: { w: '#ffffff' } });
+}
+
 /** Farben des Wassers für den Shader. */
 function waterOf({ water: q }: QuarterLook['city']): { deep: string; body: string; glint: string; reach: number; still: number } {
   return { deep: tint(q.color, 0.26), body: q.color, glint: q.glint, reach: q.reach ?? 14, still: q.still ? 1 : 0 };
@@ -200,6 +218,7 @@ export class Painter {
   readonly text = new Labels();
   sprites!: Record<Kind, Texture>;
   outlines!: Record<Kind, Texture>;
+  feet!: Record<Kind, Texture>;
   /** Andenken der erfüllten Wünsche in diesem Viertel. */
   keepsakes: Texture[] = [];
   private halo!: Texture;
@@ -211,8 +230,8 @@ export class Painter {
   /** Licht ist weich, halbe Auflösung der Stadt reicht. Hunderte große Kreise liegen hier übereinander. */
   private lightMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'linear' });
   private uniforms = new UniformGroup({ uSize: { value: new Float32Array([1, 1]), type: 'vec2<f32>' }, uKeep: { value: LIT, type: 'f32' }, uNight: { value: NIGHT, type: 'f32' }, uShade: { value: 0, type: 'f32' }, uClock: { value: 0, type: 'f32' } });
-  /** Die fertige Stadt samt Fenstern, ein Bildpunkt je Stadtpixel. */
-  private cityMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'nearest' });
+  /** Die fertige Stadt samt Fenstern, ein Bildpunkt je Stadtpixel. Ohne dynamic behält das Bild nach dem Ziehen am Fenster die alte Größe. */
+  private cityMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'nearest', dynamic: true });
   private cityRoot = new Container();
   private cityLayer = new Sprite(this.cityMap);
   private windowCanvas = makeCanvas(1, 1);
@@ -279,6 +298,7 @@ export class Painter {
     })();
     this.sprites = Object.fromEntries(Object.entries(KIND_LOOKS).map(([k, look]) => [k, spriteOf(look)])) as Record<Kind, Texture>;
     this.outlines = Object.fromEntries(Object.entries(KIND_LOOKS).map(([k, look]) => [k, outlineOf(look)])) as Record<Kind, Texture>;
+    this.feet = Object.fromEntries(Object.entries(KIND_LOOKS).map(([k, look]) => [k, footOf(look)])) as Record<Kind, Texture>;
     this.warp = new Filter({ glProgram: GlProgram.from({ vertex: FILTER_VERT, fragment: WARP_FRAG, name: 'loch' }), resources: { warp: this.warpUniforms }, resolution: 'inherit' });
     this.lightRoot.addChild(this.lightsKeep.node, this.lightsNow.node);
     this.scene.addChild(
@@ -309,7 +329,8 @@ export class Painter {
     this.keepsakes = (this.look.keepsakes ?? []).map(spriteOf);
     this.lightMap.resize(Math.ceil(cw / 2), Math.ceil(ch / 2));
     this.lightRoot.scale.set(Math.ceil(cw / 2) / cw, Math.ceil(ch / 2) / ch);
-    for (const c of this.cityRoot.removeChildren()) c.destroy({ children: true });
+    // Erst der Shader, dann seine Bilder.
+    for (const c of this.cityRoot.removeChildren()) { const q = c instanceof Mesh ? c.shader : null; c.destroy({ children: true }); q?.destroy(); }
     const res = this.uniforms.uniforms;
     (res.uSize as Float32Array).set([cw, ch]);
     // Pixi gibt Grafikspeicher nicht von selbst frei. Ohne das hier wächst er mit jedem Viertelwechsel und jedem Ziehen am Fenster.
@@ -381,6 +402,15 @@ export class Painter {
     const n = Math.min(260, Math.max(8, (r * 4.5) / size)) | 0;
     for (let i = 0; i < n; i++) { const t = (i / n) * Math.PI * 2; b.dot(x + Math.cos(t) * r, y + Math.sin(t) * r, size, color, a); }
   }
+  /** Vier Ecken um einen Punkt, wie im Sucher einer Kamera. r = halbe Breite. */
+  corners(b: Batch, x: number, y: number, r: number, size: number, color: string, a: number): void {
+    const [cx, cy, z] = [Math.round(x), Math.round(y), Math.round(r)];
+    const len = Math.max(size * 2, Math.round(z * 0.4));
+    for (const i of [-1, 1]) for (const j of [-1, 1]) {
+      b.rect(cx + i * z - (i > 0 ? len : 0), cy + j * z - (j > 0 ? size : 0), len, size, color, a);
+      b.rect(cx + i * z - (i > 0 ? size : 0), cy + j * z - (j > 0 ? len : 0), size, len, color, a);
+    }
+  }
   /** Leitung entlang der Punkte. part = 0..1, wie weit der Strom schon ist. */
   wire(path: [number, number][], part: number, layers: [size: number, color: string, alpha: number][]): void {
     let total = 0;
@@ -435,8 +465,9 @@ export class Painter {
     this.fresh = false;
     this.flash.setSize(this.w, this.h);
     this.flash.tint = cam.flashColor;
-    this.flash.alpha = cam.flash;
-    this.flash.visible = cam.flash > 0.005;
+    // Nur ein Hauch über dem ganzen Bild: Mehr legt sich als grauer Schleier über die Nacht.
+    this.flash.alpha = Math.min(VEIL, cam.flash * 0.22);
+    this.flash.visible = this.flash.alpha > 0.005;
     this.app.render();
   }
 }

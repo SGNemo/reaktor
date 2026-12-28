@@ -19,11 +19,11 @@ export const quarter: QuarterInfo = {
   houses: ['Fischbude', 'Bootshaus', 'Netzlager', 'Hafenkneipe', 'Zollhaus', 'Werft', 'Kühlhaus', 'Fischmarkt', 'Reederei', 'Trockendock', 'Containerkran', 'Leuchtturm'],
   home: 'aal',
   wishes: [
-    { says: 'Nasse Füße hab ich sowieso. Her mit dem Strom!', text: '20 Teilchen über Wasser treffen', per: 'ever', count: (c) => c.popped.filter((q) => q.from.source === 'water').length },
-    { says: 'Links ein Netz, rechts ein Netz, und beide leer.', text: 'Beide Becken in einer Kette treffen', per: 'chain', count: (c) => hitPools(c).length },
-    { says: 'Jedes Stück wird einzeln verzollt. Ich zähle mit.', text: 'Eine Kette mit 25 Teilchen', per: 'chain', count: (c) => c.length },
-    { says: 'Das Becken muss leer sein, morgen kommt das Eis.', text: 'Ein Becken ganz leeren', per: 'ever', count: (c) => (hitPools(c).some((z) => !c.alive().some((p) => inside(z, p))) ? 1 : 0) },
-    { says: 'Meine Kapitäne sind Zwillinge. Die wollen alles doppelt.', text: '6 Zwillingspaare platzen lassen', per: 'ever', kind: 'zwil', count: (c) => c.popped.filter((q) => q.p.kind === 'zwil').length / 2 },
+    { text: '20 Teilchen über Wasser treffen', per: 'ever', count: (c) => c.popped.filter((q) => q.from.source === 'water').length },
+    { text: 'Beide Becken in einer Kette treffen', per: 'chain', count: (c) => hitPools(c).length },
+    { text: 'Eine Kette mit 25 Teilchen', per: 'chain', count: (c) => c.length },
+    { text: 'Ein Becken ganz leeren', per: 'ever', count: (c) => (hitPools(c).some((z) => !c.alive().some((p) => inside(z, p))) ? 1 : 0) },
+    { text: '6 Zwillingspaare platzen lassen', per: 'ever', kind: 'zwil', count: (c) => c.popped.filter((q) => q.p.kind === 'zwil').length / 2 },
   ],
   field: {
     zones(st, w, h, rng) {
@@ -122,17 +122,17 @@ export const rules: readonly ChainRule[] = [
 ];
 
 export const skills: Record<keyof typeof HAFEN_SKILLS, SkillInfo> = {
-  aal: { name: 'Zitteraal', text: 'Der Zitteraal kennt jetzt jeden Kanal der Stadt und schwimmt in allen Vierteln mit.', branch: 'arten', quarter: 'hafen', unlocks: 'aal' },
-  aal_n: { name: 'Weite Sprünge', text: 'Der Strom vom Zitteraal springt noch ein Teilchen weiter.', branch: 'arten', quarter: 'hafen', need: { aal: 1 } },
-  salz: { name: 'Salzwasser', icon: 'wasser', text: 'Salziges Wasser leitet besser, also öfter pro Kette.', branch: 'feld', quarter: 'hafen' },
-  feld2: { name: 'Hafenbecken', text: 'Kaimauer versetzt. Platz für mehr.', branch: 'feld', quarter: 'hafen', need: { feld: 1 } },
-  idle1: { name: 'Hafenkraftwerk', text: 'Ebbe, Flut, Strom. Fertige Viertel liefern von selbst mehr.', branch: 'netz', quarter: 'hafen' },
-  b_w: { name: 'Volle Ladung', text: 'Brocken haben jetzt etwas im Bauch.', branch: 'strom', quarter: 'hafen' },
-  zwil: { name: 'Zwilling', text: 'Zwei, die alles zusammen machen. Auch platzen.', branch: 'arten', quarter: 'hafen', need: { aal: 1 }, unlocks: 'zwil' },
-  flut: { name: 'Springflut', icon: 'flut', text: 'Vollmond. Die Flutwelle kommt breiter rein.', branch: 'kombis', quarter: 'hafen', combo: 'flut' },
-  echo: { name: 'Langes Echo', icon: 'echo', text: 'Zwischen den Kaimauern hallt es öfter nach, und lauter.', branch: 'kombis', quarter: 'hafen', combo: 'echo' },
-  zwil_w: { name: 'Doppelt verdient', text: 'Zwillinge verlangen ab jetzt zwei Gehälter.', branch: 'strom', quarter: 'hafen', need: { zwil: 1 } },
-  atem1: { name: 'Langer Atem', icon: 'atem', text: 'Ab dem 20. Teilchen einer Kette lohnt sich jedes weitere mehr.', branch: 'strom', quarter: 'hafen', need: { feld2: 1 } },
+  aal: { name: 'Zitteraal', text: 'Kommt ab jetzt in allen Vierteln vor.', branch: 'arten', quarter: 'hafen', unlocks: 'aal' },
+  aal_n: { name: 'Weite Sprünge', branch: 'arten', quarter: 'hafen', need: { aal: 1 } },
+  salz: { name: 'Salzwasser', icon: 'wasser', branch: 'feld', quarter: 'hafen' },
+  feld2: { name: 'Hafenbecken', branch: 'feld', quarter: 'hafen', need: { feld: 1 } },
+  idle1: { name: 'Hafenkraftwerk', branch: 'netz', quarter: 'hafen' },
+  b_w: { name: 'Volle Ladung', branch: 'strom', quarter: 'hafen' },
+  zwil: { name: 'Zwilling', text: 'Kommt ab jetzt in allen Vierteln vor.', branch: 'arten', quarter: 'hafen', need: { aal: 1 }, unlocks: 'zwil' },
+  flut: { name: 'Springflut', icon: 'flut', branch: 'kombis', quarter: 'hafen', combo: 'flut' },
+  echo: { name: 'Langes Echo', icon: 'echo', branch: 'kombis', quarter: 'hafen', combo: 'echo' },
+  zwil_w: { name: 'Doppelt verdient', branch: 'strom', quarter: 'hafen', need: { zwil: 1 } },
+  atem1: { name: 'Langer Atem', icon: 'atem', branch: 'strom', quarter: 'hafen', need: { feld2: 1 } },
 };
 
 /** So heißen die Werte dieses Viertels im Baum. */

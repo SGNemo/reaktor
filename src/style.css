@@ -1,5 +1,6 @@
 @font-face { font-family: 'Jersey 15'; src: url('./assets/fonts/jersey-15-latin-400-normal.woff2') format('woff2'); font-display: block; }
-:root { color-scheme: dark; --bg: #0b0818; --panel: #1c2629f2; --line: #45595c; --ink: #fff1d6; --dim: #b9c6be; --hot: #ffb255; --on: #5fe3ff; --dark: #2a1400; --f: 'Jersey 15', 'Trebuchet MS', sans-serif }
+/* Die Schrift hat nur einen Schnitt. Künstlich fett sähe eine 6 aus wie eine 8. */
+:root { color-scheme: dark; font-synthesis: none; --bg: #0b0818; --panel: #1c2629f2; --line: #45595c; --ink: #fff1d6; --dim: #b9c6be; --hot: #ffb255; --on: #5fe3ff; --dark: #2a1400; --f: 'Jersey 15', 'Trebuchet MS', sans-serif }
 * { box-sizing: border-box; min-width: 0 }
 html, body { height: 100%; margin: 0 }
 /* clip auf body: Sonst verschiebt ein Fokus im aufgehenden Fenster die ganze Seite. */
@@ -25,9 +26,6 @@ body.between #hud { visibility: hidden }
 #rush { pointer-events: auto; border: 0; min-height: 32px; padding: 0 10px; background: var(--hot); color: var(--dark); font: 400 22px/1 var(--f); white-space: nowrap }
 #rush[hidden] { display: none }
 #tools { display: flex; gap: 6px; pointer-events: auto }
-/* Fenster sind Schaltschranktüren: Blech mit vier Schrauben. */
-.in { --s: linear-gradient(#93a7a5 0 0); --k: linear-gradient(#2c3b3e 0 0); background-image: var(--k), var(--k), var(--k), var(--k), var(--s), var(--s), var(--s), var(--s) !important; background-repeat: no-repeat !important;
-  background-size: 8px 2px, 8px 2px, 8px 2px, 8px 2px, 8px 8px, 8px 8px, 8px 8px, 8px 8px !important; background-position: 5px 8px, calc(100% - 5px) 8px, 5px calc(100% - 8px), calc(100% - 5px) calc(100% - 8px), 5px 5px, calc(100% - 5px) 5px, 5px calc(100% - 5px), calc(100% - 5px) calc(100% - 5px) !important }
 /* Knöpfe sind Tasten aus Blech: Kante außen, Licht oben, Dicke unten. Gedrückt sinken sie ein. */
 .flat, .go, #tabs button, .place { border: 0; --e: #05090a; --hi: #5d7679; --lo: #1a2527; background: #34474a; margin: 3px;
   box-shadow: 0 -3px 0 0 var(--e), 0 3px 0 0 var(--e), -3px 0 0 0 var(--e), 3px 0 0 0 var(--e), inset 0 3px 0 var(--hi), inset 0 -4px 0 var(--lo) }

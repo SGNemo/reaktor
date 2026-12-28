@@ -23,11 +23,11 @@ export const quarter: QuarterInfo = {
   houses: ['Pförtnerhaus', 'Schlosserei', 'Kantine', 'Lagerhalle', 'Gießerei', 'Weberei', 'Kohlebunker', 'Autowerk', 'Glashütte', 'Brauerei', 'Gasometer', 'Hochofen'],
   home: 'akku',
   wishes: [
-    { says: 'Zweimal Knall heißt bei uns Schichtwechsel.', text: '2 Kessel in einer Kette knallen lassen', per: 'chain', count: knalle },
-    { says: 'Vierzig Leute, ein Topf Suppe. Bitte in einer Schlange.', text: 'Eine Kette mit 40 Teilchen', per: 'chain', count: (c) => c.length },
-    { says: 'Finger weg, solange er nicht voll ist.', text: 'Einen voll geladenen Akku zünden', per: 'ever', kind: 'akku', count: (c) => c.popped.filter((q) => q.p.kind === 'akku' && charge(q.p) >= c.st.chargeMax).length },
-    { says: 'Ich schlafe am besten, wenn es ordentlich rumst.', text: '10 Kessel knallen lassen', per: 'ever', count: knalle },
-    { says: 'Für buntes Glas braucht man bunte Zutaten.', text: '4 verschiedene Sonderlinge in einer Kette', per: 'chain', count: (c) => new Set(c.popped.map((q) => q.p.kind).filter((k) => k !== 'n')).size },
+    { text: '2 Kessel in einer Kette knallen lassen', per: 'chain', count: knalle },
+    { text: 'Eine Kette mit 40 Teilchen', per: 'chain', count: (c) => c.length },
+    { text: 'Einen voll geladenen Akku zünden', per: 'ever', kind: 'akku', count: (c) => c.popped.filter((q) => q.p.kind === 'akku' && charge(q.p) >= c.st.chargeMax).length },
+    { text: '10 Kessel knallen lassen', per: 'ever', count: knalle },
+    { text: '4 verschiedene Spezialteilchen in einer Kette', per: 'chain', count: (c) => new Set(c.popped.map((q) => q.p.kind).filter((k) => k !== 'n')).size },
   ],
   field: {
     zones(st, w, h, rng) {
@@ -88,7 +88,7 @@ export const kinds = {
 
 export const combos = {
   super: {
-    name: 'Supernova', parts: ['akku', 'b'], reach: ['novaReach'], text: 'Alles Licht stürzt zusammen und zerreißt dann das Feld. Je voller der Akku, desto weiter.',
+    name: 'Supernova', parts: ['akku', 'b'], reach: ['novaReach'], text: 'Eine riesige Explosion. Je voller der Akku, desto größer.',
     finale(c, at) {
       const akku = at.group?.find((q) => q.p.kind === 'akku');
       const ladung = akku ? charge(akku.p) : 0;
@@ -97,7 +97,7 @@ export const combos = {
     },
   },
   kurz: {
-    name: 'Kurzschluss', parts: ['akku', 'aal'], text: 'Blitze schlagen in alle Sonderlinge der Nähe ein, gleichzeitig.', grows: ['shortCount'],
+    name: 'Kurzschluss', parts: ['akku', 'aal'], text: 'Blitze treffen viele Spezialteilchen in der Nähe gleichzeitig.', grows: ['shortCount'],
     finale(c, at) {
       const hits = c.nearest(at.x, at.y, c.st.shortCount, -1, Infinity, (p) => p.kind !== 'n');
       c.say('kurz', { to: hits.map(({ q }) => ({ x: q.x, y: q.y })) });
@@ -129,24 +129,24 @@ export const rules: ChainRule[] = [
 ];
 
 export const skills: Record<keyof typeof FABRIK_SKILLS, SkillInfo> = {
-  akku: { name: 'Akku', text: 'Akkus passen in jede Steckdose und liegen jetzt in allen Vierteln.', branch: 'arten', quarter: 'fabrik', unlocks: 'akku' },
-  kessel: { name: 'Dicker Kessel', icon: 'kessel', text: 'Mehr Bauch, mehr Wumms.', branch: 'feld', quarter: 'fabrik' },
-  aal_w: { name: 'Räucheraal', text: 'Zitteraale sind auf einmal eine Delikatesse und bringen mehr.', branch: 'strom', quarter: 'fabrik', need: { pfeil: 1 } },
-  akku_n: { name: 'Mehr Zellen', icon: 'zellen', text: 'Akkus fassen mehr und kommen schon angeladen aus dem Lager.', branch: 'arten', quarter: 'fabrik', need: { akku: 1 } },
-  ventil: { name: 'Lockeres Ventil', icon: 'ventil', text: 'Eine Schraube fehlt. Kessel knallen früher.', branch: 'feld', quarter: 'fabrik', need: { kessel: 1 } },
-  slot2: { name: 'Zweiter Schalter', text: 'Im Kasten ist noch ein Platz frei. Zwei Schalter wirken gleichzeitig.', branch: 'netz', quarter: 'fabrik', need: { kasten: 1 } },
+  akku: { name: 'Akku', text: 'Kommt ab jetzt in allen Vierteln vor.', branch: 'arten', quarter: 'fabrik', unlocks: 'akku' },
+  kessel: { name: 'Dicker Kessel', icon: 'kessel', branch: 'feld', quarter: 'fabrik' },
+  aal_w: { name: 'Fetter Aal', branch: 'strom', quarter: 'fabrik', need: { pfeil: 1 } },
+  akku_n: { name: 'Mehr Zellen', icon: 'zellen', branch: 'arten', quarter: 'fabrik', need: { akku: 1 } },
+  ventil: { name: 'Lockeres Ventil', icon: 'ventil', branch: 'feld', quarter: 'fabrik', need: { kessel: 1 } },
+  slot2: { name: 'Zweiter Schalter', branch: 'netz', quarter: 'fabrik', need: { kasten: 1 } },
   spez: { name: 'Spezialist', icon: 'ziel', text: 'Die Art, die du in der Mischung zuerst anklickst, kommt viel öfter, die anderen etwas seltener.', branch: 'arten', quarter: 'fabrik', need: { kasten: 1 }, switch: true },
-  welle2: { name: 'Dicke Luft', text: 'In der Halle steht der Dampf, da knallt alles noch größer.', branch: 'welle', quarter: 'fabrik', need: { druck: 1 } },
-  akku_w: { name: 'Starkstrom', text: 'Jede Ladung im Akku ist jetzt mehr wert.', branch: 'strom', quarter: 'fabrik', need: { akku: 1 } },
-  super: { name: 'Größere Supernova', icon: 'nova', text: 'Sonnenbrille auf. Sie reicht noch weiter.', branch: 'kombis', quarter: 'fabrik', combo: 'super' },
-  kurz: { name: 'Fetter Kurzschluss', text: 'Der Hausmeister ist im Urlaub. Es trifft noch mehr Sonderlinge.', branch: 'kombis', quarter: 'fabrik', combo: 'kurz' },
-  feld4: { name: 'Werksgelände', text: 'Der Zaun steht jetzt weiter draußen.', branch: 'feld', quarter: 'fabrik', need: { feld3: 2 } },
-  b_x: { name: 'Trümmer', icon: 'truemmer', text: 'Brocken schleudern Trümmer auf alles, was sich in Sicherheit glaubt.', branch: 'arten', quarter: 'fabrik', need: { brock: 1 } },
-  pfeil_w: { name: 'Eilzustellung', text: 'Pfeile nehmen jetzt Expresszuschlag.', branch: 'strom', quarter: 'fabrik', need: { pfeil: 1 } },
-  rausch: { name: 'Kombi-Rausch', text: 'Nach jeder Kombi ist der Rest der Kette mehr wert.', branch: 'kombis', quarter: 'fabrik', need: { kombo1: 3 } },
+  welle2: { name: 'Dicke Luft', branch: 'welle', quarter: 'fabrik', need: { druck: 1 } },
+  akku_w: { name: 'Starkstrom', branch: 'strom', quarter: 'fabrik', need: { akku: 1 } },
+  super: { name: 'Größere Supernova', icon: 'nova', branch: 'kombis', quarter: 'fabrik', combo: 'super' },
+  kurz: { name: 'Fetter Kurzschluss', branch: 'kombis', quarter: 'fabrik', combo: 'kurz' },
+  feld4: { name: 'Werksgelände', branch: 'feld', quarter: 'fabrik', need: { feld3: 2 } },
+  b_x: { name: 'Trümmer', icon: 'truemmer', text: 'Brocken schleudern Trümmer auf weitere Teilchen.', branch: 'arten', quarter: 'fabrik', need: { brock: 1 } },
+  pfeil_w: { name: 'Eilzustellung', branch: 'strom', quarter: 'fabrik', need: { pfeil: 1 } },
+  rausch: { name: 'Kombi-Rausch', text: 'Nach jeder Kombi bringt der Rest der Kette mehr Strom.', branch: 'kombis', quarter: 'fabrik', need: { kombo1: 3 } },
   beben: { name: 'Nachbeben', icon: 'beben', text: 'Jede achte Explosion der Kette wird viel größer.', branch: 'welle', quarter: 'fabrik', need: { slot2: 1 }, switch: true },
-  dampf: { name: 'Dampfmaschine', icon: 'dampf', text: 'Jeder Kesselknall liefert Strom, bei langer Kette mehr.', branch: 'strom', quarter: 'fabrik', need: { ventil: 1 } },
-  idle3: { name: 'Schichtbetrieb', text: 'Einer ist immer wach. Fertige Viertel liefern von selbst mehr.', branch: 'netz', quarter: 'fabrik', need: { idle1: 4 } },
+  dampf: { name: 'Dampfmaschine', icon: 'dampf', text: 'Jeder Kessel, der knallt, bringt Strom, bei langer Kette mehr.', branch: 'strom', quarter: 'fabrik', need: { ventil: 1 } },
+  idle3: { name: 'Schichtbetrieb', branch: 'netz', quarter: 'fabrik', need: { idle1: 4 } },
 };
 
 /** So heißen die Werte dieses Viertels im Baum. */
@@ -163,7 +163,7 @@ export const labels: Labels = {
   rush: ['Mehr Strom je Kombi', percent],
   quake: ['Jede achte Explosion', (v) => '+' + percent(v)],
   focus: ['Erste Art der Mischung', (v) => t.asOften(num(v, 1))],
-  unfocus: ['Alle anderen Sonderlinge', (v) => t.asOften(num(v, 2))],
+  unfocus: ['Alle anderen Spezialteilchen', (v) => t.asOften(num(v, 2))],
   value_akku: ['Ein Akku zählt wie', like(KIND_NUMBERS.akku.value)],
   value_pfeil: ['Ein Pfeil zählt wie', like(KIND_NUMBERS.pfeil.value)],
 };

@@ -89,7 +89,7 @@ export class BoxView {
     const info = el('p', 'plate', !slots ? t.switchFirst(SKILLS.kasten!.name)
       : !mine.length ? t.switchNone
         : t.switchInfo);
-    part.append(title);
+    part.append(title, info);
     if (slots) {
       const row = el('div', 'sockets');
       for (let i = 0; i < slots; i++) {
@@ -111,13 +111,12 @@ export class BoxView {
     for (const id of mine) {
       const s = SKILLS[id]!;
       const on = g.plugged.includes(id);
-      const b = this.pick('plug-' + id, this.act.icon(id), s.name, s.text, BRANCHES[s.branch].color, on, on ? t.on : t.off, info);
+      const b = this.pick('plug-' + id, this.act.icon(id), s.name, s.text ?? '', BRANCHES[s.branch].color, on, on ? t.on : t.off, info);
       b.disabled = !slots;
       b.onclick = () => this.act.plug(id);
       list.append(b);
     }
     if (mine.length) part.append(list);
-    part.append(info);
     return part;
   }
 
@@ -135,7 +134,7 @@ export class BoxView {
     auto.onclick = () => this.act.auto();
     title.append(auto);
     const info = el('p', 'plate', own ? t.mixOwn : t.mixAuto);
-    part.append(title);
+    part.append(title, info);
     const list = el('div', 'picks kinds');
     const card = (k: Kind, on: boolean, state: string) => {
       const look = KIND_LOOKS[k];
@@ -148,11 +147,11 @@ export class BoxView {
     const first = focus > 1 ? favorite(g) : undefined;
     const state = (k: Kind) => (k === first ? t.asOften(num(focus, 1)) : active.includes(k) ? t.inField : t.pause);
     for (const k of free) card(k, active.includes(k), state(k)).onclick = () => this.act.kind(k);
-    part.append(list, info);
+    part.append(list);
     return part;
   }
 
-  /** Ein Schalter auf der Schiene oder ein Fach mit Teilchen. Was er macht, steht auf dem Schild darunter, sobald man ihn ansieht. */
+  /** Ein Schalter auf der Schiene oder ein Fach mit Teilchen. Was er macht, steht auf dem Schild darüber, sobald man ihn ansieht. */
   private pick(id: string, img: HTMLImageElement, name: string, text: string, color: string, on: boolean, state: string, info: HTMLElement): HTMLButtonElement {
     const b = el('button', 'pick' + (on ? ' on' : '') + (this.lit.size && this.lit.has(id) !== on ? ' flip' : ''));
     b.id = id;
@@ -166,7 +165,9 @@ export class BoxView {
     };
     b.onpointerenter = b.onfocus = tell;
     if (this.told[id.split('-')[0]!] === id) tell();
-    b.append(el('i', 'lever'), img, el('b', '', name), el('small', '', state));
+    // An und aus zeigt der Hebel. Als Wort steht nur da, was er nicht zeigt.
+    const plain: readonly string[] = [t.on, t.off, t.inField, t.pause];
+    b.append(el('i', 'lever'), img, el('b', '', name), ...(plain.includes(state) ? [] : [el('small', '', state)]));
     return b;
   }
 }

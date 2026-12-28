@@ -563,7 +563,7 @@ test.describe('Englischer Browser', () => {
     await expect(page.locator('body.ready')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('#bTree')).toContainText('Skills');
-    await expect(page.locator('#tip')).toContainText('The city is dark');
+    await expect(page.locator('#tip')).toContainText('How to play');
     await page.evaluate(() => { const g = (window as any).reaktor.d.g; g.total = 700; g.quarters.altstadt = { total: 700, wonAt: 0 }; g.strom = 300; g.run = 4; });
     await page.locator('#bMenu').click();
     await page.locator('#lang-de').click();
@@ -590,6 +590,34 @@ test('Der Hinweis unten links gibt den Blick frei, wenn man dort zielt', async (
   await expect(tip).toHaveClass(/near/);
   await page.mouse.move(900, 200);
   await expect(tip).not.toHaveClass(/near/);
+});
+
+test('Fenster ziehen: Die Stadt füllt danach wieder das ganze Bild', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  await page.evaluate(() => (window as any).reaktor.step(0.2));
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await expect.poll(() => page.evaluate(() => { const { p } = (window as any).reaktor.d; return p.w; })).toBe(1600);
+  // Echte Bildpunkte am rechten Rand, alles beleuchtet: Behält Pixi die alte Größe, ist dort nur die leere Hintergrundfarbe.
+  const colors = await page.evaluate(() => {
+    const { d } = (window as any).reaktor;
+    d.field.ps.length = 0;
+    d.city = d.cityTo = 12;
+    d.reach = d.houses.map(() => 1);
+    for (let i = 0; i < 4; i++) d.draw();
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [150, 400];
+    const g = c.getContext('2d')!;
+    const from = document.querySelector<HTMLCanvasElement>('#stage canvas')!;
+    const k = from.width / 1600;
+    g.drawImage(from, 1430 * k, 300 * k, 150 * k, 400 * k, 0, 0, 150, 400);
+    const { data } = g.getImageData(0, 0, 150, 400);
+    const seen = new Set<string>();
+    for (let i = 0; i < data.length; i += 4) seen.add([data[i]! >> 3, data[i + 1]! >> 3, data[i + 2]! >> 3].join());
+    return seen.size;
+  });
+  expect(colors).toBeGreaterThan(40);
 });
 
 test('Details: Niedrig gilt sofort und bleibt gemerkt', async ({ page }) => {
