@@ -79,3 +79,10 @@ Der Zufallstest „verspricht nie zu viel“ nimmt jedes Viertel, jede Art und j
 ## Fenstergröße
 - `main.ts` vergrößert die ganze Seite auf großen Monitoren in halben Stufen (`--u`, ab 1150 Pixel Höhe). In der Ansicht darum immer mit `painter.w` und `painter.h` rechnen, nie mit `innerWidth` oder rohem `clientX`.
 - Namen von Vierteln mit Verb schreibt `quarterSays` aus `src/content/index.ts`, wegen „Hochhäuser leuchten“.
+
+## Wenn etwas schiefgeht
+- **Spielstand** (`src/view/storage.ts`): Neben dem Stand liegt eine Sicherung (`-sicher`), höchstens drei Minuten alt. Ist der Stand kaputt oder weg, springt sie von selbst ein. Der kaputte Text bleibt unter `-alt` liegen. Kaputte Zahlen speichert `saveGame` nie, es wirft lieber.
+- **Zwei Fenster**: Hat ein anderes gespeichert, speichert dieses nichts mehr und lädt neu, sobald man es benutzt.
+- **Fehler** (`src/view/trouble.ts`): Ein einzelner Aussetzer im Bildtakt läuft weiter, drei hintereinander halten das Spiel an und zeigen das Fenster mit Bericht. Danach wird nichts mehr gespeichert, der letzte gute Stand bleibt. In den Bericht gehören nie Ordner, Adressen oder der Spielstand. Wieder ein Halt nach dem Neuladen: Dann bietet das Fenster die Sicherung an.
+- **Meilensteine** (`src/core/milestones.ts`): Kennungen, Namen und Texte für Erfolge auf Steam. Kennungen nie ändern, nur ergänzen. Keine Kombi beim Namen nennen.
+- **Version** steht in `package.json`, das Menü zeigt sie. Bei jeder Veröffentlichung auf Steam hochzählen.

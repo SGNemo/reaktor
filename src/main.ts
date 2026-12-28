@@ -2,6 +2,7 @@ import './style.css';
 import { makeRng } from './core/rng';
 import { SKILLS } from './content';
 import { canBuy, collectIdle, type GameState } from './core/game';
+import { reached } from './core/milestones';
 import { exportText, importText } from './core/save';
 import { Director } from './view/director';
 import { Ending } from './view/ending';
@@ -9,7 +10,9 @@ import { Painter } from './view/painter';
 import { tick } from './view/music';
 import { click, hover, sample, welcomeGo } from './view/sfx';
 import { isAwake, rest, setVolume, voices, wake as wakeSound } from './view/sound';
-import { keepOld, loadGame, loadSettings, oldGame, saveGame, saveSettings } from './view/storage';
+import { setUpCredits } from './view/credits';
+import { keepOld, loadGame, loadSettings, lockSave, oldGame, onOtherWindow, onSaveFail, rescued, saveGame, saveSettings } from './view/storage';
+import { calmDown, guard, inTrouble, setFacts, trouble, watchErrors } from './view/trouble';
 import { DemoEnd } from './view/demoEnd';
 import { DEMO, DESKTOP } from './view/edition';
 import { ICONS } from './view/icons';
@@ -34,6 +37,7 @@ async function boot(): Promise<void> {
   // Beim ersten Start entscheidet der Browser, danach das Menü.
   speak(settings.lang ?? guess(navigator.languages ?? [navigator.language]));
   dress();
+  watchErrors();
   setVolume(settings);
   // Musik und Töne beginnen mit dem ersten Klick, vorher erlaubt es der Browser nicht.
   const wake = () => { wakeSound(); tick(); };
@@ -47,6 +51,7 @@ async function boot(): Promise<void> {
   // ?seed=1 macht einen Durchlauf wiederholbar (für Tests).
   const seed = Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
   const d = new Director(painter, game, makeRng(seed), settings.calm);
+  setFacts(() => [`${d.g.quarter}, Run ${d.g.run}, ${d.mode}, ${d.field.ps.length}`]);
   let quality = 1;
   let big = 1;
   let at = 1e9;
@@ -70,11 +75,12 @@ async function boot(): Promise<void> {
   };
   resize();
   // Die Grafikkarte war kurz weg (Treiber neu gestartet, Ruhezustand): neu laden, der Stand ist nach jeder Kette gespeichert.
-  painter.canvas.addEventListener('webglcontextlost', () => setTimeout(() => {
+  let dark = false;
+  painter.canvas.addEventListener('webglcontextlost', () => { dark = true; setTimeout(() => {
     let losses: number[] = [];
     try { losses = (JSON.parse(sessionStorage.getItem(LOSSES) ?? '[]') as number[]).filter((at) => Date.now() - at < 60_000); sessionStorage.setItem(LOSSES, JSON.stringify([...losses, Date.now()])); } catch { /* dann eben ohne Bremse */ }
     if (losses.length < 3) location.reload(); else noStart();
-  }, 1000));
+  }, 1000); });
   d.start();
   // Beim allerersten Start steht der Name über der dunklen Stadt und zerspringt mit dem ersten Funken.
   const logo = $('logo');
@@ -86,19 +92,30 @@ async function boot(): Promise<void> {
       return s;
     }));
     logo.hidden = false;
+    // Wer dem System schon gesagt hat, dass sich wenig bewegen soll, braucht den Hinweis nicht.
+    $('flashes').hidden = settings.calm;
   }
   const burst = () => {
     if (logo.hidden) return;
     // Ein anderer Stand ist geladen: Das ist kein erster Start mehr.
-    if (d.g !== game) { logo.hidden = true; return; }
+    if (d.g !== game) { logo.hidden = $('flashes').hidden = true; return; }
     // Wer dort zielt, soll seine Kette lesen können.
     logo.classList.toggle('dim', at < logo.offsetTop + logo.offsetHeight + 110);
     if (d.mode === 'aim') return;
     logo.classList.add('off');
+    $('flashes').hidden = true;
     setTimeout(() => { logo.hidden = true; }, settings.calm ? 200 : 700);
   };
   const welcome = new Welcome();
-  if (away >= AWAY && game.total) welcome.show(game, away, idle, settings.calm);
+  onSaveFail(() => tip(t.noSave, t.noSaveInfo, 20_000));
+  // Zwei Fenster mit demselben Spiel: Wer zuletzt gespeichert hat, ist weiter. Das andere holt sich den Stand, sobald man es wieder benutzt.
+  onOtherWindow(() => {
+    lockSave();
+    const again = () => location.reload();
+    if (document.hasFocus()) again(); else for (const e of ['focus', 'pointerdown']) addEventListener(e, again, { once: true });
+  });
+  if (rescued) tip(t.rescued, t.rescuedInfo(game.run), 12_000);
+  else if (away >= AWAY && game.total) welcome.show(game, away, idle, settings.calm);
   else if (idle >= 100) tip(t.page.welcome, t.idleShort(fmt(idle)), 7000);
   else if (game.run > 1 || game.current) tip(t.goesOn, t.run(game.run), 2500);
   // Idle-Strom mitsichern, wenn das Fenster zugeht.
@@ -137,7 +154,8 @@ async function boot(): Promise<void> {
   const inMenu = () => menu.classList.contains('on');
   const closeWelcome = () => { welcome.close(); stage.focus({ preventScroll: true }); };
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (inTrouble() || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (about.isOpen()) { if (e.key === 'Escape') about.close(); return; }
     if (ending.open) {
       if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); wake(); if (!e.repeat) ending.press(); }
       return;
@@ -152,7 +170,7 @@ async function boot(): Promise<void> {
       if (e.key === ' ') { e.preventDefault(); wake(); if (!e.repeat && !d.deaf) d.closeShop(); }
       return;
     }
-    if (e.target instanceof HTMLButtonElement) return;
+    if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLInputElement) return;
     const step = e.shiftKey ? 60 : 20;
     const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (move) { d.nudge(move[0]!, move[1]!); e.preventDefault(); }
@@ -211,6 +229,8 @@ async function boot(): Promise<void> {
   };
 
   // ---------- Menü ----------
+  const about = setUpCredits();
+  button('bCredits', about.open);
   const text = $<HTMLTextAreaElement>('saveText');
   const say = (s: string) => { $('menuNote').textContent = s; };
   let sure = 0;
@@ -233,7 +253,11 @@ async function boot(): Promise<void> {
   const calm = $<HTMLInputElement>('calm');
   calm.checked = settings.calm;
   document.body.classList.toggle('calm', settings.calm);
-  calm.onchange = () => { settings.calm = d.calm = calm.checked; document.body.classList.toggle('calm', settings.calm); saveSettings(settings); };
+  const early = $<HTMLInputElement>('flashCalm');
+  const setCalm = (on: boolean) => { settings.calm = d.calm = calm.checked = early.checked = on; document.body.classList.toggle('calm', on); saveSettings(settings); };
+  calm.onchange = () => setCalm(calm.checked);
+  early.onchange = () => setCalm(early.checked);
+  button('flashOk', () => { $('flashes').hidden = true; toStage(); });
   const large = $<HTMLInputElement>('large');
   large.checked = settings.large;
   large.onchange = () => { settings.large = large.checked; saveSettings(settings); resize(); };
@@ -310,11 +334,21 @@ async function boot(): Promise<void> {
   };
   badge();
   setInterval(badge, 500);
+  // Erfolge auf Steam: immer die ganze Liste, sobald etwas dazukommt. So zählen auch alte und geladene Stände.
+  if (DESKTOP && !DEMO) {
+    let known = '';
+    setInterval(() => {
+      const ids = reached(d.g);
+      if (ids.join() !== known) { known = ids.join(); if (ids.length) DESKTOP!.award(ids); }
+    }, 1000);
+  }
   let last = performance.now();
   let slow = 0;
   const watch = !new URLSearchParams(location.search).has('test');
   let idle4 = 0;
-  const frame = (ts: number) => {
+  const draw = guard(() => {
+    if (dark) return;
+    const ts = performance.now();
     const raw = (ts - last) / 1000;
     last = ts;
     // Schwacher Rechner: mit weniger Bildpunkten zeichnen, statt zu ruckeln. Hilft das nicht, einmal sagen, woran es liegt.
@@ -336,8 +370,9 @@ async function boot(): Promise<void> {
       // Hinter dem Baum ist die Stadt kaum zu sehen, da reicht jedes vierte Bild.
       if (d.mode !== 'shop' || ++idle4 % 4 === 0) d.draw();
     }
-    requestAnimationFrame(frame);
-  };
+  });
+  const frame = () => { draw(); requestAnimationFrame(frame); };
+  setTimeout(() => { if (!inTrouble()) calmDown(); }, 60_000);
   let held = false;
   if (new URLSearchParams(location.search).has('test'))
     Object.assign(window, {
@@ -364,4 +399,9 @@ function noStart(): void {
   else tip(t.noStart(NAME), t.noStartInfo, 1e9);
 }
 
-boot().catch((e: unknown) => { console.error(e); noStart(); });
+boot().catch((e: unknown) => {
+  // Fehlt WebGL, hilft kein Neuladen. Alles andere erklärt das Fenster.
+  if (document.createElement('canvas').getContext('webgl2')) return trouble(e, 'start');
+  console.error(e);
+  noStart();
+});
