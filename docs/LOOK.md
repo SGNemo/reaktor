@@ -16,7 +16,7 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Der Jackpot kommt groß erst, wenn der Kreis geschlossen ist, und nur einmal pro Run. „Feld leer!“ steht über der Auszahlung.
 - Zielen: Auf den blassen Leitungen laufen kleine Funken, erst die erste Welle, dann die zweite. Nichts springt, pulst oder leuchtet auf: Der Rand geht in Sekundenbruchteilen weich an und aus, Größe und Licht bleiben gleich. Ein Ziel bleibt, solange in seiner Nähe kein deutlich besseres liegt. Um Teilchen und Funken gibt es keine Kreise, nur eine dunkle Kante in ihrer Form und beim Funken vier Ecken.
 - Jedes Teilchen platzt mit grellem Kern und einem aufspringenden Rahmen aus Pixeln, schwere mit zweien. Jedes Glied ist bis zum 16. etwas heller, damit auch kleine Ketten sich steigern. Ab `CROWD` nur auf dem Hauptweg.
-- Nachschub fällt von oben ein: groß und hoch, mit Schatten am Boden, dann schlägt er auf. Alles liegt nach spätestens 0,7 Sekunden, zielen und zünden geht sofort.
+- Nachschub fällt von oben ein: groß und hoch, dann schlägt er auf. Alles liegt nach spätestens 0,7 Sekunden, zielen und zünden geht sofort.
 - Helle Stadtteile leben: Fenster gehen aus und an, und ab und zu läuft ein Stromstoß durch die Straßen. Beides bleibt unter den Teilchen.
 - Zündung: Der Funke schlägt als Lichtkreuz entlang der Straßen ein, mit Druckwelle und kurzem Stillstand. Die Wucht richtet sich nach der Kette aus der Vorschau, nie nach dem echten Ergebnis, sonst wäre Glück vorher verraten.
 - Jede Kombi schlägt erst mit einer Welle ein, dann beginnt ihr eigener Auftritt. Der Name steht nach einer Viertelsekunde ganz da.

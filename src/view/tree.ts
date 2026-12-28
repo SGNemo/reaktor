@@ -219,7 +219,7 @@ export class TreeView {
     const s = SKILLS[id]!;
     const at = LAYOUT.spots.get(id)!;
     const { x, y, k } = this.cam;
-    const gain = changes(earlier, id).filter(([, now, then]) => now !== then).slice(0, 2).map(([name, now, then]) => (now ? t.value(name, then) : t.gain(then, name, isNamed(name))));
+    const gain = changes(earlier, id).filter(([, now, then]) => now !== then).slice(0, 2).map(([name, now, then]) => (isGain(now, then) ? t.gain(then, name, isNamed(name)) : t.value(name, then)));
     const top = level(this.g, id) >= maxLevel(id);
     const lines = s.unlocks ? [t.isNew(KINDS[s.unlocks].name)] : s.switch ? [t.inBox] : gain.length ? gain : [s.name];
     celebrate(this.width / 2 + (at.x - x) * k, this.view.clientHeight / 2 + (at.y - y) * k, lines, BRANCHES[s.branch].color, top || !!s.unlocks, this.width);
@@ -593,9 +593,14 @@ export function changes(g: GameState, id: SkillId): [string, string, string][] {
   return [...new Set(Object.keys({ ...s.set, ...s.add, ...s.mul }) as Stat[])].flatMap((k) => {
     const label: Label | undefined = LABELS[k];
     if (label?.[1] === percent && now[k] >= HUGE) return then[k] === now[k] ? [] : [[label[0], '', (then[k] > now[k] ? '+' : '') + percent(then[k] / now[k] - 1)] as [string, string, string]];
-    return label ? [[label[0], label[1](now[k]), label[1](then[k])] as [string, string, string]] : [];
+    if (!label) return [];
+    // Was es noch gar nicht gibt, zählt nicht „wie 0 Teilchen“, da steht nur das Danach.
+    const none = label[1](now[k]) === t.particles('0', false) && then[k] !== now[k];
+    return [[label[0], none ? '' : label[1](now[k]), label[1](then[k])] as [string, string, string]];
   });
 }
+/** Steht ohne „jetzt“ nur der Zuwachs da, und nicht ein erster Wert? */
+export const isGain = (now: string, then: string): boolean => !now && then.includes('%');
 /** Was für einen Skill noch fehlt, in Worten. */
 export function missing(g: GameState, id: SkillId): string {
   const s = SKILLS[id]!;
