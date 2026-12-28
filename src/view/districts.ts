@@ -4,6 +4,7 @@ import { PIXEL } from './style';
 
 /** Was das Licht je Feld kostet: Hof, Straße, Haus, Wasser. Straßen sind am billigsten, darum läuft es dort voraus. */
 const COST = [15, 10, 16, 18] as const;
+const ACROSS = COST.map((c) => Math.round(c * 1.4));
 /** So breit ist der Rand, an dem ein heller Stadtteil ins Dunkle ausläuft. */
 const SOFT = 120;
 /** Größe eines Stadtteils: höchstens so weit im Vergleich zum Lichtradius der Häuser, und höchstens dieser Teil des Viertels. */
@@ -51,6 +52,7 @@ export class Districts {
   private canvas = makeCanvas(1, 1);
   private image: ImageData | null = null;
   private version = 0;
+  private rest = 0;
   /** Das ganze Viertel ist hell. */
   whole = false;
 
@@ -125,6 +127,7 @@ export class Districts {
     const cells: number[] = [];
     const roads: number[] = [];
     const lanes: number[][] = [[]];
+    const limit = far * 1.2;
     // Es beginnt am ganzen Haus zugleich, nicht in seiner Mitte.
     for (let y = spot.y - spot.h; y <= spot.y + spot.h; y += 2) for (let x = spot.x - spot.w; x <= spot.x + spot.w; x += 2) { const j = this.cell(x, y); if (way[j]) { way[j] = 0; lanes[0]!.push(j); } }
     for (let d = 0; d < lanes.length; d++) for (const j of lanes[d] ?? []) {
@@ -132,20 +135,32 @@ export class Districts {
       const x = j % w;
       const y = (j - x) / w;
       for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
-        if ((!ox && !oy) || x + ox < 0 || x + ox >= w || y + oy < 0 || y + oy >= h) continue;
+        if (x + ox < 0 || x + ox >= w || y + oy < 0 || y + oy >= h) continue;
         const n = j + oy * w + ox;
-        const step = d + (ox && oy ? Math.round(COST[city.way[n] as 0]! * 1.4) : COST[city.way[n] as 0]!);
-        if (step <= far * 1.2 && step < way[n]!) { way[n] = step; (lanes[step] ??= []).push(n); }
+        // Die meisten Nachbarn sind schon erreicht, die müssen gar nicht erst gerechnet werden.
+        if (way[n]! <= d + 10) continue;
+        const step = d + (ox && oy ? ACROSS : COST)[city.way[n]!]!;
+        if (step <= limit && step < way[n]!) { way[n] = step; (lanes[step] ??= []).push(n); }
       }
     }
     // Nur nach Weglänge hätte der Stadtteil schnurgerade Kanten. Halb Weg, halb Luftlinie, und jeder Winkel etwas anders: So sieht es gewachsen aus.
     const at = new Uint16Array(w * h).fill(NEVER);
     const order: number[][] = [];
+    // Die Wellen je Spalte und Zeile einmal: sin(x + i * 2) * sin(y + i) + sin(x - y).
+    const wave = (n: number, f: (q: number) => number) => Float64Array.from({ length: n }, (_, q) => f(q));
+    const [sx, sy] = [wave(w, (x) => Math.sin(x * 0.11 + i * 2)), wave(h, (y) => Math.sin(y * 0.13 + i))];
+    const [ax, bx] = [wave(w, (x) => Math.sin(x * 0.047 + i * 5)), wave(w, (x) => Math.cos(x * 0.047 + i * 5))];
+    const [ay, by] = [wave(h, (y) => Math.sin(y * 0.061)), wave(h, (y) => Math.cos(y * 0.061))];
     for (let j = 0; j < at.length; j++) {
       if (way[j] === NEVER) continue;
-      const [x, y] = [j % w, Math.floor(j / w)];
-      const air = Math.hypot(Math.max(0, Math.abs(x * 2 - spot.x) - spot.w), Math.max(0, Math.abs(y * 2 - spot.y) - spot.h)) * 7;
-      const wild = 26 * (Math.sin(x * 0.11 + i * 2) * Math.sin(y * 0.13 + i) + Math.sin(x * 0.047 - y * 0.061 + i * 5));
+      const x = j % w;
+      const y = (j - x) / w;
+      const dx = Math.max(0, Math.abs(x * 2 - spot.x) - spot.w);
+      const dy = Math.max(0, Math.abs(y * 2 - spot.y) - spot.h);
+      const air = Math.sqrt(dx * dx + dy * dy) * 7;
+      // Weiter als 52 rückt die Unruhe unten nichts, was so weit draußen liegt, gehört nie dazu.
+      if (way[j]! * 0.5 + air * 0.5 - 53 > far) continue;
+      const wild = 26 * (sx[x]! * sy[y]! + ax[x]! * by[y]! - bx[x]! * ay[y]!);
       const v = way[j]! ? Math.max(1, Math.round(way[j]! * 0.5 + air * 0.5 + (wild * Math.min(way[j]!, 200)) / 200)) : 0;
       if (v > far) continue;
       at[j] = v;
@@ -230,6 +245,12 @@ export class Districts {
     for (let j = 0; j < px.length; j++) { const v = this.now[j]!; px[j] = ((255 << 24) | (v << 16) | (v << 8) | v) >>> 0; }
     this.canvas.getContext('2d')!.putImageData(this.image!, 0, 0);
     this.version++;
+  }
+  /** Rechnet einen Stadtteil voraus, der noch dunkel ist. Alle zusammen wären beim Wechsel ins Viertel ein Ruck. */
+  prepare(): void {
+    if (++this.rest % 5) return;
+    const next = this.all.indexOf(null);
+    if (next >= 0) this.of(next);
   }
   /** Wie hell ist es an dieser Stelle der Stadt? 0 bis 1. */
   lit(x: number, y: number): number {

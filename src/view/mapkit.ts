@@ -94,6 +94,15 @@ export class Kit {
     const [d, l] = this.ink(c);
     const [x0, x1, y1] = [Math.max(0, x), Math.min(this.w, x + w), Math.min(this.h, y + h)];
     if (x1 <= x0) return;
+    // Wege und Linien setzen fast nur einzelne Pixel, da ist fill() viel langsamer als eine Schleife.
+    if (x1 - x0 < 24) {
+      for (let j = Math.max(0, y); j < y1; j++) for (let o = j * this.w + x0, e = j * this.w + x1; o < e; o++) {
+        this.dark[o] = d;
+        this.lit[o] = l;
+        if (kind >= 0) this.kind[o] = kind;
+      }
+      return;
+    }
     for (let j = Math.max(0, y); j < y1; j++) {
       const o = j * this.w;
       this.dark.fill(d, o + x0, o + x1);
