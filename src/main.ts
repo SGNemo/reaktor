@@ -122,7 +122,9 @@ async function boot(): Promise<void> {
   else if (game.run > 1 || game.current) tip(t.goesOn, t.run(game.run), 2500);
   // Idle-Strom mitsichern, wenn das Fenster zugeht.
   addEventListener('pagehide', () => { if (d.mode !== 'chain') saveGame(d.g); });
-  addEventListener('resize', resize);
+  // Wer am Fensterrand zieht, löst bei jedem Schritt eine neue Stadt aus. Darum erst bauen, wenn die Hand kurz ruht.
+  let settle = 0;
+  addEventListener('resize', () => { clearTimeout(settle); settle = window.setTimeout(resize, 150); });
   // Auf einen Bildschirm mit anderer Skalierung gezogen: Das meldet der Browser nicht als neue Größe.
   const rescale = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { resize(); rescale(); }, { once: true });
   rescale();
