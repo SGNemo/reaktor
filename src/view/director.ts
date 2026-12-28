@@ -739,7 +739,12 @@ export class Director {
       const mid = (at: (n: Node) => number, size: number) => clamp(nodes.reduce((sum, n) => sum + at(n), 0) / nodes.length, size * 0.25, size * 0.75);
       const step = Math.max(1, nodes.length / 40);
       const d = wait + (this.jackpot ? JACKPOT * (this.fast ? 0.6 : 1) : 0);
-      fx.gather = { x: mid((n) => n.q.x, w), y: mid((n) => n.q.y, h), t: 0, d, from: Array.from({ length: Math.floor(nodes.length / step) }, (_, i) => nodes[Math.floor(i * step)]!).map((n) => ({ x: n.q.x, y: n.q.y, color: colorOf(n) })) };
+      // Bringt die Kette ein Haus ans Netz, sammelt sich alles dort, und die eine Welle geht von ihm aus.
+      const total = quarterTotal(this.g, this.g.quarter);
+      const house = this.p.city.spots[(newHouses(this.g.quarter, total, total + this.replay!.chain.strom)[0] ?? 0) - 1];
+      const { ox, oy, s } = fx.view;
+      const to = house ? { x: (house.x * PIXEL - ox) / s, y: (house.y * PIXEL - oy) / s } : { x: mid((n) => n.q.x, w), y: mid((n) => n.q.y, h) };
+      fx.gather = { ...to, t: 0, d, from: Array.from({ length: Math.floor(nodes.length / step) }, (_, i) => nodes[Math.floor(i * step)]!).map((n) => ({ x: n.q.x, y: n.q.y, color: colorOf(n) })) };
       this.lamps.drain(fx.X(fx.gather.x) / PIXEL, fx.Y(fx.gather.y) / PIXEL, d * 0.7);
       fx.shadeTo = 0.85;
     } else {
@@ -1069,7 +1074,9 @@ export class Director {
         this.born[i] = this.now;
         // Erst der Einschlag über das ganze Bild, dann läuft das Licht durch die Straßen.
         if (!fx.calm) fx.strikes.push({ x: (x - fx.view.ox) / fx.view.s, y: (y - fx.view.oy) / fx.view.s, t: 0, d: 0.5, r: 260, color: p.style.accent });
-        fx.shocks.push({ x, y, t: 0, d: 0.45, r: 90, w: 8, screen: true }, { x, y, t: -0.05, d: 0.7, r: Math.hypot(p.w, p.h) * 0.8, w: 18, screen: true });
+        fx.shocks.push({ x, y, t: 0, d: 0.45, r: 90, w: 8, screen: true });
+        // Läuft schon die große Welle einer langen Kette, bleibt es bei der einen.
+        if (!fx.tide) fx.shocks.push({ x, y, t: -0.05, d: 0.7, r: Math.hypot(p.w, p.h) * 0.8, w: 18, screen: true });
         if (this.mode !== 'chain') fx.kick(5);
         const gift = giftOf(this.g.quarter, i + 1);
         if (gift && this.mode !== 'shop') ui.tip(txt.gift(this.houses[i]!), txt.giftInfo(gift), 6000);
@@ -1272,6 +1279,7 @@ export class Director {
   private drawFest(u: number): void {
     const { p } = this;
     const { i, t } = this.fest;
+    p.sign = null;
     if (i < 0 || t > FEST) return;
     const s = p.city.spots[i]!;
     const [x, y] = [s.x * PIXEL, s.y * PIXEL];
@@ -1299,6 +1307,7 @@ export class Director {
     const sub = p.text.put(txt.online, label.x, at + size * 0.62, 26 * u, p.style.ink, (FEST - t) / 0.4);
     p.inside(sub);
     for (const q of [label, sub]) { q.position.set(x + (q.x - x) * z, y + (q.y - y) * z); q.scale.set(q.scale.x * z); }
+    p.sign = { x: label.x, y: (label.y + sub.y) / 2, w: label.width, h: label.height + sub.height };
   }
   /** Wie nah die Kamera am neuen Haus ist, 0 = ganze Stadt. Beim Zielen bleibt sie stehen, sonst träfe man daneben. */
   private closeUp(): number {
