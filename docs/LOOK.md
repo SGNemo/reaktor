@@ -54,6 +54,7 @@ Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander
 - Der Baum ist eine echte Platine (`board.ts`): Jedes Viertel ist ein Achteck in seiner Farbe, mit Bohrungen, Leiterbahnen und Kleinkram. Dunkle Viertel sind nur vorgezeichnet. Leuchten Häuser, gehen kleine Lampen auf ihrer Fläche an.
 - Jeder Ast hat ein eigenes Bauteil (`parts.ts`), neue Arten sind große Chips, Schalter haben einen Hebel, einzelne Stufen sind klein. Das Bild verrät also schon, was ein Skill ungefähr ist.
 - Jeder Skill hat sein eigenes Symbol in `icons.ts`, Kennung gleich Skill. „Mehr Strom von einer Art“ zeigt die Art mit einem Blitz davor.
+- Orange leuchtend = kaufbar, blauer Strom in der Leitung = gekauft, gestrichelter leerer Platz = Voraussetzung fehlt. Weit weg verschwinden die Namen.
 - Leitungen enden nie im Nichts. In ein dunkles Viertel führt noch keine.
 
 ## Oberfläche
