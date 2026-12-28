@@ -463,6 +463,8 @@ test('Doppelklick in der Kaufliste kauft nie zwei verschiedene Skills', async ({
   });
   const rows = () => page.locator('#treeList .offer').evaluateAll((a) => a.map((e) => e.id));
   await expect(page.locator('#treeList')).toBeVisible();
+  // Erst messen, wenn das Fenster ganz oben angekommen ist.
+  await expect.poll(async () => (await page.locator('#shop').boundingBox())!.y).toBe(0);
   // Einmalig kaufbar: Nach dem ersten Klick ist die Zeile fertig, der zweite darf nichts mehr tun.
   const id = await page.evaluate(() => [...document.querySelectorAll('#treeList .offer.can')].find((e) => !/\d\/\d/.test(e.textContent!))!.id);
   const before = await rows();
