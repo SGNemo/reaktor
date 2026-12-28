@@ -1122,6 +1122,7 @@ export class Director {
 
     const a = this.takeAim();
     this.lapse = clamp(now - this.drawn, 0, 0.1);
+    this.watchSpeed();
     this.drawn = now;
     if (a?.chain.length) this.aimedAt = now;
     (this.replay ? this.zones : f.zones).forEach((zone, i) => p.look.zone?.(p, { zone, soon: a?.chain.zones[i], x: X(zone.x), y: Y(zone.y), r: zone.r * view.s * ease(this.pools), scale: view.s, now: fx.calm ? 0 : now, power: p.look.pools ? currentIn(fx, zone, now) : 0 }));
@@ -1190,7 +1191,7 @@ export class Director {
     this.drawBanner(u);
     this.drawLineup(u);
     // Eine große Zahl nach der anderen: Erst wenn die Auszahlung wegfliegt, kommt die neue Vorschau.
-    if (a) this.drawAim(a, u, !fx.payout || fx.payout.t > fx.payout.fly);
+    if (a) this.drawAim(a, u, this.wake > 0.35 && (!fx.payout || fx.payout.t > fx.payout.fly));
 
     const sh = fx.shake;
     // Zielt gerade niemand, rückt die Kamera dem neuen Haus entgegen und danach wieder zurück.
@@ -1450,7 +1451,9 @@ export class Director {
     const found = a?.hits.get(q.id);
     if (found) look.mark = found;
     // Wandert die Maus schnell, wechselt das Ziel ständig. Neu markiert wird darum erst, wenn es kurz steht. Was markiert ist und bleibt, bleibt an.
-    const on = !!a && !!found && (now - (look.since ?? now) > 0.07 || (look.pick ?? 0) > 0.4);
+    // Was der Funke selbst trifft, leuchtet sofort. Der Rest der Kette wartet, bis die Maus langsamer wird, sonst flackert beim Suchen das halbe Feld.
+    const direct = !!a && Math.hypot(q.x - a.x, q.y - a.y) <= sparkRadius(this.field, this.st) + KINDS[q.kind].r * RULES.hitShare;
+    const on = !!a && !!found && (direct || (!this.rushing && (now - (look.since ?? now) > 0.1 || (look.pick ?? 0) > 0.4)));
     look.pick = toward(look.pick ?? 0, on ? 1 : 0, on ? 0.06 : 0.15);
     // Blass bleibt noch einen Moment, damit das Feld nicht pumpt, wenn die Maus kurz nichts trifft.
     look.back = toward(look.back ?? 1, this.mode === 'aim' && now - this.aimedAt < 0.5 && !on ? 0.62 : 1, 0.2);
@@ -1598,6 +1601,17 @@ export class Director {
     return this.boost.more;
   }
   private movedAt = 0;
+  /** Die Maus ist schnell unterwegs, da sucht man noch und liest keine Markierung. */
+  private rushing = false;
+  private speed = { x: 0, y: 0, v: 0 };
+  private watchSpeed(): void {
+    const { pointer: { x, y }, speed, lapse } = this;
+    if (lapse <= 0) return;
+    speed.v += (Math.hypot(x - speed.x, y - speed.y) / lapse - speed.v) * Math.min(1, lapse * 14);
+    speed.x = x;
+    speed.y = y;
+    this.rushing = speed.v > (this.rushing ? 160 : 420);
+  }
   private drawAim(a: Aim, u: number, words: boolean): void {
     const { p, fx, now } = this;
     const { style } = p;
