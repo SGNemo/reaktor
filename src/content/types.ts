@@ -93,6 +93,8 @@ export interface ChainRule {
   reach?(chain: Chain, p: Particle): number;
   /** Die normale Kette ist durch, die Kombis kommen erst noch. Einmal pro Kette. */
   onCalm?(chain: Chain): void;
+  /** Auch die Kombis sind durch, gleich ist Schluss. Kommt noch einmal, wenn eine Regel hier etwas zündet. */
+  onEnd?(chain: Chain): void;
   /** Eine Kombi zündet jetzt wirklich, ihr Bonus ist schon gebucht. */
   onFinale?(chain: Chain, combo: Combo): void;
 }

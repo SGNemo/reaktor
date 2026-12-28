@@ -143,7 +143,7 @@ function drawCore(p: Painter, { zone, soon, x, y, scale, now }: { zone: Zone; so
   if (full) {
     // Geladen: Er wartet auf den nächsten Funken.
     p.ring(p.fx, x, y, b * (1.05 + 0.06 * beat), 3, '#ffffff', 0.5 + 0.4 * beat);
-    p.text.put(say({ de: 'BEREIT', en: 'READY' }), x, y, b * 0.62, '#f4ffa0', 0.85 + 0.15 * beat);
+    p.text.put(say({ de: 'BEREIT', en: 'READY' }), x, y, b * 0.95, '#f4ffa0', 0.85 + 0.15 * beat);
   } else p.text.put(String(need - n), x, y, b * (need - n > 99 ? 0.95 : 1.15), fires > 0 ? '#f4ffa0' : '#ffffff', 1);
 }
 

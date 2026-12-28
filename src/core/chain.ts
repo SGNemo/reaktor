@@ -191,6 +191,8 @@ export class Chain {
         this.at(this.t + (c.hits ? RULES.comboDelay : 0), () => this.finale(c.c));
         continue;
       }
+      for (const r of this.rules) r.onEnd?.(this);
+      if (this.events.length) continue;
       const { rng } = this.o;
       if (rng && this.last.length) {
         const run = this.last.shift()!;
