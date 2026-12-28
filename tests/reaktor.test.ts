@@ -38,6 +38,26 @@ describe('Reaktor', () => {
     expect([p.length, p.sure]).toEqual([c.length, c.sure]);
     expect(c.strom).toBeGreaterThan(fire(site(st, 0, ...line(5), far), st, [], 300, 300, luckless).strom * 2);
   });
+  it('machen erst die Kombis den Kern voll, zündet er danach, und zwar einmal', () => {
+    const st = base({ coreNeed: 30 });
+    const ids = Object.keys(COMBOS) as (keyof typeof COMBOS)[];
+    const kinds: Kind[] = ['n', 'n', 'n', 'b', 's', 'm', 'zwil'];
+    let late = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+      const rng = makeRng(seed);
+      const f = site(st, 8, ...Array.from({ length: 70 }, (): Row => [kinds[Math.floor(rng() * kinds.length)]!, 200 + rng() * 900, 200 + rng() * 900]));
+      // Jede zweite Kette mit unbekannten Kombis: Sie dürfen das Versprochene nie wegnehmen.
+      const known = seed % 2 ? ids : ids.filter(() => rng() < 0.5);
+      const least = predict(f, st, known, 650, 650);
+      const c = fire(f, st, known, 650, 650, luckless);
+      const shots = c.said.filter((q) => q.name === 'kernladen').length;
+      expect(shots).toBe(8 + c.length >= 30 ? 1 : 0);
+      expect(least.sure).toBeLessThanOrEqual(c.sure);
+      expect(least.length).toBeLessThanOrEqual(c.length);
+      if (shots && c.acts.length) late++;
+    }
+    expect(late).toBeGreaterThan(5);
+  });
   it('der Kern zündet höchstens so oft, wie der Skill es erlaubt', () => {
     const shots = (coreTimes: number) => {
       const st = base({ coreNeed: 10, coreTimes });

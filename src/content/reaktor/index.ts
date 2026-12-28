@@ -104,14 +104,18 @@ export const quarter: QuarterInfo = {
       const need = Math.ceil(z.data.need * chain.st.coreAgain);
       if (n && n < chain.st.coreTimes && z.data.n >= need) ignite(chain, z, me, need);
     },
-    onCalm(chain) {
-      const z = chain.zones[0] as Core | undefined;
-      const last = chain.popped[chain.popped.length - 1];
-      if (z?.data && last && z.data.n >= z.data.need) ignite(chain, z, last, z.data.need);
-    },
+    onCalm: whenFull,
+    // Machen ihn erst die Kombis voll, zündet er danach.
+    onEnd: whenFull,
     onTurn(f) { for (const z of f.zones) if (z.data) z.data.fired = 0; },
   },
 };
+
+function whenFull(chain: Chain): void {
+  const z = chain.zones[0] as Core | undefined;
+  const last = chain.popped[chain.popped.length - 1];
+  if (z?.data && last && !ignitions(chain) && z.data.n >= z.data.need) ignite(chain, z, last, z.data.need);
+}
 
 function ignite(chain: Chain, z: Core, by: Popped, need: number): void {
   const { st } = chain;
