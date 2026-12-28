@@ -39,7 +39,7 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Nach der Kette bündeln sich die Zuleitungen auf der Straße zu einer Leitung bis ins nächste Haus.
 - Jede Explosion beleuchtet kurz die Häuser um sich herum.
 - Beim nächsten Haus gehen Fenster einzeln an. Ist es fertig, bleibt das Licht mit 58 % Deckkraft (`LIT`) an, und kleine Autos fahren. Jedes Viertel hat dazu Eigenleben (`life`): Straßenbahn und Rauch in der Altstadt, fahrende Züge und Signale am Bahnhof, glühende Schlote und Loren in der Fabrik. Bausteine dafür liegen in `src/view/life.ts`.
-- Teilchen müssen immer lesbar sein: dunkler Hof, darüber farbiger Schein.
+- Teilchen müssen immer lesbar sein: dunkler Hof, darüber farbiger Schein, dazu ein dunkler Umriss. Beim Zielen wird der Umriss zur Markierung.
 - Farben: Nacht #0b0818, Straßenlicht #f08a3e, Akzent #ffb255, Schrift #fff1d6, Teilchen #5fe3ff (Lampe), Brocken #ff8a3c (Block mit Blitz), Splitter #ff6ac8 (Stern), Magnet #ff4f5e (Hufeisen), Gold #ffd23c.
 - Schrift: Jersey 15, kleine Texte in Barlow. Beide liegen im Repo, Lizenz SIL Open Font License 1.1 (`src/assets/fonts`).
 
@@ -68,3 +68,7 @@ Eine Leiterplatte: Skills sind Chips mit Pixelbild und Beinchen, Leitungen knick
 - Eine Kette dauert typisch höchstens 8, längstens 12 Sekunden. Lange Ketten laufen als Ganzes schneller (`paceOf` in `replay.ts`).
 - Beim Zünden steht das Ergebnis fest. `src/view/replay.ts` macht daraus den Ablauf in Wellen. Tempo und Reihenfolge auf dem Bildschirm sind frei, das Ergebnis nie.
 - Clunky ist ein Fehler, kein Detail.
+
+## Tempo
+- Stadt und Wasser entstehen in Stadtpixeln (`cityMap` in `painter.ts`, `water.ts`) und werden dann groß gezogen, das Licht in halber Auflösung davon. Neue Shader gehören dorthin, nie auf die volle Bildschirmgröße. Fluss und Becken wechseln sich Bild für Bild ab.
+- `pace.ts` misst die Bildzeit. Unter 42 Bildern pro Sekunde geht es eine Stufe herunter: erst Stadt und Wasser nur jedes zweite Bild und weniger Funken, dann in zwei Schritten weniger Bildpunkte. Reicht auch das nicht, sagt ein Hinweis, woran es liegt. Bringt das nichts, geht es zurück. Im Menü unter „Details“ kann man es festlegen.

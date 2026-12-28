@@ -26,7 +26,7 @@ Gleiche Dateien wie im Browser, eingepackt in Electron. Electron statt Tauri, we
 
 ## Fenster und Grafik
 - `desktop/window.cjs` legt fest, wohin das Fenster kommt: dorthin, wo es war, auch auf dem zweiten Bildschirm. Ist der weg, kommt es auf einen, den es noch gibt. Auf kleinen Laptops mit großer Schrift schrumpft die Mindestgröße mit.
-- Ohne brauchbare Grafikkarte rechnet der Prozessor das Bild. Ruckelt es, zeichnet das Spiel in zwei Stufen mit weniger Bildpunkten und sagt danach einmal, woran es liegt.
+- Ohne brauchbare Grafikkarte rechnet der Prozessor das Bild. Ruckelt es, geht das Spiel von selbst auf weniger Details (`pace.ts`, siehe `docs/LOOK.md`) und sagt danach einmal, woran es liegt.
 - Fehlt WebGL 2 ganz, zeigt die Hülle eine Meldung in einem eigenen Fenster und schließt sich (`giveUp`). Fällt die Grafik mittendrin aus, lädt das Spiel neu und macht nach der letzten Kette weiter.
 - `desktop/test.ts` braucht unter Linux eine Fensterverwaltung (zum Beispiel `openbox`) neben `xvfb-run`.
 

@@ -35,6 +35,7 @@ function gapNear(chain: Chain, at: Spot, radii: readonly number[], taken: readon
   const all = chain.alive();
   const close = all.filter((q) => Math.abs(q.x - at.x) < 260 && Math.abs(q.y - at.y) < 260);
   const others = close.length ? close : all;
+  const [xs, ys, rs] = [others.map((q) => q.x), others.map((q) => q.y), others.map((q) => KIND_NUMBERS[q.kind].r)];
   let best: Spot = { x: at.x, y: at.y };
   let score = Infinity;
   for (const r of radii) for (let i = 0; i < 18; i++) {
@@ -47,11 +48,11 @@ function gapNear(chain: Chain, at: Spot, radii: readonly number[], taken: readon
     // Läuft in jeder Vorschau sehr oft: Was schon verloren hat, wird nicht zu Ende gerechnet.
     if (Math.max(0, 44 - mine) * 50 - 50 > score) continue;
     let next = 1e4;
-    for (const q of others) {
-      const dx = q.x - x;
-      const dy = q.y - y;
-      const far = next + KIND_NUMBERS[q.kind].r;
-      if (dx * dx + dy * dy < far * far) next = Math.sqrt(dx * dx + dy * dy) - KIND_NUMBERS[q.kind].r;
+    for (let k = 0; k < xs.length; k++) {
+      const dx = xs[k]! - x;
+      const dy = ys[k]! - y;
+      const far = next + rs[k]!;
+      if (dx * dx + dy * dy < far * far) next = Math.sqrt(dx * dx + dy * dy) - rs[k]!;
     }
     // Zu eng ist schlimmer als zu weit weg.
     const v = Math.max(0, 17 - next) * 50 + Math.max(0, 44 - mine) * 50 + next;

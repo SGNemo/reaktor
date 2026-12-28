@@ -1,14 +1,26 @@
 import 'pixi.js/unsafe-eval';
 import {
-  Application, BitmapFont, BitmapText, Container, Filter, GlProgram, Mesh, MeshGeometry, RenderTexture,
+  Application, BitmapFont, BitmapText, Color, Container, Filter, GlProgram, Mesh, MeshGeometry, RenderTexture,
   Shader, Sprite, Texture, UniformGroup, type BLEND_MODES,
 } from 'pixi.js';
 import type { Kind } from '../core/field';
 import { buildCity, makeCanvas, type City } from './city';
 import { KIND_LOOKS, QUARTER_LOOKS, styleOf } from '../content/looks';
 import type { QuarterId } from '../content';
-import { CITY_LIB, Water } from './water';
+import { BAYER, Water } from './water';
 import { FONT, LIT, NIGHT, PIXEL, type PixelArt, type QuarterLook, type QuarterStyle } from './style';
+
+/** Farben als Zahl. Pixi würde jede Farbe bei jedem Sprite neu lesen, das war fast ein Drittel der Zeichenzeit. */
+const inks = new Map<string, number>();
+function ink(c: string): number {
+  let n = inks.get(c);
+  if (n === undefined) {
+    n = Color.shared.setValue(c).toNumber();
+    if (inks.size > 4000) inks.clear();
+    inks.set(c, n);
+  }
+  return n;
+}
 
 /** Sammelt pro Bild einfache Sprites und verwendet sie im nächsten Bild wieder. */
 export class Batch {
@@ -28,7 +40,8 @@ export class Batch {
     s.visible = true;
     s.position.set(x, y);
     s.scale.set(w / tex.width, h / tex.height);
-    s.tint = tint;
+    const n = typeof tint === 'number' ? tint : ink(tint);
+    if (s.tint !== n) s.tint = n;
     s.alpha = alpha < 0 ? 0 : alpha > 1 ? 1 : alpha;
   }
   end(): void {
@@ -77,7 +90,24 @@ void main(){ vUV = aUV; gl_Position = vec4((uProjectionMatrix * uWorldTransformM
 const CITY_FRAG = `#version 300 es
 precision highp float; precision highp int;
 in vec2 vUV; out vec4 finalColor;
-${CITY_LIB}
+uniform sampler2D uDark; uniform sampler2D uLit; uniform sampler2D uLight; uniform sampler2D uMap;
+uniform vec2 uSize; uniform float uKeep; uniform float uNight; uniform float uShade; uniform float uClock;${BAYER}
+// Licht läuft zuerst die Straßen entlang, dann erst über Höfe und Dächer. Darum brauchen Blöcke mehr davon als Straßen.
+// Die Kette verdunkelt nur, was gerade nicht beleuchtet wird: So leuchtet jede Explosion wirklich in die Nacht.
+vec3 cityAt(vec2 uv){
+  vec2 at = floor(uv * uSize);
+  float b = bayer(ivec2(at));
+  vec4 light = texture(uLight, uv);
+  vec2 map = texture(uMap, uv).rg;
+  float need = mix(0.35 + 0.65 * b, 0.6 * b + 0.02, map.r);
+  // Wolken ziehen als breite Schatten über die helle Stadt.
+  float cloud = 0.86 + 0.14 * sin(at.x * 0.013 + uClock * 0.21 + 1.7 * sin(at.y * 0.017 - uClock * 0.13));
+  float glow = min(1.0, map.g * cloud);
+  vec3 lit = texture(uLit, uv).rgb;
+  vec3 c = mix(texture(uDark, uv).rgb * uNight, lit, step(need, light.g) * clamp(uKeep * (0.25 + 1.3 * glow), 0.0, 1.0));
+  c *= 1.0 - uShade;
+  return mix(c, lit, step(need, light.r) * (1.0 - 0.3 * uShade));
+}
 void main(){ finalColor = vec4(cityAt(vUV), 1.0); }`;
 
 const FILTER_VERT = `#version 300 es
@@ -171,13 +201,21 @@ export class Painter {
   private lightsNow = new Batch('add');
   private lightsKeep = new Batch('add');
   private lightRoot = new Container();
-  private lightMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'nearest' });
+  /** Licht ist weich, halbe Auflösung der Stadt reicht. Hunderte große Kreise liegen hier übereinander. */
+  private lightMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'linear' });
   private uniforms = new UniformGroup({ uSize: { value: new Float32Array([1, 1]), type: 'vec2<f32>' }, uKeep: { value: LIT, type: 'f32' }, uNight: { value: NIGHT, type: 'f32' }, uShade: { value: 0, type: 'f32' }, uClock: { value: 0, type: 'f32' } });
-  private cityLayer = new Container();
+  /** Die fertige Stadt samt Fenstern, ein Bildpunkt je Stadtpixel. */
+  private cityMap = RenderTexture.create({ width: 4, height: 4, scaleMode: 'nearest' });
+  private cityRoot = new Container();
+  private cityLayer = new Sprite(this.cityMap);
   private windowCanvas = makeCanvas(1, 1);
   private windowTex: Texture | null = null;
   private windowSprite: Sprite | null = null;
   private windowsShown: number[] = [];
+  /** Weniger Details: Stadt und Wasser nur jedes zweite Bild. */
+  lean = false;
+  private turn = false;
+  private fresh = true;
   private flash = new Sprite(Texture.WHITE);
   private warp!: Filter;
   private warpUniforms = new UniformGroup({
@@ -256,11 +294,13 @@ export class Painter {
   }
   private newCity(cw: number, ch: number): void {
     this.water.drop();
+    this.fresh = true;
     this.city = buildCity(cw, ch, this.style, this.look.city);
     for (const t of this.keepsakes) t.destroy(true);
     this.keepsakes = (this.look.keepsakes ?? []).map(spriteOf);
-    this.lightMap.resize(cw, ch);
-    for (const c of this.cityLayer.removeChildren()) c.destroy({ children: true });
+    this.lightMap.resize(Math.ceil(cw / 2), Math.ceil(ch / 2));
+    this.lightRoot.scale.set(Math.ceil(cw / 2) / cw, Math.ceil(ch / 2) / ch);
+    for (const c of this.cityRoot.removeChildren()) c.destroy({ children: true });
     const res = this.uniforms.uniforms;
     (res.uSize as Float32Array).set([cw, ch]);
     const [uDark, uLit, uLight, uMap] = [texOf(this.city.dark).source, texOf(this.city.lit).source, this.lightMap.source, texOf(this.city.map, false).source];
@@ -268,17 +308,17 @@ export class Painter {
       gl: { vertex: CITY_VERT, fragment: CITY_FRAG, name: 'stadt' },
       resources: { uDark, uLit, uLight, uMap, city: this.uniforms },
     });
-    const W = cw * PIXEL;
-    const H = ch * PIXEL;
-    const geometry = new MeshGeometry({ positions: new Float32Array([0, 0, W, 0, W, H, 0, H]), uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) });
+    const geometry = new MeshGeometry({ positions: new Float32Array([0, 0, cw, 0, cw, ch, 0, ch]), uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) });
     this.windowCanvas = makeCanvas(cw, ch);
     this.windowTex?.destroy(true);
     this.windowTex = texOf(this.windowCanvas);
     this.windowsShown = [];
     const windows = (this.windowSprite = new Sprite(this.windowTex));
-    windows.scale.set(PIXEL);
-    this.cityLayer.addChild(new Mesh({ geometry, shader }), windows);
-    this.water.build(cw, ch, this.look.city.water, CITY_VERT, { uDark, uLit, uLight, uMap, uMask: texOf(this.city.wet).source, uWindows: this.windowTex.source }, this.uniforms);
+    // Die Stadt entsteht in Stadtpixeln und wird dann groß gezogen. Das spart drei Viertel der Arbeit, auf großen Monitoren noch mehr.
+    this.cityMap.resize(cw, ch);
+    this.cityLayer.scale.set(PIXEL);
+    this.cityRoot.addChild(new Mesh({ geometry, shader }), windows);
+    this.water.build(cw, ch, this.look.city.water, CITY_VERT, { uCity: this.cityMap.source, uLight, uMask: texOf(this.city.wet).source, uWindows: this.windowTex.source }, this.uniforms);
   }
 
   begin(): void {
@@ -364,13 +404,21 @@ export class Painter {
 
   end(cam: { x: number; y: number; zoom: number; shade: number; flash: number; flashColor: string }): void {
     for (const b of this.batches()) b.end();
-    this.app.renderer.render({ container: this.lightRoot, target: this.lightMap, clear: true });
-    this.water.render(this.app.renderer);
     this.scene.scale.set(cam.zoom);
     this.scene.position.set(cam.x - (this.w * (cam.zoom - 1)) / 2, cam.y - (this.h * (cam.zoom - 1)) / 2);
     this.uniforms.uniforms.uShade = cam.shade;
     const grey = Math.round(255 * (1 - cam.shade));
     for (const node of [this.cars.node, this.ground.node, this.water.river, this.water.pools, this.windowSprite]) if (node) node.tint = (grey << 16) | (grey << 8) | grey;
+    // Mit weniger Details wechseln sich Stadt und Wasser ab, sonst kommt die Stadt in jedem Bild frisch.
+    this.turn = !this.turn;
+    const { renderer } = this.app;
+    const fresh = !this.lean || this.fresh || this.turn;
+    if (fresh) {
+      renderer.render({ container: this.lightRoot, target: this.lightMap, clear: true });
+      renderer.render({ container: this.cityRoot, target: this.cityMap, clear: true });
+    }
+    if (!this.lean || this.fresh || !this.turn) this.water.render(renderer);
+    this.fresh = false;
     this.flash.setSize(this.w, this.h);
     this.flash.tint = cam.flashColor;
     this.flash.alpha = cam.flash;

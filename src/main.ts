@@ -10,6 +10,7 @@ import { Painter } from './view/painter';
 import { tick } from './view/music';
 import { click, hover, sample, welcomeGo } from './view/sfx';
 import { isAwake, rest, setVolume, voices, wake as wakeSound } from './view/sound';
+import { DETAILS, Pace } from './view/pace';
 import { setUpCredits } from './view/credits';
 import { keepOld, loadGame, loadSettings, lockSave, oldGame, onOtherWindow, onSaveFail, rescued, saveGame, saveSettings } from './view/storage';
 import { calmDown, guard, inTrouble, setFacts, trouble, watchErrors } from './view/trouble';
@@ -51,8 +52,8 @@ async function boot(): Promise<void> {
   // ?seed=1 macht einen Durchlauf wiederholbar (für Tests).
   const seed = Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
   const d = new Director(painter, game, makeRng(seed), settings.calm);
+  const pace = new Pace(settings.detail);
   setFacts(() => [`${d.g.quarter}, Run ${d.g.run}, ${d.mode}, ${d.field.ps.length}`]);
-  let quality = 1;
   let big = 1;
   let at = 1e9;
   const move = (e: PointerEvent) => { at = e.clientY / big; d.move(e.clientX / big, at); };
@@ -69,7 +70,8 @@ async function boot(): Promise<void> {
     document.body.style.setProperty('--u', String(big));
     document.body.classList.toggle('big', big > 1);
     document.body.classList.toggle('low', innerHeight / big < 740);
-    painter.resize(Math.max(320, Math.ceil(innerWidth / big)), Math.max(320, Math.ceil(innerHeight / big)), quality * Math.ceil(big * 2) / 2);
+    painter.resize(Math.max(320, Math.ceil(innerWidth / big)), Math.max(320, Math.ceil(innerHeight / big)), pace.stage ? [1, 1, 0.7, 0.45][pace.stage]! / Math.min(2, devicePixelRatio || 1) : Math.ceil(big * 2) / 2);
+    painter.lean = d.lean = pace.stage > 0;
     d.fit();
     if (ending.open) ending.layout();
   };
@@ -260,6 +262,21 @@ async function boot(): Promise<void> {
   button('flashOk', () => { $('flashes').hidden = true; toStage(); });
   const large = $<HTMLInputElement>('large');
   large.checked = settings.large;
+  const showDetail = () => $('details').replaceChildren(...DETAILS.map((id) => {
+    const b = el('button', 'flat', t.details[id]);
+    b.id = 'detail-' + id;
+    b.setAttribute('aria-pressed', String(id === settings.detail));
+    b.onclick = () => {
+      settings.detail = id;
+      pace.choose(id);
+      saveSettings(settings);
+      resize();
+      showDetail();
+      $(b.id).focus();
+    };
+    return b;
+  }));
+  showDetail();
   large.onchange = () => { settings.large = large.checked; saveSettings(settings); resize(); };
   // Neu laden statt umbauen: So ist wirklich jede Stelle in der neuen Sprache. Das Menü geht danach von selbst wieder auf.
   $('langs').replaceChildren(...LANGS.map(({ id, name }) => {
@@ -343,24 +360,18 @@ async function boot(): Promise<void> {
     }, 1000);
   }
   let last = performance.now();
-  let slow = 0;
   const watch = !new URLSearchParams(location.search).has('test');
+  let told = false;
   let idle4 = 0;
   const draw = guard(() => {
     if (dark) return;
     const ts = performance.now();
     const raw = (ts - last) / 1000;
     last = ts;
-    // Schwacher Rechner: mit weniger Bildpunkten zeichnen, statt zu ruckeln. Hilft das nicht, einmal sagen, woran es liegt.
-    if (raw > (quality < 1 ? 0.045 : 0.024) && raw < 1) {
-      if (++slow > (quality < 1 ? 60 : 120)) {
-        slow = quality < 0.6 ? -Infinity : 0;
-        if (quality === 1) quality = 0.6;
-        else if (quality === 0.6) quality = 0.4;
-        else if (watch) tip(t.slow, onProcessor() ? t.slowNoCard : t.slowInfo, 14_000);
-        resize();
-      }
-    } else if (slow > 0) slow--;
+    // Schwacher Rechner: weniger Details, statt zu ruckeln. Gemessen wird nur, während die Stadt zu sehen ist.
+    if (!held && !ending.open && !inMenu() && d.mode !== 'shop' && pace.frame(raw)) resize();
+    // Hilft auch das nicht, einmal sagen, woran es liegt.
+    if (pace.stuck && watch && !told) { told = true; tip(t.slow, onProcessor() ? t.slowNoCard : t.slowInfo, 14_000); }
     if (ending.open) {
       if (!held) { ending.update(Math.min(0.05, Math.max(0, raw))); ending.draw(); }
     } else if (!held) {
