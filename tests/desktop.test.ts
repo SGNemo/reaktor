@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it, vi } from 'vitest';
 import { uploads, vdf } from '../desktop/upload';
@@ -55,6 +56,17 @@ describe('Steam', () => {
     expect(vdf(all.demo!)).toContain('"AppID" "2000"');
     expect(vdf(all.demo!)).toContain('"2001"');
     expect(vdf(all.voll!)).toContain('"SetLive" ""');
+  });
+});
+
+describe('Altes Chrome in der Desktop-Version', () => {
+  // Electron 26 hat Chrome 116. Im neueren Browser liefe das hier, auf Steam bliebe das Fenster schwarz.
+  const NEWER = /withResolvers|Object\.groupBy|Map\.groupBy|Array\.fromAsync|Promise\.try|RegExp\.escape|Iterator\.(from|concat)|\.getOrInsert|Math\.(f16round|sumPrecise)|\.(isSubsetOf|isSupersetOf|isDisjointFrom|symmetricDifference|isWellFormed|toBase64)\(|(?<!Object)\.(values|keys|entries|matchAll)\([^()]*\)\s*\.(map|filter|some|every|find|reduce|toArray|take|drop|forEach|flatMap)\(/;
+  const NEWER_CSS = /light-dark\(|@starting-style|allow-discrete|field-sizing|interpolate-size|calc-size|anchor-name|position-anchor|corner-shape|@function|\((from) var/;
+  const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(`${dir}/${f.name}`) : [`${dir}/${f.name}`]));
+  it('das Spiel benutzt nichts Neueres', () => {
+    const bad = files('src').filter((f) => (f.endsWith('.ts') && NEWER.test(readFileSync(f, 'utf8'))) || (f.endsWith('.css') && NEWER_CSS.test(readFileSync(f, 'utf8'))));
+    expect(bad).toEqual([]);
   });
 });
 
