@@ -3,7 +3,7 @@ import type { Blast } from '../../core/chain';
 import type { Zone } from '../types';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
-import { PIXEL, type BlastLook, type ComboLooks, type KindLook, type QuarterLook, type SpecialLook } from '../../view/style';
+import { PIXEL, type BlastLook, type ComboLooks, type KindLook, type QuarterLook, type SpecialLook, OldPlan } from '../../view/style';
 import type { Ignition, Split, Storm } from './index';
 import { say } from '../../lang';
 
@@ -39,7 +39,7 @@ const keepsakes: QuarterLook['keepsakes'] = [
   { rows: ['...sssss...', '...skkks...', '....ggg....', '...gwwwg...', '..gwwwwwg..', '..gwwwwwg..', '..gwwwwwg..', '...gwwwg...', '....ggg....', '...skkks...', '..sssssss..'], colors: { s: '#8fa89a', k: '#2a3a32', g: '#5dff8f', w: '#f4ffe8' } },
 ];
 
-type Paint = Parameters<NonNullable<QuarterLook['city']['decorate']>>[0];
+type Paint = Parameters<NonNullable<OldPlan['decorate']>>[0];
 /** Kreisring aus Zeilen, auf dem Raster der Stadt. */
 const hoop = (draw: Paint, cx: number, cy: number, r: number, width: number, color: readonly [string, string]) => {
   for (let y = -r; y <= r; y++) {

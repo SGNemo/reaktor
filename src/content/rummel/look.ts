@@ -174,7 +174,7 @@ export const look: QuarterLook = {
   life(p, { lit, now }) {
     const { city } = p;
     // Lichterketten hängen über den Straßen. Mit jedem Haus kommt eine dazu, sie laufen in Farben.
-    const rows = city.streetsY.filter((y) => y > 34 && y < city.h - 24);
+    const rows = city.streetsY!.filter((y) => y > 34 && y < city.h - 24);
     for (let k = 0; k < Math.min(rows.length, Math.floor(lit)); k++) {
       const y = rows[(k * 3) % rows.length]! * PIXEL;
       const from = Math.round(dice(k + 3) * p.w * 0.45);

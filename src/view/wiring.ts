@@ -38,7 +38,7 @@ export function conflict(a: Segment, b: Segment): { overlap: number; cross: numb
  * nie auf einer fremden Leitung und nicht durch fremde Teilchen. Liegt eine Straße günstig, nimmt sie die Straße.
  * Jede Leitung hängt nur von den früheren ab, darum sehen Vorschau und Kette gleich aus.
  */
-export function layWires(city: Pick<City, 'streetsX' | 'streetsY'>, links: Link[], dots: { x: number; y: number }[]): Path[] {
+export function layWires(city: Pick<City, 'runs'>, links: Link[], dots: { x: number; y: number }[]): Path[] {
   const laid: Segment[] = [];
   return links.map((l) => {
     const [x1, y1, x2, y2] = [snap(l.x1), snap(l.y1), snap(l.x2), snap(l.y2)];
@@ -47,10 +47,13 @@ export function layWires(city: Pick<City, 'streetsX' | 'streetsY'>, links: Link[
       laid.push(...segments(path, l.group).filter((s) => s.x1 === s.x2 || s.y1 === s.y2));
       return path;
     }
-    const between = (streets: number[], p: number, q: number) => {
-      const lo = Math.min(p, q) + 6;
-      const hi = Math.max(p, q) - 6;
-      return streets.map((s) => s * PIXEL).filter((v) => v > lo && v < hi).slice(0, 4);
+    // Straßen quer zum Weg, die den größten Teil der Strecke wirklich da sind. Je mehr davon, desto lieber.
+    const between = (vertical: boolean, p: number, q: number, a: number, b: number) => {
+      const [lo, hi] = [Math.min(p, q) + 6, Math.max(p, q) - 6];
+      const [from, to] = [Math.min(a, b), Math.max(a, b)];
+      return city.runs.filter((s) => s.vertical === vertical && s.at * PIXEL > lo && s.at * PIXEL < hi)
+        .map((s) => ({ at: s.at * PIXEL, part: Math.min(1, Math.max(0, Math.min(to, s.to * PIXEL) - Math.max(from, s.from * PIXEL)) / Math.max(1, to - from)) }))
+        .filter((s) => s.part > 0.6).sort((s, t) => t.part - s.part).slice(0, 4);
     };
     const options: { path: Path; bonus: number }[] = [
       { path: [[x1, y1], [x2, y1], [x2, y2]], bonus: 6 },
@@ -58,11 +61,11 @@ export function layWires(city: Pick<City, 'streetsX' | 'streetsY'>, links: Link[
     ];
     if (Math.abs(x2 - x1) > 16) {
       for (const k of [0.3, 0.5, 0.7]) { const x = snap(x1 + (x2 - x1) * k); options.push({ path: [[x1, y1], [x, y1], [x, y2], [x2, y2]], bonus: 0 }); }
-      for (const x of between(city.streetsX, x1, x2)) options.push({ path: [[x1, y1], [x, y1], [x, y2], [x2, y2]], bonus: 9 });
+      for (const { at: x, part } of between(true, x1, x2, y1, y2)) options.push({ path: [[x1, y1], [x, y1], [x, y2], [x2, y2]], bonus: 9 * part });
     }
     if (Math.abs(y2 - y1) > 16) {
       for (const k of [0.3, 0.5, 0.7]) { const y = snap(y1 + (y2 - y1) * k); options.push({ path: [[x1, y1], [x1, y], [x2, y], [x2, y2]], bonus: 0 }); }
-      for (const y of between(city.streetsY, y1, y2)) options.push({ path: [[x1, y1], [x1, y], [x2, y], [x2, y2]], bonus: 9 });
+      for (const { at: y, part } of between(false, y1, y2, x1, x2)) options.push({ path: [[x1, y1], [x1, y], [x2, y], [x2, y2]], bonus: 9 * part });
     }
     const others = dots.filter((d) => Math.hypot(d.x - x1, d.y - y1) > 12 && Math.hypot(d.x - x2, d.y - y2) > 12);
     let best = options[0]!.path;
