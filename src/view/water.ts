@@ -63,9 +63,13 @@ void main(){
   }
   if (depth < 0.0 || (uLayer < 0.5 && pool > 0.5) || (uLayer > 0.5 && uLayer < 1.5 && pool < 0.5)) { finalColor = vec4(0.0); return; }
 
+  // Offenes Meer neben Becken: dunkel und ruhig, denn nur das Becken leitet. Darum fallen Wellen, Strom und Glanz dort ganz weg, das spart auch Zeit.
+  float open = uStill * (1.0 - pool);
+  if (open > 0.5 && uLayer > 1.5) { finalColor = vec4(0.0); return; }
+
   // Wellen von Treffern laufen über das Wasser und verbiegen, was sich spiegelt.
   float wave = 0.0; vec2 push = vec2(0.0); float near = 0.0;
-  for (int i = 0; i < ${HITS}; i++) {
+  if (open < 0.5) for (int i = 0; i < ${HITS}; i++) {
     vec4 h = uHits[i];
     if (h.w <= 0.0) break;
     vec2 to = p - h.xy; float r = length(to); float at = r - h.z * ${SPEED}.0;
@@ -73,9 +77,7 @@ void main(){
     wave += a; push += to / max(r, 1.0) * a;
     near += h.w * exp(-h.z * 4.5) * exp(-r * r / 1800.0);
   }
-  // Offenes Meer neben Becken: dunkel und ruhig, denn nur das Becken leitet.
-  float open = uStill * (1.0 - pool);
-  wave = min(wave, 1.0) * (1.0 - open); near *= 1.0 - open; push *= 1.0 - 0.7 * open;
+  wave = min(wave, 1.0);
   if (pool < 0.5) power = min(0.7, near);
   vec2 light = texture(uLight, vUV).rg;
   float lit = max(light.r, light.g * uKeep);
@@ -120,14 +122,17 @@ void main(){
   }
 
   // Spiegelung: das Ufer steht Kopf im Wasser und zittert zeilenweise. Unbeleuchtetes spiegelt sich kaum.
-  float sway = (noise(vec2(p.y * 0.34 - uTime * 1.5, p.x * 0.05 + uTime * 0.3)) - 0.5) * (2.4 + depth * 0.09);
-  vec2 at = src + vec2(sway * 2.0, sway * 0.7) + push * 7.0;
-  vec4 m = mirrored(at);
-  float shine = max(m.r, max(m.g, m.b));
   float fade = exp(-depth / (pool > 0.5 ? 34.0 : uReach));
-  // In festen Stufen statt gerastert, sonst zerfallen kleine Fenster zu Krümeln.
-  float show = clamp(fade * (0.08 + 0.52 * smoothstep(0.14, 0.6, shine) + 1.1 * m.a), 0.0, 0.9);
-  c = mix(c, m.rgb * 1.12 + uBody * 0.10, floor(show * 6.0 + 0.5) / 6.0);
+  // Weit draußen spiegelt sich nichts mehr.
+  if (fade > 0.05) {
+    float sway = (noise(vec2(p.y * 0.34 - uTime * 1.5, p.x * 0.05 + uTime * 0.3)) - 0.5) * (2.4 + depth * 0.09);
+    vec2 at = src + vec2(sway * 2.0, sway * 0.7) + push * 7.0;
+    vec4 m = mirrored(at);
+    float shine = max(m.r, max(m.g, m.b));
+    // In festen Stufen statt gerastert, sonst zerfallen kleine Fenster zu Krümeln.
+    float show = clamp(fade * (0.08 + 0.52 * smoothstep(0.14, 0.6, shine) + 1.1 * m.a), 0.0, 0.9);
+    c = mix(c, m.rgb * 1.12 + uBody * 0.10, floor(show * 6.0 + 0.5) / 6.0);
+  }
 
   // Glitzer: kurze Striche, die auf- und abtauchen, mehr davon im Licht.
   vec2 cell = floor(vec2(p.x / 7.0, p.y / 3.0));
