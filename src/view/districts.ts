@@ -10,6 +10,10 @@ const SOFT = 120;
 const SPAN = 4.2;
 const SHARE = 0.15;
 const NEVER = 65535;
+/** Größer wird ein Grundstück nicht, als Teil des Viertels. Hell oder dunkel ist immer ein ganzes. */
+const PLOT = 0.012;
+/** So viel verliert das Licht je Feld hinter der Grenze eines Stadtteils: Hof, Straße, Haus, Wasser. */
+const FADE = [16, 9, 24, 8] as const;
 
 /** Ein Stadtteil: alles, was ein Haus mit Strom versorgt. Ein Feld ist 2 x 2 Stadtpixel. */
 interface District {
@@ -39,8 +43,9 @@ export class Districts {
   /** Licht aller fertigen Stadtteile, und dasselbe samt denen, die gerade angehen. */
   private done = new Uint8Array(0);
   private now = new Uint8Array(0);
-  private next = new Uint8Array(0);
-  private nextKey = '';
+  /** Zu welchem Grundstück jedes Feld gehört, 0 = Straße oder Wasser. */
+  private plot = new Uint16Array(0);
+  private plots = 0;
   private doneKey = '';
   private key = '';
   private canvas = makeCanvas(1, 1);
@@ -58,7 +63,52 @@ export class Districts {
     this.now = new Uint8Array(this.w * this.h);
     this.canvas = makeCanvas(this.w, this.h);
     this.image = this.canvas.getContext('2d')!.createImageData(this.w, this.h);
-    this.doneKey = this.nextKey = this.key = '';
+    this.doneKey = this.key = '';
+    this.divide();
+  }
+  /** Teilt die Blöcke zwischen den Straßen in Grundstücke. Geschnitten wird, wo am wenigsten Haus im Weg steht, also in den Gassen. */
+  private divide(): void {
+    const { w, h } = this;
+    const way = this.city!.way;
+    const most = w * h * PLOT;
+    this.plot = new Uint16Array(w * h);
+    this.plots = 0;
+    const cut = (cells: number[], whole = false): void => {
+      let [x0, y0, x1, y1] = [w, h, 0, 0];
+      for (const j of cells) { const x = j % w; const y = (j - x) / w; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      // Runde Plätze bleiben ganz, ein halb helles Riesenrad sähe kaputt aus.
+      const [bw, bh] = [x1 - x0 + 1, y1 - y0 + 1];
+      const round = whole && Math.abs(bw - bh) < 5 && Math.abs(cells.length / (bw * bh) - Math.PI / 4) < 0.07;
+      if (round || cells.length <= most || Math.max(x1 - x0, y1 - y0) < 8) { this.plots++; for (const j of cells) this.plot[j] = this.plots; return; }
+      const wide = x1 - x0 >= y1 - y0;
+      const [from, size] = wide ? [x0, x1 - x0 + 1] : [y0, y1 - y0 + 1];
+      const built = new Array<number>(size).fill(0);
+      const place = (j: number) => (wide ? j % w : Math.floor(j / w)) - from;
+      for (const j of cells) if (way[j] === 2) built[place(j)]!++;
+      const across = wide ? y1 - y0 + 1 : x1 - x0 + 1;
+      let at = size >> 1;
+      let least = Infinity;
+      for (let k = Math.ceil(size * 0.25); k <= size * 0.75; k++) {
+        const cost = built[k]! / across + (Math.abs(k - size / 2) / size) * 0.5;
+        if (cost < least) [least, at] = [cost, k];
+      }
+      cut(cells.filter((j) => place(j) < at));
+      cut(cells.filter((j) => place(j) >= at));
+    };
+    const seen = new Uint8Array(w * h);
+    const land = (j: number) => way[j] !== 1 && way[j] !== 3;
+    for (let s = 0; s < w * h; s++) {
+      if (seen[s] || !land(s)) continue;
+      seen[s] = 1;
+      const block = [s];
+      for (const j of block) for (const o of [-1, 1, -w, w]) {
+        const n = j + o;
+        if (n < 0 || n >= w * h || Math.abs((n % w) - (j % w)) > 1 || seen[n] || !land(n)) continue;
+        seen[n] = 1;
+        block.push(n);
+      }
+      cut(block, true);
+    }
   }
   private cell(x: number, y: number): number {
     return Math.min(this.h - 1, Math.max(0, y >> 1)) * this.w + Math.min(this.w - 1, Math.max(0, x >> 1));
@@ -101,13 +151,18 @@ export class Districts {
       at[j] = v;
       (order[v] ??= []).push(j);
     }
+    let full = 0;
     order.every((list, v) => {
-      for (const j of list ?? []) { cells.push(j); if (city.way[j] === 1) roads.push(j); }
-      if (cells.length <= most) return true;
+      full += list?.length ?? 0;
+      if (full <= most) return true;
       far = v;
       return false;
     });
-    for (let v = far + 1; v < order.length; v++) for (const j of order[v] ?? []) at[j] = NEVER;
+    this.settle(i, at, far);
+    cells.length = roads.length = 0;
+    const sorted: number[][] = [];
+    for (let j = 0; j < at.length; j++) if (at[j]! < NEVER) (sorted[at[j]!] ??= []).push(j);
+    for (const list of sorted) for (const j of list ?? []) { cells.push(j); if (city.way[j] === 1 && way[j]! < NEVER) roads.push(j); }
     const lamps = city.lamps.map((q, k) => ({ i: k, at: at[this.cell(q.x, q.y)]! })).filter((q) => q.at < NEVER);
     // Die Fenster im Haus zeigen den Fortschritt, die der Nachbarn folgen dem Licht.
     const own = city.own[i]!;
@@ -115,20 +170,36 @@ export class Districts {
     city.windows[i] = [...city.windows[i]!.slice(0, own), ...near.map((n) => n.q)];
     return (this.all[i] = { at, way, far, cells, roads, lamps, windows: near.map((n) => n.at) });
   }
-  private front(i: number, reach: number): number { return reach * (this.of(i).far + SOFT); }
+  /** Das Licht schießt los und wird zum Rand hin langsamer. */
+  private front(i: number, reach: number): number { return (1 - (1 - reach) ** 1.8) * (this.of(i).far + SOFT); }
 
-  /** Füllt dunkle Zwickel, die fast ganz von Licht umgeben sind. Sonst stehen sie wie Flecken in der hellen Stadt. */
-  private close(from: Uint8Array, to: Uint8Array): void {
-    const { w, h } = this;
-    const sum = new Float64Array((w + 1) * (h + 1));
-    for (let y = 0; y < h; y++) for (let x = 0, row = 0; x < w; x++) { row += from[y * w + x]!; sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1]! + row; }
-    const R = 17;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      if (from[y * w + x]! > 250) continue;
-      const [x0, y0, x1, y1] = [Math.max(0, x - R), Math.max(0, y - R), Math.min(w, x + R + 1), Math.min(h, y + R + 1)];
-      const part = (sum[y1 * (w + 1) + x1]! - sum[y0 * (w + 1) + x1]! - sum[y1 * (w + 1) + x0]! + sum[y0 * (w + 1) + x0]!) / ((x1 - x0) * (y1 - y0) * 255);
-      const v = Math.min(1, Math.max(0, (part - 0.5) * 6)) * 255;
-      if (v > to[y * w + x]!) to[y * w + x] = v;
+  /**
+   * Die Grenze eines Stadtteils: Ein Grundstück gehört ganz dazu oder gar nicht, und das eines anderen Hauses bleibt dunkel,
+   * bis dieses selbst angeht. Dahinter läuft das Licht nach wenigen Feldern aus.
+   */
+  private settle(i: number, at: Uint16Array, far: number): void {
+    const { w, h, plot } = this;
+    const { way, spots } = this.city!;
+    const all = new Uint32Array(this.plots + 1);
+    const lit = new Uint32Array(this.plots + 1);
+    for (let j = 0; j < at.length; j++) { all[plot[j]!]!++; if (at[j]! <= far) lit[plot[j]!]!++; }
+    const mine = Array.from(all, (n, k) => k > 0 && lit[k]! * 4 >= n);
+    spots.forEach((q, k) => { if (k !== i) mine[plot[this.cell(q.x, q.y)]!] = false; });
+    mine[plot[this.cell(spots[i]!.x, spots[i]!.y)]!] = true;
+    const rim: number[][] = [[]];
+    for (let j = 0; j < at.length; j++) {
+      const inside = plot[j] ? mine[plot[j]!]! : at[j]! <= far;
+      at[j] = inside ? Math.min(at[j]!, far) : NEVER;
+      if (inside) rim[0]!.push(j);
+    }
+    for (let d = 0; d < rim.length; d++) for (const j of rim[d] ?? []) {
+      if (d && at[j] !== far + d) continue;
+      for (const o of [-1, 1, -w, w]) {
+        const n = j + o;
+        if (n < 0 || n >= w * h || Math.abs((n % w) - (j % w)) > 1) continue;
+        const next = d + FADE[way[n] as 0]!;
+        if (next < SOFT && far + next < at[n]! && at[n]! > far) { at[n] = far + next; (rim[next] ??= []).push(n); }
+      }
     }
   }
   /** Neuer Stand. reach = wie weit jeder Stadtteil schon hell ist, 0 bis 1. */
@@ -152,24 +223,8 @@ export class Districts {
       this.doneKey = full;
       this.done.fill(0);
       reach.forEach((r, i) => { if (r >= 1) pour(this.done, i, this.front(i, 1)); });
-      this.close(this.done, this.done);
     }
     this.now.set(this.done);
-    const grows = reach.filter((r) => r > 0 && r < 1);
-    // Zwickel zwischen zwei Stadtteilen gehen mit an, sobald das neue Licht fast da ist.
-    const late = grows.length ? Math.min(1, Math.max(0, (Math.min(...grows) - 0.75) * 4)) : 0;
-    if (late > 0) {
-      const next = reach.map((r) => (r > 0 ? 1 : 0)).join('');
-      if (next !== this.nextKey) {
-        this.nextKey = next;
-        this.next = this.done.slice();
-        reach.forEach((r, i) => { if (r > 0 && r < 1) pour(this.next, i, this.front(i, 1)); });
-        const all = this.next.slice();
-        this.next.fill(0);
-        this.close(all, this.next);
-      }
-      for (let j = 0; j < this.next.length; j++) if (this.next[j]! * late > this.now[j]!) this.now[j] = this.next[j]! * late;
-    }
     reach.forEach((r, i) => { if (r > 0 && r < 1) pour(this.now, i, this.front(i, r)); });
     const px = new Uint32Array(this.image!.data.buffer);
     for (let j = 0; j < px.length; j++) { const v = this.now[j]!; px[j] = ((255 << 24) | (v << 16) | (v << 8) | v) >>> 0; }
@@ -235,6 +290,18 @@ export class Districts {
       p.cars.rect(cx * PIXEL, cy * PIXEL, 2 * PIXEL, 2 * PIXEL, back < 20 ? '#ffffff' : color, k);
       if (j % 9 === 0) p.light(cx * PIXEL, cy * PIXEL, 34 * PIXEL * k);
       if (j % 4 === 0 && back < 24) p.addHalo(p.glow, color, cx * PIXEL, cy * PIXEL, 20 * PIXEL, 0.6);
+    }
+  }
+  /** Hebt den schon erreichten Teil eines Stadtteils an, als stünde er unter Überspannung. k = wie stark, 0 bis 1. */
+  blaze(p: Painter, i: number, reach: number, k: number): void {
+    const { cells, at } = this.of(i);
+    const front = this.front(i, reach);
+    const step = Math.max(1, Math.round(cells.length / 260));
+    for (let n = 0; n < cells.length; n += step) {
+      const j = cells[n]!;
+      if (at[j]! > front - SOFT / 2) break;
+      // Verteilt statt in Reihen, sonst sähe man das Raster.
+      p.light((j % this.w) * 2 * PIXEL, Math.floor(j / this.w) * 2 * PIXEL, 46 * PIXEL * Math.sqrt(k));
     }
   }
   draw(p: Painter): void {

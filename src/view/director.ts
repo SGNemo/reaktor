@@ -90,7 +90,7 @@ const SURGE = 1.7;
 /** Lacke der Autos. */
 const PAINT = ['#d8dce4', '#e8584a', '#4a86d8', '#f0c040', '#58b08a', '#b89ad8', '#e8e4d8', '#8a94a8'];
 /** So lange läuft das Licht durch die Straßen, bis sein Stadtteil hell ist. */
-const SPREAD = 1.9;
+const SPREAD = 1;
 /** Die Demo merkt sich ihr Ende getrennt, sonst fehlte in der Vollversion später das große Ende. */
 const END = DEMO ? 'demoende' : 'ende';
 
@@ -1044,7 +1044,9 @@ export class Director {
         // Der Block wird taghell, das Haus springt an, sein Licht läuft los. Der Name steht groß daneben.
         this.fest = { i, t: 0 };
         this.born[i] = this.now;
-        fx.shocks.push({ x, y, t: 0, d: 0.45, r: 90, w: 8, screen: true });
+        // Erst der Einschlag über das ganze Bild, dann läuft das Licht durch die Straßen.
+        if (!fx.calm) fx.strikes.push({ x: (x - fx.view.ox) / fx.view.s, y: (y - fx.view.oy) / fx.view.s, t: 0, d: 0.5, r: 260, color: p.style.accent });
+        fx.shocks.push({ x, y, t: 0, d: 0.45, r: 90, w: 8, screen: true }, { x, y, t: -0.05, d: 0.7, r: Math.hypot(p.w, p.h) * 0.8, w: 18, screen: true });
         if (this.mode !== 'chain') fx.kick(5);
         const gift = giftOf(this.g.quarter, i + 1);
         if (gift && this.mode !== 'shop') ui.tip(txt.gift(this.houses[i]!), txt.giftInfo(gift), 6000);
@@ -1244,6 +1246,8 @@ export class Director {
     const s = p.city.spots[i]!;
     const [x, y] = [s.x * PIXEL, s.y * PIXEL];
     p.light(x, y, Math.max(s.w, s.h) * PIXEL * 2.3 * ease(t / 0.18) * clamp((FEST - t) / 0.8, 0, 1));
+    // Der neue Stadtteil ist im ersten Moment überhell und beruhigt sich dann. Dunkler als danach wird er nie.
+    if (t < 1.3) this.districts.blaze(p, i, this.reach[i]!, (this.fx.calm ? 0.5 : 1) * (1 - t / 1.3));
     const lights = p.city.windows[i]!.slice(0, p.city.own[i]);
     const top = Math.min(...lights.map((w) => w.y));
     const high = Math.max(1, Math.max(...lights.map((w) => w.y)) - top);
