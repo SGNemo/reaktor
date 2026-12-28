@@ -19,8 +19,9 @@ export const BOLT = 0.55;
 /** Raster 4 x 4: ab welcher Helligkeit ein Pixel angeht. */
 export const BAYER = `
 float bayer(ivec2 p){
-  int m[16] = int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
-  return (float(m[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0;
+  // Ausgerechnet statt nachgeschlagen, das geht spürbar schneller: 0 8 2 10 / 12 4 14 6 / 3 11 1 9 / 15 7 13 5.
+  int q = p.x ^ p.y;
+  return (float(((q & 1) << 3) | ((p.y & 1) << 2) | (q & 2) | ((p.y & 2) >> 1)) + 0.5) / 16.0;
 }`;
 
 // Ein Bildpunkt hier ist ein Stadtpixel. uLayer: 0 = Fluss, 1 = Becken, 2 = Strom und Glanz, der über der abgedunkelten Stadt liegt.
@@ -35,13 +36,13 @@ uniform vec3 uDeep; uniform vec3 uBody; uniform vec3 uShine;
 uniform vec4 uPools[${POOLS}]; uniform vec4 uHits[${HITS}];
 uniform float uLayer; uniform float uReach; uniform float uStill;
 uniform sampler2D uGrain;
-float hash(vec2 p){ return texture(uGrain, (p + 0.5) / 256.0).r; }
+float hash(vec2 p){ return texelFetch(uGrain, ivec2(p) & 255, 0).r; }
 /** Weiches Rauschen aus einem Bild mit Zufallswerten, das ist viel billiger als Rechnen. */
 float noise(vec2 p){ vec2 f = fract(p); return texture(uGrain, (floor(p) + f * f * (3.0 - 2.0 * f) + 0.5) / 256.0).r; }
 /** Was sich spiegelt: die fertig gerechnete Stadt samt Fenstern. a = 1, wo ein Fenster leuchtet. */
 vec4 mirrored(vec2 p){
-  vec2 uv = clamp((floor(p) + 0.5) / uSize, vec2(0.002), vec2(0.998));
-  return vec4(texture(uCity, uv).rgb, texture(uWindows, uv).a);
+  ivec2 at = ivec2(clamp(p, vec2(1.0), uSize - 2.0));
+  return vec4(texelFetch(uCity, at, 0).rgb, texelFetch(uWindows, at, 0).a);
 }
 /** Fünf Stufen von tief bis hell. Nur an den Grenzen gerastert, so bleiben ruhige Flächen. */
 vec3 tone(float v, float b){
@@ -60,9 +61,10 @@ void main(){
     vec2 to = p - q.xy; float r = length(to);
     if (q.z > 0.0 && r < q.z) { depth = q.z - r; src = q.xy + to / max(r, 0.5) * (q.z + 5.0 + depth * 0.62); power = q.w; pool = 1.0; }
   }
+  float turn = 0.0;
   if (pool < 0.5) {
-    vec4 m = texture(uMask, vUV);
-    if (m.r > 0.5) { depth = m.b * 255.0; float a = m.g * 6.2587; src = p + vec2(cos(a), sin(a)) * (depth * 1.62 + 4.0); }
+    vec4 m = texelFetch(uMask, ivec2(p), 0);
+    if (m.r > 0.5) { depth = m.b * 255.0; turn = m.g * 6.2587; }
   }
   if (depth < 0.0 || (uLayer < 0.5 && pool > 0.5) || (uLayer > 0.5 && uLayer < 1.5 && pool < 0.5)) { finalColor = vec4(0.0); return; }
 
@@ -84,18 +86,20 @@ void main(){
   if (pool < 0.5) power = min(0.7, near);
   vec2 light = texture(uLight, vUV).rg;
   float lit = max(light.r, light.g * uKeep);
+  // So schwach käme beim Rastern überall null heraus, dann lohnt das Rechnen nicht.
+  if (uLayer > 1.5 && power <= 0.2 && wave < 0.029 && light.r < 0.031) { finalColor = vec4(0.0); return; }
 
   // Strom: gezackte Adern, die mit 14 Bildern pro Sekunde springen.
   float beat = uCalm > 0.5 ? floor(uTime * 2.0) * 0.12 : floor(uTime * 14.0) * 0.11;
   float vein = 0.0; float haze = 0.0;
   if (power > 0.02) {
-    float n = noise(p * 0.042 + vec2(beat, -beat * 0.6)) * 0.66 + noise(p * 0.13 - vec2(beat * 1.7, beat)) * 0.34;
-    float edge = abs(n - 0.5);
-    // Der Schein um die Adern fließt ruhig, nur die dünnen Adern selbst springen.
-    float soft = abs(noise(p * 0.045 + vec2(uTime * 0.9, -uTime * 0.6)) - 0.5);
     float here = smoothstep(0.60 - power * 0.22, 0.86 - power * 0.2, noise(p * 0.022 + vec2(uTime * 0.21, 7.0 - uTime * 0.16)) + 0.12);
-    vein = step(edge, 0.007 + 0.004 * power) * floor(smoothstep(0.35, 0.8, here) * 4.0 + 0.5) / 4.0;
-    haze = (1.0 - smoothstep(0.0, 0.05 + 0.07 * power, soft)) * here * power;
+    if (here > 0.35) {
+      float n = noise(p * 0.042 + vec2(beat, -beat * 0.6)) * 0.66 + noise(p * 0.13 - vec2(beat * 1.7, beat)) * 0.34;
+      vein = step(abs(n - 0.5), 0.007 + 0.004 * power) * floor(smoothstep(0.35, 0.8, here) * 4.0 + 0.5) / 4.0;
+    }
+    // Der Schein um die Adern fließt ruhig, nur die dünnen Adern selbst springen.
+    if (here > 0.0) haze = (1.0 - smoothstep(0.0, 0.05 + 0.07 * power, abs(noise(p * 0.045 + vec2(uTime * 0.9, -uTime * 0.6)) - 0.5))) * here * power;
   }
 
   if (uLayer > 1.5) {
@@ -117,8 +121,9 @@ void main(){
   float swell = noise(vec2(p.x * 0.028 + uTime * 0.16, p.y * 0.07 - uTime * 0.32)) * 0.6 + noise(vec2(p.x * 0.07 - uTime * 0.23, p.y * 0.16 + uTime * 0.2)) * 0.4;
   float lift = 0.08 + (0.07 + 0.12 * uStill) * pool + 0.38 * lit * (1.0 - 0.75 * open) - 0.05 * open;
   float low = lift + (swell - 0.5) * (0.42 + 0.35 * lit) + 0.10 * smoothstep(30.0, 0.0, depth);
-  vec3 c = tone(low, b);
-  if (open < 0.5) {
+  vec3 c;
+  if (open > 0.5) c = tone(low, b);
+  else {
     float web = abs(noise(vec2(p.x * 0.045 + uTime * 0.22, p.y * 0.085 + uTime * 0.1)) - noise(vec2(p.x * 0.052 - uTime * 0.2, p.y * 0.078 + 9.0 - uTime * 0.15)));
     float net = (1.0 - smoothstep(0.0, 0.055, web)) * smoothstep(0.3, 0.7, swell + 0.12 * pool + 0.3 * lit);
     c = tone(low + net * (0.26 + 0.4 * lit), b);
@@ -129,6 +134,7 @@ void main(){
   float fade = exp(-depth / (pool > 0.5 ? 34.0 : uReach)) * (pool > 0.5 ? 1.0 : smoothstep(5.0, 12.0, uReach));
   // Weit draußen spiegelt sich nichts mehr.
   if (fade > 0.05) {
+    if (pool < 0.5) src = p + vec2(cos(turn), sin(turn)) * (depth * 1.62 + 4.0);
     float sway = (noise(vec2(p.y * 0.34 - uTime * 1.5, p.x * 0.05 + uTime * 0.3)) - 0.5) * (2.4 + depth * 0.09);
     vec2 at = src + vec2(sway * 2.0, sway * 0.7) + push * 7.0;
     vec4 m = mirrored(at);
@@ -149,8 +155,10 @@ void main(){
   c = mix(c, uShine, lev(b, haze * 0.75) * 0.4);
   c = mix(c, vec3(0.78, 0.97, 1.0), vein * (0.45 + 0.55 * power));
   // Schaum leckt am Ufer.
-  float lap = 1.2 + 1.4 * noise(vec2(p.x * 0.2 + p.y * 0.2, uTime * 0.8));
-  c = mix(c, mix(uBody, uShine, 0.35 + 0.65 * lit), step(depth, lap) * 0.7);
+  if (depth < 2.7) {
+    float lap = 1.2 + 1.4 * noise(vec2(p.x * 0.2 + p.y * 0.2, uTime * 0.8));
+    c = mix(c, mix(uBody, uShine, 0.35 + 0.65 * lit), step(depth, lap) * 0.7);
+  }
   // Ohne Strom in der Nähe ist auch das Wasser Nacht. Becken bleiben zu erkennen, sie gehören zum Spielfeld.
   float awake = max(smoothstep(0.05, 0.6, max(light.r, light.g)), max(power, min(1.0, wave)));
   c *= mix(mix(0.2, 0.5, pool), 1.0, awake);
