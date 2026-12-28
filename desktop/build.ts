@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { build } from 'vite';
 import { NAME, SHOP, STEAM } from '../src/data/name';
 import { ico, png } from './icon';
@@ -22,7 +23,7 @@ const { version } = JSON.parse(readFileSync(join(here, '../package.json'), 'utf8
 
 rmSync(app, { recursive: true, force: true });
 mkdirSync(app, { recursive: true });
-await build({ mode: demo ? 'demo' : 'production', logLevel: 'warn', build: { outDir: join(app, 'web'), emptyOutDir: true } });
+await build({ mode: demo ? 'demo' : 'production', logLevel: 'warn', build: { outDir: join(app, 'web'), emptyOutDir: true, target: 'chrome116' } });
 for (const f of ['main.cjs', 'preload.cjs', 'store.cjs', 'steam.cjs', 'window.cjs']) cpSync(join(here, f), join(app, f));
 writeFileSync(join(app, 'game.json'), JSON.stringify({ name: title, demo, shop: SHOP, steam: steamId, fullId: STEAM.full }));
 writeFileSync(join(app, 'icon.png'), png(256));
@@ -47,6 +48,11 @@ const [out] = await packager({
 });
 // Electron bringt über 50 Sprachen für seine eigenen Menüs mit. Zwei reichen.
 for (const f of readdirSync(join(out!, 'locales'))) if (!/^(de|en-US)\.pak$/.test(f)) rmSync(join(out!, 'locales', f));
+// Übersetzer für WebGPU, das Spiel zeichnet mit WebGL. Ältere Fassungen haben sie noch nicht.
+for (const f of ['dxcompiler.dll', 'dxil.dll']) rmSync(join(out!, f), { force: true });
+// Die Lizenzen von Chrome sind viele MB Text. Sie müssen mit, aber gepackt.
+writeFileSync(join(out!, 'LICENSES.chromium.html.gz'), gzipSync(readFileSync(join(out!, 'LICENSES.chromium.html')), { level: 9 }));
+rmSync(join(out!, 'LICENSES.chromium.html'));
 // Ins Paket gehören die Lizenzen sichtbar daneben, nicht nur versteckt im Archiv.
 cpSync(join(app, 'web/lizenzen.txt'), join(out!, 'LIZENZEN.txt'));
 console.log(out);

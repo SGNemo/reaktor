@@ -1,6 +1,12 @@
 # Windows-Version und Demo
 
-Gleiche Dateien wie im Browser, eingepackt in Electron. Electron statt Tauri, weil es seine eigene, immer gleiche Chrome-Fassung mitbringt (WebGL und Ton laufen überall gleich) und weil Steam-Overlay und Erfolge damit erprobt sind (`steamworks.js`). Dafür ist das Paket rund 145 MB groß.
+Gleiche Dateien wie im Browser, eingepackt in Electron. Electron statt Tauri, weil es seine eigene, immer gleiche Chrome-Fassung mitbringt (WebGL und Ton laufen überall gleich) und weil Steam-Overlay und Erfolge damit erprobt sind (`steamworks.js`).
+
+**Größe:** rund 201 MB auf der Platte, 94 MB als ZIP (vorher 312 und 146). Fast alles davon ist Chrome, das Spiel selbst ist 1 MB groß.
+- Electron bleibt fest auf 26 (Chrome 116). Neuere Fassungen sind deutlich größer, bei 45 ist allein die exe 85 MB schwerer. Alte Fassungen bekommen keine Sicherheits-Updates. Das ist hier vertretbar, weil das Spiel nie ins Netz geht und nur eigene Dateien lädt. Kommt je etwas aus dem Netz dazu, erst Electron erneuern.
+- Vor dem Release neu entscheiden, falls es auf echten PCs mit neuer Grafikkarte oder neuem Treiber Probleme gibt. Zurück geht es über die Nummer in `desktop/package.json`, das kostet die 110 MB wieder.
+- Browser-Funktionen, die Chrome 116 nicht kennt, soll `tests/desktop.test.ts` finden. Älter geht kaum, `protocol.handle` in `main.cjs` braucht 25.
+- Tauri mit WebView2 wäre viel kleiner, ist aber verworfen: Unter Proton auf dem Steam Deck läuft es nicht verlässlich, und das Steam-Overlay geht dort nur über einen Umweg mit einem zweiten, unsichtbaren Fenster.
 
 ## Bauen
 - `npm run desktop` baut die Vollversion, `npm run desktop -- demo` die Demo, nach `desktop/out/`. `zip` dahinter packt sie ein, `linux` baut zum Testen für Linux.
