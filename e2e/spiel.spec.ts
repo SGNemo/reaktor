@@ -591,3 +591,19 @@ test('Der Hinweis unten links gibt den Blick frei, wenn man dort zielt', async (
   await page.mouse.move(900, 200);
   await expect(tip).not.toHaveClass(/near/);
 });
+
+test('Details: Niedrig gilt sofort und bleibt gemerkt', async ({ page }) => {
+  await page.goto('./?seed=1&test');
+  await page.waitForSelector('body.ready');
+  const lean = () => page.evaluate(() => (window as unknown as { reaktor: { painter: { lean: boolean } } }).reaktor.painter.lean);
+  await page.click('#bMenu');
+  await page.click('#detail-low');
+  await expect(page.locator('#detail-low')).toHaveAttribute('aria-pressed', 'true');
+  expect(await lean()).toBe(true);
+  await page.reload();
+  await page.waitForSelector('body.ready');
+  expect(await lean()).toBe(true);
+  await page.click('#bMenu');
+  await page.click('#detail-high');
+  expect(await lean()).toBe(false);
+});

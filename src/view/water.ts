@@ -14,37 +14,19 @@ export const SPLASH = 1.5;
 /** So lange zuckt der Strom, der durchs Becken springt. */
 export const BOLT = 0.55;
 
-/** Liest die fertige Stadt an einer beliebigen Stelle. Stadt und Spiegelung benutzen dieselbe Funktion. */
-export const CITY_LIB = `
-uniform sampler2D uDark; uniform sampler2D uLit; uniform sampler2D uLight;
-uniform sampler2D uMap;
-uniform vec2 uSize; uniform float uKeep; uniform float uNight; uniform float uShade; uniform float uClock;
+/** Raster 4 x 4: ab welcher Helligkeit ein Pixel angeht. */
+export const BAYER = `
 float bayer(ivec2 p){
   int m[16] = int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
   return (float(m[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0;
-}
-// Licht läuft zuerst die Straßen entlang, dann erst über Höfe und Dächer. Darum brauchen Blöcke mehr davon als Straßen.
-// Die Kette verdunkelt nur, was gerade nicht beleuchtet wird: So leuchtet jede Explosion wirklich in die Nacht.
-vec3 cityAt(vec2 uv){
-  vec2 at = floor(uv * uSize);
-  float b = bayer(ivec2(at));
-  vec4 light = texture(uLight, uv);
-  vec2 map = texture(uMap, uv).rg;
-  float need = mix(0.35 + 0.65 * b, 0.6 * b + 0.02, map.r);
-  // Wolken ziehen als breite Schatten über die helle Stadt.
-  float cloud = 0.86 + 0.14 * sin(at.x * 0.013 + uClock * 0.21 + 1.7 * sin(at.y * 0.017 - uClock * 0.13));
-  float glow = min(1.0, map.g * cloud);
-  vec3 lit = texture(uLit, uv).rgb;
-  vec3 c = mix(texture(uDark, uv).rgb * uNight, lit, step(need, light.g) * clamp(uKeep * (0.25 + 1.3 * glow), 0.0, 1.0));
-  c *= 1.0 - uShade;
-  return mix(c, lit, step(need, light.r) * (1.0 - 0.3 * uShade));
 }`;
 
 // Ein Bildpunkt hier ist ein Stadtpixel. uLayer: 0 = Fluss, 1 = Becken, 2 = Strom und Glanz, der über der abgedunkelten Stadt liegt.
 const FRAG = `#version 300 es
 precision highp float; precision highp int;
 in vec2 vUV; out vec4 finalColor;
-${CITY_LIB}
+uniform vec2 uSize; uniform float uKeep;
+uniform sampler2D uCity; uniform sampler2D uLight;${BAYER}
 uniform sampler2D uMask; uniform sampler2D uWindows;
 uniform float uTime; uniform float uCalm;
 uniform vec3 uDeep; uniform vec3 uBody; uniform vec3 uShine;
@@ -54,11 +36,10 @@ uniform sampler2D uGrain;
 float hash(vec2 p){ return texture(uGrain, (p + 0.5) / 256.0).r; }
 /** Weiches Rauschen aus einem Bild mit Zufallswerten, das ist viel billiger als Rechnen. */
 float noise(vec2 p){ vec2 f = fract(p); return texture(uGrain, (floor(p) + f * f * (3.0 - 2.0 * f) + 0.5) / 256.0).r; }
-/** Was sich spiegelt. a = 1, wo ein Fenster leuchtet. */
+/** Was sich spiegelt: die fertig gerechnete Stadt samt Fenstern. a = 1, wo ein Fenster leuchtet. */
 vec4 mirrored(vec2 p){
   vec2 uv = clamp((floor(p) + 0.5) / uSize, vec2(0.002), vec2(0.998));
-  vec4 w = texture(uWindows, uv);
-  return vec4(cityAt(uv) * (1.0 - w.a) + w.rgb, w.a);
+  return vec4(texture(uCity, uv).rgb, texture(uWindows, uv).a);
 }
 /** Fünf Stufen von tief bis hell. Nur an den Grenzen gerastert, so bleiben ruhige Flächen. */
 vec3 tone(float v, float b){
@@ -190,9 +171,10 @@ export class Water {
   private n = 0;
   private wet = false;
   private grain = grain();
-  /** Läuft gerade etwas übers Wasser? Dann jedes Bild rechnen, sonst reicht jedes zweite. */
+  /** Läuft gerade etwas übers Wasser? */
   private busy = false;
   private odd = false;
+  private shone = false;
   private fresh = true;
 
   constructor() {
@@ -205,7 +187,7 @@ export class Water {
     for (const root of this.roots) for (const c of root.removeChildren()) { const m = c as Mesh; const s = m.shader; m.geometry.destroy(); m.destroy(); s?.destroy(); }
   }
   /** Neue Stadt, neues Wasser. */
-  build(w: number, h: number, plan: CityPlan['water'], vertex: string, sources: Record<'uDark' | 'uLit' | 'uLight' | 'uMap' | 'uMask' | 'uWindows', TextureSource>, city: UniformGroup): void {
+  build(w: number, h: number, plan: CityPlan['water'], vertex: string, sources: Record<'uCity' | 'uLight' | 'uMask' | 'uWindows', TextureSource>, city: UniformGroup): void {
     this.fresh = true;
     this.wet = !plan.dry;
     const u = this.group.uniforms;
@@ -267,8 +249,11 @@ export class Water {
     this.river.visible = this.wet;
     this.pools.visible = this.n > 0;
     this.shine.visible = this.busy && (this.wet || this.n > 0);
+    // Fluss und Glanz wechseln sich mit den Becken ab, jedes kommt also jedes zweite Bild dran.
     this.odd = !this.odd;
-    if (this.odd && !this.busy && !this.fresh) return;
+    if (this.shine.visible && !this.shone) this.fresh = true;
+    this.shone = this.shine.visible;
+    const due = [this.fresh || !this.odd, this.fresh || this.odd, this.fresh || !this.odd];
     this.fresh = false;
     const { height: h } = this.maps[0]!;
     let [x0, y0, x1, y1] = [1e9, 1e9, 0, 0];
@@ -276,11 +261,11 @@ export class Water {
       const [x, y, r] = (u.uPools as Float32Array).subarray(i * 4) as unknown as [number, number, number];
       [x0, y0, x1, y1] = [Math.min(x0, x - r - 1), Math.min(y0, y - r - 1), Math.max(x1, x + r + 1), Math.max(y1, y + r + 1)];
     }
-    if (this.wet) this.area(0, this.bank[0], 0, this.bank[1], h);
-    if (this.n) this.area(1, x0, y0, x1, y1);
+    if (this.wet && due[0]) this.area(0, this.bank[0], 0, this.bank[1], h);
+    if (this.n && due[1]) this.area(1, x0, y0, x1, y1);
     if (this.wet) [x0, y0, x1, y1] = [Math.min(x0, this.bank[0]), 0, Math.max(x1, this.bank[1]), h];
-    if (this.shine.visible) this.area(2, x0, y0, x1, y1);
-    [this.river, this.pools, this.shine].forEach((s, i) => { if (s.visible) renderer.render({ container: this.roots[i]!, target: this.maps[i]!, clear: true }); });
+    if (this.shine.visible && due[2]) this.area(2, x0, y0, x1, y1);
+    [this.river, this.pools, this.shine].forEach((s, i) => { if (s.visible && due[i]) renderer.render({ container: this.roots[i]!, target: this.maps[i]!, clear: true }); });
   }
 }
 

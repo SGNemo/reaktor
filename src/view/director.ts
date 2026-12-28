@@ -197,6 +197,8 @@ export class Director {
   /** Musik des Viertels. Je mehr Häuser leuchten, desto voller klingt sie. */
   music(): void { muffle(this.mode === 'shop'); sfx.place(this.g.quarter, this.city / this.houses.length); }
   set calm(v: boolean) { this.fx.calm = this.lamps.calm = v; this.p.fxGlow.node.alpha = v ? 0.6 : 1; }
+  /** Schwacher Rechner: weniger Funkenflug. */
+  set lean(v: boolean) { this.fx.lean = v; }
   get cityShown(): number { return this.city; }
 
   // ---------- Run ----------
@@ -1311,10 +1313,11 @@ export class Director {
     const px = (fx.view.s > 0.78 ? 3 : 2) * (p.w < 640 && fx.view.s < 0.5 ? 0.75 : 1);
     const e = grow * px * ((hit ? 1.25 : 1) + beat);
     if (playing && !high) p.light(sx, sy, (hit ? 42 : 20) * Math.max(0.6, fx.view.s));
-    p.addDisc(p.yards, '#06040f', sx, ground, tex.width * e * 0.66 * (1 - 0.6 * high), 0.72 * dim);
+    p.addDisc(p.yards, '#06040f', sx, ground, (tex.width * 0.66 + 1) * e * (1 - 0.6 * high), 0.8 * dim);
     p.addHalo(p.glow, color, sx, sy, tex.width * e * (hit ? 1.7 : 1.15), (hit ? 1 : 0.6) * dim * dim);
     const mark = a?.hits.get(q.id);
-    if (mark) p.bodies.put(p.outlines[q.kind], sx - (tex.width / 2 + 1) * e, sy - (tex.height / 2 + 1) * e, (tex.width + 2) * e, (tex.height + 2) * e, mark);
+    // Ohne Markierung ist der Umriss dunkel: So hebt sich ein oranger Brocken auch von einer orangen Straße ab.
+    p.bodies.put(p.outlines[q.kind], sx - (tex.width / 2 + 1) * e, sy - (tex.height / 2 + 1) * e, (tex.width + 2) * e, (tex.height + 2) * e, mark || '#06040f', mark ? 1 : dim);
     p.bodies.put(tex, sx - (tex.width * e) / 2, sy - (tex.height * e) / 2, tex.width * e, tex.height * e, 0xffffff, dim);
     if (p.look.pools && !high && (this.replay ? this.zones : this.field.zones).some((z) => Math.hypot(z.x - q.x, z.y - q.y) < z.r - 12)) drawMirror(p, sx, sy, tex.width * e, p.style.kinds[q.kind], fx.calm ? 0 : now, dim);
     KIND_LOOKS[q.kind].mark?.(p, { q, x: sx, y: sy, size: tex.width * e, px: e, alpha: back < 1 ? dim * 0.5 : dim, now: fx.calm ? 0 : now, fx, ps });

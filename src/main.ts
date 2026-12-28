@@ -10,6 +10,7 @@ import { tick } from './view/music';
 import { click, hover, sample, welcomeGo } from './view/sfx';
 import { isAwake, rest, setVolume, voices, wake as wakeSound } from './view/sound';
 import { keepOld, loadGame, loadSettings, oldGame, saveGame, saveSettings } from './view/storage';
+import { DETAILS, Pace } from './view/pace';
 import { DemoEnd } from './view/demoEnd';
 import { DEMO, DESKTOP } from './view/edition';
 import { ICONS } from './view/icons';
@@ -45,7 +46,7 @@ async function boot(): Promise<void> {
   // ?seed=1 macht einen Durchlauf wiederholbar (für Tests).
   const seed = Number(new URLSearchParams(location.search).get('seed')) || Math.floor(Math.random() * 2 ** 31);
   const d = new Director(painter, game, makeRng(seed), settings.calm);
-  let quality = 1;
+  const pace = new Pace(settings.detail);
   let big = 1;
   let at = 1e9;
   const move = (e: PointerEvent) => { at = e.clientY / big; d.move(e.clientX / big, at); };
@@ -62,7 +63,8 @@ async function boot(): Promise<void> {
     document.body.style.setProperty('--u', String(big));
     document.body.classList.toggle('big', big > 1);
     document.body.classList.toggle('low', innerHeight / big < 740);
-    painter.resize(Math.max(320, Math.ceil(innerWidth / big)), Math.max(320, Math.ceil(innerHeight / big)), quality * Math.ceil(big * 2) / 2);
+    painter.resize(Math.max(320, Math.ceil(innerWidth / big)), Math.max(320, Math.ceil(innerHeight / big)), pace.stage ? (pace.stage === 1 ? 1 : 0.7) / Math.min(2, devicePixelRatio || 1) : Math.ceil(big * 2) / 2);
+    painter.lean = d.lean = pace.stage > 0;
     d.fit();
     if (ending.open) ending.layout();
   };
@@ -225,6 +227,21 @@ async function boot(): Promise<void> {
   calm.onchange = () => { settings.calm = d.calm = calm.checked; document.body.classList.toggle('calm', settings.calm); saveSettings(settings); };
   const large = $<HTMLInputElement>('large');
   large.checked = settings.large;
+  const showDetail = () => $('details').replaceChildren(...DETAILS.map((id) => {
+    const b = el('button', 'flat', t.details[id]);
+    b.id = 'detail-' + id;
+    b.setAttribute('aria-pressed', String(id === settings.detail));
+    b.onclick = () => {
+      settings.detail = id;
+      pace.choose(id);
+      saveSettings(settings);
+      resize();
+      showDetail();
+      $(b.id).focus();
+    };
+    return b;
+  }));
+  showDetail();
   large.onchange = () => { settings.large = large.checked; saveSettings(settings); resize(); };
   // Neu laden statt umbauen: So ist wirklich jede Stelle in der neuen Sprache. Das Menü geht danach von selbst wieder auf.
   $('langs').replaceChildren(...LANGS.map(({ id, name }) => {
@@ -300,13 +317,12 @@ async function boot(): Promise<void> {
   badge();
   setInterval(badge, 500);
   let last = performance.now();
-  let slow = 0;
   let idle4 = 0;
   const frame = (ts: number) => {
     const raw = (ts - last) / 1000;
     last = ts;
-    // Schwacher Rechner: einmal mit weniger Bildpunkten zeichnen, statt zu ruckeln.
-    if (raw > 0.024 && raw < 0.2) { if (++slow > 120 && quality === 1) { quality = 0.6; resize(); } } else if (slow > 0) slow--;
+    // Schwacher Rechner: weniger Details, statt zu ruckeln. Gemessen wird nur, während die Stadt zu sehen ist.
+    if (!held && !ending.open && !inMenu() && d.mode !== 'shop' && pace.frame(raw)) resize();
     if (ending.open) {
       if (!held) { ending.update(Math.min(0.05, Math.max(0, raw))); ending.draw(); }
     } else if (!held) {

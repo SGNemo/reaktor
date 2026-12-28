@@ -52,6 +52,8 @@ export interface Hole extends Point { id: ComboId; armed: boolean; t: number; st
 /** Alle laufenden Effekte. Zeitangaben in Sekunden, Orte in Feldeinheiten, außer screen = true. */
 export class Effects {
   calm = false;
+  /** Schwacher Rechner: weniger Funkenflug. */
+  lean = false;
   /** Sehr lange Kette: Kleine Auftritte, die oft vorkommen, werden schmaler, damit der Hauptweg zu sehen bleibt. */
   crowded = false;
   rings: Ring[] = [];
@@ -152,7 +154,7 @@ export class Effects {
   ring(x: number, y: number, r: number, d: number, color: string, w: number): void { this.rings.push({ x, y, r, d, color, w, t: 0 }); }
   float(text: string, x: number, y: number, size: number, color: string, d: number, screen = false): void { this.floats.push({ text, x, y, size, color, d, t: 0, screen }); }
   burst(x: number, y: number, color: string, n: number, v = 1): void {
-    if (this.calm) n = Math.ceil(n / 3);
+    if (this.calm || this.lean) n = Math.ceil(n / (this.calm ? 3 : 2));
     for (let i = 0; i < n && this.bits.length < 650; i++) {
       const a = rnd() * TAU;
       const q = (60 + rnd() * 250) * v;
