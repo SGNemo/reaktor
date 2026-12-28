@@ -563,7 +563,7 @@ test.describe('Englischer Browser', () => {
     await expect(page.locator('body.ready')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('#bTree')).toContainText('Skills');
-    await expect(page.locator('#tip')).toContainText('The city is dark');
+    await expect(page.locator('#tip')).toContainText('How to play');
     await page.evaluate(() => { const g = (window as any).reaktor.d.g; g.total = 700; g.quarters.altstadt = { total: 700, wonAt: 0 }; g.strom = 300; g.run = 4; });
     await page.locator('#bMenu').click();
     await page.locator('#lang-de').click();

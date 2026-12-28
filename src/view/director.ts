@@ -99,6 +99,8 @@ export class Director {
   /** Zeit seit dem letzten Bild, für alles, was weich an- und ausgeht. */
   private drawn = 0;
   private lapse = 0;
+  /** Wann der Funke zuletzt etwas getroffen hätte. */
+  private aimedAt = -9;
   /** Teilchen, die beim Zielen erst ab der dritten Welle platzen. Ihre Hinweise bleiben weg. */
   private deep: { aim: Aim | null; at: Set<string> } = { aim: null, at: new Set() };
   /** Jackpots dieses Runs. Nur der erste bekommt den großen Auftritt, wenn der Kreis geschlossen ist. */
@@ -710,7 +712,7 @@ export class Director {
     }
     if (wish) {
       this.news.push(txt.wishNews(wish.text, ui.fmt(wish.reward)));
-      this.playWish(this.houses[wish.house - 1]!, wish.text, wish.reward);
+      this.playWish(wish.text, wish.reward);
     }
     fx.banner = null;
     fx.past = [];
@@ -769,10 +771,10 @@ export class Director {
     return { x: s.x * PIXEL, y: s.y * PIXEL };
   }
   /** Wunsch erfüllt: Münzen, Melodie, und auf einer Kreuzung steht ein kleines Andenken. */
-  private playWish(who: string, text: string, reward: number): void {
+  private playWish(text: string, reward: number): void {
     const { fx, p } = this;
     const at = p.city.keepsakes[wishesDone(this.g) - 1];
-    ui.tip(txt.wishDone(who), txt.wishDoneInfo(text, ui.fmt(reward)), 6000);
+    ui.tip(txt.wishDone, txt.wishDoneInfo(text, ui.fmt(reward)), 6000);
     sfx.wish();
     if (!at) return;
     const [x, y] = [at.x * PIXEL, at.y * PIXEL];
@@ -1045,6 +1047,7 @@ export class Director {
     const a = this.takeAim();
     this.lapse = clamp(now - this.drawn, 0, 0.1);
     this.drawn = now;
+    if (a?.chain.length) this.aimedAt = now;
     (this.replay ? this.zones : f.zones).forEach((zone, i) => p.look.zone?.(p, { zone, soon: a?.chain.zones[i], x: X(zone.x), y: Y(zone.y), r: zone.r * view.s, scale: view.s, now: fx.calm ? 0 : now, power: p.look.pools ? currentIn(fx, zone, now) : 0 }));
     p.water.frame(now, fx);
     drawBolts(p, fx);
@@ -1314,8 +1317,11 @@ export class Director {
     const toward = (v: number, to: number, time: number) => v + (to - v) * (1 - Math.exp(-this.lapse / time));
     const found = a?.hits.get(q.id);
     if (found) look.mark = found;
-    look.pick = toward(look.pick ?? 0, found ? 1 : 0, found ? 0.05 : 0.11);
-    look.back = toward(look.back ?? 1, a?.chain.length && !hit ? 0.62 : 1, 0.2);
+    // Wandert die Maus schnell, wechselt das Ziel ständig. Neu markiert wird darum erst, wenn es kurz steht. Was markiert ist und bleibt, bleibt an.
+    const on = !!a && !!found && (now - a.born > 0.07 || (look.pick ?? 0) > 0.4);
+    look.pick = toward(look.pick ?? 0, on ? 1 : 0, on ? 0.05 : 0.11);
+    // Blass bleibt noch einen Moment, damit das Feld nicht pumpt, wenn die Maus kurz nichts trifft.
+    look.back = toward(look.back ?? 1, this.mode === 'aim' && now - this.aimedAt < 0.5 && !on ? 0.62 : 1, 0.2);
     const { pick } = look;
     const dim = playing ? look.back : 0.32;
     const sx = fx.X(x);

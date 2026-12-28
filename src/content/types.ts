@@ -52,8 +52,8 @@ export interface ComboInfo {
 }
 export interface SkillInfo {
   name: string;
-  /** Ein kurzer Satz ohne Zahlen. Das Fenster zeigt „jetzt“ und „danach“ von selbst. */
-  text: string;
+  /** Ein kurzer Satz, was neu ist. Fehlt bei reinen Verstärkungen: Das Fenster zeigt „jetzt“ und „danach“ von selbst. */
+  text?: string;
   /** Richtung im Baum. Der Ring ergibt sich aus quarter, die Reihenfolge im Ring aus der Reihenfolge in der Datei. */
   branch: BranchId;
   /** Pixelbild aus src/view/icons.ts. Fehlt es: das der neuen Art oder des Astes. */
@@ -125,8 +125,6 @@ export interface QuarterInfo {
 }
 /** Wunsch eines Bewohners: kein Zeitlimit, kein Scheitern. Er verrät nie eine Kombi. */
 export interface WishInfo {
-  /** Was der Bewohner sagt, eine Zeile mit Witz. Er wohnt in dem Haus, mit dem der Wunsch kommt. */
-  says: string;
   /** Das Ziel dahinter, zum Beispiel '3 Brocken in einer Kette'. */
   text: string;
   /** chain = am Stück in einer Kette, run = in einem Run, ever = zählt über alle Runs weiter. */

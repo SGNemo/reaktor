@@ -111,7 +111,7 @@ export class BoxView {
     for (const id of mine) {
       const s = SKILLS[id]!;
       const on = g.plugged.includes(id);
-      const b = this.pick('plug-' + id, this.act.icon(id), s.name, s.text, BRANCHES[s.branch].color, on, on ? t.on : t.off, info);
+      const b = this.pick('plug-' + id, this.act.icon(id), s.name, s.text ?? '', BRANCHES[s.branch].color, on, on ? t.on : t.off, info);
       b.disabled = !slots;
       b.onclick = () => this.act.plug(id);
       list.append(b);
@@ -165,7 +165,9 @@ export class BoxView {
     };
     b.onpointerenter = b.onfocus = tell;
     if (this.told[id.split('-')[0]!] === id) tell();
-    b.append(el('i', 'lever'), img, el('b', '', name), el('small', '', state));
+    // An und aus zeigt der Hebel. Als Wort steht nur da, was er nicht zeigt.
+    const plain: readonly string[] = [t.on, t.off, t.inField, t.pause];
+    b.append(el('i', 'lever'), img, el('b', '', name), ...(plain.includes(state) ? [] : [el('small', '', state)]));
     return b;
   }
 }

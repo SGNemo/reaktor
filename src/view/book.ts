@@ -1,24 +1,15 @@
-import { COMBOS, KINDS, QUARTER_IDS, QUARTERS, type ComboId } from '../content';
+import { COMBOS, KINDS, QUARTER_IDS, QUARTERS } from '../content';
 import { percent } from '../content/format';
-import { COMBO_LOOKS, QUARTER_LOOKS } from '../content/looks';
 import { isQuarterOpen, stats, type GameState } from '../core/game';
 import { $, el } from './dom';
-import { sketchUrl } from './sketch';
+import { recipeUrl } from './sketch';
 import { t } from '../lang';
-
-/** Farbe des Buntstifts. Was fast weiß ist, sähe man auf dem Papier nicht. */
-const crayon = (id: ComboId): string => {
-  const { color, spot } = COMBO_LOOKS[id];
-  const n = parseInt(color.slice(1), 16);
-  return Math.min(n >> 16, (n >> 8) & 255, n & 255) > 170 ? spot.glow : color;
-};
 
 /** Das Merkheft: Regeln der offenen Viertel und schon entdeckte Kombis. Von unentdeckten verrät es nichts, auch keine Anzahl. */
 export function renderBook(g: GameState): void {
   const st = stats(g);
-  const note = (name: string, text: string, color: string, here = '', sketch?: HTMLElement) => {
+  const note = (name: string, text: string, here = '', sketch?: HTMLElement) => {
     const n = el('div', 'entry' + (sketch ? ' drawn' : ''));
-    n.style.setProperty('--c', color);
     const words = el('div');
     words.append(el('b', '', name));
     if (here) words.append(el('i', '', here));
@@ -35,13 +26,13 @@ export function renderBook(g: GameState): void {
   };
   const rules = QUARTER_IDS.filter((id) => QUARTERS[id].rule && isQuarterOpen(g, id))
     .sort((a, b) => Number(b === g.quarter) - Number(a === g.quarter))
-    .map((id) => note(QUARTERS[id].name, QUARTERS[id].rule!, QUARTER_LOOKS[id].style.accent, id === g.quarter ? t.youAreHere : ''));
+    .map((id) => note(QUARTERS[id].name, QUARTERS[id].rule!, id === g.quarter ? t.youAreHere : ''));
   const b = t.basics;
   const basics = [
-    note(b.chain, b.chainInfo, '#5fe3ff'),
-    note(b.gold, b.goldInfo, '#ffd23f'),
-    note(b.jackpot, b.jackpotInfo(st.jackpotAt), '#ffd23f'),
-    note(b.clear, b.clearInfo(percent(st.clearBonus)), '#7dff9a'),
+    note(b.chain, b.chainInfo),
+    note(b.gold, b.goldInfo),
+    note(b.jackpot, b.jackpotInfo(st.jackpotAt)),
+    note(b.clear, b.clearInfo(percent(st.clearBonus))),
   ];
   const combos = g.found.map((id) => {
     const { name, text, parts, combos: both } = COMBOS[id];
@@ -50,9 +41,9 @@ export function renderBook(g: GameState): void {
     const img = el('img');
     img.alt = kinds.map((k) => KINDS[k].name).join(' + ');
     img.draggable = false;
-    img.src = sketchUrl(id, kinds, crayon(id));
+    img.src = recipeUrl(id, kinds);
     pic.append(img);
-    return note(name, text, crayon(id), '', pic);
+    return note(name, text, '', pic);
   });
   // Ein leerer Platz fürs nächste Bild, solange noch etwas fehlt. Wie viele es sind, bleibt offen.
   if (g.found.length < Object.keys(COMBOS).length) {
