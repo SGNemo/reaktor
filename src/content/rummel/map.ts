@@ -1,5 +1,6 @@
 import { art, BUILT, GROUND, type Kit, OPEN, tint, WATER } from '../../view/mapkit';
 import type { CityPlan } from '../../view/style';
+import { balloon, camp, castle, cups, flume, garden, kraken, maze, rail, ship, slide, stage, tower, trucks, wagons } from './places';
 
 const PAINT = ['#d84a78', '#d8a83c', '#4aa8c8', '#8a68c8', '#5aa878'] as const;
 const WHITE = '#ece0ea';
@@ -31,7 +32,7 @@ function build(k: Kit): void {
   // Der Festplatz ist ausgetreten, ohne klare Kante: breit um die Budengasse, rund ums Riesenrad.
   const walk = 0.645;
   const [rx, ry] = at(0.265, 0.335).map(even) as [number, number];
-  const R = Math.round(Math.min(H * 0.19, W * 0.13, 70));
+  const R = Math.round(Math.min(H * 0.14, W * 0.13, 96));
   for (let u = -0.02; u < 1.03; u += 0.02) { const [x, y] = at(u, walk - 0.06 + 0.02 * Math.sin(u * 19)); sand(x, y, H * (0.17 + 0.025 * Math.sin(u * 31))); }
   sand(rx, ry, R + 34);
   for (let u = 0.55; u < 0.96; u += 0.02) { const [x, y] = at(u, 0.24); sand(x, y, H * 0.19); }
@@ -40,8 +41,9 @@ function build(k: Kit): void {
 
   // See mit Tanzhalle
   const [lx, ly] = at(0.155, 0.845);
-  const lake: [number, number][] = [[-0.115, -8], [-0.05, -20], [0.03, -14], [0.12, -17], [0.135, 6], [0.05, 17], [-0.06, 14], [-0.12, 10], [-0.115, -8]].map(([x, y]) => (turn ? [lx + y! * 0.8, ly + x! * W] : [lx + x! * W, ly + y!]) as [number, number]);
-  for (const [grow, c] of [[2, k.plan.water.shore], [0, k.plan.water.color]] as const) k.curve(lake, (x, y) => { k.disc(x, y, 15 + grow, c, WATER); k.line(x, y, lx, ly, 5, c, WATER); });
+  const tall = Math.max(1, H / 430);
+  const lake: [number, number][] = [[-0.115, -8], [-0.05, -20], [0.03, -14], [0.12, -17], [0.135, 6], [0.05, 17], [-0.06, 14], [-0.12, 10], [-0.115, -8]].map(([x, y]) => (turn ? [lx + y! * tall * 0.8, ly + x! * W] : [lx + x! * W, ly + y! * tall]) as [number, number]);
+  for (const [grow, c] of [[2, k.plan.water.shore], [0, k.plan.water.color]] as const) k.curve(lake, (x, y) => { k.disc(x, y, 15 * tall + grow, c, WATER); k.line(x, y, lx, ly, Math.round(9 * tall), c, WATER); });
 
   // Wege: der Eingang führt genau auf die Spiegelachse, quer dazu die große Budengasse.
   const lane = even((turn ? w : h) * walk);
@@ -98,22 +100,53 @@ function build(k: Kit): void {
   for (let i = 4; i < 26; i += 2) k.rect(lx + 21 + i, ly + 2, 1, 4, '#a8785a', OPEN);
   // Bahnhof der Achterbahn
   k.house(10, sx, sy, 52, 30, (x, y) => { k.gable(x - 22, y - 2, 44, 12, 9, '#c83a78', true); for (let i = 0; i < 44; i += 6) k.rect(x - 21 + i, y - 10, 3, 2, i % 4 ? '#ffd23c' : '#ffffff'); k.rect(x - 1, y - 20, 1, 10, '#ffeefb'); k.rect(x, y - 20, 6, 4, '#4fd0ff'); });
-  k.house(11, rx, ry, 78, 78, (x, y) => {
-    k.disc(x, y, 38, '#42204e', OPEN); k.hoop(x, y, 38, 1, '#ff9adf'); for (let a = 0; a < 6.28; a += 0.262) k.panes(x + Math.cos(a) * 36 - 1, y + Math.sin(a) * 36 - 1, 2, 2); k.flat(x - 12, y + 25, 24, 7, 5, '#8a3f94', { plain: true });
+  const g = Math.max(20, Math.min(58, R - 8));
+  k.house(11, rx, ry, g * 2 + 2, g * 2 + 2, (x, y) => {
+    k.disc(x, y, g, '#42204e', OPEN); k.hoop(x, y, g, 1, '#ff9adf'); for (let a = 0; a < 6.28; a += 0.262) k.panes(x + Math.cos(a) * (g - 2) - 1, y + Math.sin(a) * (g - 2) - 1, 2, 2); k.flat(x - 12, y + g - 13, 24, 7, 5, '#8a3f94', { plain: true });
   }, false);
 
   // Budengasse: Marktstände dicht an dicht zu beiden Seiten, dazwischen Lichterketten.
-  const stall = (x: number, y: number, n: number) => { if (k.free(x - 1, y - 1, n * 4 + 2, 9, OPEN)) booth(k, x, y, n, k.pick(PAINT)); };
-  for (let a = 6; a < W - 12; ) { const n = k.int(2, 5); if (turn) { stall(lane - 11 - n * 4, a, n); stall(lane + 10, a, n); a += 11; } else { stall(a, lane + 10, n); if (k.r() < 0.6) stall(a, lane - 18, n); a += n * 4 + k.int(3, 7); } }
-  for (let a = 8; a < H * 0.56; a += 13) for (const s of [-1, 1]) { const n = k.int(2, 3); if (turn) stall(a, h / 2 + (s < 0 ? -18 : 9), n); else stall(w / 2 + (s < 0 ? -10 - n * 4 : 9), a + 26, n); }
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const [x, y] = at(0.36 + i * 0.03, 0.78 + j * 0.1); stall(x, y, 3); }
+  // Jedes Fahrgeschäft hat seinen festen Platz. Passt es bei kleinen Fenstern nicht hin, bleibt dort Wiese.
+  const put = (u: number, v: number, half: number, ride: (k: Kit, x: number, y: number) => void, up = half, down = up) => {
+    const [x, y] = at(u, v).map(Math.round) as [number, number];
+    if (x - half < 0 || x + half > w || y - up < 0 || y + down > h || !k.free(x - half, y - up, half * 2, up + down, OPEN)) return false;
+    ride(k, x, y);
+    return true;
+  };
+  if (!turn) flume(k, ([[0.13, 0.1], [0.17, 0.17], [0.21, 0.09], [0.25, 0.05], [0.3, 0.09], [0.345, 0.05], [0.375, 0.1], [0.345, 0.17], [0.31, 0.125], [0.26, 0.13], [0.23, 0.16], [0.19, 0.2]] as const).map(([u, v]) => at(u, v)));
+  const path = (...pts: [number, number][]) => {
+    for (let n = 1; n < pts.length; n++) {
+      const [a, b] = [at(...pts[n - 1]!).map(Math.round), at(...pts[n]!).map(Math.round)] as [number[], number[]];
+      for (let y = Math.min(a[1]!, b[1]!) - 2; y <= Math.max(a[1]!, b[1]!) + 2; y++) for (let x = Math.min(a[0]!, b[0]!) - 2; x <= Math.max(a[0]!, b[0]!) + 2; x++) if (k.at(x, y) === 0) k.rect(x, y, 1, 1, '#643670', OPEN);
+    }
+  };
+  // Fußwege führen von den Straßen zu jedem Fahrgeschäft.
+  put(0.055, 0.335, 34, maze); put(0.155, 0.53, 42, rail, 26); path([0.1, walk], [0.1, 0.17], [0.055, 0.17]); path([0.1, 0.335], [0.055, 0.335]); path([0.1, 0.5], [0.075, 0.5]);
+  if (put(0.215, 0.55, 26, cups)) path([0.1, 0.61], [0.215, 0.61], [0.215, 0.55]);
+  if (put(0.335, 0.53, 31, kraken)) path([0.335, walk], [0.335, 0.53]);
+  put(0.415, 0.42, 28, ship, 34, 22); path([0.435, walk], [0.435, 0.42]);
+  if (put(0.405, 0.16, 16, slide, 30)) path([0.5, 0.235], [0.405, 0.235], [0.405, 0.18]);
+  put(0.945, 0.24, 20, balloon, 36); put(0.605, 0.32, 24, castle, 24); put(0.8, 0.35, 34, trucks, 8, 16); path([0.5, 0.375], [0.93, 0.375], [0.93, 0.27]);
+  put(0.625, 0.462, 34, trucks, 8, 16); path([0.565, 0.485], [0.75, 0.485]); path([0.615, 0.485], [0.615, walk]); for (const u of [0.565, 0.67, 0.83, 0.935]) path([u, walk], [u, 0.53]);
+  if (put(0.75, 0.615, 15, tower, 84, 8)) path([0.75, walk], [0.75, 0.6]);
+  if (put(0.365, 0.765, 41, garden, 32)) path([0.365, walk], [0.365, 0.76]);
+  if (put(0.44, 0.895, 44, stage, 37, 42)) path([0.415, walk], [0.415, 0.82]);
+  put(0.585, 0.745, 36, camp, 25); put(0.675, 0.745, 36, camp, 25); path([0.545, walk], [0.545, 0.8], [0.72, 0.8], [0.72, walk]);
+  put(0.79, 0.77, 32, wagons, 30);
+  const stall = (x: number, y: number, n: number) => { if (k.free(x - 1, y - 1, n * 4 + 2, 9)) booth(k, x, y, n, k.pick(PAINT)); };
+  for (let a = 6; a < W - 12; ) { const n = k.int(2, 5); if (turn) { stall(lane - 11 - n * 4, a, n); stall(lane + 10, a, n); a += 11; } else { stall(a, lane + 10, n); if (k.r() < 0.6) stall(a, lane - 18, n); a += n * 4 + (k.r() < 0.24 ? k.int(22, 44) : k.int(2, 4)); } }
+  for (let a = 8; a < H * 0.56; a += 13) for (const s of [-1, 1]) { if ((a / 13 + (s < 0 ? 3 : 0)) % 7 < 2.5) continue; const n = k.int(2, 3); if (turn) stall(a, h / 2 + (s < 0 ? -18 : 9), n); else stall(w / 2 + (s < 0 ? -10 - n * 4 : 9), a + 26, n); }
   // Hinter den Kulissen: Wohnwagen und Autos
   const [px, py] = at(0.53, 0.92);
   const lot = turn ? { x: w * 0.9, y: h * 0.53, w: w * 0.09, h: h * 0.2 } : { x: px, y: py - 4, w: w * 0.2, h: h - py - 2 };
   k.rect(lot.x, lot.y, lot.w, lot.h, '#30203c', OPEN);
   for (let y = lot.y + 3; y < lot.y + lot.h - 5; y += 8) for (let x = lot.x + 3; x < lot.x + lot.w - 5; x += 5) if (k.r() < 0.75) k.rect(x, y, 3, 5, k.pick(['#8a4a68', '#5a7a98', '#a89a5c', '#8a8098', '#4a3a58']), BUILT);
-  for (let i = 0; i < 5; i++) { const [x, y] = at(0.535 + i * 0.038, 0.765); if (k.free(x, y, 15, 9)) { const c = k.pick(['#c8b8c8', '#a88ab0', '#8ab0b8']); k.shade(x + 1, y + 8, 15, 2, 0.6); k.rect(x, y, 15, 8, c, BUILT); k.rect(x, y, 15, 1, tint(c, 1.3)); k.rect(x + 2, y + 2, 5, 3, '#3a2a50'); k.panes(x + 9, y + 3, 4, 2); } }
-  k.grove(all, Math.round((w * h) / 1500));
+  for (let i = 0; i < 5; i++) { const [x, y] = at(0.535 + i * 0.038, 0.828); if (k.free(x, y, 15, 9)) { const c = k.pick(['#c8b8c8', '#a88ab0', '#8ab0b8']); k.shade(x + 1, y + 8, 15, 2, 0.6); k.rect(x, y, 15, 8, c, BUILT); k.rect(x, y, 15, 1, tint(c, 1.3)); k.rect(x + 2, y + 2, 5, 3, '#3a2a50'); k.panes(x + 9, y + 3, 4, 2); } }
+  // Baumreihen fassen den Platz ein und säumen die Wege, dazwischen bleibt die Wiese frei und dunkel.
+  for (const v of [0.02, 0.985]) { const [a, b] = [at(0.01, v), at(0.99, v)]; k.avenue(a[0], a[1], b[0], b[1], 13, 4); }
+  for (const u of [0.008, 0.992]) { const [a, b] = [at(u, 0.05), at(u, 0.97)]; k.avenue(a[0], a[1], b[0], b[1], 13, 4); }
+  for (const o of [-1, 1]) { const [a, b] = [at(0.5 + o * 0.016, 0.7), at(0.5 + o * 0.016, 0.97)]; k.avenue(a[0], a[1], b[0], b[1], 14, 4); }
+  for (let t = 0; t < 6.28; t += 0.21) { const [x, y] = [lx + Math.cos(t) * W * 0.158, ly + Math.sin(t) * 47 * tall]; if (k.free(x - 4, y - 4, 8, 8)) k.tree(x, y, 4); }
   // Tretboote
   for (let i = 0; i < 7; i++) { const [x, y] = [lx + Math.cos(i * 0.9 + 0.3) * W * 0.1, ly + Math.sin(i * 0.9 + 0.3) * 22]; if (k.at(x, y) === WATER && k.at(x + 8, y + 5) === WATER) { k.rect(x, y, 7, 5, WHITE, BUILT); k.rect(x + 1, y + 1, 5, 3, k.pick(PAINT)); } }
   for (let a = 0; a < 6.28; a += 0.45) k.lamp(rx + Math.cos(a) * (R - 8), ry + Math.sin(a) * (R - 8));
@@ -124,6 +157,7 @@ function build(k: Kit): void {
 
 export const map: CityPlan = {
   seed: 71,
+  zoom: 1.28,
   ground: '#33283f',
   main: '#b83a94', road: '#a43686', alley: '#7a3070', kerb: '#331a40', rail: '#ff9adf', lane: '#ffb8e8', node: '#ffd8f4',
   plaza: '#5c2f6c', wall: '#371a4c', park: '#2c3a38', tree: '#4a7a5a',
@@ -132,9 +166,9 @@ export const map: CityPlan = {
   water: { color: '#2a2f86', shore: '#a8609c', glint: '#8f9bff', reach: 12 },
   build,
   poster(g, { spots, marks }) {
-    const [x, y, R] = [spots[11]!.x, spots[11]!.y - 6, 33];
+    const [x, y, R] = [spots[11]!.x, spots[11]!.y - 6, Math.round(spots[11]!.w * 0.85)];
     const dot = (a: number, d: number, size: number, c: string) => { g.fillStyle = c; g.fillRect(Math.round(x + Math.cos(a) * d - size / 2), Math.round(y + Math.sin(a) * d - size / 2), size, size); };
-    for (const s of [-1, 1]) for (let d = 0; d < 35; d++) { g.fillStyle = '#8a4a9c'; g.fillRect(Math.round(x + s * d * 0.42), Math.round(y + d), 2, 1); }
+    for (const s of [-1, 1]) for (let d = 0; d < R; d++) { g.fillStyle = '#8a4a9c'; g.fillRect(Math.round(x + s * d * 0.42), Math.round(y + d), 2, 1); }
     for (let i = 0; i < 12; i++) for (let d = 3; d < R; d++) dot((i / 12) * 6.2832 + 0.13, d, 1, '#c98ae0');
     for (let a = 0; a < 6.2832; a += 0.02) { dot(a, R, 2, '#ff8ae2'); dot(a, R * 0.62, 1, '#b98cff'); }
     dot(0, 0, 6, '#fff3c4');

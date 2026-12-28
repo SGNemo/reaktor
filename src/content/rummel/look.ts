@@ -81,12 +81,11 @@ const keepsakes: QuarterLook['keepsakes'] = [
 ];
 
 /** Riesenrad von schräg oben. In Bildschirmpixeln, k = 0 steht dunkel, 1 leuchtet und dreht sich. */
-function wheel(p: Painter, x: number, y: number, now: number, lit: boolean): void {
-  const R = 66;
+function wheel(p: Painter, x: number, y: number, R: number, now: number, lit: boolean): void {
   const turn = lit ? now * 0.35 : 0.2;
   const b = p.cars;
   const line = (a: number, from: number, to: number, size: number, color: string) => { for (let d = from; d <= to; d += size) b.dot(x + Math.cos(a) * d, y + Math.sin(a) * d, size, color, 1); };
-  for (const s of [-1, 1]) for (let d = 0; d < 70; d += 4) b.dot(x + s * d * 0.42, y + d, 4, lit ? '#8a4a9c' : '#2a1838');
+  for (const s of [-1, 1]) for (let d = 0; d < R * 1.06; d += 4) b.dot(x + s * d * 0.42, y + d, 4, lit ? '#8a4a9c' : '#2a1838');
   for (let i = 0; i < 12; i++) line((i / 12) * TAU + turn, 6, R, 2, lit ? '#c98ae0' : '#2f1d42');
   p.ring(b, x, y, R, 4, lit ? '#ff8ae2' : '#38204c', 1);
   p.ring(b, x, y, R * 0.62, 2, lit ? '#b98cff' : '#2f1d42', 1);
@@ -111,7 +110,7 @@ export const look: QuarterLook = {
     night: '#0e0718', street: '#b83a94', accent: '#ff9adf', ink: '#ffeefb', outline: '#09040f', gold: GOLD, unknown: '#7affd4',
   },
   city: map,
-  life(p, { lit, now }) {
+  life(p, { lit, now, on }) {
     const { city } = p;
     // Lichterketten: rund ums Riesenrad und in Bögen über der Budengasse. Mit jedem Haus kommt ein Stück dazu.
     const share = Math.min(12, Math.floor(lit)) / 12;
@@ -130,16 +129,25 @@ export const look: QuarterLook = {
       if (!j) p.light(q.x * PIXEL, q.y * PIXEL, 34);
     }
     const big = city.spots[11];
-    if (big) wheel(p, big.x * PIXEL, big.y * PIXEL - 12, now, lit >= 12);
+    if (big) wheel(p, big.x * PIXEL, big.y * PIXEL - 12, big.w * PIXEL * 0.85, now, lit >= 12);
     // Kettenkarussell: neun Sitze fliegen im Kreis.
     const swing = city.spots[8];
     if (swing && lit >= 9) {
       const [x, y] = [swing.x * PIXEL, swing.y * PIXEL];
+      const z = (swing.w * PIXEL) / 44;
       for (let i = 0; i < 9; i++) {
         const a = (i / 9) * TAU + now * 1.1;
-        for (let d = 8; d < 40; d += 8) p.cars.dot(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8, 2, '#ffe9fb', 0.8);
-        p.cars.dot(x + Math.cos(a) * 42, y + Math.sin(a) * 34, 6, party(i), 1);
+        for (let d = 8; d < 40; d += 8) p.cars.dot(x + Math.cos(a) * d * z, y + Math.sin(a) * d * 0.8 * z, 2, '#ffe9fb', 0.8);
+        p.cars.dot(x + Math.cos(a) * 42 * z, y + Math.sin(a) * 34 * z, 6 * z, party(i), 1);
       }
+    }
+    // Freifallturm: langsam hinauf, oben kurz warten, dann hinunter.
+    const drop = city.marks.drop;
+    if (drop && on(drop[1]!.x, drop[1]!.y)) {
+      const t = (now * 0.12) % 1;
+      const up = t < 0.6 ? t / 0.6 : t < 0.8 ? 1 : Math.max(0, 1 - ((t - 0.8) / 0.12) ** 2);
+      const y = Math.round(drop[1]!.y + (drop[0]!.y - drop[1]!.y) * up);
+      p.cars.rect((drop[0]!.x - 7) * PIXEL, y * PIXEL, 14 * PIXEL, 5 * PIXEL, '#ffd23c'); p.cars.rect((drop[0]!.x - 6) * PIXEL, (y + 1) * PIXEL, 12 * PIXEL, 2 * PIXEL, '#ff5fc8');
     }
     // Alles leuchtet: Zwei Scheinwerfer streichen vom Riesenrad über den Platz.
     if (lit >= 12 && big) for (const s of [-1, 1]) {
