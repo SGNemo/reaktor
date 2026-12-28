@@ -7,6 +7,12 @@ html, body { height: 100%; margin: 0 }
 html { overflow: hidden }
 body { position: relative; overflow: clip }
 body { background: var(--bg); color: var(--ink); font: 400 19px/1.15 var(--f); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent }
+/* Scrollleisten wie der Rest der Tafel statt grau vom Browser. Nicht scrollbar-color, das kennt das Chrome der Desktop-Version nicht. */
+::-webkit-scrollbar { width: 14px; height: 14px }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: #0b1113 }
+::-webkit-scrollbar-thumb { background: var(--line); border: 3px solid #0b1113 }
+::-webkit-scrollbar-thumb:is(:hover, :active) { background: var(--hot) }
+::-webkit-scrollbar-button { display: none }
 button { font: inherit; color: inherit; cursor: pointer }
 button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--on); outline-offset: 2px }
 #stage { position: absolute; inset: 0; touch-action: none; outline: 0; cursor: none }
