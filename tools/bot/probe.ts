@@ -102,6 +102,7 @@ export class Probe implements Welt {
     st.area = st.hand * 16800;
     return st;
   }
+  fresh(): boolean { return false; }
   switches(): string[] { return []; }
   statsPlugged(): Stats { return this.stats(); }
   endRun(): void {}

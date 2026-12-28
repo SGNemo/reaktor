@@ -34,7 +34,7 @@ export const en: Words = {
     aal_x: { name: 'Fork', text: 'At its last target, the Electric Eel’s power splits and jumps on in two directions.' },
     eng: { name: 'Tight Squeeze', text: 'Just as many particles in less space. In return, combos pay a smaller bonus.' },
     kombo2: { name: 'Standing Ovation', text: 'Every combo pays a much bigger bonus.' },
-    einsturz: { name: 'Collapse', text: 'The last floor explodes like a Chunk.' },
+    einsturz: { name: 'Collapse', text: 'The last floor explodes like a Chunk, and every floor pays more.' },
     urknall: { name: 'Bigger Bang', text: 'More rockets after the Big Bang.' },
     idle5: { name: 'Market Power', text: 'Finished districts deliver more idle power.' },
   },

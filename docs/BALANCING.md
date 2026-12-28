@@ -47,6 +47,8 @@ Eine Strecke gilt als Fehler, wenn mehr als 6 Runs lang nichts kaufbar ist, das 
 
 **Kombis der Heimart.** Ist das Feld weit, finden sich Paare selten. `partner` im Viertel legt die Heimart so oft neben eine Art, mit der sie eine Kombi bildet.
 
+**Neues verteilen.** Höchstens 40 Minuten ohne etwas Neues: Art, Kombi, Viertel oder ein Skill mit neuer Wirkung (Schalter, Meister-Skill, Platz). Mehr vom Gleichen zählt nicht. Die meisten kaufen das Billigste, darum bestimmt der Preis, wann etwas kommt: Neues über die ganze Preisspanne des Viertels verteilen, nicht ans teure Ende. `npm run bot` nennt die längste Zeit je Viertel. Wird ein Skill früher gekauft, muss er auch früh etwas bringen: danach `-- skills` und `-- schalter` ansehen. Enkel und Spalter machten Runs schwächer, weil ihre übrigen Teilchen dem Nachschub den Platz nahmen (`spare`).
+
 **Starke Skills in die Mitte.** Was viel bringt (weitere Kiste, zweite Bewegung der Discokugel), darf nicht das Teuerste sein. Sonst zieht sich die Mitte, und der Schluss rast. `npm run bot -- kurz` zeigt Strom pro Run in Zehnteln und wo Pausen liegen.
 
 ## Was Wirkungen wert sind

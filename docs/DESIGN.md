@@ -187,7 +187,7 @@ Drei Wege, die sich lohnen sollen:
 | feld3 | Gleisvorfeld | feld | m | feld2 2 | 3 | add `hand` 5, Fläche passend |
 | mix5 | Fünfte Kiste | arten | m | pfeil 1 | 1 | add `mix` 1 |
 | regen | ◆ Funkenregen | zuendung | m | kasten 1 | 1 | 4 Funken mehr, Strom x1,35 |
-| s_x | ★ Durchschuss | arten | m | s_n 2 | 1 | Geschosse treffen auch alles auf ihrem Weg |
+| s_x | ★ Durchschuss | arten | f | s_n 2 | 1 | Geschosse treffen auch alles auf ihrem Weg |
 | wert2 | Silberdraht | strom | m | wert1 5 | 5 | mul `volt` 1,07 |
 | wind | Große Windrose | kombis | m | Kombi wind | 3 | add `windRange` 50 |
 | walze | Schwere Walze | kombis | m | Kombi walze | 3 | add `rollWidth` 20 |
@@ -215,11 +215,11 @@ Drei Wege, die sich lohnen sollen:
 | super | Größere Supernova | kombis | m | Kombi super | 3 | add `novaBlast` 30 |
 | kurz | Fetter Kurzschluss | kombis | m | Kombi kurz | 3 | add `shortCount` 2 |
 | feld4 | Werksgelände | feld | m | feld3 2 | 3 | add `hand` 5, Fläche passend |
-| b_x | ★ Trümmer | arten | s | brock 1 | 1 | Brocken schießen zusätzlich 1 Geschoss auf ein entferntes Teilchen |
+| b_x | ★ Trümmer | arten | f | brock 1 | 1 | Brocken schießen zusätzlich 1 Geschoss auf ein entferntes Teilchen |
 | pfeil_w | Pfeil-Strom | strom | s | pfeil 1 | 5 | mul `value_pfeil` 1,6 |
 | rausch | Kombi-Rausch | kombis | s | kombo1 3 | 5 | jede gezündete Kombi: legt für alles danach in der Kette 10 % drauf (addiert, nicht malgenommen) |
 | beben | ◆ Nachbeben | welle | s | slot2 1 | 1 | jede 8. Explosion ist 140 % größer |
-| dampf | Dampfmaschine | strom | s | ventil 1 | 1 | ein Kesselknall bringt 90 x Kettenlänge Strom |
+| dampf | Dampfmaschine | strom | m | ventil 1 | 1 | ein Kesselknall bringt 90 x Kettenlänge Strom |
 | idle3 | Schichtbetrieb | netz | s | idle1 4 | 4 | mul `idle` 1,1 |
 
 ### Rummel
@@ -263,11 +263,11 @@ Drei Wege, die sich lohnen sollen:
 | voll2 | Unter Volllast | kombis | m | Kombi voll2 | 3 | add `fullLoad` 0,15 |
 | welle3 | Fernwirkung | welle | m | welle2 2 | 4 | mul `blast` 1,02 |
 | feld6 | Hochbahn | feld | m | feld5 2 | 3 | add `hand` 5, Fläche passend |
-| zwil_x | ★ Drillinge | arten | m | zwil_w 2 | 1 | aus jedem Paar wird ein Dreier |
-| aal_x | ★ Gabelung | arten | s | aal_n 2 | 1 | der Aal springt vom letzten Ziel aus in zwei Richtungen weiter, je 1 Sprung |
+| zwil_x | ★ Drillinge | arten | f | zwil_w 2 | 1 | aus jedem Paar wird ein Dreier |
+| aal_x | ★ Gabelung | arten | m | aal_n 2 | 1 | der Aal springt vom letzten Ziel aus in zwei Richtungen weiter, je 1 Sprung |
 | eng | ◆ Dicht an dicht | feld | s | slot2 1 | 1 | gleiche Zahl Teilchen auf 12 % weniger Fläche, dafür 25 % weniger Kombi-Bonus |
 | kombo2 | Standing Ovations | kombis | s | kombo1 5 | 5 | add `comboBonus` 2,5 |
-| einsturz | Einsturz | feld | s | stock 1 | 1 | das letzte Stockwerk explodiert wie ein Brocken |
+| einsturz | Einsturz | feld | s | stock 1 | 1 | das letzte Stockwerk explodiert wie ein Brocken, add `floorWorth` 6 |
 | urknall | Großer Urknall | kombis | s | Kombi urknall | 2 | add `bangRockets` 4 |
 | idle5 | Börsenstrom | netz | s | idle4 1 | 4 | mul `idle` 1,1 |
 
@@ -276,25 +276,25 @@ Beim Einbau geändert, weil gemessen: Türme sind eine eigene Art, stehen in kei
 ### Reaktor
 | id | Name | Ast | Platz | braucht | Stufen | Wirkung |
 |---|---|---|---|---|---|---|
-| spalt | Spalter | arten | f | | 1 | neue Art spalt |
+| spalt | Spalter | arten | f | | 1 | neue Art spalt, add `value_spalt` 10, `spare` 20 (übrige Teilchen aus Spaltern nehmen dem Nachschub keinen Platz weg) |
 | kern_n | Schneller Kern | feld | f | | 4 | add `coreNeed` -7 (Kern braucht 110) |
 | wert4 | Supraleiter | strom | f | wert3 5 | 8 | mul `volt` 1,08 |
 | spalt_n | Mehr Splitterkerne | arten | m | spalt 1 | 2 | add `fission` 1 |
 | spalt_w | Spalter-Strom | strom | m | spalt 1 | 5 | mul `value_spalt` 1,4 |
 | kern_r | Größerer Kern | feld | m | kern_n 1 | 4 | add `coreBlast` 25 |
-| kern_w | Kern-Strom | strom | m | kern_n 1 | 5 | Kernzündung bringt 8 x Kettenlänge mehr Strom |
+| kern_w | Kern-Strom | strom | m | kern_n 1 | 5 | Kernzündung bringt 160 x Kettenlänge mehr Strom |
 | kspalt | Volle Spaltung | kombis | m | Kombi kspalt | 3 | add `splitCount` 4 |
 | sonne | Hellere Sonne | kombis | m | Kombi sonne | 3 | add `sunBlast` 40 |
 | feld7 | Reaktorhof | feld | m | feld6 2 | 1 | add `hand` 5, Fläche passend |
 | akku_x | ★ Notstrom | arten | m | akku_n 3 | 1 | neue Akkus kommen mit 2 Ladungen |
-| rein | ◆ Reinform | strom | m | slot2 1 | 1 | nur 4 Sonderarten in der Mischung, normale Teilchen zählen 80-fach |
+| rein | ◆ Reinform | strom | m | slot2 1 | 1 | nur 4 Sonderarten in der Mischung, normale Teilchen zählen 62-fach |
 | masse | ◆ Kritische Masse | strom | m | slot3 1 | 1 | ab Glied 50 zählt jedes Teilchen doppelt |
-| ant_x | ★ Sendernetz | arten | s | ant_n 3 | 1 | mehrere Antennen verstärken sich gegenseitig, höchstens 3 |
-| spalt_x | ★ Enkel | arten | s | spalt_n 2 | 1 | die neuen Teilchen zerfallen selbst noch einmal in 2 |
+| ant_x | ★ Sendernetz | arten | f | ant_n 3 | 1 | mehrere Antennen verstärken sich gegenseitig, höchstens 3, add `antennaFactor` 0,8 |
+| spalt_x | ★ Enkel | arten | s | spalt_n 2 | 1 | die neuen Teilchen zerfallen selbst noch einmal in 2, add `spare` 30 |
 | atem3 | Endloser Atem | strom | s | atem2 3 | 6 | ab Glied 60 bringt jedes Teilchen 20 % mehr |
 | sturm | Sturmwarnung | kombis | s | Kombi sturm | 2 | add `stormWidth` 40 |
 | dauer | Endlosfeuer | kombis | s | Kombi dauer | 2 | Dauerfeuer 15 % stärker |
-| kern_x | Zweite Zündung | feld | s | kern_n 4 | 1 | der Kern darf zweimal pro Kette zünden |
+| kern_x | Zweite Zündung | feld | s | kern_n 4 | 1 | der Kern darf zweimal pro Kette zünden, beim zweiten Mal reicht ein Drittel der Ladung, add `coreGain` 200 |
 
 ## 9. Häuser, Geschenke, Wünsche
 Jedes Viertel hat 12 Häuser. Haus 4 schenkt dauerhaft 10 % mehr Strom, Haus 8 schenkt 0,5 Punkte mehr Goldchance. Haus 12 ist das Wahrzeichen mit eigenem Geschenk und großer Feier.

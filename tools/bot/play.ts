@@ -64,7 +64,7 @@ export function trial(w: Welt, st: Stats, aims: number, runs: number, seed = 1):
 }
 
 export interface RunLog { quarter: number; start: number; seconds: number; sum: number; shots: number; length: number; hand: number; cleared: number; /** Garantierter Strom ohne Glück. */ sure: number; jackpots: number; combos: number; bought: string[] }
-export interface GameLog { runs: RunLog[]; shots: number; tooHigh: number; done: boolean; seconds: number; found: string[] }
+export interface GameLog { runs: RunLog[]; shots: number; tooHigh: number; done: boolean; seconds: number; found: string[]; /** Alles Neue: Kombi, Art, Viertel, Skill mit neuer Wirkung. at = Sekunde im Spiel. */ news: { at: number; quarter: number; id: string }[] }
 
 /**
  * Kaufweisen:
@@ -129,7 +129,8 @@ export interface PlayOptions { seed: number; aims: number; buyer: Buyer; maxHour
 export function playGame(w: Welt, o: PlayOptions): GameLog {
   const rng = makeRng(o.seed);
   const shop = new Shopper(w, o.buyer, makeRng(o.seed + 7777));
-  const out: GameLog = { runs: [], shots: 0, tooHigh: 0, done: false, seconds: 0, found: [] };
+  const out: GameLog = { runs: [], shots: 0, tooHigh: 0, done: false, seconds: 0, found: [], news: [] };
+  const known = new Set<string>();
   const recent: number[] = [];
   let st = w.stats();
   while (out.seconds < (o.maxHours ?? 40) * 3600) {
@@ -178,6 +179,11 @@ export function playGame(w: Welt, o: PlayOptions): GameLog {
     w.idle(log.seconds);
     out.seconds += log.seconds;
     out.runs.push(log);
+    for (const id of [...out.found, ...log.bought.filter((x) => w.fresh(x)), `viertel ${w.quarter()}`]) {
+      if (known.has(id)) continue;
+      known.add(id);
+      out.news.push({ at: out.seconds, quarter: log.quarter, id });
+    }
     if (end) { out.done = true; break; }
   }
   return out;

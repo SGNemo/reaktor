@@ -281,7 +281,7 @@ export const BAHNHOF_SKILLS = {
   pfeil: { cost: 6000000, set: { share_pfeil: [0.1] } },
   pfeil_n: { cost: 13000000, grow: 1.6, max: 3, add: { arrowRange: 80 } },
   mix5: { cost: 11000000, add: { mix: 1 } },
-  s_x: { cost: 25000000, set: { pierce: [450] } },
+  s_x: { cost: 14000000, set: { pierce: [450] } },
   pfeil_x: { cost: 100000000, set: { arrowBounce: [1] }, mul: { arrowRange: 1.4 } },
   s_w: { cost: 2600000, grow: 1.8, max: 5, set: { value_s: TIMES_1_6 } },
   wert2: { cost: 9000000, grow: 1.7, max: 5, mul: { volt: 1.15 } },
@@ -375,11 +375,11 @@ export const FABRIK_SKILLS = {
   super: { cost: 480000000, grow: 1.68, max: 3, add: { novaBlast: 30 } },
   kurz: { cost: 480000000, grow: 1.68, max: 3, add: { shortCount: 2 } },
   feld4: { cost: 570000000, grow: 1.88, max: 3, add: { hand: 5, area: 42000 } },
-  b_x: { cost: 1200000000, set: { debris: [1] } },
+  b_x: { cost: 440000000, set: { debris: [1] } },
   pfeil_w: { cost: 710000000, grow: 1.22, max: 5, set: { value_pfeil: TIMES_1_6 } },
-  rausch: { cost: 810000000, grow: 1.22, max: 5, add: { rush: 0.1 } },
+  rausch: { cost: 810000000, grow: 1.4, max: 5, add: { rush: 0.1 } },
   beben: { cost: 2300000000, set: { quake: [1.4] } },
-  dampf: { cost: 2000000000, set: { steam: [90] } },
+  dampf: { cost: 790000000, set: { steam: [90] } },
   idle3: { cost: 30000000, grow: 1.1, max: 4, mul: { idle: 1.1 } },
 } satisfies Record<string, SkillNumbers>;
 const FABRIK_QUARTER = {
@@ -389,7 +389,7 @@ const FABRIK_QUARTER = {
   gifts: { ...GIFTS, 12: { add: { boilerStart: 0.5 } } },
   wishes: [{ goal: 2 }, { goal: 40 }, { goal: 1 }, { goal: 10 }, { goal: 4 }],
   homeShare: 0.06,
-  mul: { hand: 0.85, area: 4.8, volt: 150 },
+  mul: { hand: 0.85, area: 4.8, volt: 118 },
 } satisfies QuarterNumbers;
 
 // ==================== Rummel ====================
@@ -465,7 +465,7 @@ const RUMMEL_QUARTER = {
   wishes: [{ goal: 5 }, { goal: 15 }, { goal: 3 }, { goal: 1 }, { goal: 55 }],
   homeShare: 0.1,
   partner: 0.5,
-  mul: { area: 18.5, hand: 1, volt: 2700 },
+  mul: { area: 22, hand: 1, volt: 3100 },
 } satisfies QuarterNumbers;
 
 // ==================== Hochhäuser ====================
@@ -525,18 +525,18 @@ export const HOCHHAUS_SKILLS = {
   sonder: { cost: 540000000000, grow: 1.45, max: 6, add: { specialWorth: 0.15 } },
   ant_n: { cost: 970000000000, grow: 1.7, max: 3, add: { antennaRange: 25 } },
   ant_w: { cost: 850000000000, grow: 1.5, max: 5, add: { antennaFactor: 0.2 } },
-  slot3: { cost: 4200000000000, add: { slots: 1 } },
+  slot3: { cost: 1800000000000, add: { slots: 1 } },
   stock: { cost: 1800000000000, grow: 2, max: 2, add: { floors: 1, floorWorth: 4 } },
-  finale: { cost: 3900000000000, set: { encore: [4] } },
+  finale: { cost: 1400000000000, set: { encore: [4] } },
   satel: { cost: 1300000000000, grow: 1.7, max: 3, add: { satellites: 1 } },
   voll2: { cost: 1300000000000, grow: 1.7, max: 3, add: { fullLoad: 0.15 } },
   welle3: { cost: 1200000000000, grow: 1.6, max: 4, mul: { blast: 1.02 } },
   feld6: { cost: 1400000000000, grow: 1.7, max: 3, add: { hand: 5, area: 72000 } },
-  zwil_x: { cost: 3100000000000, set: { partners: [2] } },
-  aal_x: { cost: 4100000000000, set: { eelFork: [1] } },
-  eng: { cost: 4700000000000, mul: { area: 0.88, comboBonus: 0.75 } },
+  zwil_x: { cost: 1150000000000, set: { partners: [2] } },
+  aal_x: { cost: 2400000000000, set: { eelFork: [1] } },
+  eng: { cost: 3900000000000, mul: { area: 0.88, comboBonus: 0.75 } },
   kombo2: { cost: 2400000000000, grow: 1.22, max: 5, add: { comboBonus: 2.5 } },
-  einsturz: { cost: 5300000000000, set: { collapse: [1] } },
+  einsturz: { cost: 2900000000000, set: { collapse: [1] }, add: { floorWorth: 6 } },
   urknall: { cost: 3900000000000, grow: 1.5, max: 2, add: { bangRockets: 4 } },
   idle5: { cost: 75e9, grow: 1.1, max: 4, mul: { idle: 1.1 } },
 } satisfies Record<string, SkillNumbers>;
@@ -547,7 +547,7 @@ const HOCHHAUS_QUARTER = {
   gifts: { ...GIFTS, 12: { add: { comboNear: 15 } } },
   wishes: [{ goal: 25 }, { goal: 10 }, { goal: 3 }, { goal: 6 }, { goal: 65 }],
   homeShare: 0.06,
-  mul: { area: 2.9, volt: 3500 },
+  mul: { area: 2.9, volt: 3300 },
 } satisfies QuarterNumbers;
 
 // ==================== Reaktor ====================
@@ -575,10 +575,14 @@ const REAKTOR_BASE = {
   coreNeed: 110,
   coreBlast: 320,
   coreTimes: 1,
+  /** Zweite Zündung: Dafür reicht dieser Anteil der Ladung. */
+  coreAgain: 0.35,
   coreGain: 0,
   /** Spalter: In so viele Teilchen zerfällt er, und in so viele zerfallen die wieder. */
   fission: 3,
   grand: 0,
+  /** So viele übrige Teilchen aus Spaltern zählen beim Nachschub nicht mit, sonst bleibt kein Platz für Sonderarten. */
+  spare: 0,
   share_spalt: 0,
   value_spalt: 0,
   splitCount: 12,
@@ -607,32 +611,32 @@ const REAKTOR_COMBOS = {
   dauer: { bonus: 10 },
 } satisfies Record<string, ComboNumbers>;
 export const REAKTOR_SKILLS = {
-  spalt: { cost: 5800000000000, set: { share_spalt: [0.1] } },
+  spalt: { cost: 5800000000000, set: { share_spalt: [0.07] }, add: { spare: 20, value_spalt: 10 } },
   kern_n: { cost: 5400000000000, grow: 1.5, max: 4, add: { coreNeed: -7 } },
   wert4: { cost: 5400000000000, grow: 1.33, max: 8, mul: { volt: 1.08 } },
   spalt_n: { cost: 13000000000000, grow: 1.6, max: 2, add: { fission: 1 } },
   spalt_w: { cost: 9600000000000, grow: 1.3, max: 5, add: { value_spalt: 0.8 } },
   kern_r: { cost: 11000000000000, grow: 1.35, max: 4, add: { coreBlast: 25 } },
-  kern_w: { cost: 9600000000000, grow: 1.3, max: 5, add: { coreGain: 8 } },
+  kern_w: { cost: 9600000000000, grow: 1.3, max: 5, add: { coreGain: 160 } },
   kspalt: { cost: 13000000000000, grow: 1.4, max: 3, add: { splitCount: 4 } },
   sonne: { cost: 13000000000000, grow: 1.4, max: 3, add: { sunBlast: 40 } },
   feld7: { cost: 17000000000000, add: { hand: 5, area: 84000 } },
-  akku_x: { cost: 20000000000000, add: { chargeStart: 2 } },
-  rein: { cost: 17000000000000, set: { pure: [80], mixCap: [4] } },
-  masse: { cost: 25000000000000, set: { critical: [1.4] } },
-  spalt_x: { cost: 45000000000000, set: { grand: [2] } },
+  akku_x: { cost: 15500000000000, add: { chargeStart: 2 } },
+  rein: { cost: 12500000000000, set: { pure: [62], mixCap: [4] } },
+  masse: { cost: 23000000000000, set: { critical: [1.4] } },
+  spalt_x: { cost: 27000000000000, set: { grand: [2] }, add: { spare: 30 } },
   atem3: { cost: 22000000000000, grow: 1.18, max: 6, add: { breathLast: 0.2 } },
   sturm: { cost: 30000000000000, grow: 1.4, max: 2, add: { stormWidth: 40 } },
   dauer: { cost: 30000000000000, grow: 1.4, max: 2, add: { volley: 0.15 } },
-  ant_x: { cost: 27000000000000, set: { antennaStack: [3] } },
-  kern_x: { cost: 49000000000000, set: { coreTimes: [2] } },
+  ant_x: { cost: 10000000000000, set: { antennaStack: [3] }, add: { antennaFactor: 0.8 } },
+  kern_x: { cost: 20000000000000, set: { coreTimes: [2] }, add: { coreGain: 200 } },
 } satisfies Record<string, SkillNumbers>;
 const REAKTOR_QUARTER = {
   guest: { pfeil: 1.85, zwil: 1.75, m: 1.1 },
   houses: [2, 5, 9, 13, 18, 24, 31, 40, 51, 65, 81, 100].map((p) => p * 7800000000000),
   idle: 1500000000,
   homeShare: 0.06,
-  mul: { area: 2.7, volt: 8800 },
+  mul: { area: 3, volt: 7600 },
   gifts: { ...GIFTS },
   wishes: [{ goal: 5 }, { goal: 20 }, { goal: 2 }, { goal: 6 }, { goal: 90 }],
 } satisfies QuarterNumbers;
