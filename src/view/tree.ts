@@ -155,7 +155,9 @@ export class TreeView {
     const earlier = hit ? { ...g, own: { ...g.own, [hit]: level(g, hit) - 1 } } : null;
     $('shopTitle').textContent = info.title;
     $('shopSub').textContent = info.sub;
-    $('go').textContent = info.midRun ? t.back : info.move ? t.onTo(QUARTERS[info.move].name) : t.page.nextRun;
+    // Mitten im Run führt nur „Zurück“ weiter, da gibt es keinen nächsten Run.
+    $('go').hidden = info.midRun;
+    $('go').textContent = info.move ? t.onTo(QUARTERS[info.move].name) : t.page.nextRun;
     this.purse(earlier ? costOf(earlier, hit!) : 0);
     let can = 0;
     for (const [id, b] of this.nodes) {
