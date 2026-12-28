@@ -1,7 +1,7 @@
 import type { Blast, Combo } from '../core/chain';
 import type { Particle } from '../core/field';
 import type { ComboId, Kind, Zone } from '../content';
-import type { City } from './city';
+import type { Kit } from './mapkit';
 import type { Effects } from './effects';
 import type { Painter } from './painter';
 
@@ -18,8 +18,35 @@ export interface QuarterStyle {
 }
 /** Farbe im Dunkeln und im Licht. */
 export type Pair = readonly [dark: string, lit: string];
-/** Bauplan der Stadt eines Viertels. Alles wird daraus gezeichnet, zweimal: dunkel und beleuchtet. */
+/** Farben und Grundriss eines Viertels. Farben gelten im Licht, die dunkle Fassung rechnet der Baukasten (mapkit.ts) selbst aus. */
 export interface CityPlan {
+  seed: number;
+  ground: string;
+  /** Breite Straße, normale Straße, Gasse. */
+  main: string;
+  road: string;
+  alley: string;
+  kerb: string;
+  /** Brückengeländer. */
+  rail: string;
+  lane: string;
+  node: string;
+  /** Sockel der zwölf Häuser und seine Beinchen. */
+  plaza: string;
+  pin: string;
+  wall: string;
+  park: string;
+  tree: string;
+  windows: readonly [string, string, string];
+  /** So lang werden Schatten höchstens. */
+  shadow?: number;
+  /** reach = so weit reichen Spiegelbilder ins Wasser. */
+  water: { color: string; shore: string; glint: string; reach?: number };
+  /** Der Grundriss. Er malt alles und setzt genau zwölf Häuser. */
+  build(k: Kit): void;
+}
+/** Alter Bauplan: ein Raster für alle. */
+export interface OldPlan {
   seed: number;
   /** Eine Dachfarbe für jedes der zwölf Häuser. */
   signs: readonly string[];
@@ -41,7 +68,7 @@ export interface CityPlan {
   /** Wasser von oben nach unten. at = linker Rand als Anteil der Breite. */
   water: { at: number; width: number; sway: readonly [number, number]; bridges: boolean; color: Pair; shore: Pair; glint: Pair; /** Kein Wasser, zum Beispiel Gleise oder eine Autobahn: nichts spiegelt sich. */ dry?: boolean };
   /** Zum Schluss: Kräne, Schiffe, Gleise ... draw malt ein Rechteck in beide Fassungen. */
-  decorate?(draw: Draw, city: Pick<City, 'w' | 'h' | 'streetsX' | 'streetsY' | 'spots'> & { waterAt(y: number): number }, rng: () => number): void;
+  decorate?(draw: Draw, city: { w: number; h: number; streetsX: number[]; streetsY: number[]; spots: { x: number; y: number }[] } & { waterAt(y: number): number }, rng: () => number): void;
 }
 export type Draw = (x: number, y: number, w: number, h: number, color: Pair) => void;
 /** Pixelbild: Jedes Zeichen ist ein Pixel, Punkt bleibt leer. */
@@ -73,7 +100,7 @@ export type BlastLook = (fx: Effects, blast: Blast, i: number) => void;
 /** Aussehen eines Viertels, liegt in src/content/<viertel>/look.ts. */
 export interface QuarterLook {
   style: Omit<QuarterStyle, 'kinds'>;
-  city: CityPlan;
+  city: CityPlan | OldPlan;
   /** Leben in der Stadt, jedes Bild, unter dem Feld: Schiffe, Züge, Leuchtfeuer. lit = so viele Häuser leuchten. Orte in Stadtpixeln mal PIXEL. */
   life?(p: Painter, c: { lit: number; now: number; on: (x: number, y: number) => boolean }): void;
   /** Kleines Andenken für jeden erfüllten Wunsch, der Reihe nach. Steht auf einer Kreuzung, etwa 9 x 9 Stadtpixel. */

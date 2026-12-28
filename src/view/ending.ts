@@ -1,14 +1,14 @@
 import type { GameState } from '../core/game';
 import { COMBO_IDS, QUARTER_IDS, QUARTERS, type QuarterId } from '../content';
 import { QUARTER_LOOKS } from '../content/looks';
-import { buildCity, makeCanvas, type City } from './city';
+import { carAt, makeCanvas, pieceOf } from './city';
 import { $, el } from './dom';
 import * as sfx from './sfx';
 import { fmt } from './ui';
 import { t as txt } from '../lang';
 
 /** Ein Viertel auf der großen Karte, Orte in Kartenpixeln. */
-interface Part { id: QuarterId; x: number; y: number; w: number; h: number; city: City; tiles: { x: number; y: number; at: number }[]; next: number; path: [number, number][]; label: HTMLElement; on: boolean }
+interface Part { id: QuarterId; x: number; y: number; w: number; h: number; city: ReturnType<typeof pieceOf>; tiles: { x: number; y: number; at: number }[]; next: number; path: [number, number][]; label: HTMLElement; on: boolean }
 interface Rocket { x: number; y: number; r: number; t: number; color: string }
 
 // Rechteck je Viertel als Anteil der Karte, im Uhrzeigersinn. Das letzte Viertel liegt in der Mitte.
@@ -90,7 +90,7 @@ export class Ending {
     const place = (id: QuarterId, [x, y, pw, ph]: readonly [number, number, number, number]): Part => {
       const r = { x: Math.round(x * w), y: Math.round(y * h), w: Math.round((x + pw) * w) - Math.round(x * w), h: Math.round((y + ph) * h) - Math.round(y * h) };
       const { style, city: plan } = QUARTER_LOOKS[id];
-      const city = buildCity(r.w, r.h, { ...style, kinds: {} } as never, plan);
+      const city = pieceOf(r.w, r.h, { ...style, kinds: {} } as never, plan);
       const label = el('span', '', QUARTERS[id].name);
       label.style.cssText = `left:${(r.x + r.w / 2) * k}px;top:${(r.y + r.h / 2) * k}px;color:${style.accent}`;
       return { id, ...r, city, tiles: [], next: 0, path: [], label, on: false };
@@ -178,10 +178,9 @@ export class Ending {
       }
       if (!p.on) return;
       for (const c of p.city.cars) {
-        const len = c.vertical ? p.h : p.w;
-        const m = (((c.phase + now * c.speed) % len) + len) % len;
-        const [x, y] = c.vertical ? [c.line, m] : [m, c.line];
-        if (x < p.w && y < p.h) dot(p.x + x, p.y + y, 2, c.speed > 0 ? '#fff3c4' : '#ff6a5a', 0.9);
+        const q = carAt(c, now);
+        const [x, y] = [q.x - p.city.cx, q.y - p.city.cy];
+        if (x >= 0 && y >= 0 && x < p.w && y < p.h) dot(p.x + x, p.y + y, 2, q.ahead ? '#fff3c4' : '#ff6a5a', 0.9);
       }
     });
     for (const r of this.rockets) {
