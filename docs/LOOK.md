@@ -87,5 +87,5 @@ Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander
 - Clunky ist ein Fehler, kein Detail.
 
 ## Tempo
-- Stadt und Wasser entstehen in Stadtpixeln (`cityMap` in `painter.ts`, `water.ts`) und werden dann groß gezogen, das Licht in halber Auflösung davon. Neue Shader gehören dorthin, nie auf die volle Bildschirmgröße. Fluss und Becken wechseln sich Bild für Bild ab.
+- Stadt und Wasser entstehen in Stadtpixeln (`cityMap` in `painter.ts`, `water.ts`) und werden dann groß gezogen, das Licht mit einem Punkt je vier Bildschirmpunkten. Je feiner die Stadt eines Viertels (`zoom`), desto mehr Punkte rechnet der Stadt-Shader, darum gehört dort nur hinein, was scharf sein muss. Weiches wie die Wolken steckt in der Lichtkarte, das Dauerlicht der Häuser in einer eigenen, die nur bei einem neuen Haus neu entsteht. Neue Shader gehören dorthin, nie auf die volle Bildschirmgröße. Fluss und Becken wechseln sich Bild für Bild ab.
 - `pace.ts` misst die Bildzeit. Unter 42 Bildern pro Sekunde geht es eine Stufe herunter: erst Stadt und Wasser nur jedes zweite Bild und weniger Funken, dann in zwei Schritten weniger Bildpunkte. Reicht auch das nicht, sagt ein Hinweis, woran es liegt. Bringt das nichts, geht es zurück. Im Menü unter „Details“ kann man es festlegen.

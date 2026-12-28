@@ -126,7 +126,8 @@ void main(){
   else {
     float web = abs(noise(vec2(p.x * 0.045 + uTime * 0.22, p.y * 0.085 + uTime * 0.1)) - noise(vec2(p.x * 0.052 - uTime * 0.2, p.y * 0.078 + 9.0 - uTime * 0.15)));
     float net = (1.0 - smoothstep(0.0, 0.055, web)) * smoothstep(0.3, 0.7, swell + 0.12 * pool + 0.3 * lit);
-    c = tone(low + net * (0.26 + 0.4 * lit), b);
+    // Der Grund der Becken bleibt dunkler als ihr Lichtnetz, sonst gehen Teilchen darauf unter.
+    c = tone(low + net * (0.26 + 0.4 * lit), b) * mix(1.0, 0.66 + 0.34 * net, pool);
   }
 
   // Spiegelung: das Ufer steht Kopf im Wasser und zittert zeilenweise. Unbeleuchtetes spiegelt sich kaum.
