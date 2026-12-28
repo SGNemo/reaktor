@@ -217,7 +217,7 @@ function build(k: Kit): void {
   for (const f of later) f();
   for (const f of todo) f();
   // Der Schutzbau um den Kern ist das letzte Haus, der Reaktorblock: Betonring mit Fenstern, darin zwölf Kammern um das Becken.
-  const c = Math.min(76, inner - 5);
+  const c = Math.min(104, inner - 5);
   k.house(11, cx, cy, Math.round(c * 1.5), Math.round(c * 1.5), () => {
     k.shade(cx + 4, cy + c - 2, c * 0.7, 5, 0.6);
     k.disc(cx, cy, c + 1, '#1a3a2c', BUILT); k.hoop(cx, cy, c, 7, '#6f9c86', BUILT); k.hoop(cx, cy, c, 1, '#d8ffe4', BUILT); k.hoop(cx, cy, c - 6, 1, '#2c5442', BUILT);
@@ -225,13 +225,13 @@ function build(k: Kit): void {
     const chamber = (a: number, d: number) => [cx + Math.cos(a) * d, cy + Math.sin(a) * d] as const;
     for (let i = 0; i < 12; i++) {
       const wall = (i / 12) * TAU;
-      k.line(...chamber(wall, c * 0.48), ...chamber(wall, c - 7), 3, '#3f7a5c', BUILT);
+      k.line(...chamber(wall, c * 0.6), ...chamber(wall, c - 7), 3, '#3f7a5c', BUILT);
       // In jeder Kammer ein Aggregat: Pumpe oder Wärmetauscher.
-      const [x, y] = chamber(((i + 0.5) / 12) * TAU, c * 0.7).map(Math.round) as [number, number];
+      const [x, y] = chamber(((i + 0.5) / 12) * TAU, c * 0.78).map(Math.round) as [number, number];
       if (c > 50) { if (i % 2) { k.disc(x, y, 5, '#2c6650', BUILT); k.disc(x, y, 3, '#7ab0c0', BUILT); k.rect(x, y, 1, 1, '#eafff4'); } else { k.rect(x - 4, y - 4, 9, 9, '#2c6650', BUILT); for (const o of [-3, 0, 3]) k.rect(x - 3, y + o, 7, 1, '#d8c878'); } }
     }
-    k.hoop(cx, cy, Math.round(c * 0.5), 3, '#4f8c6c', BUILT); k.hoop(cx, cy, Math.round(c * 0.5), 1, '#b8f0cc', BUILT);
-    for (let i = 0; i < 36; i++) { const [x, y] = chamber(((i + 0.5) / 36) * TAU, c - 3.5); k.panes(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
+    k.hoop(cx, cy, Math.round(c * 0.62), 3, '#4f8c6c', BUILT); k.hoop(cx, cy, Math.round(c * 0.62), 1, '#b8f0cc', BUILT);
+    for (let i = 0; i < 48; i++) { const [x, y] = chamber(((i + 0.5) / 48) * TAU, c - 3.5); k.panes(Math.round(x) - 1, Math.round(y) - 1, 2, 2); }
   }, false);
   k.mark('hall', cx, cy); k.mark('hall', c, c);
 }

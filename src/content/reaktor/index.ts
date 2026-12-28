@@ -90,7 +90,8 @@ export const quarter: QuarterInfo = {
   field: {
     zones(st, w, h) {
       const need = Math.max(10, st.coreNeed);
-      const core: Core = { id: 0, x: w / 2, y: h / 2, r: REAKTOR.coreBody, solid: REAKTOR.coreBody, data: { n: 0, need, reach: st.coreBlast, fired: 0 } };
+      const body = Math.max(REAKTOR.coreBody, Math.round(Math.min(w, h) * REAKTOR.coreShare));
+      const core: Core = { id: 0, x: w / 2, y: h / 2, r: body, solid: body, data: { n: 0, need, reach: st.coreBlast, fired: 0 } };
       return [core];
     },
     onPop(chain, me) {
