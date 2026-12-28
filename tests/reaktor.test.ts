@@ -46,11 +46,14 @@ describe('Reaktor', () => {
     for (let seed = 1; seed <= 120; seed++) {
       const rng = makeRng(seed);
       const f = site(st, 8, ...Array.from({ length: 70 }, (): Row => [kinds[Math.floor(rng() * kinds.length)]!, 200 + rng() * 900, 200 + rng() * 900]));
-      const least = predict(f, st, ids, 650, 650);
-      const c = fire(f, st, ids, 650, 650, luckless);
+      // Jede zweite Kette mit unbekannten Kombis: Sie dürfen das Versprochene nie wegnehmen.
+      const known = seed % 2 ? ids : ids.filter(() => rng() < 0.5);
+      const least = predict(f, st, known, 650, 650);
+      const c = fire(f, st, known, 650, 650, luckless);
       const shots = c.said.filter((q) => q.name === 'kernladen').length;
       expect(shots).toBe(8 + c.length >= 30 ? 1 : 0);
       expect(least.sure).toBeLessThanOrEqual(c.sure);
+      expect(least.length).toBeLessThanOrEqual(c.length);
       if (shots && c.acts.length) late++;
     }
     expect(late).toBeGreaterThan(5);

@@ -185,14 +185,15 @@ export class Chain {
       if (this.waiting.length) {
         // Bekannte zuerst, und davon die, die am meisten trifft.
         const ready = this.ready();
+        // Vor den unbekannten: Bis hierher läuft jede Kette genau wie in der Vorschau, was danach kommt, ist nur ein Plus.
+        if (!ready.length && this.ending()) continue;
         const c = ready.sort((a, b) => b.hits - a.hits)[0] ?? { c: this.waiting[0]!, hits: 1 };
         if (!c.hits) c.c.dry = true;
         this.waiting.splice(this.waiting.indexOf(c.c), 1);
         this.at(this.t + (c.hits ? RULES.comboDelay : 0), () => this.finale(c.c));
         continue;
       }
-      for (const r of this.rules) r.onEnd?.(this);
-      if (this.events.length) continue;
+      if (this.ending()) continue;
       const { rng } = this.o;
       if (rng && this.last.length) {
         const run = this.last.shift()!;
@@ -206,6 +207,11 @@ export class Chain {
     return this;
   }
 
+  /** Fragt die Regeln, ob sie zum Schluss noch etwas zünden. */
+  private ending(): boolean {
+    for (const r of this.rules) r.onEnd?.(this);
+    return this.events.length > 0;
+  }
   /** Der eine Jackpot im Run: Er kommt am Ende der Kette, damit die ganze Kette zählt, und erst ab dem ausgelosten Funken. */
   private jackpot(): void {
     const { field } = this.o;
