@@ -559,6 +559,8 @@ const HOCHHAUS_QUARTER = {
 /** Feste Größen und Zeiten: Kern (Körper, bis zur Explosion), Zerfall des Spalters, Kombis. */
 export const REAKTOR = {
   coreBody: 72,
+  /** Auf großen Feldern wächst er mit: dieser Anteil der kürzeren Seite. Sonst wäre er spät nur noch ein Punkt. */
+  coreShare: 0.06,
   coreDelay: 0.25,
   /** Sekunden, bis neue Teilchen da sind, und so weit weg landen sie. */
   decay: 0.3,

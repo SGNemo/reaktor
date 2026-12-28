@@ -120,5 +120,7 @@ describe('Reaktor', () => {
   });
   it('das Feld lässt dem Kern Platz', () => {
     expect(QUARTERS.reaktor.field!.zones!(base(), 800, 500, luckless)[0]!.solid).toBe(REAKTOR.coreBody);
+    // Auf einem großen Feld wächst er mit, sonst wäre er spät nur ein Punkt.
+    expect(QUARTERS.reaktor.field!.zones!(base(), 6500, 3600, luckless)[0]!.solid).toBe(Math.round(3600 * REAKTOR.coreShare));
   });
 });
