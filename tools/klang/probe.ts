@@ -1,16 +1,16 @@
 /** Läuft im Browser: spielt Szenen in einem OfflineAudioContext und misst sie. Nicht Teil des Spiels. */
 import { COMBO_IDS, COMBOS, QUARTER_IDS, SKILLS, type QuarterId } from '../../src/content';
 import { SPECIAL_LOOKS } from '../../src/content/looks';
-import { COMBO_SOUNDS, ENDING, MOODS } from '../../src/content/sounds';
+import { COMBO_SOUNDS, ENDING, KIND_SOUNDS, MOODS } from '../../src/content/sounds';
 import { predict } from '../../src/core/chain';
 import { fieldSize, makeField } from '../../src/core/field';
 import { maxLevel, newGame, stats } from '../../src/core/game';
 import { makeRng } from '../../src/core/rng';
 import { record, type Replay } from '../../src/view/replay';
 import { COUNT, FLY, TOTAL } from '../../src/view/effects';
-import { setLevel, setMood, tick } from '../../src/view/music';
+import { setLevel, setMood, tick, tuneTo } from '../../src/view/music';
 import * as sfx from '../../src/view/sfx';
-import { at, measureIn, setVolume, voices } from '../../src/view/sound';
+import { aside, at, measureIn, setVolume, voices } from '../../src/view/sound';
 
 const RATE = 48000;
 type Events = [t: number, run: () => void][];
@@ -36,7 +36,8 @@ export function chain(n: number, start = 0.2, golds = 0): Events {
     }
     t += length;
   }
-  out.push([t + 0.1, () => sfx.circuit(n)], ...paid(t + 0.6, n));
+  const close = n < 4 ? 0.2 : Math.min(0.6, 0.3 + n * 0.012);
+  out.push([t + 0.1, () => sfx.circuit(n, close + 0.12)], ...paid(t + close + 0.22, n));
   return out;
 }
 /** Echte Kette aus dem Spiel, alles bis zu diesem Viertel gekauft und jede Kombi bekannt. Bester von 30 Zielpunkten. */
@@ -78,7 +79,8 @@ export function heard(r: Replay, quarter: string, start = 0.2): Events {
     }
   }
   const end = start + stopped + r.end / r.pace + 0.1;
-  out.push([end, () => sfx.circuit(i)], ...paid(end + Math.min(0.6, 0.3 + i * 0.012) + 0.12, i));
+  const close = i < 4 ? 0.2 : Math.min(0.6, 0.3 + i * 0.012);
+  out.push([end, () => sfx.circuit(i, close + 0.12)], ...paid(end + close + 0.12, i));
   return out;
 }
 /** Was in echten Ketten passiert, ohne Ton. */
@@ -100,7 +102,7 @@ const finale = (id: string, t: number, len: number): Events => [
 export const scenes: Record<string, () => Events> = {
   'Kette 5': () => chain(5), 'Kette 20': () => chain(20), 'Kette 50': () => chain(50), 'Kette 100': () => chain(100),
   ...Object.fromEntries(QUARTER_IDS.map((q) => ['Echte Kette ' + q, () => heard(shot(q, 3), q)])),
-  'Haus geht an': () => [[0.2, () => sfx.house(3, 12)]],
+  ...Object.fromEntries(QUARTER_IDS.map((q) => ['Häuser ' + q, (): Events => [[0.1, () => sfx.place(q, 0)], ...[0, 3, 7, 10].map((i, k): Events[number] => [0.2 + k * 4, () => sfx.house(i, 12)])]])),
   Wunsch: () => [[0.2, sfx.wish]],
   'Viertel fertig': () => [[0.2, sfx.win]],
   'Ende, ein Viertel': () => [[0.2, () => sfx.cityOn(5, 7)]],
@@ -122,6 +124,7 @@ export const scenes: Record<string, () => Events> = {
   'Run-Ende mit Rekord': () => [...paid(0.2, 30).slice(0, 2), [0.2 + TOTAL, () => sfx.count(COUNT, 5)], [0.2 + TOTAL + COUNT, () => sfx.total(true)], [1.65, () => sfx.lightsOut(0.45)], [2.1, () => sfx.land(1)]],
   'Kauf klein': () => [[0.2, () => sfx.buy(1, 5, false)]],
   'Kauf groß': () => [[0.2, () => sfx.buy(5, 5, true)]],
+  'Kauf neue Art': () => [[0.2, () => sfx.buy(1, 1, true, 'b')]],
   'Kaufen gehalten': () => Array.from({ length: 20 }, (_, i) => [0.2 + i * 0.13, () => sfx.buy(i + 1, 20, i === 19)]),
   Jackpot: () => [[0.2, sfx.jackpot]],
   ...Object.fromEntries(Object.keys(COMBO_SOUNDS).map((id) => ['Kombi ' + id, () => finale(id, 0.2, 20)])),
@@ -132,6 +135,12 @@ export const scenes: Record<string, () => Events> = {
     const t = endOf(c) - 0.7;
     return [...c, [t, sfx.jackpot], ...Object.keys(COMBO_SOUNDS).slice(0, 6).flatMap((id, i) => finale(id, t + i * 0.25, 100)), [t + 1, () => sfx.blast(100)], [t + 1.1, () => sfx.house(11, 12)], [t + 1.2, sfx.win]];
   },
+};
+
+/** Jede Sonderart und jede Stimme der Stadt für sich: npm run klang -- stimmen */
+export const singles: Record<string, () => Events> = {
+  ...Object.fromEntries(Object.keys(KIND_SOUNDS).map((id) => ['Art ' + id, () => [[0.2, () => sfx.pop({ i: 9, kind: id, source: 'n', pulled: false, gold: false, pan: 0 })]] as Events])),
+  ...Object.fromEntries(Object.entries(MOODS).flatMap(([q, m]) => [...m.city, ...m.dark].map((fn, i) => [`Stimme ${q} ${i < 12 ? i + 1 : 'dunkel ' + (i - 11)}`, () => [[0.1, () => tuneTo(m)], [0.2, () => aside(0, 1, 0, fn)]] as Events]))),
 };
 
 export interface Result { name: string; peak: number; lufs: number; loudest: number; high: number; voices: number; dropped: number; load: number }

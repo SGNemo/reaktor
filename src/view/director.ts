@@ -668,7 +668,7 @@ export class Director {
     this.closing = 0;
     this.fx.shadeTo = 0;
     for (const n of this.replay!.nodes) this.fx.lamp(n.q.x, n.q.y, 62, 1, 1, true);
-    sfx.circuit(this.counter);
+    sfx.circuit(this.counter, this.closeTime() + (this.fast ? 0 : 0.12));
     if (this.jackpot) this.playJackpot(this.jackpot);
   }
   /** Der eine große Jackpot im Run: Alles ist geplatzt, das Bild gehört ihm allein. */
@@ -851,7 +851,7 @@ export class Director {
     saveGame(this.g);
     const level = this.g.own[id] ?? 1;
     const max = maxLevel(id);
-    sfx.buy(level, max, level >= max || !!SKILLS[id]?.unlocks || !!SKILLS[id]?.switch);
+    sfx.buy(level, max, level >= max || !!SKILLS[id]?.unlocks || !!SKILLS[id]?.switch, SKILLS[id]?.unlocks);
     this.fx.blink(0.18, this.p.style.accent);
     this.showTree(id);
     return true;

@@ -65,7 +65,8 @@ Alles steht in `src/content/sounds.ts` und wird über die id gefunden. Für fast
 - `KIND_SOUNDS`: Zusatz, wenn eine Art platzt. `SOURCE_SOUNDS`: Zusatz nach `from.source`, zum Beispiel Wasser.
 - `RULE_SOUNDS`: Feldregel und Meldungen. Der Name ist der aus `chain.say` oder `source` aus `explode` mit `via`, er klingt dann von selbst. Eine Explosion mit `via` ohne Eintrag nimmt den Klang des Viertels.
 - `MOODS`: Musik des Viertels (Tonleiter, Tempo, Akkorde, Instrumente, Geräusch). Mehr leuchtende Häuser = mehr Instrumente.
-- Bausteine: `tone`, `hiss` (Rauschen), `bell` (Glocke), `boom`, `chord`. Töne mit `step(i)` nehmen, dann passen sie zur Musik. `chord` stimmt von selbst.
+- `src/content/cityVoices.ts`: Stimme jedes Hauses (Reihenfolge wie die Häuser), Geräusche im Dunkeln und die Melodie des Viertels. `streets` in `music.ts` verteilt sie. Neue Stimme: Verstärkung 1 eintragen, `npm run klang -- stimmen`, dann anpassen, alle sollen im lautesten Moment um -30 liegen.
+- Bausteine: `aside(ort, laut, wartezeit, klang)` spielt einen fertigen Klang woanders und später. `tone`, `hiss` (Rauschen), `bell` (Glocke), `boom`, `chord`. Töne mit `step(i)` nehmen, dann passen sie zur Musik. `chord` stimmt von selbst.
 - Neuer Moment im Ablauf: benannte Funktion in `src/view/sfx.ts`, nie Töne direkt in `director.ts`.
 - Häufige Klänge bremsen: `rare(name, sekunden)`. Eine Kette im Reaktor hat fast 180 Glieder in 6 Sekunden.
 - Danach `npm run klang` (misst auch eine echte Kette je Viertel): Finale sollen im lautesten Moment zwischen -18 und -11 liegen, Spitze unter 0,98.
