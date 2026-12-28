@@ -172,6 +172,17 @@ function outlineOf({ rows, colors }: PixelArt): Texture {
   return spriteOf({ rows: line, colors: { w: '#ffffff' } });
 }
 
+/** Das Teilchen samt zwei Pixeln drumherum als eine Fläche. Dunkel darunter gelegt, steht es auf jeder Straße frei, ohne Kreis. */
+function footOf({ rows, colors }: PixelArt): Texture {
+  const [w, h] = [rows[0]!.length + 4, rows.length + 4];
+  const near = (i: number, j: number) => {
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++)
+      if (Math.abs(dx) + Math.abs(dy) < 4 && colors[rows[j - 2 + dy]?.[i - 2 + dx] ?? '']) return true;
+    return false;
+  };
+  return spriteOf({ rows: Array.from({ length: h }, (_, j) => Array.from({ length: w }, (_, i) => (near(i, j) ? 'w' : '.')).join('')), colors: { w: '#ffffff' } });
+}
+
 /** Farben des Wassers für den Shader. */
 function waterOf({ water: q }: QuarterLook['city']): { deep: string; body: string; glint: string; reach: number; still: number } {
   return { deep: tint(q.color, 0.26), body: q.color, glint: q.glint, reach: q.reach ?? 14, still: q.still ? 1 : 0 };
@@ -200,6 +211,7 @@ export class Painter {
   readonly text = new Labels();
   sprites!: Record<Kind, Texture>;
   outlines!: Record<Kind, Texture>;
+  feet!: Record<Kind, Texture>;
   /** Andenken der erfüllten Wünsche in diesem Viertel. */
   keepsakes: Texture[] = [];
   private halo!: Texture;
@@ -279,6 +291,7 @@ export class Painter {
     })();
     this.sprites = Object.fromEntries(Object.entries(KIND_LOOKS).map(([k, look]) => [k, spriteOf(look)])) as Record<Kind, Texture>;
     this.outlines = Object.fromEntries(Object.entries(KIND_LOOKS).map(([k, look]) => [k, outlineOf(look)])) as Record<Kind, Texture>;
+    this.feet = Object.fromEntries(Object.entries(KIND_LOOKS).map(([k, look]) => [k, footOf(look)])) as Record<Kind, Texture>;
     this.warp = new Filter({ glProgram: GlProgram.from({ vertex: FILTER_VERT, fragment: WARP_FRAG, name: 'loch' }), resources: { warp: this.warpUniforms }, resolution: 'inherit' });
     this.lightRoot.addChild(this.lightsKeep.node, this.lightsNow.node);
     this.scene.addChild(
@@ -380,6 +393,15 @@ export class Painter {
   ring(b: Batch, x: number, y: number, r: number, size: number, color: string, a: number): void {
     const n = Math.min(260, Math.max(8, (r * 4.5) / size)) | 0;
     for (let i = 0; i < n; i++) { const t = (i / n) * Math.PI * 2; b.dot(x + Math.cos(t) * r, y + Math.sin(t) * r, size, color, a); }
+  }
+  /** Vier Ecken um einen Punkt, wie im Sucher einer Kamera. r = halbe Breite. */
+  corners(b: Batch, x: number, y: number, r: number, size: number, color: string, a: number): void {
+    const [cx, cy, z] = [Math.round(x), Math.round(y), Math.round(r)];
+    const len = Math.max(size * 2, Math.round(z * 0.4));
+    for (const i of [-1, 1]) for (const j of [-1, 1]) {
+      b.rect(cx + i * z - (i > 0 ? len : 0), cy + j * z - (j > 0 ? size : 0), len, size, color, a);
+      b.rect(cx + i * z - (i > 0 ? size : 0), cy + j * z - (j > 0 ? len : 0), size, len, color, a);
+    }
   }
   /** Leitung entlang der Punkte. part = 0..1, wie weit der Strom schon ist. */
   wire(path: [number, number][], part: number, layers: [size: number, color: string, alpha: number][]): void {

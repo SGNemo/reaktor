@@ -1,5 +1,6 @@
 @font-face { font-family: 'Jersey 15'; src: url('./assets/fonts/jersey-15-latin-400-normal.woff2') format('woff2'); font-display: block; }
-:root { color-scheme: dark; --bg: #0b0818; --panel: #1c2629f2; --line: #45595c; --ink: #fff1d6; --dim: #b9c6be; --hot: #ffb255; --on: #5fe3ff; --dark: #2a1400; --f: 'Jersey 15', 'Trebuchet MS', sans-serif }
+/* Die Schrift hat nur einen Schnitt. Künstlich fett sähe eine 6 aus wie eine 8. */
+:root { color-scheme: dark; font-synthesis: none; --bg: #0b0818; --panel: #1c2629f2; --line: #45595c; --ink: #fff1d6; --dim: #b9c6be; --hot: #ffb255; --on: #5fe3ff; --dark: #2a1400; --f: 'Jersey 15', 'Trebuchet MS', sans-serif }
 * { box-sizing: border-box; min-width: 0 }
 html, body { height: 100%; margin: 0 }
 /* clip auf body: Sonst verschiebt ein Fokus im aufgehenden Fenster die ganze Seite. */

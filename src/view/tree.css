@@ -45,7 +45,7 @@
 .hub::before { content: ''; position: absolute; inset: 14px 18px; background: #3a1a08; box-shadow: inset 0 4px 0 #1a0a02 }
 .hub img { position: relative; width: 54px; image-rendering: pixelated }
 
-.nd { position: absolute; width: 158px; translate: -50% calc(var(--h) * -1); transform-origin: 50% var(--h); transition: scale .1s; padding: 0; border: 0; background: none; display: grid; justify-items: center; color: var(--dim); line-height: 1 }
+.nd { position: absolute; width: 158px; margin: calc(var(--h) * -1) 0 0 -79px; transform-origin: 50% var(--h); transition: scale .1s; padding: 0; border: 0; background: none; display: grid; justify-items: center; color: var(--dim); line-height: 1 }
 .nd[hidden] { display: none }
 .nd .chip { position: relative; display: grid; place-items: center }
 .nd img { image-rendering: pixelated; position: relative; width: 27px; opacity: .3; margin-top: -4px }
@@ -55,13 +55,14 @@
 .nd .pips { display: flex; gap: 3px; min-height: 6px; margin-top: 7px }
 .nd .pips i { width: 7px; height: 7px; background: #05030c; box-shadow: 0 0 0 1px #4a3a5e }
 .nd .pips i.on { background: #7dff9a; box-shadow: 0 0 0 1px #2c6b3c, 0 0 7px #7dff9a }
-.nd :is(b, em) { font: 400 21px/.95 var(--f); padding: 1px 6px 2px; background: #05030ce0 }
+/* Name und Preis liegen immer über den Nachbarn. Darum darf .nd selbst keine eigene Ebene aufmachen (kein translate, kein z-index). */
+.nd :is(b, em) { position: relative; z-index: 1; font: 400 21px/.95 var(--f); padding: 1px 6px 2px; background: #05030ce0 }
 .nd b { margin-top: 3px; color: #a08cb4 }
 .nd em { font-style: normal; font-variant-numeric: tabular-nums }
 .nd em:empty { display: none }
 .nd:focus-visible { outline: 0 }
 .nd:focus-visible .chip { outline: 3px solid var(--on); outline-offset: 9px }
-.nd:hover { scale: 1.08; z-index: 1 }
+.nd:hover { scale: 1.08; z-index: 2 }
 .nd.open img, .nd.own img { opacity: .8 }
 .nd.open b, .nd.own b { color: var(--ink) }
 .nd:is(.max, .can) img { opacity: 1 }
@@ -77,10 +78,10 @@
 @keyframes hit { 0% { scale: .85; filter: brightness(3.5) } 45% { scale: 1.2 } 100% { scale: 1 } }
 /* Weit weg: nur noch Chips, dafür größer. */
 .far .nd b, .far .nd em, .far .nd .pips { visibility: hidden }
-.far .nd { scale: 1.2 }
-.far .nd.can { z-index: 1 }
-.far .nd.can:not(.mute) :is(b, em) { visibility: visible; white-space: nowrap; font-size: calc(18px / 1.2 / var(--k)) }
-.far .nd.can:not(.mute) em { font-size: calc(17px / 1.2 / var(--k)) }
+.far .nd .chip { scale: 1.2 }
+.far .nd.can:not(.mute) :is(b, em) { visibility: visible; white-space: nowrap; font-size: calc(18px / var(--k)) }
+.far .nd.can:not(.mute) b { margin-top: 10px }
+.far .nd.can:not(.mute) em { font-size: calc(17px / var(--k)) }
 .far .nd.can .chip::before { inset: -70px; background: radial-gradient(closest-side, #ffb255 25%, transparent) }
 .far .ring { font-size: 56px }
 
