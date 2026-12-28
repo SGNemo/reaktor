@@ -1,6 +1,6 @@
 import 'pixi.js/unsafe-eval';
 import {
-  Application, BitmapFont, BitmapText, Color, Container, Filter, GlProgram, Mesh, MeshGeometry, RenderTexture,
+  Application, BitmapFont, BufferImageSource, BitmapText, Color, Container, Filter, GlProgram, Mesh, MeshGeometry, RenderTexture,
   Shader, Sprite, Texture, UniformGroup, type BLEND_MODES, type TextureSource,
 } from 'pixi.js';
 import type { Kind } from '../core/field';
@@ -20,6 +20,21 @@ function ink(c: string): number {
     n = Color.shared.setValue(c).toNumber();
     if (inks.size > 4000) inks.clear();
     inks.set(c, n);
+  }
+  return n;
+}
+
+/** Farbe als Licht: kräftiger als auf dem Bildschirm, sonst wird Weiß daraus, sobald sich zwei gleiche überlagern. */
+const beams = new Map<string, number>();
+function beam(c: string): number {
+  let n = beams.get(c);
+  if (n === undefined) {
+    const q = [16, 8, 0].map((k) => (ink(c) >> k) & 255);
+    // Schwaches Gelb sieht auf dunklen Dächern nach Schlamm aus, warmes Orange nach Licht.
+    if (q[0]! >= q[1]! && q[1]! > q[2]!) q[1]! *= 0.8;
+    const [low, top] = [Math.min(...q), Math.max(...q)];
+    n = low > 215 ? 0xffffff : q.reduce((sum, v) => sum * 256 + Math.round((255 * (v - low * 0.85)) / (top - low * 0.85)), 0);
+    beams.set(c, n);
   }
   return n;
 }
@@ -93,17 +108,12 @@ in vec2 aPosition; in vec2 aUV; out vec2 vUV;
 uniform mat3 uProjectionMatrix; uniform mat3 uWorldTransformMatrix; uniform mat3 uTransformMatrix;
 void main(){ vUV = aUV; gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(aPosition, 1.0)).xy, 0.0, 1.0); }`;
 
-// Grund der Lichtkarte: grün das Dauerlicht der Häuser, blau die Wolken. Sie ziehen als breite Schatten über die helle Stadt
-// und sind so weich, dass die grobe Karte reicht. Rot und weiteres Licht kommen danach obendrauf.
+// Grund der Lichtkarte: im Alphakanal das Dauerlicht der Häuser. Farbiges Licht kommt danach obendrauf und lässt Alpha in Ruhe.
 const BASE_FRAG = `#version 300 es
 precision highp float; precision highp int;
 in vec2 vUV; out vec4 finalColor;
-uniform sampler2D uSteady; uniform vec2 uSize; uniform float uClock;
-void main(){
-  vec2 at = vUV * uSize;
-  float cloud = 0.86 + 0.14 * sin(at.x * 0.013 + uClock * 0.21 + 1.7 * sin(at.y * 0.017 - uClock * 0.13));
-  finalColor = vec4(0.0, texelFetch(uSteady, ivec2(gl_FragCoord.xy), 0).g, cloud, 1.0);
-}`;
+uniform sampler2D uSteady;
+void main(){ finalColor = vec4(0.0, 0.0, 0.0, texelFetch(uSteady, ivec2(gl_FragCoord.xy), 0).g); }`;
 
 // Das Markenzeichen: Licht ist gerastert (Bayer-Matrix 4 x 4), in vier Stufen von schwarz bis hell.
 // Mit nur an und aus stehen am Rand grelle Einzelpunkte im Dunkeln, das sieht nach Bildfehler aus.
@@ -111,7 +121,9 @@ const CITY_FRAG = `#version 300 es
 precision highp float; precision highp int;
 in vec2 vUV; out vec4 finalColor;
 uniform sampler2D uWindows; uniform sampler2D uDark; uniform sampler2D uLit; uniform sampler2D uLight; uniform sampler2D uMap;
-uniform vec2 uSize; uniform float uKeep; uniform float uNight; uniform float uShade;${BAYER}
+uniform vec2 uSize; uniform float uKeep; uniform float uNight; uniform float uShade; uniform float uClock;${BAYER}
+// Fast ein Sinus, nur viel billiger. Eine Runde je 1.
+float sway(float t){ float v = fract(t) * 2.0 - 1.0; return 4.0 * v * (abs(v) - 1.0); }
 // Licht läuft zuerst die Straßen entlang, dann erst über Höfe und Dächer. Darum brauchen Blöcke mehr davon als Straßen.
 // map.b markiert die zwölf Häuser: Am Netz leuchten sie in ihrer eigenen Farbe, der Rest bleibt gedämpft.
 // Gerastert wird nur auf den Straßen. Auf Dächern sähe das Punktgitter nach Bildfehler aus, dort läuft das Licht weich aus.
@@ -122,15 +134,23 @@ float steps(float v, float road, float b){
 vec3 cityAt(vec2 uv){
   vec2 at = floor(uv * uSize);
   vec4 light = texture(uLight, uv);
+  float now = max(light.r, max(light.g, light.b));
   // Wo kein Licht hinkommt, ist nur Nacht. Das ist oft der größte Teil des Bildes und so fast umsonst.
-  if (light.r + light.g <= 0.0) return texelFetch(uDark, ivec2(at), 0).rgb * uNight * (1.0 - uShade);
+  if (now + light.a <= 0.0) return texelFetch(uDark, ivec2(at), 0).rgb * uNight * (1.0 - uShade);
   float b = bayer(ivec2(at));
   vec3 map = texelFetch(uMap, ivec2(at), 0).rgb;
-  float glow = min(1.0, map.g * light.b);
+  // Wolken ziehen als breite Schatten über die helle Stadt.
+  float cloud = 0.86 + 0.14 * sway(at.x * 0.00207 + uClock * 0.0334 + 0.27 * sway(at.y * 0.0027 - uClock * 0.0207));
+  float glow = min(1.0, map.g * cloud);
   vec3 lit = texelFetch(uLit, ivec2(at), 0).rgb;
-  vec3 c = mix(texelFetch(uDark, ivec2(at), 0).rgb * uNight, lit, steps(light.g, map.r, b) * clamp(uKeep * (0.25 + 1.3 * glow + 0.9 * map.b), 0.0, 0.88));
+  vec3 c = mix(texelFetch(uDark, ivec2(at), 0).rgb * uNight, lit, steps(light.a, map.r, b) * clamp(uKeep * (0.25 + 1.3 * glow + 0.9 * map.b), 0.0, 0.88));
   c *= 1.0 - uShade;
-  return mix(c, lit, steps(light.r, map.r, b) * (1.0 - 0.3 * uShade));
+  if (now <= 0.0) return c;
+  // Farbiges Licht färbt alles, worauf es fällt, auch Flächen, die die Farbe selbst kaum haben. Weißes zeigt die Stadt, wie sie ist.
+  vec3 hue = light.rgb / now;
+  float pure = 1.0 - min(hue.r, min(hue.g, hue.b));
+  vec3 own = mix(lit * hue, max(lit.r, max(lit.g, lit.b)) * hue, 0.8 * pure) * (1.0 + 0.3 * pure);
+  return mix(c, own, steps(now, map.r, b) * (1.0 - 0.3 * uShade));
 }
 void main(){
   vec4 w = texelFetch(uWindows, ivec2(vUV * uSize), 0);
@@ -177,6 +197,20 @@ function radial(size: number, stops: [number, number][]): Texture {
   g.fillStyle = r;
   g.fillRect(0, 0, size, size);
   return texOf(c, false);
+}
+
+/** Runder Lichtfleck für die Lichtkarte. Er hat kein Alpha, denn dort steckt das Dauerlicht. */
+function glowOf(size: number, stops: [number, number][]): Texture {
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const r = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2);
+    const i = stops.findIndex(([at]) => at >= r);
+    if (i < 0) continue;
+    const [b, a] = [stops[i]!, stops[Math.max(0, i - 1)]!];
+    const v = b[0] > a[0] ? a[1] + ((b[1] - a[1]) * (r - a[0])) / (b[0] - a[0]) : b[1];
+    data.fill(Math.round(v * 255), (y * size + x) * 4, (y * size + x) * 4 + 3);
+  }
+  return new Texture({ source: new BufferImageSource({ resource: data, width: size, height: size, alphaMode: 'premultiplied-alpha', scaleMode: 'linear' }) });
 }
 
 function spriteOf({ rows, colors }: PixelArt): Texture {
@@ -242,6 +276,7 @@ export class Painter {
   private halo!: Texture;
   private disc!: Texture;
   private lamp!: Texture;
+  private surf!: Texture;
   private lightsNow = new Batch('add');
   private lightsKeep = new Batch('add');
   private lightRoot = new Container();
@@ -250,7 +285,7 @@ export class Painter {
   private uniforms = new UniformGroup({ uSize: { value: new Float32Array([1, 1]), type: 'vec2<f32>' }, uKeep: { value: LIT, type: 'f32' }, uNight: { value: NIGHT, type: 'f32' }, uShade: { value: 0, type: 'f32' }, uClock: { value: 0, type: 'f32' } });
   private base = new Mesh({
     geometry: new MeshGeometry(quads([[0, 0, 1, 1]], 1, 1)),
-    shader: Shader.from({ gl: { vertex: CITY_VERT, fragment: BASE_FRAG, name: 'grund' }, resources: { uSteady: this.keepMap.source, city: this.uniforms } }),
+    shader: Shader.from({ gl: { vertex: CITY_VERT, fragment: BASE_FRAG, name: 'grund' }, resources: { uSteady: this.keepMap.source } }),
   });
   private keepKey = '';
   private keepShown = '';
@@ -316,7 +351,8 @@ export class Painter {
       style: { fontFamily: FONT, fontSize: 96, fill: '#ffffff', stroke: { color: this.style.outline, width: 12, join: 'round' } },
     });
     this.halo = radial(128, [[0, 0.95], [0.22, 0.45], [0.55, 0.12], [1, 0]]);
-    this.lamp = radial(128, [[0, 1], [0.43, 1], [1, 0]]);
+    this.lamp = glowOf(128, [[0, 1], [0.43, 1], [1, 0]]);
+    this.surf = glowOf(256, [[0, 0], [0.45, 0], [0.88, 0.85], [0.94, 0.85], [1, 0]]);
     this.disc = (() => {
       const c = makeCanvas(64, 64);
       const g = c.getContext('2d')!;
@@ -406,9 +442,15 @@ export class Painter {
   private batches() {
     return [this.cars, this.ground, this.big, this.wires, this.yards, this.glow, this.bodies, this.fx, this.fxGlow, this.over, this.text, this.lightsNow, this.lightsKeep];
   }
-  /** Kurzes Licht, in Bildschirmpixeln. */
-  light(x: number, y: number, r: number): void {
-    if (r > 2) this.lightsNow.put(this.lamp, (x - r) / PIXEL, (y - r) / PIXEL, (2 * r) / PIXEL, (2 * r) / PIXEL, 0xff0000);
+  /** Kurzes Licht, in Bildschirmpixeln. Mit Farbe färbt es Häuser und Straßen, ohne zeigt es sie, wie sie sind. */
+  light(x: number, y: number, r: number, color?: string, a = 1): void {
+    if (r > 2 && a > 0.01) this.lightsNow.put(this.lamp, (x - r) / PIXEL, (y - r) / PIXEL, (2 * r) / PIXEL, (2 * r) / PIXEL, (color ??= this.tone) ? beam(color) : 0xffffff, a);
+  }
+  /** Farbe für Licht ohne eigene. */
+  tone: string | undefined;
+  /** Welle aus Licht: ein Ring mit Schweif nach innen, r = äußerer Rand. */
+  lightRing(x: number, y: number, r: number, color: string, a: number): void {
+    if (r > 2 && a > 0.01) this.lightsNow.put(this.surf, (x - r) / PIXEL, (y - r) / PIXEL, (2 * r) / PIXEL, (2 * r) / PIXEL, beam(color), a);
   }
   /** Dauerlicht um ein Haus, in Stadtpixeln. */
   keep(x: number, y: number, r: number): void {

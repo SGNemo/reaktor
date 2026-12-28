@@ -2,6 +2,8 @@ import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
 import { fmt } from '../../core/format';
 import { map } from './map';
+import { lights, riches } from '../../view/pops';
+import { confetti, curtain } from '../../view/signs';
 import { PIXEL, type ComboLooks, type KindLook, type QuarterLook, type SpecialLook } from '../../view/style';
 import type { Kind } from '../types';
 import { APPLAUSE, CONFETTI_BOOM, CONFETTI_RAIN } from './index';
@@ -31,6 +33,7 @@ function ball(size: number, paint: (x: number, y: number, d: number) => string):
 export const kinds = {
   disco: {
     color: '#f1e8ff',
+    pop: lights,
     // Kugel aus kleinen Spiegeln: Fugen dunkel, jede Kachel in einer anderen Farbe.
     rows: ball(15, (x, y, d) => {
       if (d > 6.4) return 'k';
@@ -51,6 +54,7 @@ export const kinds = {
   },
   goldk: {
     color: GOLD,
+    pop: riches,
     rows: ball(15, (x, y, d) => {
       if (d > 6.4) return 'k';
       const star = '.......;...#...;...#...;#######;.#####.;..###..;.##.##.;.#...#.'.split(';')[y - 3]?.[x - 4];
@@ -284,6 +288,7 @@ export const specials: Record<string, SpecialLook> = {
 export const combos = {
   konf: {
     color: '#ffb0ea',
+    sign: confetti,
     spot: { glow: PINK, core: '#ffffff' },
     shade: 0.55,
     stop: [0.36, 0.1],
@@ -336,6 +341,7 @@ export const combos = {
   },
   zug: {
     color: '#ff4d6a',
+    sign: curtain,
     spot: { glow: '#ff4d6a', core: GOLD },
     shade: 0.8,
     stop: [0.4, 0.12],

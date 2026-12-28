@@ -4,6 +4,8 @@ import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
 import { map } from './map';
 import { PIXEL } from '../../view/style';
+import { floors, radio } from '../../view/pops';
+import { bigbang, impact, orbits } from '../../view/signs';
 import type { ComboLooks, KindLook, QuarterLook, SpecialLook } from '../../view/style';
 import type { Cell, Floor, Radio, Strike } from './index';
 import { num, say } from '../../lang';
@@ -22,6 +24,7 @@ const STOREY = 3;
 export const kinds = {
   turm: {
     color: ICE,
+    pop: floors,
     rows: [
       'aaaaaaaaaaaaa', 'abbbbbbbbbbba', 'abcccccccccba', 'abcddccrccgba', 'abcddcccccgba', 'abcccccccccba', 'aaaaaaaaaaaaa',
       'ayykyykyykyya', 'ayykyykyykyya', 'aaaaaaaaaaaaa',
@@ -43,6 +46,7 @@ export const kinds = {
   },
   ant: {
     color: MINT,
+    pop: radio,
     rows: [
       '.a.......a.', 'a..a...a..a', 'a.a..w..a.a', 'a.a.www.a.a', 'a..a.w.a..a', '.a...w...a.', '....rrr....', '....w.w....', '...rrrrr...', '...w...w...', '..rrrrrrr..', '..w.....w..', '.kkkkkkkkk.',
     ],
@@ -251,6 +255,7 @@ function strike(fx: Effects, { x, y, r }: Blast, i: number): void {
 export const combos = {
   satel: {
     color: MINT,
+    sign: orbits,
     spot: { glow: MINT, core: '#ffffff' },
     shade: 0.74,
     stop: [0.42, 0.12],
@@ -263,6 +268,7 @@ export const combos = {
   },
   voll2: {
     color: BOLT,
+    sign: impact,
     spot: { glow: BOLT, core: '#ffffff' },
     shade: 0.5,
     stop: [0.4, 0.12],
@@ -303,6 +309,7 @@ export const combos = {
   },
   urknall: {
     color: '#ffffff',
+    sign: bigbang,
     spot: { glow: '#ffffff', core: '#b9a5ff' },
     shade: 0.92,
     stop: [0.6, 0.25],

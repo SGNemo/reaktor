@@ -1,17 +1,21 @@
 import type { Painter } from '../../view/painter';
 import { smoke, spokes } from '../../view/life';
 import { map } from './map';
+import { twins, zap } from '../../view/pops';
+import { rings, waves } from '../../view/signs';
 import { PIXEL, type ComboLooks, type KindLook, type QuarterLook, type SpecialLook } from '../../view/style';
 import { ECHO_STEP, FLOOD_LEAD, FLOOD_TIME } from '.';
 
 export const kinds = {
   aal: {
     color: '#b8ff4a',
+    pop: zap,
     rows: ['.......aaaa..', '......abbbba.', '.....abbkbbba', '.....abbbbbba', '......abbaaa.', '..aaa.abba...', '.abbba.abba..', 'abbabba.abba.', 'abba.abbabba.', '.aba..abbba..', '..a....aaa...'],
     colors: { a: '#3f7a12', b: '#b8ff4a', k: '#0b1a04' },
   },
   zwil: {
     color: '#b98cff',
+    pop: twins,
     rows: ['...cc.cc...', '...cc.cc...', '..aaaaaaa..', '.abbbbbbba.', 'abbwwbbbbba', 'abwwkbbkbba', 'abbbkbbkbba', 'abbbbbbbbba', 'abbbkkkkbda', '.abbbbbbda.', '..aaaaaaa..'],
     colors: { a: '#4a2a8f', b: '#b98cff', w: '#ffffff', c: '#e9dcff', d: '#8a5ae0', k: '#1a0b3a' },
     mark(p, { q, x, y, alpha, now, fx, ps }) {
@@ -136,6 +140,7 @@ const FOAM = ['#f2fffb', '#aef3ff', '#5fd6f0'] as const;
 export const combos = {
   flut: {
     color: '#6fe8ff',
+    sign: waves,
     spot: { glow: '#38c8ff', core: '#e8fbff' },
     shade: 0.6,
     stop: [0.4, 0.14],
@@ -192,6 +197,7 @@ export const combos = {
   },
   echo: {
     color: '#c9a6ff',
+    sign: rings(0.35, 0.68, 1),
     spot: { glow: TWIN, core: '#f4ecff' },
     shade: 0.68,
     stop: [0.42, 0.14],

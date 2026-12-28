@@ -4,6 +4,8 @@ import type { Painter } from './painter';
 import { routeToHouse, type City } from './city';
 import { PIXEL } from './style';
 import { BOLT, SPLASH } from './water';
+import type { Pop, PopLook } from './pops';
+import { DRAW, GLOW, drawSign, type Sign } from './signs';
 
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export const ease = (k: number) => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
@@ -20,7 +22,7 @@ interface Ring extends Timed, Point { r: number; color: string; w: number }
 interface Bit extends Timed, Point { vx: number; vy: number; color: string; coin: boolean }
 interface Streak extends Timed { a: Point; b: Point; color: string; rocket: boolean }
 interface Float extends Timed, Point { text: string; color: string; size: number; screen: boolean }
-interface Lamp extends Timed, Point { r: number; a: number; hold: boolean }
+interface Lamp extends Timed, Point { r: number; a: number; hold: boolean; color: string | undefined }
 interface Bloom extends Timed, Point { kind: number; color: string; core: string; r: number; turn: number; glow: number }
 interface Shock extends Timed, Point { r: number; w: number; screen: boolean }
 interface Pulse extends Timed { path: [number, number][] }
@@ -63,8 +65,14 @@ export class Effects {
   lamps: Lamp[] = [];
   blooms: Bloom[] = [];
   shocks: Shock[] = [];
-  /** Platzende Teilchen: greller Kern, dann fliegen vier Ecken auseinander. */
-  pops: (Timed & Point & { size: number; color: string; heavy: boolean })[] = [];
+  /** Platzende Teilchen. Wie, bestimmt ihre Art. */
+  pops: (Timed & Point & { size: number; color: string; seed: number; look: PopLook })[] = [];
+  /** Lichtwellen, die durch die Stadt laufen. */
+  surges: (Timed & Point & { r: number; color: string; a: number })[] = [];
+  /** Zeichen der Kombis, als Licht in den Straßen. r in Bildschirmpixeln. */
+  signs: (Timed & Point & { r: number; color: string; sign: Sign })[] = [];
+  /** Diese Farbe hat Licht, das keine eigene mitbringt, zum Beispiel während eine Kombi auftritt. */
+  tone: string | undefined;
   /** Wellen auf dem Wasser. Sieht man nur dort, wo Wasser ist. */
   splashes: (Timed & Point & { power: number })[] = [];
   /** Strom, der durchs Becken springt. */
@@ -74,7 +82,7 @@ export class Effects {
   wires: Wire[] = [];
   holes: Hole[] = [];
   /** Strom schießt von hier durch alle Straßen der Stadt, auch durch die dunklen. x und y im Feld. */
-  rush: (Timed & { x: number; y: number; color: string }) | null = null;
+  rush: (Timed & { x: number; y: number; color: string; a: number }) | null = null;
   banner: (Timed & { text: string; sub: string; color: string }) | null = null;
   /** Namen von Kombis, die gerade von einer neueren abgelöst wurden. Sie bleiben klein darunter stehen. */
   past: (Timed & { text: string; color: string; /** Zum wievielten Mal in diesem Run. */ n?: number })[] = [];
@@ -97,6 +105,7 @@ export class Effects {
     this.splashes = []; this.bolts = [];
     this.rings = []; this.bits = []; this.streaks = []; this.floats = []; this.lamps = []; this.blooms = [];
     this.shocks = []; this.strikes = []; this.pops = []; this.pulses = []; this.wires = []; this.holes = [];
+    this.surges = []; this.signs = []; this.tone = undefined;
     this.past = [];
     this.called.clear();
     this.banner = this.payout = this.rush = null;
@@ -140,16 +149,31 @@ export class Effects {
     this.beats.push(now);
     return 1;
   }
+  /** Darf dieser Einschlag voll zuschlagen, also das Dunkel wegreißen und heranzoomen? Sonst war gerade schon genug los. */
+  loud(): boolean { return this.beat() === 1; }
   private beats: number[] = [];
   private clock = 0;
+  /** Startet ihn. Er zählt als großer heller Moment: Läuft schon einer oder ist gerade genug los, fällt er aus. Im ruhigen Modus langsam und matt. */
+  race(x: number, y: number, color: string): void {
+    if (this.rush || this.beat() < 1) return;
+    this.rush = { x, y, t: 0, d: this.calm ? 2.2 : 1.1, color, a: this.calm ? 0.3 : 0.7 };
+    // Er macht jede Straße einmal hell und wieder dunkel, darum zählt er doppelt.
+    this.beats.push(this.clock - 0.1);
+  }
   /** Was die Kamera zeigt. Im ruhigen Modus blenden Licht und Dunkel weich über, statt zu springen. */
   seen = { flash: 0, shade: 0 };
   stop(s: number): void { if (!this.calm) this.freeze = Math.max(this.freeze, s); }
-  lamp(x: number, y: number, r: number, d: number, a = 1, hold = false): void {
-    this.lamps.push({ x, y, r, d, a, hold, t: 0 });
+  lamp(x: number, y: number, r: number, d: number, a = 1, hold = false, color = this.tone): void {
+    this.lamps.push({ x, y, r, d, a, hold, color, t: 0 });
     if (!hold) this.splash(x, y, clamp(r / 110, 0.25, 1));
     if (this.lamps.length > 110) this.lamps.shift();
   }
+  /** Eine Lichtwelle läuft von hier durch die Straßen. Große zählen als heller Moment. r in Feldeinheiten. */
+  surge(x: number, y: number, r: number, color: string, a = 1, d = 0.8): void {
+    this.surges.push({ x, y, r, color, t: 0, d: this.calm ? d * 1.6 : d, a: a * this.beat() * (this.calm ? 0.45 : 1) });
+  }
+  /** Das Zeichen einer Kombi. */
+  mark(x: number, y: number, r: number, sign: Sign, color: string): void { this.signs = [...this.signs.slice(-2), { x, y, r, sign, color, t: 0, d: DRAW + GLOW }]; }
   splash(x: number, y: number, power: number): void { this.splashes.push({ x, y, power, t: 0, d: SPLASH }); if (this.splashes.length > 40) this.splashes.shift(); }
   /** Strom springt übers Wasser von a nach b. */
   bolt(a: Point, b: Point, pool?: Point & { r: number }): void { this.bolts.push({ a, b, ...(pool ? { pool } : {}), seed: rnd() * 100, t: 0, d: BOLT * 2.6 }); this.splash(a.x, a.y, 1); this.splash(b.x, b.y, 0.8); }
@@ -193,7 +217,8 @@ export class Effects {
     this.ring(x, y, r, 0.36, '#ffffff', 8);
     this.ring(x, y, r * 0.6, 0.24, color, 6);
     this.shocks.push({ x, y, t: 0, d: 0.42, r: r * z * (1.7 + 1.3 * power), w: 16 + 10 * power, screen: false });
-    this.lamp(x, y, r * (2 + power), 0.75);
+    this.lamp(x, y, r * (2 + power), 0.75, 1, false, color);
+    this.surge(x, y, r * (3 + 4 * power), color, 0.8, 0.6 + 0.3 * power);
     this.burst(x, y, '#ffffff', 10 + Math.round(10 * power), 1.5);
     this.burst(x, y, color, 14 + Math.round(16 * power), 1.1);
     this.strikes.push({ x, y, t: 0, d: 0.34, r: r * z * (1.5 + power), color });
@@ -204,7 +229,8 @@ export class Effects {
     const { x, y } = pay.to;
     const [fx, fy] = [(x - this.view.ox) / this.view.s, (y - this.view.oy) / this.view.s];
     this.shocks.push({ x, y, t: 0, d: 0.35, r: 50 + 40 * pay.big, w: 9, screen: true });
-    this.lamp(fx, fy, (110 + 90 * pay.big) / this.view.s, 0.7);
+    this.lamp(fx, fy, (110 + 90 * pay.big) / this.view.s, 0.7, 1, false, this.p.style.accent);
+    this.surge(fx, fy, (260 + 900 * pay.big) / this.view.s, this.p.style.accent, 0.6 + 0.4 * pay.big, 0.7 + 0.6 * pay.big);
     this.burst(fx, fy, this.p.style.accent, 10 + Math.round(14 * pay.big), 0.8);
     this.kick(2 + 3 * pay.big);
   }
@@ -213,7 +239,7 @@ export class Effects {
   update(dt: number, chainDt: number): void {
     const slow = this.freeze > 0;
     const fd = slow ? dt * 0.2 : dt;
-    for (const list of [this.rings, this.bits, this.floats, this.blooms, this.lamps, this.shocks, this.strikes, this.pops, this.splashes, this.bolts] as Timed[][]) for (const o of list) o.t += fd;
+    for (const list of [this.rings, this.bits, this.floats, this.blooms, this.lamps, this.shocks, this.strikes, this.pops, this.splashes, this.bolts, this.surges, this.signs] as Timed[][]) for (const o of list) o.t += fd;
     for (const h of this.holes) h.t += fd;
     for (const w of this.wires) {
       w.t += fd;
@@ -239,7 +265,7 @@ export class Effects {
     for (const f of this.floats) f.y -= (f.screen ? 9 : 30) * fd;
     const live = <T extends Timed>(a: T[], extra = 0) => a.filter((o) => o.t < o.d + extra);
     this.rings = live(this.rings); this.bits = live(this.bits); this.floats = live(this.floats); this.blooms = live(this.blooms);
-    this.lamps = this.lamps.filter((o) => o.hold || o.t < o.d); this.shocks = live(this.shocks); this.strikes = live(this.strikes); this.pops = live(this.pops); this.splashes = live(this.splashes); this.bolts = live(this.bolts); this.pulses = live(this.pulses); this.streaks = live(this.streaks, 0.15);
+    this.lamps = this.lamps.filter((o) => o.hold || o.t < o.d); this.shocks = live(this.shocks); this.strikes = live(this.strikes); this.pops = live(this.pops); this.surges = live(this.surges); this.signs = live(this.signs); this.splashes = live(this.splashes); this.bolts = live(this.bolts); this.pulses = live(this.pulses); this.streaks = live(this.streaks, 0.15);
     this.wires = this.wires.filter((w) => w.fade === null || w.fade > 0);
     if (this.rush && (this.rush.t += dt) > this.rush.d) this.rush = null;
     if (this.banner && (this.banner.t += dt) > this.banner.d) this.banner = null;
@@ -262,10 +288,11 @@ export class Effects {
   drawLights(): void {
     for (const l of this.lamps) {
       const k = l.hold ? 1 : 1 - l.t / l.d;
-      this.p.light(this.X(l.x), this.Y(l.y), l.r * this.view.s * (l.r > 70 ? ease(l.t * (this.calm ? 2.5 : 7)) : 1) * l.a * Math.sqrt(Math.max(0, k)));
+      this.p.light(this.X(l.x), this.Y(l.y), l.r * this.view.s * (l.r > 70 ? ease(l.t * (this.calm ? 2.5 : 7)) : 1) * l.a * Math.sqrt(Math.max(0, k)), l.color);
     }
+    for (const s of this.surges) { const k = s.t / s.d; this.p.lightRing(this.X(s.x), this.Y(s.y), s.r * this.view.s * ease(k), s.color, s.a * (1 - k) * Math.min(1, s.t / 0.06)); }
     // Der laufende Strom beleuchtet die Straße.
-    for (const w of this.wires) if (w.t < w.d) this.p.light(...along(w.path, w.t / w.d), 34);
+    for (const w of this.wires) if (w.t < w.d) this.p.light(...along(w.path, w.t / w.d), 44, w.color);
   }
   /**
    * Frische Leitungen sind dick, hell und liegen oben. Danach werden sie zu schmalen Leiterbahnen,
@@ -304,20 +331,11 @@ export class Effects {
     for (const o of this.pops) {
       const k = o.t / o.d;
       const [x, y] = [X(o.x), Y(o.y)];
-      const z = o.size * Math.max(0.6, view.s);
-      p.addDisc(p.over, '#ffffff', x, y, z * 0.85 * (1 - k * 1.6));
-      p.addHalo(p.fxGlow, o.color, x, y, z * 2.2, (1 - k) * 0.9);
-      // Ein aufspringender Rahmen aus Pixeln. Schwere Arten bekommen einen zweiten.
-      for (let j = 0; j < (o.heavy ? 2 : 1); j++) {
-        const r = z * (0.5 + (1.3 + j * 0.9) * ease(k));
-        const long = Math.max(4, z * 0.5 * (1 - k));
-        const w = Math.max(2, Math.round(3 * (1 - k)) * 2);
-        for (const [i, q] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
-          p.fx.rect(i > 0 ? x + r - long : x - r, y + q * r - w / 2, long, w, j ? '#ffffff' : o.color, 1 - k * k);
-          p.fx.rect(x + i * r - w / 2, q > 0 ? y + r - long : y - r, w, long, j ? '#ffffff' : o.color, 1 - k * k);
-        }
-      }
+      const R = o.size * Math.max(0.7, view.s);
+      o.look(p, { x, y, R, k, color: o.color, seed: o.seed, calm: this.calm } satisfies Pop);
+      p.addDisc(p.over, '#ffffff', x, y, R * 0.34 * (1 - k * 2.6));
     }
+    for (const o of this.signs) drawSign(p, o.sign, { x: X(o.x), y: Y(o.y), r: o.r, t: o.t, color: o.color, calm: this.calm });
     // Der Einschlag ist ein Kreuz aus Licht entlang der Straßen, wie alles auf dieser Platine.
     for (const o of this.strikes) {
       const k = o.t / o.d;

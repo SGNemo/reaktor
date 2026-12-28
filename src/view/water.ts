@@ -84,7 +84,8 @@ void main(){
   }
   wave = min(wave, 1.0);
   if (pool < 0.5) power = min(0.7, near);
-  vec2 light = texture(uLight, vUV).rg;
+  vec4 now = texture(uLight, vUV);
+  vec2 light = vec2(max(now.r, max(now.g, now.b)), now.a);
   float lit = max(light.r, light.g * uKeep);
   // So schwach käme beim Rastern überall null heraus, dann lohnt das Rechnen nicht.
   if (uLayer > 1.5 && power <= 0.2 && wave < 0.029 && light.r < 0.031) { finalColor = vec4(0.0); return; }
@@ -163,6 +164,11 @@ void main(){
   // Ohne Strom in der Nähe ist auch das Wasser Nacht. Becken bleiben zu erkennen, sie gehören zum Spielfeld.
   float awake = max(smoothstep(0.05, 0.6, max(light.r, light.g)), max(power, min(1.0, wave)));
   c *= mix(mix(0.2, 0.5, pool), 1.0, awake);
+  // Farbiges Licht färbt auch das Wasser.
+  if (light.r > 0.0) {
+    vec3 hue = now.rgb / light.r;
+    c = mix(c, max(c.r, max(c.g, c.b)) * hue * 1.15, 0.75 * (1.0 - min(hue.r, min(hue.g, hue.b))) * min(1.0, light.r * 1.6));
+  }
   finalColor = vec4(c, 1.0);
 }`;
 

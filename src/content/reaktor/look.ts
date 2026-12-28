@@ -3,6 +3,8 @@ import type { Blast } from '../../core/chain';
 import type { Zone } from '../types';
 import type { Effects } from '../../view/effects';
 import type { Painter } from '../../view/painter';
+import { wedges } from '../../view/pops';
+import { endless, sun, swirl, trefoil } from '../../view/signs';
 import { PIXEL, type BlastLook, type ComboLooks, type KindLook, type QuarterLook, type SpecialLook } from '../../view/style';
 import { map } from './map';
 import type { Ignition, Split, Storm } from './index';
@@ -21,6 +23,7 @@ const dice = (n: number) => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5453; r
 export const kinds = {
   spalt: {
     color: '#9dffcf',
+    pop: wedges,
     // Eine Kugel mit glühendem Riss, die nur noch lose zusammenhält. Der dunkle Rand macht ihn auch ohne Farbe sichtbar.
     rows: ['....aaaka....', '..aabbbkaca..', '.abwwbkaccca.', '.abwbbkaccca.', 'abbbbbkabbcca', 'abbbbbbkabbca', 'abbbbbkabbbca', 'abbbbkabbbbca', 'abbbbbkabbcca', '.abbbbbkabca.', '.abbbbkabcca.', '..aabbkacaa..', '....akaaa....'],
     colors: { a: '#0b4a2f', b: '#9dffcf', c: '#3fbf88', w: '#ffffff', k: '#f4ff8a' },
@@ -157,15 +160,18 @@ const shell = (p: Painter, x: number, y: number, r: number, n: number, size: num
 };
 /** Volle Wucht: Druckwelle, Licht über der ganzen Stadt, Funkenflug. */
 const slam = (fx: Effects, { x, y, r }: Pick<Blast, 'x' | 'y' | 'r'>, colors: readonly [string, string, string], force: number) => {
-  fx.shade = 0;
   fx.shadeTo = 0.3;
-  fx.zoom = 0.08 + 0.08 * force;
+  const loud = fx.loud();
+  if (loud) {
+    fx.shade = 0;
+    fx.zoom = 0.08 + 0.08 * force;
+  }
   fx.blink(0.35 + 0.25 * force, colors[0]);
   fx.stop(0.1 * force);
-  fx.kick(12 + 10 * force);
+  fx.kick(loud ? 12 + 10 * force : 6);
   fx.ring(x, y, r, 0.8, '#ffffff', 12);
   fx.ring(x, y, r * 0.7, 0.6, colors[0], 8);
-  fx.lamp(x, y, r * 1.7, 1.8);
+  fx.lamp(x, y, r * 1.7, 1.8, loud ? 1 : 0.4);
   fx.shocks.push({ x, y, t: 0, d: 0.8, r: r * 2.2 * fx.view.s, w: 12, screen: false }, { x, y, t: -0.14, d: 0.8, r: r * 1.5 * fx.view.s, w: 8, screen: false });
   fx.burst(x, y, '#ffffff', 60, 2);
   fx.burst(x, y, colors[1], 80 * force, 2.6);
@@ -203,13 +209,14 @@ export const blasts: Record<string, BlastLook> = {
   kern: (fx, b) => {
     slam(fx, b, [CORE, CORE, '#f4ffa0'], 1);
     // Er bricht aus dem Ring aus: Der Strom schießt durch Rohre und Straßen bis an den Stadtrand.
-    fx.rush = { x: b.x, y: b.y, t: 0, d: 1.1, color: CORE };
+    fx.race(b.x, b.y, CORE);
   },
 };
 
 export const combos = {
   kspalt: {
     color: '#c8ffe4',
+    sign: trefoil,
     spot: { glow: '#9dffcf', core: '#f4ff8a' },
     shade: 0.84,
     stop: [0.3, 0.1],
@@ -256,6 +263,7 @@ export const combos = {
   },
   sonne: {
     color: '#ffd98a',
+    sign: sun,
     spot: { glow: SUN, core: '#fff6d8' },
     shade: 0.9,
     stop: [0.4, 0.14],
@@ -290,6 +298,7 @@ export const combos = {
   },
   dauer: {
     color: '#fff3c4',
+    sign: endless,
     spot: { glow: '#ff5fc4', core: '#ffffff' },
     shade: 0.8,
     stop: [0.4, 0.14],
@@ -317,6 +326,7 @@ export const combos = {
   },
   sturm: {
     color: '#a8f0ff',
+    sign: swirl(2, 1.3, 1.1, 0.2),
     spot: { glow: '#5fd6ff', core: '#ffffff' },
     shade: 0.88,
     stop: [0.45, 0.16],

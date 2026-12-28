@@ -76,6 +76,7 @@ Der Kern meldet, was passiert, das `look.ts` zeigt es zur richtigen Zeit. Am Erg
 - `chain.say(name, data)`: einmaliges Ereignis. Auftritt in `export const specials` mit `play`, `draw`, `time` (Mindestdauer) und `hint` (blass in der Vorschau). Neues Viertel mit Auftritten in `looks.ts` bei `ALL` eintragen.
 - `chain.explode(t, { ..., source, via: me })`: Eine Fläche explodiert, weil `me` sie ausgelöst hat. Auftritt in `export const blasts` unter dem Namen `source`.
 - `chain.show('zone', zone)` nach jeder Änderung an `data`, dann zeichnet `zone()` den Stand, der gerade zu sehen ist. `soon` ist beim Zielen der Stand nach der Kette. Bei Teilchen `chain.show('particle', p)` und `KindLook.mark`.
+- Pflicht im `look`: `pop` je Art (wie sie zündet, Formen in `src/view/pops.ts`) und `sign` je Kombi (ihr Zeichen als Licht in der Stadt, `src/view/signs.ts`).
 - Kombi: `play` am Anfang, `draw` jedes Bild, `boom` je Explosion. Als `source` die id der Kombi nehmen, dann behalten die Treffer ihr Tempo. `loose: true` am Treffer lässt die Leitung weg.
 - `starts` im `look`: zu jedem der zwölf Häuser, womit es anspringt (Liste in `src/view/starts.ts`). Es soll zum Haus passen.
 - `life(p, { lit, now, on, shine })` im `look` (`on(x, y)`: ist es dort hell? `shine(x, y)`: wie hell, 0 bis 1, damit Fahrzeuge weich im Dunkeln verschwinden, Bausteine Rauch und Züge in `src/view/life.ts`): Leben in der Stadt unter dem Feld, jedes Bild, zum Beispiel Schiffe oder ein Leuchtfeuer ab Haus 12.
