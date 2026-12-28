@@ -341,18 +341,64 @@ test('Dreimal vorgespult: Der Rest vom Run läuft von selbst schneller, das Schi
   await expect(page.locator('#rush')).toBeHidden();
 });
 
-test('Großer Monitor: alles größer, der Zeiger trifft trotzdem, der Name zerspringt', async ({ page }) => {
+test('Großer Monitor: alles größer, der Zeiger trifft trotzdem', async ({ page }) => {
   await page.setViewportSize({ width: 2560, height: 1210 });
   await page.goto('/?seed=7&test');
   await expect(page.locator('body.ready')).toBeVisible();
-  await expect(page.locator('#logo')).toBeVisible();
   expect((await page.locator('#bMenu').boundingBox())!.height).toBeGreaterThan(80);
   const t = await target(page);
   await page.mouse.move(t.x * 2, t.y * 2);
   await page.mouse.down();
   await page.mouse.up();
   await expect.poll(async () => (await state(page)).left).toBe(4);
-  await expect(page.locator('#logo')).toBeHidden();
+});
+
+test('Startbildschirm: Beim ersten Mal fällt der Strom aus, dann kommt der Name. Der Knopf startet den Run', async ({ page }) => {
+  await page.goto('/?seed=7&test&title');
+  await expect(page.locator('body.ready')).toBeVisible();
+  const mode = () => page.evaluate(() => (window as any).reaktor.d.mode);
+  expect(await mode()).toBe('title');
+  await expect(page.locator('#logo canvas')).toHaveCount(0);
+  // Der erste Klick überspringt nur den Ausfall, er startet noch nichts.
+  await page.mouse.click(600, 300);
+  await expect(page.locator('#logo canvas')).toHaveCount(9);
+  expect(await mode()).toBe('title');
+  await expect(page.locator('#titleGo')).toHaveText('Spiel starten');
+  await expect(page.locator('#bTree')).toHaveCSS('opacity', '0');
+  await page.locator('#titleGo').click();
+  await expect.poll(mode).toBe('aim');
+  await expect(page.locator('#title')).toBeHidden();
+  await expect(page.locator('#tip')).toContainText('So geht es');
+  // Wer schon gespielt hat, sieht seinen Stand und kommt mit der Leertaste weiter.
+  await page.evaluate(() => { const { d } = (window as any).reaktor; d.g.total = 700; d.g.run = 4; window.dispatchEvent(new Event('pagehide')); });
+  await page.reload();
+  await expect(page.locator('#titleGo')).toHaveText('Weiterspielen');
+  await expect(page.locator('#titleInfo')).toContainText('Altstadt');
+  await expect(page.locator('#flashes')).toBeHidden();
+  await expect(page.locator('#logo canvas')).toHaveCount(9);
+  await page.keyboard.press(' ');
+  await expect.poll(mode).toBe('aim');
+  expect(await state(page)).toMatchObject({ total: 700, run: 4, left: 5 });
+});
+
+test('Nach einem Kauf zeigt das Zielen im nächsten Run, was er bringt, danach nicht mehr', async ({ page }) => {
+  await page.goto('/?seed=7&test');
+  await expect(page.locator('body.ready')).toBeVisible();
+  const more = () => page.evaluate(() => {
+    const { reaktor } = window as any;
+    const { d } = reaktor;
+    const q = d.field.ps.find((p: any) => p.kind === 'n');
+    d.move(d.fx.X(q.x), d.fx.Y(q.y));
+    reaktor.step(1);
+    return [d.boost.more, !!d.old];
+  });
+  expect(await more()).toEqual([0, false]);
+  await page.evaluate(() => { const { d } = (window as any).reaktor; d.g.strom = 1e6; d.g.total = 1e6; d.g.current = undefined; d.left = 0; d.openShop(); d.buySkill('wert1'); d.closeShop(); });
+  const [share, on] = await more() as [number, boolean];
+  expect(on).toBe(true);
+  expect(share).toBeGreaterThan(0.05);
+  await page.evaluate(() => { const { d } = (window as any).reaktor; d.g.current = undefined; d.left = 0; d.openShop(); d.closeShop(); });
+  expect((await more())[1]).toBe(false);
 });
 
 test('Doppelklick am Run-Ende zündet und kauft nichts, danach zählt der Klick wieder', async ({ page }) => {
@@ -398,11 +444,11 @@ test('Doppelklick am Run-Ende zündet und kauft nichts, danach zählt der Klick 
   expect(r).toEqual({ flow: ['flow', 'flow'], run: ['aim', true], later: 'chain', shop: ['shop', 0], after: 1 });
 });
 
-test('Geladener Stand: Der Schriftzug vom ersten Start verschwindet', async ({ page }) => {
-  await page.goto('/?seed=7&test');
-  await expect(page.locator('#logo')).toBeVisible();
+test('Geladener Stand: Der Startbildschirm verschwindet', async ({ page }) => {
+  await page.goto('/?seed=7&test&title');
+  await expect(page.locator('#title')).toBeVisible();
   await page.evaluate(() => { const { reaktor } = window as any; reaktor.d.g.total = 500; reaktor.d.g.run = 4; reaktor.load(reaktor.exportText()); });
-  await expect(page.locator('#logo')).toBeHidden();
+  await expect(page.locator('#title')).toBeHidden();
 });
 
 test('Doppelklick in der Kaufliste kauft nie zwei verschiedene Skills', async ({ page }) => {
@@ -417,6 +463,8 @@ test('Doppelklick in der Kaufliste kauft nie zwei verschiedene Skills', async ({
   });
   const rows = () => page.locator('#treeList .offer').evaluateAll((a) => a.map((e) => e.id));
   await expect(page.locator('#treeList')).toBeVisible();
+  // Erst messen, wenn das Fenster ganz oben angekommen ist.
+  await expect.poll(async () => (await page.locator('#shop').boundingBox())!.y).toBe(0);
   // Einmalig kaufbar: Nach dem ersten Klick ist die Zeile fertig, der zweite darf nichts mehr tun.
   const id = await page.evaluate(() => [...document.querySelectorAll('#treeList .offer.can')].find((e) => !/\d\/\d/.test(e.textContent!))!.id);
   const before = await rows();
@@ -695,13 +743,15 @@ test('Zweites Fenster: Das ältere überschreibt den neueren Stand nicht', async
 });
 
 test('Erster Start: Hinweis auf Blitze mit Schalter, danach nie wieder. Im Menü Version und Mitwirkende', async ({ page }) => {
-  await page.goto('/?seed=7&test');
+  await page.goto('/?seed=7&test&title');
   await expect(page.locator('body.ready')).toBeVisible();
   const note = page.locator('#flashes');
+  await page.mouse.click(600, 300);
+  await expect(page.locator('#title.on')).toBeVisible();
   await expect(note).toBeVisible();
   await page.locator('#flashCalm').click();
   await expect(page.locator('body')).toHaveClass(/calm/);
-  await page.locator('#flashOk').click();
+  await page.locator('#titleGo').click();
   await expect(note).toBeHidden();
   await page.locator('#bMenu').click();
   await expect(page.locator('#calm')).toBeChecked();

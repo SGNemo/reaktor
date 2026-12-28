@@ -1,6 +1,6 @@
 import './style.css';
 import { makeRng } from './core/rng';
-import { SKILLS } from './content';
+import { QUARTERS, SKILLS } from './content';
 import { canBuy, collectIdle, type GameState } from './core/game';
 import { reached } from './core/milestones';
 import { exportText, importText } from './core/save';
@@ -84,26 +84,37 @@ async function boot(): Promise<void> {
     try { losses = (JSON.parse(sessionStorage.getItem(LOSSES) ?? '[]') as number[]).filter((at) => Date.now() - at < 60_000); sessionStorage.setItem(LOSSES, JSON.stringify([...losses, Date.now()])); } catch { /* dann eben ohne Bremse */ }
     if (losses.length < 3) location.reload(); else noStart();
   }, 1000); });
-  d.start();
-  // Beim allerersten Start steht der Name über der dunklen Stadt und zerspringt mit dem ersten Funken.
+  // Der Startbildschirm: Name, ein Knopf, dahinter die eigene Stadt. In Tests (?test) geht es ohne ihn los, mit ?test&title kommt er.
+  const query = new URLSearchParams(location.search);
+  const withTitle = !query.has('test') || query.has('title');
   const logo = $('logo');
-  if (game.run === 1 && !game.total && !game.current) {
+  const title = $('title');
+  if (withTitle) {
+    const first = game.run === 1 && !game.total && !game.current;
+    d.openTitle(first);
     logo.setAttribute('aria-label', NAME);
-    logo.hidden = false;
-    drawLogo(logo, NAME, settings.calm);
+    title.hidden = false;
+    $('titleGo').textContent = first ? t.titleStart : t.titleOn;
+    const { name, houses } = QUARTERS[game.quarter];
+    $('titleInfo').textContent = first ? '' : t.titleInfo(name, Math.floor(d.cityShown + 1e-6), houses.length);
     // Wer dem System schon gesagt hat, dass sich wenig bewegen soll, braucht den Hinweis nicht.
-    $('flashes').hidden = settings.calm;
-  }
-  const burst = () => {
-    if (logo.hidden) return;
-    // Ein anderer Stand ist geladen: Das ist kein erster Start mehr.
-    if (d.g !== game) { logo.hidden = $('flashes').hidden = true; return; }
-    // Wer dort zielt, soll seine Kette lesen können.
-    logo.classList.toggle('dim', at < logo.offsetTop + logo.offsetHeight + 110);
-    if (d.mode === 'aim') return;
-    logo.classList.add('off');
-    $('flashes').hidden = true;
-    setTimeout(() => { logo.hidden = true; }, settings.calm ? 200 : 700);
+    $('flashes').hidden = !first || settings.calm;
+  } else d.start();
+  let named = false;
+  /** Erst wenn die Stadt dunkel ist, geht der Name an. */
+  const showName = () => {
+    if (!withTitle || d.mode !== 'title' || !d.titleReady) return;
+    if (!named) { drawLogo(logo, NAME, settings.calm); title.classList.add('on'); }
+    named = true;
+    const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = logo;
+    d.sign = { x: x + w / 2, y: y + h * 0.9, w };
+  };
+  /** Der Startbildschirm ist zu, oder ein anderer Stand wurde geladen. */
+  const leftTitle = () => {
+    if (title.hidden || title.classList.contains('off') || d.mode === 'title') return;
+    title.classList.add('off');
+    setTimeout(() => { title.hidden = true; }, settings.calm ? 200 : 700);
+    if (d.g === game) hello();
   };
   const welcome = new Welcome();
   onSaveFail(() => tip(t.noSave, t.noSaveInfo, 20_000));
@@ -113,10 +124,13 @@ async function boot(): Promise<void> {
     const again = () => location.reload();
     if (document.hasFocus()) again(); else for (const e of ['focus', 'pointerdown']) addEventListener(e, again, { once: true });
   });
-  if (rescued) tip(t.rescued, t.rescuedInfo(game.run), 12_000);
-  else if (away >= AWAY && game.total) welcome.show(game, away, idle, settings.calm);
-  else if (idle >= 100) tip(t.page.welcome, t.idleShort(fmt(idle)), 7000);
-  else if (game.run > 1 || game.current) tip(t.goesOn, t.run(game.run), 2500);
+  /** Begrüßung nach dem Startbildschirm. */
+  function hello(): void {
+    if (rescued) tip(t.rescued, t.rescuedInfo(game.run), 12_000);
+    else if (away >= AWAY && game.total) welcome.show(game, away, idle, settings.calm);
+    else if (idle >= 100) tip(t.page.welcome, t.idleShort(fmt(idle)), 7000);
+  }
+  if (!withTitle) hello();
   // Idle-Strom mitsichern, wenn das Fenster zugeht.
   addEventListener('pagehide', () => { if (d.mode !== 'chain') saveGame(d.g); });
   // Wer am Fensterrand zieht, löst bei jedem Schritt eine neue Stadt aus. Darum erst bauen, wenn die Hand kurz ruht.
@@ -134,6 +148,7 @@ async function boot(): Promise<void> {
   for (const type of ['pointerdown', 'click'] as const) $('shop').addEventListener(type, (e) => { if (d.deaf) { e.stopPropagation(); e.preventDefault(); } }, true);
   stage.addEventListener('pointerdown', (e) => {
     wake();
+    if (d.mode === 'title') return d.press();
     stage.focus({ preventScroll: true });
     if (e.pointerType === 'mouse') {
       if (e.button !== 0) return;
@@ -195,6 +210,7 @@ async function boot(): Promise<void> {
   });
 
   const button = (id: string, run: () => void) => { $(id).onclick = () => { wake(); run(); }; };
+  button('titleGo', () => { if (d.mode === 'title') d.press(); toStage(); });
   const toStage = () => stage.focus({ preventScroll: true });
   for (const id of ['go', 'back']) button(id, () => { d.closeShop(); toStage(); });
   button('welcomeGo', () => { closeWelcome(); welcomeGo(); });
@@ -265,7 +281,6 @@ async function boot(): Promise<void> {
   const setCalm = (on: boolean) => { settings.calm = d.calm = calm.checked = early.checked = on; document.body.classList.toggle('calm', on); saveSettings(settings); };
   calm.onchange = () => setCalm(calm.checked);
   early.onchange = () => setCalm(early.checked);
-  button('flashOk', () => { $('flashes').hidden = true; toStage(); });
   const large = $<HTMLInputElement>('large');
   large.checked = settings.large;
   const showDetail = () => $('details').replaceChildren(...DETAILS.map((id) => {
@@ -381,7 +396,8 @@ async function boot(): Promise<void> {
     if (ending.open) {
       if (!held) { ending.update(Math.min(0.05, Math.max(0, raw))); ending.draw(); }
     } else if (!held) {
-      burst();
+      showName();
+      leftTitle();
       greet();
       if (!inMenu() && !welcome.open) d.update(Math.min(0.05, Math.max(0, raw)));
       // Hinter dem Baum ist die Stadt kaum zu sehen, da reicht jedes vierte Bild.
@@ -402,6 +418,7 @@ async function boot(): Promise<void> {
     });
   requestAnimationFrame(frame);
   document.body.classList.add('ready');
+  setTimeout(() => d.warm(), 400);
   try { if (sessionStorage.getItem(REOPEN)) { sessionStorage.removeItem(REOPEN); $('bMenu').click(); } } catch { /* kein Speicher, kein Menü */ }
 }
 

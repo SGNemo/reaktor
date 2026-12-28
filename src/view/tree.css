@@ -1,5 +1,7 @@
 /* Fenster mit dem Skilltree. Stil: Leiterplatte, Chips mit Pixelbildern. */
-#shop { inset: 0; opacity: 1; translate: 0 100%; transition: translate .26s cubic-bezier(.5, 0, .8, .5), visibility 0s .26s; padding: 0; overflow: hidden; grid-template-rows: auto auto minmax(0, 1fr); background: #0b1113; border-top: 2px solid var(--line) }
+/* Nicht ganz deckend: Sonst hält der Browser die Stadt dahinter für unsichtbar und lässt sie schwarz, bis das Fenster ganz unten ist. */
+#shop, #shop.on { opacity: .999 }
+#shop { inset: 0; translate: 0 100%; transition: translate .26s cubic-bezier(.5, 0, .8, .5), visibility 0s .26s; padding: 0; overflow: hidden; grid-template-rows: auto auto minmax(0, 1fr); background: #0b1113; border-top: 2px solid var(--line) }
 #shop.on { translate: 0 0; transition: translate .34s cubic-bezier(.15, .8, .25, 1) }
 #back { flex: none; min-height: 48px; font-size: 24px }
 #go[hidden] { display: none }
@@ -37,9 +39,6 @@
 #board .under path { stroke-width: 5 }
 #board .under path:nth-child(2) { stroke-width: 3 }
 #board .under path:nth-child(3) { display: none }
-#board .under.hit { opacity: 1 }
-#board .hit path:nth-child(2) { animation: trace .5s }
-@keyframes trace { 0% { stroke: #fff; stroke-width: 18 } }
 .ring { position: absolute; white-space: nowrap; padding: 3px 14px 5px; background: #05030c; box-shadow: 0 0 0 3px var(--c, #4a3a5e); font: 400 30px/1 var(--f); color: var(--c, var(--hot)); pointer-events: none }
 .ring:empty { display: none }
 .ring.dark { color: #a08cb4; box-shadow: 0 0 0 3px #2a2140; font-size: 24px }
@@ -77,7 +76,6 @@
 .nd.dark :is(b, .pips), .nd.dark img:not(.body) { visibility: hidden }
 .nd.dark .body { opacity: .45 }
 .nd.dark:hover { scale: 1 }
-.nd.hit { animation: hit .35s }
 @keyframes hit { 0% { scale: .85; filter: brightness(3.5) } 45% { scale: 1.2 } 100% { scale: 1 } }
 /* Weit weg: nur noch Chips, dafür größer. */
 .far .nd b, .far .nd em, .far .nd .pips { visibility: hidden }
@@ -139,14 +137,19 @@
 }
 
 /* Kaufen: Schild mit der Wirkung, Funken aus dem Chip, Kasse zählt herunter. */
-.pop { position: absolute; z-index: 5; display: grid; justify-items: center; padding: 5px 12px 6px; background: #0b1113f2; border: 3px solid var(--c); box-shadow: 0 0 0 3px #05090a; font: 400 24px/1.05 var(--f); color: #7dff9a; white-space: nowrap; pointer-events: none; transform: translate(-50%, -110%) }
-.pop.big { font-size: 32px; box-shadow: 0 0 0 3px #05090a, 0 0 40px var(--c) }
+.pop { position: absolute; z-index: 5; display: grid; justify-items: center; padding: 5px 12px 6px; background: #0b1113f2; border: 3px solid var(--c); box-shadow: 0 0 0 3px #05090a; font: 400 24px/1.05 var(--f); color: #7dff9a; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; transform: translate(-50%, -100%) }
+.pop.big { font-size: 34px; border-width: 4px; padding: 7px 18px 9px; box-shadow: 0 0 0 3px #05090a, 0 0 40px var(--c) }
+.pop small { font-size: 19px; color: var(--c) }
+.pop p { margin: 0; display: flex; gap: 10px }
+.pop b { font-weight: 400 }
+.pop span { color: var(--ink) }
+.pop i { font-style: normal; color: var(--dim) }
 .spark { position: absolute; z-index: 4; width: 7px; height: 7px; pointer-events: none }
 .offer strong { color: #7dff9a }
 .purse { position: relative }
 .minus { position: absolute; right: 0; top: 100%; font: 400 24px/1 var(--f); color: var(--hot); background: var(--panel); padding: 0 6px; white-space: nowrap; z-index: 6; pointer-events: none }
 /* Eben erreichbar geworden */
-.nd.fresh .chip { animation: fresh .55s .12s 2 }
+.nd.fresh .chip { animation: fresh .55s .34s 2 }
 @keyframes fresh { 50% { filter: brightness(1.9); scale: 1.15 } }
 .offer.full { opacity: .75 }
 .offer.full em { color: var(--on) }
