@@ -4,7 +4,7 @@ Gleiche Dateien wie im Browser, eingepackt in Electron. Electron statt Tauri, we
 
 ## Bauen
 - `npm run desktop` baut die Vollversion, `npm run desktop -- demo` die Demo, nach `desktop/out/`. `zip` dahinter packt sie ein, `linux` baut zum Testen für Linux.
-- `npx tsx desktop/test.ts` startet beide fertigen Programme und spielt sie an (unter Linux mit `xvfb-run -a` davor). GitHub macht das auf einem echten Windows (`.github/workflows/desktop.yml`), dort liegen danach auch die fertigen Ordner und Bilder.
+- `npx tsx desktop/test.ts` startet beide fertigen Programme und spielt sie an (unter Linux siehe unten). GitHub macht das auf einem echten Windows (`.github/workflows/desktop.yml`), dort liegen danach auch Bilder und die fertige Demo. Die Vollversion baut es mit `steamprobe`, also mit Steam-Bibliothek und Valves Testnummer, das ist nur zum Testen.
 - `npm run demo` baut nur die Browser-Fassung der Demo (`dist-demo/`).
 
 ## Aufbau
@@ -24,7 +24,12 @@ Gleiche Dateien wie im Browser, eingepackt in Electron. Electron statt Tauri, we
 ## Lizenzen
 `tools/licenses.ts` legt bei jedem Build `lizenzen.txt` neben das Spiel, mit den Schriften und allen fremden Paketen, die wirklich drinstecken. Im Windows-Ordner liegt sie als `LIZENZEN.txt` neben dem Programm, die von Electron liegen daneben.
 
-## Später für Steam
-- Overlay: braucht in `main.cjs` die Schalter `in-process-gpu` und `disable-direct-composition`. Erst einbauen, wenn es mit Steam zu testen ist, sie können Leistung kosten.
-- Erfolge und Cloud: `steamworks.js` in `main.cjs`, Cloud über den Ordner der Stände (ohne `fenster.json`).
-- Das Programm ist nicht signiert. Außerhalb von Steam warnt Windows darum beim ersten Start.
+## Fenster und Grafik
+- `desktop/window.cjs` legt fest, wohin das Fenster kommt: dorthin, wo es war, auch auf dem zweiten Bildschirm. Ist der weg, kommt es auf einen, den es noch gibt. Auf kleinen Laptops mit großer Schrift schrumpft die Mindestgröße mit.
+- Ohne brauchbare Grafikkarte rechnet der Prozessor das Bild. Ruckelt es, zeichnet das Spiel in zwei Stufen mit weniger Bildpunkten und sagt danach einmal, woran es liegt.
+- Fehlt WebGL 2 ganz, zeigt die Hülle eine Meldung in einem eigenen Fenster und schließt sich (`giveUp`). Fällt die Grafik mittendrin aus, lädt das Spiel neu und macht nach der letzten Kette weiter.
+- `desktop/test.ts` braucht unter Linux eine Fensterverwaltung (zum Beispiel `openbox`) neben `xvfb-run`.
+
+## Steam
+Alles vorbereitet, es fehlen nur die App-Nummern: `docs/STEAM.md`.
+Das Programm ist nicht signiert. Außerhalb von Steam warnt Windows darum beim ersten Start.
