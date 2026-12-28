@@ -31,12 +31,9 @@ import { num, t as txt } from '../lang';
 const says = (id: QuarterId, how: (name: string, many: boolean) => string): string => how(QUARTERS[id].name, !!QUARTERS[id].many);
 
 type Mode = 'arrive' | 'aim' | 'chain' | 'win' | 'flow' | 'shop';
-interface Aim { x: number; y: number; /** Zeiger und Feld, für die das gilt. */ at: { x: number; y: number; id: number }; chain: Chain; /** Seit wann. */ born: number; /** Was sicher zündet, und in welcher Farbe es markiert ist: weiß, oder in der Farbe der Kombi, die es holt. */ hits: Map<number, string>; paths: Path[] }
+interface Aim { x: number; y: number; chain: Chain; /** Was sicher zündet, und in welcher Farbe es markiert ist: weiß, oder in der Farbe der Kombi, die es holt. */ hits: Map<number, string>; /** Zeiger und Feld, für die das gilt. */ at: { x: number; y: number; id: number }; /** Blasse Leitungen der Vorschau und das Teilchen, zu dem sie führen. */ wires: { path: Path; to: number }[] }
 /** Was nur die Grafik über ein Teilchen wissen muss. */
-interface Look { born: number; phase: number; /** Beim Zielen tritt etwas zurück, was nicht getroffen wird. 1 = ganz da. */ back?: number; /** Wie weit es markiert ist, 0 bis 1, und in welcher Farbe. */ pick?: number; mark?: string; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number }; /** Fällt von oben ein. Beim Aufkommen wird es false. */ drop?: boolean }
-
-/** Wonach die Zielhilfe aussucht. */
-const worthOf = (chain: Chain): number => chain.sure * (chain.hasUnknown ? 1.3 : 1);
+interface Look { born: number; phase: number; /** Beim Zielen tritt etwas zurück, was nicht getroffen wird. 1 = ganz da. */ back?: number; /** Wie weit es markiert ist, 0 bis 1, und in welcher Farbe. */ pick?: number; mark?: string; /** Seit wann die Vorschau es ohne Pause trifft. */ since?: number; /** Fliegt am Anfang von hier an seinen Platz. */ from?: { x: number; y: number }; /** Fällt von oben ein. Beim Aufkommen wird es false. */ drop?: boolean }
 
 /** Alles, was die Vorschau sicher zählt. Wer eine bekannte Kombi auslöst oder von ihr geholt wird, trägt ihre Farbe. */
 function marksOf(chain: Chain): Map<number, string> {
@@ -47,8 +44,6 @@ function marksOf(chain: Chain): Map<number, string> {
 }
 /** Höchstens so viele Kombis werden beim Zielen mit Linien gezeigt, sonst sieht man das Feld nicht mehr. */
 const PAIRS = 6;
-/** So viele Stellen rund um den Zeiger prüft die Zielhilfe. */
-const HELPERS = 10;
 const TOP = 56;
 const BOTTOM = 44;
 /** Die Nacht ist immer gleich dunkel. Nur eine Kombi dämpft das Dauerlicht, und auch das nur halb. */
@@ -142,12 +137,8 @@ export class Director {
   private star = 0;
   private aim: Aim | null = null;
   private aimKey = '';
-  /** Laufende Suche rund um den Zeiger: next = nächste Stelle, best = bisher bester Wert. */
-  private hunt: { x: number; y: number; next: number; best: number; found: { x: number; y: number; chain: Chain } | null } = { x: 0, y: 0, next: 0, best: -1, found: null };
   /** Nach der Auszahlung verblassen die Leitungen. */
   private wireFade = 1;
-  private aimX = 0;
-  private aimY = 0;
   private bestAim = 0;
   /** Die Zahl beim Zielen zuckt, wenn sie steigt. */
   private gain = { sure: 0, t: 9 };
@@ -268,8 +259,7 @@ export class Director {
     this.aimKey = '';
     this.bestAim = 0;
     document.body.classList.remove('wait');
-    document.body.classList.remove('between');
-    ui.$('shop').classList.remove('on');
+    ui.cover(false);
   }
   private box() { return { x: 10, y: TOP, w: this.p.w - 20, h: Math.max(120, this.p.h - TOP - BOTTOM) }; }
   private newField(): void {
@@ -300,55 +290,26 @@ export class Director {
   }
 
   // ---------- Zielen ----------
-  /** budget = so viele Millisekunden darf das Suchen in diesem Bild dauern. Eine Stelle rechnet es immer. */
-  private takeAim(budget = 7): Aim | null {
+  /** Der Funke landet genau unter dem Zeiger. Nichts zieht ihn zu einem Teilchen, und was die Vorschau zeigt, gilt für genau diesen Punkt. */
+  private takeAim(): Aim | null {
     if (this.mode !== 'aim' || !this.pointer.on) return (this.aim = null);
     const f = this.field;
-    const { s } = this.fx.view;
-    const px = clamp((this.pointer.x - this.fx.view.ox) / s, 0, f.w);
-    const py = clamp((this.pointer.y - this.fx.view.oy) / s, 0, f.h);
-    const key = [Math.round(px / 3), Math.round(py / 3), f.nextId].join();
-    if (key !== this.aimKey || !this.aim) {
-      this.aimKey = key;
-      this.hunt = { x: px, y: py, next: 0, best: -1, found: null };
-      // Das alte Ziel bleibt, solange es nah genug liegt und kein deutlich besseres da ist. Sonst springt die Markierung bei jeder kleinen Bewegung.
-      const old = this.aim;
-      if (old?.chain.length && old.at.id === f.nextId && Math.hypot(old.x - px, old.y - py) <= 16 / s) {
-        this.hunt.best = worthOf(old.chain) * 1.1;
-        old.at = { x: this.pointer.x, y: this.pointer.y, id: f.nextId };
-      }
-    }
-    const { hunt } = this;
-    if (hunt.next > HELPERS) return this.aim;
-    // Erst genau unter dem Zeiger, dann die Zielhilfe: Sie nimmt im kleinen Umkreis den besten Punkt.
-    // Lange Ketten sind teuer. Was nicht mehr in dieses Bild passt, kommt im nächsten dran.
-    const r = 16 / s;
-    const start = performance.now();
-    let longest = 0;
-    do {
-      const before = performance.now();
-      const i = hunt.next++;
-      const a = ((i - 1) * Math.PI) / 5;
-      const q = i ? (i % 2 ? r * 0.55 : r) : 0;
-      const x = clamp(hunt.x + Math.cos(a) * q, 0, f.w);
-      const y = clamp(hunt.y + Math.sin(a) * q, 0, f.h);
-      const chain = predict(f, this.st, this.g.found, x, y);
-      const worth = worthOf(chain) * (i ? 0.97 : 1);
-      if (worth > hunt.best) { hunt.best = worth; hunt.found = { x, y, chain }; }
-      longest = Math.max(longest, performance.now() - before);
-    } while (hunt.next <= HELPERS && performance.now() - start + longest < budget);
-    // Zwischenstände nur zeigen, wenn das alte Ziel nicht mehr passt.
-    const stale = !this.aim || this.aim.at.id !== f.nextId || Math.hypot(this.aim.x - px, this.aim.y - py) > 16 / s;
-    const { found } = hunt;
-    if (!found || (hunt.next <= HELPERS && !stale)) return this.aim;
-    hunt.found = null;
-    const { chain } = found;
-    const old = this.aim?.chain.length ?? 0;
+    const { s, ox, oy } = this.fx.view;
+    const key = [this.pointer.x, this.pointer.y, f.nextId].join();
+    if (key === this.aimKey && this.aim) return this.aim;
+    this.aimKey = key;
+    const x = (this.pointer.x - ox) / s;
+    const y = (this.pointer.y - oy) / s;
+    const chain = predict(f, this.st, this.g.found, x, y);
     const { X, Y } = this.fx;
-    this.aim = {
-      ...found, at: { x: this.pointer.x, y: this.pointer.y, id: f.nextId }, born: this.now, hits: marksOf(chain),
-      paths: this.lay(linksOf(this.early(chain), X, Y).map((l) => l.link), f.ps),
-    };
+    const old = this.aim?.chain.length ?? 0;
+    const hits = marksOf(chain);
+    for (const [id, look] of this.looks) look.since = hits.has(id) ? look.since ?? this.now : undefined;
+    // Leitungen gibt es nur von Teilchen zu Teilchen. Was der Funke selbst trifft, liegt schon im Rahmen, und Linien vom Zeiger aus zappelten mit der Hand.
+    const popped = new Set(chain.popped.map((q) => q.x + '|' + q.y));
+    const links = linksOf(this.early(chain), X, Y).filter(({ q }) => popped.has(q.from.x + '|' + q.from.y));
+    const paths = this.lay(links.map((l) => l.link), f.ps);
+    this.aim = { x, y, chain, hits, at: { ...this.pointer, id: f.nextId }, wires: links.map(({ q }, i) => ({ path: paths[i]!, to: q.p.id })) };
     if (chain.length !== old && chain.length) sfx.aim(chain.length, chain.length > old, chain.length > this.bestAim);
     this.bestAim = Math.max(this.bestAim, chain.length);
     return this.aim;
@@ -372,6 +333,7 @@ export class Director {
   }
   move(x: number, y: number, visible = true): void { this.pointer = { on: visible && this.inField(x, y), x, y }; ui.dodge(x, y); }
   leave(): void { this.pointer.on = false; }
+  get pointing(): boolean { return this.pointer.on; }
   nudge(dx: number, dy: number): void {
     if (!this.pointer.on) this.pointer = { on: true, x: this.p.w / 2, y: this.p.h / 2 };
     this.pointer.x = clamp(this.pointer.x + dx, 1, this.p.w - 1);
@@ -402,10 +364,10 @@ export class Director {
   private setRush(on: boolean): void { this.rush = on; ui.rush(on, () => { this.skips = 0; this.fast = false; this.setRush(false); }); }
   private get long(): boolean { return !!this.replay && this.replay.end / this.replay.pace > LONG; }
   private ignite(): void {
-    // Gezündet wird, was eben zu sehen war. Nur wenn dort noch nichts stand, sucht die Zielhilfe jetzt.
-    const seen = this.pointer.on && this.aim?.chain.length && this.aim.at.id === this.field.nextId
-      && Math.hypot(this.pointer.x - this.aim.at.x, this.pointer.y - this.aim.at.y) <= 16;
-    const a = seen ? this.aim : this.takeAim(60);
+    // Zwischen dem letzten Bild und dem Klick zittert die Hand. Gezündet wird, was eben zu sehen war, solange das Fadenkreuz praktisch noch dort steht.
+    const { aim, pointer } = this;
+    const seen = pointer.on && aim && aim.at.id === this.field.nextId && Math.hypot(pointer.x - aim.at.x, pointer.y - aim.at.y) <= 6;
+    const a = seen ? aim : this.takeAim();
     if (!a || !this.left) return;
     if (!a.chain.length) {
       sfx.miss();
@@ -686,7 +648,7 @@ export class Director {
     this.fx.shadeTo = 0;
     for (const n of this.replay!.nodes) this.fx.lamp(n.q.x, n.q.y, 62, 1, 1, true, n.q.gold ? this.p.style.gold : this.p.style.kinds[n.q.p.kind]);
     this.lamps.flare();
-    sfx.circuit(this.counter);
+    sfx.circuit(this.counter, this.closeTime() + (this.fast ? 0 : 0.12));
     if (this.jackpot) this.playJackpot(this.jackpot);
   }
   /** Der eine große Jackpot im Run: Alles ist geplatzt, das Bild gehört ihm allein. */
@@ -830,6 +792,9 @@ export class Director {
   }
 
   // ---------- Baum ----------
+  private opened = -9;
+  /** Der Baum schiebt sich gerade erst hoch, dahinter ist die Stadt noch zu sehen. */
+  get sliding(): boolean { return this.now - this.opened < 0.4; }
   get midRun(): boolean { return this.left > 0 && !!this.g.current; }
   openShop(): void {
     if (this.mode === 'chain' || this.mode === 'win') return;
@@ -843,11 +808,11 @@ export class Director {
     this.fest.t = 9;
     document.body.classList.add('wait');
     ui.hideTip();
-    ui.$('shop').classList.add('on');
+    ui.cover(true);
+    this.opened = this.now;
     this.kasten.show('tree');
     this.showTree();
     this.tree.opened();
-    document.body.classList.toggle('between', !this.midRun);
   }
   private showTree(hit: string | null = null): void {
     const { g, midRun } = this;
@@ -869,7 +834,7 @@ export class Director {
     saveGame(this.g);
     const level = this.g.own[id] ?? 1;
     const max = maxLevel(id);
-    sfx.buy(level, max, level >= max || !!SKILLS[id]?.unlocks || !!SKILLS[id]?.switch);
+    sfx.buy(level, max, level >= max || !!SKILLS[id]?.unlocks || !!SKILLS[id]?.switch, SKILLS[id]?.unlocks);
     this.fx.blink(0.18, this.p.style.accent);
     this.showTree(id);
     return true;
@@ -1073,23 +1038,18 @@ export class Director {
     const land = this.mode === 'arrive' ? this.arrival.t / this.arrival.d : 1;
     if (land < 1 && this.arrival.first) p.light(p.w / 2, p.h / 2, Math.hypot(p.w, p.h) * 0.75 * Math.sin(Math.PI * clamp(land * 1.15, 0, 1)));
     if (a) {
-      const x = X(a.x);
-      const y = Y(a.y);
-      const k = Math.hypot(x - this.aimX, y - this.aimY) > 90 ? 1 : 0.45;
-      this.aimX += (x - this.aimX) * k;
-      this.aimY += (y - this.aimY) * k;
       // Erst fließt der Strom der letzten Kette ab, dann kommen die blassen Leitungen der Vorschau.
       if (!fx.payout || fx.payout.t > 0.6) {
-        const on = clamp((now - a.born) / 0.15, 0, 1);
-        for (const path of a.paths) p.wire(path, 1, [[6, style.outline, 0.4 * on], [2, style.ink, 0.6 * on]]);
-        // Kleine Funken laufen die Leitungen ab, erst die erste Welle, dann die zweite. So sieht man, was was auslöst.
-        const beat = ((now - a.born) * 0.8) % 1;
-        if (!fx.calm) for (const path of a.paths) {
-          const [x0, y0] = path[0]!;
-          const k = beat * 2 - (Math.hypot(x0 - x, y0 - y) < 4 ? 0 : 1);
-          if (k <= 0 || k >= 1) continue;
-          const at = along(path, k);
-          p.fx.dot(at[0], at[1], 4, style.accent, 1);
+        const beat = (now * 0.8) % 1;
+        for (const { path, to } of a.wires) {
+          // Die Leitung kommt und geht mit der Markierung an ihrem Ende.
+          const on = this.looks.get(to)?.pick ?? 0;
+          if (on < 0.05) continue;
+          p.wire(path, 1, [[6, style.outline, 0.4 * on], [2, style.ink, 0.6 * on]]);
+          // Kleine Funken laufen die Leitungen ab. So sieht man, was was auslöst.
+          if (fx.calm) continue;
+          const at = along(path, beat);
+          p.fx.dot(at[0], at[1], 4, style.accent, on);
         }
       }
       // Bekannte Kombis: Wer zusammengehört, ist in ihrer Farbe verbunden.
@@ -1336,8 +1296,8 @@ export class Director {
     const found = a?.hits.get(q.id);
     if (found) look.mark = found;
     // Wandert die Maus schnell, wechselt das Ziel ständig. Neu markiert wird darum erst, wenn es kurz steht. Was markiert ist und bleibt, bleibt an.
-    const on = !!a && !!found && (now - a.born > 0.07 || (look.pick ?? 0) > 0.4);
-    look.pick = toward(look.pick ?? 0, on ? 1 : 0, on ? 0.05 : 0.11);
+    const on = !!a && !!found && (now - (look.since ?? now) > 0.07 || (look.pick ?? 0) > 0.4);
+    look.pick = toward(look.pick ?? 0, on ? 1 : 0, on ? 0.06 : 0.15);
     // Blass bleibt noch einen Moment, damit das Feld nicht pumpt, wenn die Maus kurz nichts trifft.
     look.back = toward(look.back ?? 1, this.mode === 'aim' && now - this.aimedAt < 0.5 && !on ? 0.62 : 1, 0.2);
     const { pick } = look;
@@ -1474,10 +1434,10 @@ export class Director {
   private drawAim(a: Aim, u: number, words: boolean): void {
     const { p, fx, now } = this;
     const { style } = p;
-    const { aimX: x0, aimY: y0 } = this;
+    const { x: x0, y: y0 } = this.pointer;
     const c = a.chain;
     const r = sparkRadius(this.field, this.st) * fx.view.s;
-    p.corners(p.over, x0, y0, r, 3, '#ffffff', 0.9);
+    p.reticle(p.over, x0, y0, r, 3, '#ffffff', 0.95);
     p.over.dot(x0, y0, 6, '#ffffff');
     if (!c.length || !words) return;
     const top = c.length >= this.bestAim && this.bestAim > 2;

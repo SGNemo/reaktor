@@ -1,12 +1,14 @@
 /** Alle Klänge des Spiels mit Namen. Der Ablauf (director.ts) ruft nur diese hier auf. */
 import { ARM_DEFAULT, ARM_SOUNDS, COMBO_DEFAULT, COMBO_LEVEL, COMBO_SOUNDS, ENDING, KIND_SOUNDS, MOODS, RULE_SOUNDS, SOURCE_SOUNDS, type Shot } from '../content/sounds';
-import { bell, boom, chord, dip, duck, hiss, hum, humOff, hush, inChain, lifted, muffle, nextSlot, note, onStage, panned, rare, riseNote, step, tone } from './sound';
+import { aside, bell, boom, chord, dip, duck, hiss, hum, humOff, hush, inChain, into, lifted, muffle, nextSlot, note, onStage, panned, rare, riseNote, solo, step, tone } from './sound';
 import { setLevel, setMood } from './music';
 
 /** Wucht einer Kette, 0 bis 1: 10 Glieder 0,33, 30 Glieder 0,55, 100 Glieder 0,86, 200 Glieder 1. */
 export const power = (len: number) => Math.min(1, Math.log1p(len / 4) / Math.log(51));
 /** Einzelne Glieder treten in sehr langen Ketten zurück: Wucht kommt dann aus Akkorden und Kombis, nicht aus Dauerfeuer. */
 export const linkLevel = (i: number) => (i <= 30 ? 1 : Math.max(0.5, 1 - 0.3 * Math.log2(i / 30)));
+/** So laut klingt eine Sonderart, wenn sie in dieser Kette schon n-mal dran war. */
+export const kindLevel = (n: number) => Math.max(0.45, 1.7 / (1 + 0.3 * n));
 /** Bei diesen Längen kommt ein großer Akkord. Erst dicht, dann immer seltener, damit jeder etwas Besonderes bleibt. */
 export const TIERS = [10, 20, 30, 45, 65, 90, 120, 160, 210, 280, 370, 500];
 /** Kombis in dieser Kette, und wie oft jede Art und Gold schon dran waren. */
@@ -22,8 +24,12 @@ function newRun(): void { spark = 0; }
 const place5 = () => PATH[Math.max(0, spark - 1) % PATH.length]!;
 
 // ---------- Viertel ----------
+/** Das Viertel, das gerade zu sehen ist. */
+let here = 'altstadt';
+const mood = () => MOODS[here] ?? MOODS.altstadt!;
 /** Musik und Tonart eines Viertels. progress = wie viele Häuser leuchten, 0 bis 1. */
 export function place(id: string, progress: number): void {
+  here = id;
   setLevel(progress);
   setMood(MOODS[id] ?? MOODS.altstadt!);
 }
@@ -113,13 +119,17 @@ export function pop(p: PopSound): void {
   if (KIND_SOUNDS[p.kind] && rare('art:' + p.kind, 0.12) && rare('art', 0.04)) {
     const n = often.get(p.kind) ?? 0;
     often.set(p.kind, n + 1);
-    panned(p.pan * 0.7, 1 / (1 + 0.14 * n), KIND_SOUNDS[p.kind]!);
+    // Beim ersten Mal in der Kette macht der Rest kurz Platz, dann hört man, wer da platzt.
+    if (!n && i > 1) dip(0.6, 0.12);
+    into(solo(), () => aside(p.pan * 0.7, kindLevel(n), 0, () => lifted(n % 3, KIND_SOUNDS[p.kind]!)));
   }
   panned(p.pan * 0.7, Math.max(0.6, level), () => {
     if (rare('quelle:' + p.source, p.source === 'rocket' ? 0.04 : 0.09)) SOURCE_SOUNDS[p.source]?.();
     if (p.pulled && p.source === 'hole') tone('sine', Math.max(80, 420 - i * 4), 60, 0.12, 0.2);
   });
   if (p.gold) gold(p.pan);
+  // Auch eine kleine Kette steigert sich: ein Zweiklang bei 4, ein Dreiklang bei 7.
+  if (i === 4 || i === 7) inChain(() => { chord((i === 4 ? [0, 2] : [1, 3, 5]).map((n) => step(n + place5())), i === 4 ? 0.055 : 0.07, 0.02, 0.45); boom(i === 4 ? 0.2 : 0.27, 130, 0.25); });
   const at = TIERS.indexOf(i);
   if (at >= 0) inChain(() => tier(at + 1));
 }
@@ -196,13 +206,29 @@ export function relay(source: string, quarter: string): void {
 
 // ---------- Ende der Kette ----------
 export const cleared = () => { chord([392, 523, 659, 784, 1047], 0.1, 0.05, 0.9); bell(step(15), 0.06, 1.2, 0.25, 3.01, 0.5); };
-export const circuit = (len: number) => { if (len > 3) chord([0, 3, 5, 7].map((n) => step(n + (len > 20 ? 2 : 0))), 0.06, 0.05, 0.6); };
+/** Luft holen: Der ganze Stromkreis leuchtet auf, alles zieht nach oben. time = Sekunden bis zum Einschlag. */
+export function circuit(len: number, time = 0.6): void {
+  if (len < 4 || time < 0.15) return;
+  const w = power(len);
+  duck(0.18, time + 0.6);
+  hiss(300, 4200 + 3000 * w, 0.06 + 0.12 * w, 0.03, 0, 0.9, time - 0.04);
+  tone('sawtooth', step(-5), step(5), 0.035 + 0.06 * w, 0.03, 0, time - 0.04, 900 + 1800 * w);
+  // Leiter, die auf den Einschlag zuläuft und dabei schneller wird.
+  const n = 4 + Math.round(4 * w);
+  for (let k = 0; k < n; k++) bell(step(place5() + k + 2), 0.04 + 0.05 * w * (k / n), 0.18, (time - 0.05) * (1 - (1 - k / n) ** 1.6), 2, 0.7);
+}
 export function payout(len: number): void {
   const w = power(len);
   humOff();
   hush(0.2);
   duck(0.5, 0.9);
-  boom(0.25 + 0.4 * w, 110 + 60 * w, 0.35 + 0.5 * w);
+  // Der Schluss der Kette: Schlag, tiefer Nachhall, offener Akkord. Er löst sich auf, wenn die Zahl einrastet.
+  boom(0.28 + 0.5 * w, 120 + 80 * w, 0.4 + 0.7 * w);
+  if (len > 7) {
+    tone('sine', 62, 31, 0.16 + 0.26 * w, 0.5 + 1.2 * w);
+    chord([-5, 1, 3, 6, ...(len > 30 ? [8] : [])].map((n) => step(n + place5())), 0.05 + 0.05 * w, 0, 0.4);
+  }
+  if (len > 20) hiss(8500, 1400, 0.08 + 0.1 * w, 0.5 + 1.2 * w, 0, 0.5);
   count(0.32, 0);
 }
 /** Nachschub: n neue Teilchen landen im Feld. gap = Abstand zwischen zweien, fall = so lange braucht jedes bis zum Aufschlag. */
@@ -228,7 +254,8 @@ export function locked(len: number): void {
   if (len > 30) hiss(9000, 3500, 0.07 * w, 1.2, 0, 0.6);
 }
 /** Sie kommt im Haus an. */
-export const land = (big: number) => { tone('sine', 190, 70, 0.1 + 0.12 * big, 0.2); bell(step(10), 0.03 + 0.03 * big, 0.45, 0.02, 2, 0.7); hiss(1800, 5200, 0.03 + 0.03 * big, 0.18, 0, 1); };
+/** big = 0 bis 1. Von hier läuft das Licht durch die Straßen. */
+export const land = (big: number) => { hiss(400, 2600, 0.03 + 0.07 * big, 0.5 + 0.5 * big, 0.05, 0.8, 0.15); [0, 2, 4].forEach((n, k) => bell(step(n + 5), 0.02 + 0.035 * big, 0.6, 0.06 + k * 0.09, 2, 0.6)); tone('sine', 190, 70, 0.1 + 0.12 * big, 0.2); bell(step(10), 0.03 + 0.03 * big, 0.45, 0.02, 2, 0.7); hiss(1800, 5200, 0.03 + 0.03 * big, 0.18, 0, 1); };
 /** Summe des Runs, mit Fanfare beim Rekord. */
 export function total(best: boolean): void {
   boom(0.45, 150, 0.6);
@@ -249,14 +276,33 @@ export function lightsOut(length: number): void {
 // ---------- Stadt ----------
 /** Ein paar Fenster gehen an. */
 export const windows = (n: number) => { if (rare('fenster', 0.045)) bell(step(8 + (n % 8)), 0.035, 0.16, 0, 4.02, 0.4); };
-/** Ein Haus ist am Netz: Schalter, Summen, Dreiklang. Je weiter das Viertel, desto höher. */
+/** Eine Stufe der Viertel-Melodie, groß gespielt. */
+const sing = (n: number, gain: number, time: number, wait: number) => { bell(step(n), gain, time, wait, 2, 0.8); tone('triangle', step(n - 5), 0, gain * 0.7, time * 0.6, wait); };
+/**
+ * Ein Haus ist am Netz. Es klackt, das Licht läuft los, und die Melodie des Viertels spielt bis zu diesem Haus:
+ * Jedes bringt einen Ton mehr, das letzte macht sie fertig. Zum Schluss hört man das Haus selbst.
+ */
 export function house(i: number, of: number): void {
-  const up = Math.floor((i / Math.max(1, of)) * 5);
+  const { theme, city } = mood();
   tone('square', 70, 70, 0.08, 0.05, 0, 0.002, 1200);
-  boom(0.42, 130, 0.6, 0.03);
+  boom(0.5, 150, 0.8, 0.03);
   // Die Welle läuft durch die Stadt.
-  hiss(500, 3200, 0.06, 1, 0.1, 0.7, 0.3);
-  [0, 2, 5].forEach((n, k) => { bell(step(n + up), 0.11, 1.1, 0.05 + k * 0.08, 2, 0.7); tone('triangle', step(n + up - 5), 0, 0.07, 0.7, 0.05 + k * 0.08); });
+  hiss(500, 3600, 0.08, 1, 0.1, 0.7, 0.3);
+  // Zwei Häuser kurz nacheinander: Die Melodie läuft nur einmal.
+  // Beim letzten singt win() die ganze Melodie.
+  if (i + 1 >= of || !rare('haus', 1.5)) return sing(theme[i % theme.length]! + 5, 0.1, 1, 0.1);
+  duck(0.2, 2.6);
+  const notes = theme.slice(0, Math.min(i + 1, theme.length));
+  const gap = Math.min(0.14, 1 / notes.length);
+  notes.slice(0, -1).forEach((n, k) => sing(n, 0.07 + (0.04 * k) / notes.length, 0.35, 0.12 + k * gap));
+  const end = 0.12 + (notes.length - 1) * gap;
+  const last = notes[notes.length - 1]!;
+  sing(last, 0.15, 1.8, end);
+  chord([last - 5, last - 3, last, last + 2].map(step), 0.075, 0.015, 1.3, end);
+  boom(0.4, 130, 0.7, end);
+  for (let k = 0; k < 5; k++) bell(step(last + 5 + ((k * 2) % 5)), 0.03, 0.4, end + 0.1 + k * 0.06, 3.01, 0.5);
+  // Jetzt läuft im Bild sein eigener Auftritt (starts.ts), die Glocke schlägt dort zum ersten Mal.
+  aside(0, 2.5, 1.4, city[Math.min(i, city.length - 1)] ?? (() => {}));
 }
 /** Ein Wunsch ist erfüllt: vier freundliche Glocken, etwas nach dem Kettenknall. */
 export const wish = () => [5, 7, 8, 11].forEach((n, k) => { bell(step(n), 0.11, 0.9, 0.12 + k * 0.09, 2, 0.7); tone('triangle', step(n - 5), 0, 0.06, 0.45, 0.12 + k * 0.09); });
@@ -264,10 +310,15 @@ export const wish = () => [5, 7, 8, 11].forEach((n, k) => { bell(step(n), 0.11, 
 export function win(): void {
   duck(0.15, 5);
   boom(0.7, 160, 1.2);
-  [0, 2, 4, 5, 7, 9, 10, 12, 14, 15].forEach((n, k) => { bell(step(n), 0.12, 2.2, k * 0.11, 2, 0.8); tone('triangle', step(n - 5), 0, 0.08, 1.4, k * 0.11); });
-  [0, 5, 7, 10].forEach((n) => tone('sawtooth', step(n - 5), 0, 0.05, 2.6, 1.2, 0.3, 1500));
-  boom(0.5, 120, 1.2, 1.2);
-  hiss(9000, 3000, 0.1, 2.2, 1.2, 0.6);
+  // Anlauf, dann läuft der Lichtring durch die Straßen: Bei jedem Haus klingt sein Ton, und die Melodie des Viertels ist zum ersten Mal ganz da.
+  const [RING, NEXT] = [1.9, 0.155];
+  const end = RING + 11 * NEXT;
+  hiss(300, 5200, 0.09, 0.1, 0.5, 0.9, RING - 0.55);
+  tone('sawtooth', step(-5), step(2), 0.05, 0.1, 0.5, RING - 0.55, 1400);
+  mood().theme.forEach((n, k) => { sing(n + 5, 0.12, k === 11 ? 3 : 0.8, RING + k * NEXT); if (k % 4 === 0) chord([n - 5, n, n + 2].map(step), 0.06, 0, 0.7, RING + k * NEXT); });
+  [0, 5, 7, 10].forEach((n) => tone('sawtooth', step(n - 5), 0, 0.05, 2.6, end, 0.3, 1500));
+  boom(0.6, 120, 1.3, end);
+  hiss(9000, 3000, 0.1, 2.2, end, 0.6);
 }
 /** Großes Ende, erster Schritt: Die Kamera steigt auf, alles hält den Atem an. */
 export function sunrise(): void {
@@ -333,14 +384,25 @@ export const deny = () => { if (rare('nein', 0.15)) [0, 0.075].forEach((w) => { 
 export const hover = () => { if (rare('drüber', 0.06)) bell(step(10 + Math.floor(Math.random() * 3)), 0.032, 0.07, 0, 2, 0.4, 0.002); };
 /** Jeder Knopf ohne eigenen Klang. */
 export const click = () => { if (rare('knopf', 0.05)) { hiss(2400, 1300, 0.07, 0.025, 0, 1.5); tone('sine', 230, 120, 0.12, 0.06); bell(step(7), 0.03, 0.16, 0.01, 2, 0.6); } };
-/** Kauf. Jede Stufe klingt höher, die letzte und alles Neue bekommen einen vollen Akkord. */
-export function buy(level: number, max: number, big: boolean): void {
-  const n = Math.min(10, Math.round((level / Math.max(1, max)) * 7));
+/** Käufe kurz hintereinander steigen gemeinsam nach oben. */
+let spree = 0;
+/** Kauf. Jede Stufe klingt höher, die letzte und alles Neue bekommen einen vollen Akkord. kind = diese Art gehört jetzt dazu und stellt sich vor. */
+export function buy(level: number, max: number, big: boolean, kind?: string): void {
+  spree = rare('kaufpause', 5) ? 0 : Math.min(5, spree + 1);
+  const n = Math.min(10, Math.round((level / Math.max(1, max)) * 5) + spree);
   tone('square', 1800, 900, 0.03, 0.02, 0, 0.001, 5000);
   boom(big ? 0.46 : 0.32, 160, big ? 0.45 : 0.24);
   tone('triangle', step(n - 5), 0, big ? 0.12 : 0.1, 0.3, 0.02);
   bell(step(n + 5), 0.11, 0.5, 0.02, 2, 0.8);
-  if (big) chord([0, 3, 5, 7, 10].map(step), 0.09, 0.045, 0.7, 0.04);
+  if (big) {
+    // Strom rein, kurzer Lauf, voller Akkord mit Glitzern.
+    hiss(500, 5200, 0.09, 0.08, 0, 0.9, 0.22);
+    [0, 2, 4].forEach((k, i) => sing(n + k, 0.07, 0.25, 0.05 + i * 0.07));
+    boom(0.45, 140, 0.6, 0.28);
+    chord([0, 2, 5, 7, 10].map((k) => step(k + (n % 3))), 0.09, 0.015, 1.1, 0.28);
+    for (let k = 0; k < 6; k++) bell(step(12 + ((k * 3) % 7)), 0.035, 0.45, 0.34 + k * 0.055, 3.01, 0.5);
+    if (kind && KIND_SOUNDS[kind]) aside(0, 1.5, 0.85, KIND_SOUNDS[kind]!);
+  }
   else bell(step(n + 7), 0.07, 0.4, 0.07, 2, 0.8);
 }
 /** Schalter oder Kiste rastet ein. */

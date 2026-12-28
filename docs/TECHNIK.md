@@ -65,7 +65,8 @@ Alles steht in `src/content/sounds.ts` und wird über die id gefunden. Für fast
 - `KIND_SOUNDS`: Zusatz, wenn eine Art platzt. `SOURCE_SOUNDS`: Zusatz nach `from.source`, zum Beispiel Wasser.
 - `RULE_SOUNDS`: Feldregel und Meldungen. Der Name ist der aus `chain.say` oder `source` aus `explode` mit `via`, er klingt dann von selbst. Eine Explosion mit `via` ohne Eintrag nimmt den Klang des Viertels.
 - `MOODS`: Musik des Viertels (Tonleiter, Tempo, Akkorde, Instrumente, Geräusch). Mehr leuchtende Häuser = mehr Instrumente.
-- Bausteine: `tone`, `hiss` (Rauschen), `bell` (Glocke), `boom`, `chord`. Töne mit `step(i)` nehmen, dann passen sie zur Musik. `chord` stimmt von selbst.
+- `src/content/cityVoices.ts`: Stimme jedes Hauses (Reihenfolge wie die Häuser), Geräusche im Dunkeln und die Melodie des Viertels. `streets` in `music.ts` verteilt sie. Neue Stimme: Verstärkung 1 eintragen, `npm run klang -- stimmen`, dann anpassen, alle sollen im lautesten Moment um -30 liegen.
+- Bausteine: `aside(ort, laut, wartezeit, klang)` spielt einen fertigen Klang woanders und später. `tone`, `hiss` (Rauschen), `bell` (Glocke), `boom`, `chord`. Töne mit `step(i)` nehmen, dann passen sie zur Musik. `chord` stimmt von selbst.
 - Neuer Moment im Ablauf: benannte Funktion in `src/view/sfx.ts`, nie Töne direkt in `director.ts`.
 - Häufige Klänge bremsen: `rare(name, sekunden)`. Eine Kette im Reaktor hat fast 180 Glieder in 6 Sekunden.
 - Danach `npm run klang` (misst auch eine echte Kette je Viertel): Finale sollen im lautesten Moment zwischen -18 und -11 liegen, Spitze unter 0,98.
@@ -75,6 +76,7 @@ Der Kern meldet, was passiert, das `look.ts` zeigt es zur richtigen Zeit. Am Erg
 - `chain.say(name, data)`: einmaliges Ereignis. Auftritt in `export const specials` mit `play`, `draw`, `time` (Mindestdauer) und `hint` (blass in der Vorschau). Neues Viertel mit Auftritten in `looks.ts` bei `ALL` eintragen.
 - `chain.explode(t, { ..., source, via: me })`: Eine Fläche explodiert, weil `me` sie ausgelöst hat. Auftritt in `export const blasts` unter dem Namen `source`.
 - `chain.show('zone', zone)` nach jeder Änderung an `data`, dann zeichnet `zone()` den Stand, der gerade zu sehen ist. `soon` ist beim Zielen der Stand nach der Kette. Bei Teilchen `chain.show('particle', p)` und `KindLook.mark`.
+- Pflicht im `look`: `pop` je Art (wie sie zündet, Formen in `src/view/pops.ts`) und `sign` je Kombi (ihr Zeichen als Licht in der Stadt, `src/view/signs.ts`).
 - Kombi: `play` am Anfang, `draw` jedes Bild, `boom` je Explosion. Als `source` die id der Kombi nehmen, dann behalten die Treffer ihr Tempo. `loose: true` am Treffer lässt die Leitung weg.
 - `life(p, { lit, now, on })` im `look` (`on(x, y)`: ist es dort hell?, Bausteine Rauch und Züge in `src/view/life.ts`): Leben in der Stadt unter dem Feld, jedes Bild, zum Beispiel Schiffe oder ein Leuchtfeuer ab Haus 12.
 - Wasser: Alles, was die Karte als `WATER` malt, lebt von selbst. `water.still: true` nimmt man für offenes Meer neben Becken der Feldregel, dann bleibt es dunkel und ruhig. Flächen der Feldregel werden mit `pools: true` und `p.water.pool(x, y, r, power)` in `zone` zu Wasser. `fx.splash` macht eine Welle, `fx.bolt(von, nach, becken)` lässt Strom übers Wasser springen.

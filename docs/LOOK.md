@@ -9,18 +9,21 @@ Ich spiele direkt auf einer dunklen Pixel-Stadt von oben. Sie wirkt wie eine Pla
 - Laternen (`lanterns.ts`) gehen an, wo Strom vorbeikommt, auch in der dunklen Stadt. In der Kette bleiben sie an, bei der Auszahlung läuft ihr Licht zum Haus, ein neues Haus schickt einen Ring aus Laternen nach außen.
 - Strom läuft in rechten Winkeln und nimmt eine Straße, wenn eine auf dem Weg liegt. Die Vorschau zeigt die Leitungen blass.
 - Man muss immer sehen, was was auslöst. Darum läuft die Kette in Wellen: Der Strom läuft vom Auslöser zu allem, was er trifft, erst dann platzt es, erst dann kommt die nächste Welle. Auslöser derselben Welle starten kurz nacheinander.
-- Es gibt nur drei Zustände: laufende Welle dick und fast weiß, alles davor eine schmale matte Leiterbahn, der Rest dunkel. Keine Farbe je Auslöser, kein Regenbogen.
+- Es gibt nur drei Zustände: laufende Welle dick mit weißem Kern, alles davor eine schmale matte Leiterbahn, der Rest dunkel. Der Rand der Leitung hat die Farbe des Auslösers.
+- Licht hat Farbe: Jedes Teilchen färbt Häuser, Straßen und Wasser in seiner Farbe (`p.light`, `beam` in `painter.ts` macht sie kräftig). Danach glüht die Stadt bis zum Ende der Kette etwas gedämpft weiter, bei der Auszahlung läuft das Licht zum Haus. Das Dauerlicht fertiger Häuser hat keine Farbe, farbig ist nur die Kette.
+- Jede Art zündet in eigener Form (`pop` in `look.ts`, Formen in `pops.ts`), jede Kombi schreibt ihr Zeichen als Licht in die Stadt (`sign`, Zeichen in `signs.ts`). Ein Zeichen braucht dunkle Lücken: wenige Striche, sonst läuft es zu einem Fleck zusammen. Bei Wiederholung in derselben Kette ist es kleiner.
+- Lange Ketten steigern sich in Stufen (`MARKS` in `director.ts`): Beim 4., beim 7. und bei jeder weiteren Stufe läuft eine Lichtwelle durch die Stadt, jede weiter als die davor. Der Zähler wächst mit. Große Wellen nur über `fx.surge`, dort sitzt die Grenze für Blitze. Zeichen (`fx.mark`) zeichnen sich Strich für Strich, sie blitzen nie auf einmal auf.
 - Beim Zielen haben nur die ersten zwei Wellen Leitungen, danach leuchten bloß die getroffenen Teilchen. Alles, was die Vorschau sicher zählt, hat einen Pixelrand: weiß, oder in der Farbe der bekannten Kombi, die es auslöst oder holt. Bekannte Kombis stehen als kleine Schilder da, nicht als Namen. Die Vorschau bleibt immer ganz im Bild.
 - In der Kette bleiben die letzten zwei Wellen als Leitung stehen, ältere sinken auf ein Viertel. Beim Schlusslicht kommen alle zurück. Gold steht ab dem dritten Treffer zusammen unter dem Zähler.
 - Ab 100 Gliedern (`CROWD` in `replay.ts`) ist nur der Hauptweg dick: was selbst noch mindestens drei andere auslöst. Nebentreffer sind dünn und verschwinden mit ihrer Welle. Schräge Flüge zeigt der Pfeil selbst, die Leitung danach liegt auf der Straße. Beim Zielen wird alles Ungetroffene etwas blasser.
 - Der Jackpot kommt groß erst, wenn der Kreis geschlossen ist, und nur einmal pro Run. „Feld leer!“ steht über der Auszahlung.
-- Zielen: Auf den blassen Leitungen laufen kleine Funken, erst die erste Welle, dann die zweite. Nichts springt, pulst oder leuchtet auf: Der Rand geht in Sekundenbruchteilen weich an und aus, Größe und Licht bleiben gleich. Ein Ziel bleibt, solange in seiner Nähe kein deutlich besseres liegt. Um Teilchen und Funken gibt es keine Kreise, nur eine dunkle Kante in ihrer Form und beim Funken vier Ecken.
+- Zielen: Das Fadenkreuz sitzt immer genau unter der Maus, nichts zieht es zu Teilchen, nichts bremst es. Vier Bögen liegen genau auf dem Kreis, in dem der Funke trifft. Vorschau und Zündung gelten für diesen Punkt. Leitungen laufen nur von Teilchen zu Teilchen, nie vom Zeiger aus, und kommen und gehen mit der Markierung an ihrem Ende. Nichts springt, pulst oder leuchtet auf: Der Rand eines Teilchens geht weich an und aus, neu markiert wird erst nach 0,07 Sekunden am Stück. Um Teilchen gibt es keine Kreise, nur eine dunkle Kante in ihrer Form.
 - Jedes Teilchen platzt mit grellem Kern und einem aufspringenden Rahmen aus Pixeln, schwere mit zweien. Jedes Glied ist bis zum 16. etwas heller, damit auch kleine Ketten sich steigern. Ab `CROWD` nur auf dem Hauptweg.
 - Nachschub fällt von oben ein: groß und hoch, dann schlägt er auf. Alles liegt nach spätestens 0,7 Sekunden, zielen und zünden geht sofort.
 - Helle Stadtteile leben: Fenster gehen aus und an, und ab und zu läuft ein Stromstoß durch die Straßen. Beides bleibt unter den Teilchen.
 - Zündung: Der Funke schlägt als Lichtkreuz entlang der Straßen ein, mit Druckwelle und kurzem Stillstand. Die Wucht richtet sich nach der Kette aus der Vorschau, nie nach dem echten Ergebnis, sonst wäre Glück vorher verraten.
 - Jede Kombi schlägt erst mit einer Welle ein, dann beginnt ihr eigener Auftritt. Der Name steht nach einer Viertelsekunde ganz da.
-- Auszahlung: Die Zahl zählt hoch, steht kurz und fliegt ins Haus, dort blitzt es. Solange sie steht, zeigt die neue Vorschau nur Ecken und Treffer, keine zweite Zahl.
+- Auszahlung: Die Zahl zählt hoch, steht kurz und fliegt ins Haus, dort blitzt es. Solange sie steht, zeigt die neue Vorschau nur Fadenkreuz und Treffer, keine zweite Zahl.
 - Run-Ende: Die Zahl der letzten Kette zählt weiter zur Summe des Runs, die übrigen Teilchen gehen vom Rand zum Haus hin aus, dann kommt der Baum. Rund zwei Sekunden, ein Klick überspringt es.
 - Reicht der Strom nach dem Run für nichts, steht unter der Summe ein Balken bis zum nächsten Skill. Der helle Teil ist, was dieser Run gebracht hat.
 - Geht mit dem letzten Funken ein Haus ans Netz, wartet der Baum, bis der Auftritt 1,3 Sekunden zu sehen war. Beim letzten Haus eines Viertels steht nur das große Banner.
@@ -63,6 +66,7 @@ Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander
 - Leitungen enden nie im Nichts. In ein dunkles Viertel führt noch keine.
 
 ## Oberfläche
+- Der Baum mit Schaltkasten und Merkheft schiebt sich von unten über das ganze Bild, auch über die Leiste oben. Links oben steht immer „Zurück“, Esc tut dasselbe.
 - Deko, die nichts zeigt, kommt nicht hinein. Fenster sind schlichtes Blech, Knöpfe Tasten mit dicker Kante, die beim Drücken einsinken. Keine dünnen Linien, keine runden Ecken, keine farbigen Balken am Rand. Rahmen entstehen nur aus `box-shadow` in ganzen Pixeln.
 - Orange ist der eine wichtige Knopf, Kupfer heißt gerade offen oder gewählt.
 - Schaltkasten: Hebel klappen um und zeigen allein an und aus, der Text steht auf dem Schild darüber, sobald man einen Schalter ansieht.
@@ -74,6 +78,10 @@ Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander
 - Ketten starten langsam und ziehen an. Töne liegen auf festem Takt und steigen.
 - Klang wächst mit: Der Ton steigt endlos, an festen Marken (10, 20, 30, 45, 65 …) kommt ein größerer Akkord, darunter brummt der Strom immer offener. Die Musik geht währenddessen zurück. In sehr langen Ketten werden die einzelnen Glieder leiser und die Akkorde seltener: Wucht kommt aus den großen Momenten, nicht aus Dauerfeuer.
 - Kombis schlagen ein: Die Kette tritt kurz zurück, jede weitere Kombi derselben Kette klingt höher und härter. Am lautesten ist der Jackpot.
+- Die Stadt klingt so hell, wie sie aussieht: Dunkel sind nur zwei leise Töne, Wind und eine kaputte Lampe zu hören. Jedes Haus bringt seine eigene Stimme mit (Glocke, Kneipe, Kran, Zug), die ab und zu irgendwo in der Stadt zu hören ist, nie zweimal, bevor alle dran waren.
+- Jedes Viertel hat eine Melodie aus zwölf Tönen, einer pro Haus. Ein neues Haus spielt sie bis zu seinem Ton, dann hört man das Haus selbst. Erst das fertige Viertel spielt sie ganz.
+- Eine Kette holt am Ende hörbar Luft, schlägt ein und löst sich auf, wenn die Zahl steht. Kleine Ketten bekommen schon bei 4 und 7 einen kleinen Akkord.
+- Sonderarten sind beim ersten Mal in der Kette klar zu hören und treten dann zurück.
 - Alltag: Was in jedem Run kommt, bleibt weich und kurz und klingt nie zweimal gleich. Jeder Funke eines Runs steht auf einer anderen Stufe (PATH in sfx.ts), so wird der Run eine kleine Melodie. Die Summe kommt nach Hause.
 - Jeder Knopf antwortet: Knöpfe klicken, Käufe haben Körper, „geht nicht“ klopft nur dumpf.
 - Musik ist ruhig, entsteht aus Code und wiederholt sich nicht starr. Jedes Viertel hat eine eigene Stimmung, und mit jedem Haus spielt mehr mit. Nach rund sechs Minuten ist kurz nur das Geräusch des Viertels zu hören, dann geht es in anderer Tonart weiter. Das große Ende hat eigene Musik.
@@ -87,5 +95,5 @@ Das große Ende (`src/view/ending.ts`) baut alle Stadtpläne klein nebeneinander
 - Clunky ist ein Fehler, kein Detail.
 
 ## Tempo
-- Stadt und Wasser entstehen in Stadtpixeln (`cityMap` in `painter.ts`, `water.ts`) und werden dann groß gezogen, das Licht mit einem Punkt je vier Bildschirmpunkten. Je feiner die Stadt eines Viertels (`zoom`), desto mehr Punkte rechnet der Stadt-Shader, darum gehört dort nur hinein, was scharf sein muss. Weiches wie die Wolken steckt in der Lichtkarte, das Dauerlicht der Häuser in einer eigenen, die nur bei einem neuen Haus neu entsteht. Neue Shader gehören dorthin, nie auf die volle Bildschirmgröße. Fluss und Becken wechseln sich Bild für Bild ab.
+- Stadt und Wasser entstehen in Stadtpixeln (`cityMap` in `painter.ts`, `water.ts`) und werden dann groß gezogen, das Licht mit einem Punkt je vier Bildschirmpunkten. Je feiner die Stadt eines Viertels (`zoom`), desto mehr Punkte rechnet der Stadt-Shader, darum gehört dort nur hinein, was scharf sein muss. Die Lichtkarte trägt das farbige Licht, in ihrem Alphakanal steckt das Dauerlicht der Häuser. Das hat eine eigene Karte, die nur bei einem neuen Haus neu entsteht. Darum haben Lichtflecke selbst kein Alpha (`glowOf`). Neue Shader gehören dorthin, nie auf die volle Bildschirmgröße. Fluss und Becken wechseln sich Bild für Bild ab.
 - `pace.ts` misst die Bildzeit. Unter 42 Bildern pro Sekunde geht es eine Stufe herunter: erst Stadt und Wasser nur jedes zweite Bild und weniger Funken, dann in zwei Schritten weniger Bildpunkte. Reicht auch das nicht, sagt ein Hinweis, woran es liegt. Bringt das nichts, geht es zurück. Im Menü unter „Details“ kann man es festlegen.

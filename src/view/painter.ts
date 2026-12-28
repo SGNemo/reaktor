@@ -487,6 +487,18 @@ export class Painter {
     const n = Math.min(260, Math.max(8, (r * 4.5) / size)) | 0;
     for (let i = 0; i < n; i++) { const t = (i / n) * Math.PI * 2; b.dot(x + Math.cos(t) * r, y + Math.sin(t) * r, size, color, a); }
   }
+  /** Fadenkreuz: vier Bögen genau auf dem Kreis, in dem der Funke trifft. Ein Quadrat zeigte in den Ecken Teilchen als getroffen, die es nicht sind. */
+  reticle(b: Batch, x: number, y: number, r: number, size: number, color: string, a: number): void {
+    const n = Math.max(3, Math.ceil((r * 0.9) / size));
+    const seen = new Set<string>();
+    for (let q = 0; q < 4; q++) for (let i = 0; i <= n; i++) {
+      const at = (q + 0.5) * (Math.PI / 2) + (i / n - 0.5) * 0.9;
+      // Ganze Stufen vom Zeiger aus: Der Bogen behält seine Form, wohin er auch wandert.
+      const u = Math.round((Math.cos(at) * r) / size) * size;
+      const v = Math.round((Math.sin(at) * r) / size) * size;
+      if (!seen.has(u + '|' + v)) { seen.add(u + '|' + v); b.rect(x + u - size / 2, y + v - size / 2, size, size, color, a); }
+    }
+  }
   /** Vier Ecken um einen Punkt, wie im Sucher einer Kamera. r = halbe Breite. */
   corners(b: Batch, x: number, y: number, r: number, size: number, color: string, a: number): void {
     const [cx, cy, z] = [Math.round(x), Math.round(y), Math.round(r)];
