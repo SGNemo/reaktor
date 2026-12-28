@@ -160,15 +160,18 @@ const shell = (p: Painter, x: number, y: number, r: number, n: number, size: num
 };
 /** Volle Wucht: Druckwelle, Licht über der ganzen Stadt, Funkenflug. */
 const slam = (fx: Effects, { x, y, r }: Pick<Blast, 'x' | 'y' | 'r'>, colors: readonly [string, string, string], force: number) => {
-  fx.shade = 0;
   fx.shadeTo = 0.3;
-  fx.zoom = 0.08 + 0.08 * force;
+  const loud = fx.loud();
+  if (loud) {
+    fx.shade = 0;
+    fx.zoom = 0.08 + 0.08 * force;
+  }
   fx.blink(0.35 + 0.25 * force, colors[0]);
   fx.stop(0.1 * force);
-  fx.kick(12 + 10 * force);
+  fx.kick(loud ? 12 + 10 * force : 6);
   fx.ring(x, y, r, 0.8, '#ffffff', 12);
   fx.ring(x, y, r * 0.7, 0.6, colors[0], 8);
-  fx.lamp(x, y, r * 1.7, 1.8);
+  fx.lamp(x, y, r * 1.7, 1.8, loud ? 1 : 0.4);
   fx.shocks.push({ x, y, t: 0, d: 0.8, r: r * 2.2 * fx.view.s, w: 12, screen: false }, { x, y, t: -0.14, d: 0.8, r: r * 1.5 * fx.view.s, w: 8, screen: false });
   fx.burst(x, y, '#ffffff', 60, 2);
   fx.burst(x, y, colors[1], 80 * force, 2.6);

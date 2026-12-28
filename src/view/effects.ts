@@ -149,6 +149,8 @@ export class Effects {
     this.beats.push(now);
     return 1;
   }
+  /** Darf dieser Einschlag voll zuschlagen, also das Dunkel wegreißen und heranzoomen? Sonst war gerade schon genug los. */
+  loud(): boolean { return this.beat() === 1; }
   private beats: number[] = [];
   private clock = 0;
   /** Startet ihn. Er zählt als großer heller Moment: Läuft schon einer oder ist gerade genug los, fällt er aus. Im ruhigen Modus langsam und matt. */
