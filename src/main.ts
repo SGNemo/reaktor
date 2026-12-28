@@ -25,6 +25,8 @@ import { AWAY, Welcome } from './view/welcome';
 
 /** Merkt über das Neuladen hinweg, dass das Menü offen war. */
 const REOPEN = 'reaktor-menue';
+/** Wann die Grafik zuletzt ausgefallen ist, damit das Neuladen nicht endlos kreist. */
+const LOSSES = 'reaktor-grafik';
 
 async function boot(): Promise<void> {
   const stage = $('stage');
@@ -67,6 +69,12 @@ async function boot(): Promise<void> {
     if (ending.open) ending.layout();
   };
   resize();
+  // Die Grafikkarte war kurz weg (Treiber neu gestartet, Ruhezustand): neu laden, der Stand ist nach jeder Kette gespeichert.
+  painter.canvas.addEventListener('webglcontextlost', () => setTimeout(() => {
+    let losses: number[] = [];
+    try { losses = (JSON.parse(sessionStorage.getItem(LOSSES) ?? '[]') as number[]).filter((at) => Date.now() - at < 60_000); sessionStorage.setItem(LOSSES, JSON.stringify([...losses, Date.now()])); } catch { /* dann eben ohne Bremse */ }
+    if (losses.length < 3) location.reload(); else noStart();
+  }, 1000));
   d.start();
   // Beim allerersten Start steht der Name über der dunklen Stadt und zerspringt mit dem ersten Funken.
   const logo = $('logo');
@@ -96,6 +104,9 @@ async function boot(): Promise<void> {
   // Idle-Strom mitsichern, wenn das Fenster zugeht.
   addEventListener('pagehide', () => { if (d.mode !== 'chain') saveGame(d.g); });
   addEventListener('resize', resize);
+  // Auf einen Bildschirm mit anderer Skalierung gezogen: Das meldet der Browser nicht als neue Größe.
+  const rescale = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { resize(); rescale(); }, { once: true });
+  rescale();
 
   // ---------- Eingaben ----------
   let finger = false;
@@ -301,12 +312,21 @@ async function boot(): Promise<void> {
   setInterval(badge, 500);
   let last = performance.now();
   let slow = 0;
+  const watch = !new URLSearchParams(location.search).has('test');
   let idle4 = 0;
   const frame = (ts: number) => {
     const raw = (ts - last) / 1000;
     last = ts;
-    // Schwacher Rechner: einmal mit weniger Bildpunkten zeichnen, statt zu ruckeln.
-    if (raw > 0.024 && raw < 0.2) { if (++slow > 120 && quality === 1) { quality = 0.6; resize(); } } else if (slow > 0) slow--;
+    // Schwacher Rechner: mit weniger Bildpunkten zeichnen, statt zu ruckeln. Hilft das nicht, einmal sagen, woran es liegt.
+    if (raw > (quality < 1 ? 0.045 : 0.024) && raw < 1) {
+      if (++slow > (quality < 1 ? 60 : 120)) {
+        slow = quality < 0.6 ? -Infinity : 0;
+        if (quality === 1) quality = 0.6;
+        else if (quality === 0.6) quality = 0.4;
+        else if (watch) tip(t.slow, onProcessor() ? t.slowNoCard : t.slowInfo, 14_000);
+        resize();
+      }
+    } else if (slow > 0) slow--;
     if (ending.open) {
       if (!held) { ending.update(Math.min(0.05, Math.max(0, raw))); ending.draw(); }
     } else if (!held) {
@@ -332,7 +352,16 @@ async function boot(): Promise<void> {
   try { if (sessionStorage.getItem(REOPEN)) { sessionStorage.removeItem(REOPEN); $('bMenu').click(); } } catch { /* kein Speicher, kein Menü */ }
 }
 
-boot().catch((e: unknown) => {
-  console.error(e);
-  tip(t.noStart(NAME), DESKTOP ? t.noStartPc : t.noStartInfo, 1e9);
-});
+/** Rechnet der Prozessor das Bild, weil keine brauchbare Grafikkarte da ist? */
+function onProcessor(): boolean {
+  const g = document.createElement('canvas').getContext('webgl2');
+  const info = g?.getExtension('WEBGL_debug_renderer_info');
+  return !!g && /swiftshader|llvmpipe|basic render|software/i.test(String(g.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : g.RENDERER)));
+}
+function noStart(): void {
+  // In der Desktop-Version gäbe es im Vollbild sonst keinen Weg hinaus. Dort zeigt die Hülle die Meldung und schließt.
+  if (DESKTOP) DESKTOP.giveUp(t.noStart(NAME), t.noStartPc);
+  else tip(t.noStart(NAME), t.noStartInfo, 1e9);
+}
+
+boot().catch((e: unknown) => { console.error(e); noStart(); });

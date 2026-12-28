@@ -15,6 +15,7 @@
     "klangprobe": "vite build --config tools/klang/vite.config.ts && tsx tools/single.ts dist-klangprobe klangprobe.html",
     "demo": "vite build --mode demo",
     "desktop": "npm ci --prefix desktop && tsx desktop/build.ts",
+    "steam": "tsx desktop/upload.ts",
     "single": "vite build --mode single && tsx tools/single.ts"
   },
   "license": "UNLICENSED",

@@ -1,7 +1,7 @@
 # Nightwatt (Arbeitstitel und Repo: Reaktor)
 
 Kleines Incremental für den PC-Browser: Funke setzen, Kettenreaktion ansehen, mit dem Strom eine dunkle Pixel-Stadt anschalten.
-Regeln: `docs/KONZEPT.md`. Ausbau: `docs/DESIGN.md`. Look: `docs/LOOK.md`. Neuen Inhalt bauen: `docs/TECHNIK.md`. Windows-Version und Demo: `docs/DESKTOP.md`.
+Regeln: `docs/KONZEPT.md`. Ausbau: `docs/DESIGN.md`. Look: `docs/LOOK.md`. Neuen Inhalt bauen: `docs/TECHNIK.md`. Windows-Version und Demo: `docs/DESKTOP.md`. Steam: `docs/STEAM.md`.
 
 ## Arbeitsweise
 - Mit dem Besitzer auf Deutsch, locker, direkt und kurz. Er codet nicht: Technisches selbst entscheiden, nur Fragen zum Spiel stellen.

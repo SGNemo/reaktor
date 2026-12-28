@@ -201,7 +201,13 @@ export class Painter {
     return true;
   }
 
+  get canvas(): HTMLCanvasElement { return this.app.canvas; }
+
   async init(host: HTMLElement): Promise<void> {
+    // Vorher selbst nachsehen: Pixi weicht sonst still auf Zeichenwege aus, die unsere Lichteffekte nicht können.
+    const probe = document.createElement('canvas').getContext('webgl2');
+    if (!probe) throw new Error('Kein WebGL 2');
+    probe.getExtension('WEBGL_lose_context')?.loseContext();
     await this.app.init({
       preference: 'webgl', background: this.style.night, antialias: false, autoDensity: true,
       resolution: Math.min(2, window.devicePixelRatio || 1), width: window.innerWidth, height: window.innerHeight,

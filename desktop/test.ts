@@ -16,8 +16,8 @@ const saves = join(data, 'SGNemo/reaktor/saves');
 const exe = (title: string) => join(here, 'out', `${title}-${os}-x64`, title.replaceAll(' ', '-') + (os === 'win32' ? '.exe' : ''));
 const errors: string[] = [];
 
-async function start(title: string): Promise<{ app: ElectronApplication; page: Page }> {
-  const app = await _electron.launch({ executablePath: exe(title), args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], env: { ...process.env, SPIEL_DATEN: data } as Record<string, string>, timeout: 60_000 });
+async function start(title: string, more: string[] = [], env: Record<string, string> = {}): Promise<{ app: ElectronApplication; page: Page }> {
+  const app = await _electron.launch({ executablePath: exe(title), args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...more], env: { ...process.env, SPIEL_DATEN: data, ...env } as Record<string, string>, timeout: 60_000 });
   const page = await app.firstWindow();
   page.setDefaultTimeout(15_000);
   page.on('console', (m) => { if (m.type() === 'error') { console.error(m.text()); errors.push(m.text()); } });
@@ -120,5 +120,32 @@ await quit(app, page);
 assert.equal((await game(page)).run, 321);
 await quit(app, page);
 step('Text aus dem Browser geladen und behalten');
+
+// 4. Von Steam gestartet, aber Steam antwortet nicht: Mit den Schaltern fürs Overlay läuft das Bild, der Rest geht ohne Steam.
+({ app, page } = await start(NAME, [], { SteamAppId: '480', SteamGameId: '480' }));
+const steam = await app.evaluate(({ app }) => ({ ...(globalThis as any).steam, overlay: app.commandLine.hasSwitch('in-process-gpu') }));
+assert.equal(steam.on, false);
+await page.evaluate(() => (window as any).desktop.award(['TEST']));
+await until('Zielen mit den Schaltern fürs Overlay', async () => { await page.evaluate(() => (window as any).reaktor.step(0.5)); return (await game(page)).mode === 'aim'; });
+await page.screenshot({ path: join(shots, 'steam-start.png') });
+if (steam.why !== 'keine App-Nummer') { assert.ok(steam.overlay); assert.match(steam.why, /steam/i); assert.doesNotMatch(steam.why, /Cannot find module|steamworksjs|specified module/i); }
+await quit(app, page);
+step(`Ohne laufendes Steam normal gestartet (${steam.why})`);
+
+// 5. Die Grafik fällt aus: Das Spiel lädt neu und macht weiter.
+({ app, page } = await start(NAME));
+await page.evaluate(() => { (window as any).alt = true; const c = document.querySelector<HTMLCanvasElement>('#stage canvas')!; c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext(); });
+await until('Neu geladen', () => page.evaluate(() => !(window as any).alt && document.body.classList.contains('ready')).catch(() => false));
+assert.equal((await game(page)).run, 321);
+await quit(app, page);
+step('Grafik ausgefallen und wieder da');
+
+// 6. Ganz ohne WebGL: eine Meldung in einem eigenen Fenster, danach ist das Programm zu.
+app = await _electron.launch({ executablePath: exe(NAME), args: ['--no-sandbox'], env: { ...process.env, SPIEL_DATEN: data, SPIEL_OHNE_GRAFIK: '1' } as Record<string, string> });
+let said = '';
+await until('Meldung ohne Grafikkarte', async () => { said = await app.evaluate(() => (globalThis as any).said ?? ''); return said; });
+assert.match(said, /WebGL 2/);
+app.process().kill();
+step(`Ohne Grafikkarte: ${said}`);
 assert.deepEqual(errors, []);
 console.log('Alles gut.');

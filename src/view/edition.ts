@@ -14,6 +14,10 @@ export interface Desktop {
   setFullscreen(on: boolean): void;
   onFullscreen(run: (on: boolean) => void): void;
   quit(): void;
+  /** Alle bisher erreichten Meilensteine an Steam. Gern jedes Mal die ganze Liste, ohne Steam passiert nichts. */
+  award(ids: string[]): void;
+  /** Das Spiel kann hier nicht laufen: Meldung zeigen, danach schließt sich das Programm. */
+  giveUp(message: string, detail: string): void;
   /** Öffnet die Shopseite. Die Adresse kennt nur die Hülle. */
   shop(): void;
 }
